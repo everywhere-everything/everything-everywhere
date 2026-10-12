@@ -1,0 +1,124 @@
+import { PadTracker, testRumble } from './input.js';
+import type { RawPad, PadSnapshot } from './input.js';
+import { createWorld, stepWorld, pauseWorld, restartWorld, DT } from './world.js';
+import type { Controls } from './world.js';
+import { render } from './render.js';
+
+const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const canvas = get<HTMLCanvasElement>('game');
+const ctx = canvas.getContext('2d');
+if (!ctx) throw new Error('A 2D canvas is required.');
+const tracker = new PadTracker();
+const keys = new Set<string>();
+let world = createWorld();
+let snapshots: PadSnapshot[] = [];
+let rawPads: (RawPad | null)[] = [];
+let previousIndexes = new Set<number>();
+let accumulator = 0;
+let lastTime = 0;
+let lastDiagnostics = 0;
+let reason = 'Ready when you are.';
+let apiStatus = typeof navigator.getGamepads === 'function'
+  ? 'Gamepad API available. Hardware compatibility is pending a real USB test.'
+  : 'Gamepad API unavailable. Keyboard fallback is active.';
+
+function setPaused(value: boolean, message = 'Ready when you are.') {
+  world = pauseWorld(world, value); reason = message; accumulator = 0; keys.clear();
+}
+function restart() { world = restartWorld(world); accumulator = 0; keys.clear(); }
+get('pause').onclick = () => setPaused(!world.paused);
+get('restart').onclick = restart;
+get('continue').onclick = () => { if (world.won) restart(); else setPaused(false); canvas.focus(); };
+get('fullscreen').onclick = async () => {
+  try { await document.querySelector<HTMLElement>('.stage')?.requestFullscreen(); }
+  catch { get('api-status').textContent = 'Full screen is unavailable. The game can still run in this window.'; }
+};
+get('diagnostics-toggle').onclick = () => {
+  const panel = get('diagnostics'); panel.hidden = !panel.hidden;
+  get('diagnostics-toggle').setAttribute('aria-expanded', String(!panel.hidden));
+};
+get('rumble').onclick = async () => {
+  const first = rawPads.find(p => p?.connected) ?? undefined;
+  get('rumble-result').textContent = await testRumble(first);
+};
+const watched = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyA', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyP', 'KeyR', 'Escape', 'Enter']);
+window.addEventListener('keydown', event => {
+  if (!watched.has(event.code)) return;
+  if (event.target instanceof HTMLButtonElement && ['Space', 'Enter'].includes(event.code)) return;
+  event.preventDefault();
+  if (!event.repeat) {
+    if (event.code === 'KeyP' || event.code === 'Escape') setPaused(!world.paused);
+    if (event.code === 'KeyR') restart();
+    if (event.code === 'Enter' && world.paused) setPaused(false);
+  }
+  keys.add(event.code);
+});
+window.addEventListener('keyup', event => keys.delete(event.code));
+window.addEventListener('blur', () => { setPaused(true, 'The window lost focus. Come back when you’re ready.'); tracker.clear(); });
+document.addEventListener('visibilitychange', () => {
+  lastTime = 0; accumulator = 0;
+  if (document.hidden) { setPaused(true, 'The adventure waited while you were away.'); tracker.clear(); }
+});
+
+function poll() {
+  try { rawPads = typeof navigator.getGamepads === 'function' ? Array.from(navigator.getGamepads()) : []; }
+  catch { rawPads = []; apiStatus = 'Gamepad access is blocked. Open the page at http://localhost:8080 on the machine with the USB cable.'; }
+  snapshots = tracker.update(rawPads);
+  const present = new Set(snapshots.filter(p => p.playable).slice(0, 4).map(p => p.index));
+  if ([...previousIndexes].some(index => !present.has(index))) setPaused(true, 'A controller disconnected. Reconnect it, or continue with the keyboard.');
+  previousIndexes = present;
+  if (snapshots.some(p => p.pausePressed)) setPaused(!world.paused);
+  if (snapshots.some(p => p.restartPressed)) restart();
+}
+
+function controls(): Record<string, Controls> {
+  const inputs: Record<string, Controls> = {};
+  const playable = snapshots.filter(p => p.playable).slice(0, 4);
+  for (const pad of playable) {
+    const b = pad.buttons;
+    inputs[`pad:${pad.index}`] = {
+      move: b.left.pressed || b.right.pressed ? Number(b.right.pressed) - Number(b.left.pressed) : pad.leftStick.x,
+      jump: b.cross.pressed, run: b.r2.value > 0.25 || b.square.pressed,
+    };
+  }
+  const first = playable[0] ? `pad:${playable[0].index}` : 'keyboard';
+  inputs[first] ??= { move: 0, jump: false, run: false };
+  const left = keys.has('ArrowLeft') || keys.has('KeyA');
+  const right = keys.has('ArrowRight') || keys.has('KeyD');
+  if (left || right) inputs[first].move = Number(right) - Number(left);
+  inputs[first].jump ||= keys.has('Space');
+  inputs[first].run ||= keys.has('ShiftLeft') || keys.has('ShiftRight');
+  return inputs;
+}
+
+function updateUI(time: number) {
+  const count = snapshots.filter(p => p.playable).slice(0, 4).length;
+  get('players').textContent = count ? `${count} ${count === 1 ? 'explorer' : 'explorers'} connected` : 'Keyboard ready · connect USB & press a button';
+  get('stars').textContent = `✦ ${world.collected.length} / 4`;
+  get('pause').textContent = world.paused ? 'Resume' : 'Pause';
+  get('overlay').hidden = !world.paused && !world.won;
+  if (world.paused || world.won) {
+    get('overlay-kicker').textContent = world.won ? 'EVERYONE MADE IT' : 'TAKE YOUR TIME';
+    get('overlay-title').textContent = world.won ? 'A little further, together.' : 'Adventure paused';
+    get('overlay-message').textContent = world.won ? `${world.collected.length} of 4 stars found. Shall we take another path?` : reason;
+    get('continue').textContent = world.won ? 'Play again →' : 'Keep going →';
+  }
+  if (!get('diagnostics').hidden && time - lastDiagnostics > 150) {
+    lastDiagnostics = time;
+    get('api-status').textContent = `${apiStatus} Secure context: ${window.isSecureContext}.`;
+    get('controller-data').textContent = snapshots.length ? JSON.stringify(snapshots, null, 2) : 'No controllers exposed yet. Check the USB data cable, focus this window, then press ✕.';
+  }
+}
+
+function frame(time: number) {
+  poll();
+  const elapsed = lastTime ? Math.min((time - lastTime) / 1000, 0.1) : 0;
+  lastTime = time;
+  accumulator = world.paused || world.won ? 0 : Math.min(accumulator + elapsed, DT * 12);
+  const input = controls();
+  while (accumulator >= DT) { world = stepWorld(world, input); accumulator -= DT; }
+  render(ctx!, world, world.tick * DT);
+  updateUI(time);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>First Crossing · Machine Room</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div class="wordmark"><span class="mark">m.</span> MACHINE ROOM <span class="tag">PLAY LAB / 001</span></div>
+      <div class="tools">
+        <button id="pause">Pause</button><button id="restart">Start again</button>
+        <button id="fullscreen">Full screen ↗</button>
+      </div>
+    </header>
+    <section class="intro">
+      <div><p class="eyebrow">A LITTLE ADVENTURE TO BEGIN WITH</p><h1>The first crossing<span>.</span></h1></div>
+      <p class="invitation">Find your feet. Reach the flag.<br>Bring everyone along.</p>
+    </section>
+    <section class="stage" aria-label="Platform adventure">
+      <canvas id="game" width="1280" height="720" tabindex="0" aria-label="Platform game. Use arrow keys to move and Space to jump."></canvas>
+      <div class="hud"><span id="players">Keyboard ready</span><span id="stars">✦ 0 / 4</span></div>
+      <div id="overlay" class="overlay" hidden>
+        <p id="overlay-kicker">TAKE YOUR TIME</p><h2 id="overlay-title">Adventure paused</h2>
+        <p id="overlay-message">Ready when you are.</p><button id="continue">Keep going →</button>
+      </div>
+    </section>
+    <footer>
+      <p><b>Move</b> left stick / D-pad <span>·</span> <b>Jump</b> ✕ <span>·</span> <b>Run</b> R2 / □ <span>·</span> <b>Pause</b> Options</p>
+      <button id="diagnostics-toggle" aria-expanded="false">Controller check +</button>
+    </footer>
+    <section id="diagnostics" hidden>
+      <h2>Controller check</h2>
+      <p>Plug each DualSense in with a USB data cable, focus this page, then press a controller button. Up to four standard-mapped controllers can play together. USB transport cannot be confirmed through the browser API.</p>
+      <p>Keyboard fallback: arrows or A/D · Space jump · Shift run · P pause · R restart. Triangle also restarts the level.</p>
+      <p id="api-status"></p><pre id="controller-data">Waiting for input…</pre>
+      <button id="rumble">Test first controller’s rumble</button><p id="rumble-result" role="status"></p>
+    </section>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
