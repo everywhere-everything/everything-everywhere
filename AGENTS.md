@@ -25,6 +25,8 @@ You are collaborating on an **open-source family adventure platform**. The repos
 - Never claim hardware compatibility, platform/browser permissions, model prices or third-party APIs are verified without testing or current documentation.
 - Prioritize an end-to-end, offline-safe vertical slice before adding multiple agents or elaborate graphics.
 - Prefer TypeScript, Vue 3 Composition API, Pinia, and yarn where appropriate; these are user preferences, **not** irrevocable architectural commitments. Ruby/Rails is a possible backend choice, not decided.
+- Ask the user before choosing a programming language, runtime, framework, library, transport or deployment method; offer options rather than picking a default and proceeding. Record the answer in `docs/decisions.md`.
+- Keep everything learned in this repository (skills under `.agents/skills/`, `docs/`, this file), never in an agent's home-directory memory such as `~/.claude` or `~/.codex`. Temporary files go in ignored `.local/tmp/`.
 
 ## Initial task
 
