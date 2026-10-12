@@ -49,6 +49,9 @@
 44. User requested a parental director app served from the Pi, used from a laptop at first, to start the game and name the players. The user chose the stack: a Node.js/TypeScript server, WebSocket via `ws`, a Vue 3 + Vite director app, a Docker container running the latest Node (`node:26.11.1-trixie-slim`) from Debian's `docker.io`, the image built on the Mac and shipped over SSH, and no pairing: anyone on the home Wi-Fi may direct. Names stay in server memory and are never logged. The TV waits for the director but can start the round itself with ✕ or Options, so a missing laptop never blocks play. See [director](director.md).
 45. Agents ask the user before choosing languages, runtimes, frameworks or deployment methods, and keep what they learn in this repository rather than in their own home-directory memory.
 
+46. User asked for the director dashboard to show Pi health and state: temperature, power flags, load, memory, disk, Wi-Fi, uptime and release from the Pi; game state, controllers, frame rate, screen and sound reported by the TV.
+47. User asked to use all DualSense features and the Stream Deck, and for a second game of the agent's choosing. The user chose: WebHID in the TV's Chromium for the DualSense (raw USB reports, pre-approved by Chromium policy, udev access on the Pi), the Stream Deck Mini on the Pi driven by the server with `@elgato-stream-deck/node` (native `node-hid`, USB passthrough into the container), and the game **Firefly Jar**: kids sweep their controllers like nets to catch fireflies, while the parent directs from the Stream Deck. A DualSense and the Stream Deck can be plugged into the Mac for development. The new game is built with Vite, already used for the director (an agent choice the user can revisit).
+
 ## Proposed, not yet decided
 
 - Vue 3 + PixiJS for TV, Phaser for physics, Rive for character animation.
