@@ -2,8 +2,9 @@
 import { computed, ref, watch } from 'vue';
 import { MAX_NAME_LENGTH, MAX_PLAYERS } from '../../shared/protocol.ts';
 import { useConnection } from './connection.ts';
+import StatusPanel from './StatusPanel.vue';
 
-const { link, session, send } = useConnection();
+const { link, session, status: report, send } = useConnection();
 const drafts = ref<string[]>(Array(MAX_PLAYERS).fill(''));
 const editing = ref<number>();
 
@@ -35,27 +36,30 @@ function start() {
     <h1>Director</h1>
     <p class="status" :class="link" role="status">{{ status }}</p>
 
-    <form @submit.prevent="start">
-      <fieldset :disabled="link !== 'connected'">
-        <legend>Players</legend>
-        <label v-for="(_, slot) in drafts" :key="slot">
-          <span>Player {{ slot + 1 }}</span>
-          <input
-            v-model="drafts[slot]"
-            :maxlength="MAX_NAME_LENGTH"
-            :placeholder="String(slot + 1)"
-            autocomplete="off"
-            @focus="editing = slot"
-            @change="rename(slot)"
-          >
-        </label>
-        <p class="hint">Controllers take the player numbers in the order they connect. Empty names show the number.</p>
-      </fieldset>
+    <div class="layout">
+      <form class="panel" @submit.prevent="start">
+        <fieldset :disabled="link !== 'connected'">
+          <legend>Players</legend>
+          <label v-for="(_, slot) in drafts" :key="slot">
+            <span>Player {{ slot + 1 }}</span>
+            <input
+              v-model="drafts[slot]"
+              :maxlength="MAX_NAME_LENGTH"
+              :placeholder="String(slot + 1)"
+              autocomplete="off"
+              @focus="editing = slot"
+              @change="rename(slot)"
+            >
+          </label>
+          <p class="hint">Controllers take the player numbers in the order they connect. Empty names show the number.</p>
+        </fieldset>
 
-      <div class="actions">
-        <button type="submit" :disabled="link !== 'connected'">{{ playing ? 'Start again' : 'Start' }}</button>
-        <button type="button" :disabled="link !== 'connected' || !playing" @click="send({ type: 'stop' })">Stop</button>
-      </div>
-    </form>
+        <div class="actions">
+          <button type="submit" :disabled="link !== 'connected'">{{ playing ? 'Start again' : 'Start' }}</button>
+          <button type="button" :disabled="link !== 'connected' || !playing" @click="send({ type: 'stop' })">Stop</button>
+        </div>
+      </form>
+      <StatusPanel :status="link === 'connected' ? report : undefined" />
+    </div>
   </main>
 </template>

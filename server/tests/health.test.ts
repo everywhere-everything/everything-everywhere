@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { parseThrottled, parseWireless, readHealth } from '../src/health.ts';
+
+const WIRELESS = `Inter-| sta-|   Quality        |   Discarded packets               | Missed | WE
+ face | tus | link level noise |  nwid  crypt   frag  retry   misc | beacon | 22
+ wlan0: 0000   54.  -56.  -256        0      0      0      0     12        0
+`;
+
+async function fakeRoot(files: Record<string, string>) {
+  const root = await mkdtemp(path.join(tmpdir(), 'machine-room-health-'));
+  for (const [file, content] of Object.entries(files)) {
+    await mkdir(path.dirname(path.join(root, file)), { recursive: true });
+    await writeFile(path.join(root, file), content);
+  }
+  return root;
+}
+
+test('a healthy Pi reports no throttling', () => {
+  const throttle = parseThrottled('0\n');
+
+  assert.deepEqual(throttle, { now: [], sinceBoot: [] });
+});
+
+test('under-voltage now and throttling since boot are told apart', () => {
+  const throttle = parseThrottled('40001');
+
+  assert.deepEqual(throttle, { now: ['under-voltage'], sinceBoot: ['throttled'] });
+});
+
+test('the Wi-Fi signal comes from the first wireless device', () => {
+  const wifi = parseWireless(WIRELESS);
+
+  assert.deepEqual(wifi, { device: 'wlan0', signalDbm: -56 });
+});
+
+test('Pi sensors are read when present', async () => {
+  const root = await fakeRoot({
+    'sys/class/thermal/thermal_zone0/temp': '52150\n',
+    'sys/devices/platform/soc/soc:firmware/get_throttled': '50000\n',
+    'proc/net/wireless': WIRELESS,
+  });
+
+  const health = await readHealth(root, '20261012T120000Z-1');
+
+  assert.equal(health.temperatureC, 52.2);
+  assert.deepEqual(health.throttle, { now: [], sinceBoot: ['under-voltage', 'throttled'] });
+  assert.deepEqual(health.wifi, { device: 'wlan0', signalDbm: -56 });
+  assert.equal(health.release, '20261012T120000Z-1');
+  await rm(root, { recursive: true });
+});
+
+test('missing sensors are reported as unknown rather than failing', async () => {
+  const root = await fakeRoot({});
+
+  const health = await readHealth(root, null);
+
+  assert.equal(health.temperatureC, null);
+  assert.equal(health.throttle, null);
+  assert.equal(health.wifi, null);
+  await rm(root, { recursive: true });
+});

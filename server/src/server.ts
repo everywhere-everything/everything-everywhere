@@ -4,10 +4,11 @@ import { networkInterfaces, hostname } from 'node:os';
 import path from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { SOCKET_PATH } from '../../shared/protocol.ts';
-import type { ServerMessage, Session } from '../../shared/protocol.ts';
+import type { ServerMessage, Session, Status, TvStatus } from '../../shared/protocol.ts';
+import { readHealth } from './health.ts';
 import { applyCommand, createSession, parseCommand } from './session.ts';
 
-export type Options = { dist: string; port: number; host?: string };
+export type Options = { dist: string; port: number; host?: string; statusEveryMs?: number; healthRoot?: string };
 export type Running = { server: Server; port: number; close: () => Promise<void> };
 
 const TYPES: Record<string, string> = {
@@ -61,14 +62,30 @@ export function sameOrigin(request: IncomingMessage): boolean {
   try { return new URL(origin).host === request.headers.host; } catch { return false; }
 }
 
-export async function startServer({ dist, port, host }: Options): Promise<Running> {
+// A TV report older than this means the TV page is closed or stuck.
+const TV_STALE_SECONDS = 10;
+
+export async function startServer({ dist, port, host, statusEveryMs = 2000, healthRoot = '/' }: Options): Promise<Running> {
   let session: Session = createSession();
+  let tv: { status: TvStatus; at: number } | undefined;
   const server = createServer((request, response) => {
     if (request.method !== 'GET' && request.method !== 'HEAD') return send(response, 405, 'Method not allowed');
     void serveStatic(dist, request, response);
   });
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 4096 });
   const message = (): string => JSON.stringify({ type: 'session', session, directorUrls: directorUrls(actualPort) } satisfies ServerMessage);
+  const broadcast = (text: string) => { for (const client of sockets.clients) if (client.readyState === client.OPEN) client.send(text); };
+  async function status(): Promise<string> {
+    const age = tv ? (Date.now() - tv.at) / 1000 : null;
+    const current: Status = {
+      health: await readHealth(healthRoot),
+      tv: tv && age !== null && age < TV_STALE_SECONDS ? tv.status : null,
+      tvSeenSecondsAgo: age === null ? null : Math.round(age),
+    };
+    return JSON.stringify({ type: 'status', status: current } satisfies ServerMessage);
+  }
+  // Health is read only while someone is watching.
+  const ticker = setInterval(() => { if (sockets.clients.size) void status().then(broadcast); }, statusEveryMs);
   server.on('upgrade', (request, socket, head) => {
     if (new URL(request.url ?? '/', 'http://localhost').pathname !== SOCKET_PATH || !sameOrigin(request)) {
       socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
@@ -78,16 +95,17 @@ export async function startServer({ dist, port, host }: Options): Promise<Runnin
   });
   sockets.on('connection', (client: WebSocket) => {
     client.send(message());
+    void status().then(text => client.send(text));
     client.on('message', data => {
       let raw: unknown;
       try { raw = JSON.parse(String(data)); } catch { return; }
       const command = parseCommand(raw);
       if (!command) return;
+      if (command.type === 'tv-status') { tv = { status: command.status, at: Date.now() }; return; }
       const next = applyCommand(session, command);
       if (next === session) return;
       session = next;
-      const update = message();
-      for (const other of sockets.clients) if (other.readyState === other.OPEN) other.send(update);
+      broadcast(message());
     });
   });
   await new Promise<void>(resolve => server.listen(port, host, resolve));
@@ -96,6 +114,7 @@ export async function startServer({ dist, port, host }: Options): Promise<Runnin
   return {
     server, port: actualPort,
     close: () => new Promise(resolve => {
+      clearInterval(ticker);
       for (const client of sockets.clients) client.terminate();
       sockets.close();
       server.close(() => resolve());

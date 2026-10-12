@@ -22,6 +22,8 @@ let previousIndexes = new Set<number>();
 let accumulator = 0;
 let lastTime = 0;
 let lastDiagnostics = 0;
+let lastReport = 0;
+let framesSinceReport = 0;
 let reason = 'Ready when you are.';
 let names: string[] = [];
 let round: number | undefined;
@@ -163,6 +165,21 @@ function updateUI(time: number) {
   }
 }
 
+// Tells the director what the TV is doing, every two seconds.
+function report(time: number) {
+  framesSinceReport++;
+  if (time - lastReport < 2000) return;
+  const fps = lastReport ? Math.round((framesSinceReport * 1000) / (time - lastReport)) : 0;
+  lastReport = time; framesSinceReport = 0;
+  const state = waiting() ? 'waiting' : world.won ? 'won' : world.paused ? 'paused' : 'playing';
+  const pixels = (n: number) => Math.round(n * devicePixelRatio);
+  director.send({ type: 'tv-status', status: {
+    state, players: world.active.length, diamonds: world.collected.length,
+    controllers: snapshots.map(pad => pad.id), fps,
+    viewport: `${pixels(screen.width)}×${pixels(screen.height)}`, sound: sound.muted ? 'muted' : 'on',
+  } });
+}
+
 function frame(time: number) {
   poll();
   const elapsed = lastTime ? Math.min((time - lastTime) / 1000, 0.1) : 0;
@@ -177,6 +194,7 @@ function frame(time: number) {
   }
   render(ctx!, world, names);
   updateUI(time);
+  report(time);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

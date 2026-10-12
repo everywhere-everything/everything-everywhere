@@ -16,6 +16,15 @@ TV kiosk Chromium ── / ───────┘    holds the session: phase,
 - `director/`: Vue 3 + Vite page with four name fields, Start (Start again while playing) and Stop. It reconnects after the Pi restarts.
 - The TV (`examples/platformer/src/director.ts`) shows "Waiting for the director" with the director's address until a round starts, then restarts the level and shows the names above the characters. ✕, Options or Enter on the waiting screen asks the server to start, so play never depends on the laptop. Without a session server (a plain static preview) the game plays straight away.
 
+## Status dashboard
+
+Next to the player names, the director shows the TV and the Pi, refreshed every two seconds while a director is open:
+
+- **TV**, reported by the game page itself: waiting/playing/paused/won, players and diamonds, connected controllers, frames a second (below 55 is flagged), screen pixels and whether sound is muted. No report for 10 seconds shows the TV as not responding.
+- **Raspberry Pi**, read by the server from the kernel: temperature (`/sys/class/thermal/thermal_zone0/temp`; warning at 70 °C, bad at 80 °C where the Pi 5 throttles), power and throttling flags (`/sys/devices/platform/soc/soc:firmware/get_throttled`, the same bits as `vcgencmd get_throttled`, split into "now" and "since boot"), load, memory, disk, Wi-Fi signal (`/proc/net/wireless`), uptime and the deployed release.
+
+Sensors that cannot be read show as unknown. On a Mac they all are; on the Pi, whether Docker's read-only `/sys` exposes the thermal and firmware files to the container has not been checked yet.
+
 ## Access
 
 No pairing, by the user's choice: any device on the home network can open the director, start or stop the game and read the names. Guests on the Wi-Fi can therefore do the same. Pairing remains open decision 7 when phones or private director data arrive.

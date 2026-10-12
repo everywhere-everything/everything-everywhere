@@ -14,12 +14,20 @@ async function fixture() {
   await writeFile(path.join(dist, 'platformer/index.html'), 'game');
   await writeFile(path.join(dist, 'director/index.html'), 'director');
   await writeFile(path.join(dist, 'secret.txt'), 'outside');
-  const running = await startServer({ dist, port: 0, host: '127.0.0.1' });
+  const running = await startServer({ dist, port: 0, host: '127.0.0.1', statusEveryMs: 50 });
   return { running, cleanup: async () => { await running.close(); await rm(dist, { recursive: true }); } };
 }
 
-function nextMessage(socket: WebSocket) {
-  return once(socket, 'message').then(([data]) => JSON.parse(String(data)));
+function nextMessage(socket: WebSocket, type = 'session', matches: (message: any) => boolean = () => true): Promise<any> {
+  return new Promise(resolve => {
+    const listen = (data: unknown) => {
+      const message = JSON.parse(String(data));
+      if (message.type !== type || !matches(message)) return;
+      socket.off('message', listen);
+      resolve(message);
+    };
+    socket.on('message', listen);
+  });
 }
 
 async function connect(port: number, origin?: string) {
@@ -29,30 +37,31 @@ async function connect(port: number, origin?: string) {
   return { socket, first: await first };
 }
 
-test('serves the game at the root and the director under /director/', async () => {
+test('serves the game at the root and the director under /director/', async t => {
   const { running, cleanup } = await fixture();
+  t.after(cleanup);
 
   const game = await fetch(`http://127.0.0.1:${running.port}/`);
   const director = await fetch(`http://127.0.0.1:${running.port}/director/`);
 
   assert.equal(await game.text(), 'game');
   assert.equal(await director.text(), 'director');
-  await cleanup();
 });
 
-test('does not serve files outside the built folders', async () => {
+test('does not serve files outside the built folders', async t => {
   const { running, cleanup } = await fixture();
+  t.after(cleanup);
 
   const escaped = await fetch(`http://127.0.0.1:${running.port}/%2e%2e/secret.txt`);
   const posted = await fetch(`http://127.0.0.1:${running.port}/`, { method: 'POST' });
 
   assert.equal(escaped.status, 404);
   assert.equal(posted.status, 405);
-  await cleanup();
 });
 
-test('a director start reaches the TV with the names', async () => {
+test('a director start reaches the TV with the names', async t => {
   const { running, cleanup } = await fixture();
+  t.after(cleanup);
   const tv = await connect(running.port);
   const director = await connect(running.port);
 
@@ -67,15 +76,30 @@ test('a director start reaches the TV with the names', async () => {
   assert.ok(tv.first.directorUrls.every((url: string) => url.endsWith(`:${running.port}/director/`)));
   assert.deepEqual(message.session, { phase: 'playing', round: 1, names: ['Ada', '', '', ''] });
   tv.socket.close(); director.socket.close();
-  await cleanup();
 });
 
-test('a page from another site cannot open the socket', async () => {
+test('directors receive Pi health and the latest TV report', async t => {
   const { running, cleanup } = await fixture();
+  t.after(cleanup);
+  const tv = await connect(running.port);
+  const director = await connect(running.port);
+  const report = { state: 'playing', players: 2, diamonds: 1, controllers: ['DualSense'], fps: 60, viewport: '1920×1080', sound: 'on' };
+
+  tv.socket.send(JSON.stringify({ type: 'tv-status', status: report }));
+  const message = await nextMessage(director.socket, 'status', candidate => candidate.status.tv !== null);
+
+  assert.deepEqual(message.status.tv, report);
+  assert.equal(message.status.tvSeenSecondsAgo, 0);
+  assert.ok(message.status.health.memory.totalBytes > 0);
+  tv.socket.close(); director.socket.close();
+});
+
+test('a page from another site cannot open the socket', async t => {
+  const { running, cleanup } = await fixture();
+  t.after(cleanup);
   const socket = new WebSocket(`ws://127.0.0.1:${running.port}/socket`, { origin: 'http://example.com' });
 
   const [error] = await once(socket, 'error');
 
   assert.match(String(error), /403/);
-  await cleanup();
 });

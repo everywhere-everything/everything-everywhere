@@ -1,6 +1,6 @@
 import { ref, shallowRef } from 'vue';
 import { SOCKET_PATH } from '../../shared/protocol.ts';
-import type { Command, ServerMessage, Session } from '../../shared/protocol.ts';
+import type { Command, ServerMessage, Session, Status } from '../../shared/protocol.ts';
 
 export type Link = 'connecting' | 'connected' | 'disconnected';
 
@@ -8,6 +8,7 @@ export type Link = 'connecting' | 'connected' | 'disconnected';
 export function useConnection() {
   const link = ref<Link>('connecting');
   const session = shallowRef<Session>();
+  const status = shallowRef<Status>();
   let socket: WebSocket | undefined;
 
   function open() {
@@ -17,6 +18,7 @@ export function useConnection() {
     socket.onmessage = event => {
       const message = JSON.parse(event.data) as ServerMessage;
       if (message.type === 'session') session.value = message.session;
+      if (message.type === 'status') status.value = message.status;
     };
     socket.onclose = () => {
       link.value = 'disconnected';
@@ -29,5 +31,5 @@ export function useConnection() {
   }
 
   open();
-  return { link, session, send };
+  return { link, session, status, send };
 }
