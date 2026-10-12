@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# Run as the normal desktop user on Raspberry Pi OS with desktop, using labwc.
+set -euo pipefail
+if [[ "$(uname -s)" != Linux || ! -r /proc/device-tree/model ]]; then
+  echo 'Run this installer on the Raspberry Pi, not on the Mac.' >&2; exit 1
+fi
+if [[ "$(id -u)" == 0 ]]; then
+  echo 'Run as the normal desktop user, without sudo. It requests sudo where needed.' >&2; exit 1
+fi
+for tool in python3 chromium labwc raspi-config systemctl; do
+  command -v "$tool" >/dev/null || { echo "Missing $tool. Use Raspberry Pi OS with desktop and labwc." >&2; exit 1; }
+done
+test -f "$HOME/machine-room/current/index.html" || { echo 'Deploy the static build first.' >&2; exit 1; }
+systemctl --user show-environment >/dev/null
+sudo -v
+mkdir -p "$HOME/.config/systemd/user" "$HOME/.config/labwc" "$HOME/.local/bin" "$HOME/.local/state/machine-room"
+
+cat > "$HOME/.config/systemd/user/machine-room-web.service" <<'UNIT'
+[Unit]
+Description=Machine Room local static game
+
+[Service]
+ExecStart=/usr/bin/python3 -m http.server 8080 --bind 127.0.0.1 --directory %h/machine-room/current
+Restart=on-failure
+RestartSec=2
+StandardOutput=null
+StandardError=null
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target
+UNIT
+
+cat > "$HOME/.config/systemd/user/machine-room-tv.service" <<'UNIT'
+[Unit]
+Description=Machine Room TV browser
+Requires=machine-room-web.service
+After=machine-room-web.service
+
+[Service]
+ExecStart=%h/.local/bin/machine-room-browser
+Restart=always
+RestartSec=3
+StandardOutput=null
+StandardError=null
+NoNewPrivileges=true
+UNIT
+
+cat > "$HOME/.local/bin/machine-room-browser" <<'BROWSER'
+#!/usr/bin/env bash
+set -euo pipefail
+python3 - <<'PY'
+import time
+import urllib.request
+for attempt in range(100):
+    try:
+        with urllib.request.urlopen('http://127.0.0.1:8080/index.html', timeout=1) as response:
+            if response.status == 200:
+                break
+    except OSError:
+        pass
+    time.sleep(0.1)
+else:
+    raise SystemExit('Local game server did not become ready.')
+PY
+exec chromium --kiosk --no-first-run --no-default-browser-check \
+  --disable-background-networking --disable-sync --password-store=basic \
+  --user-data-dir="$HOME/.local/state/machine-room/chromium" http://127.0.0.1:8080/
+BROWSER
+
+cat > "$HOME/.local/bin/machine-room-session" <<'SESSION'
+#!/usr/bin/env bash
+set -euo pipefail
+# Import display variables only, rather than copying the entire login environment.
+for variable in WAYLAND_DISPLAY DISPLAY XDG_RUNTIME_DIR XDG_SESSION_TYPE XDG_CURRENT_DESKTOP; do
+  if [[ -n "${!variable:-}" ]]; then systemctl --user import-environment "$variable"; fi
+done
+systemctl --user restart machine-room-tv.service
+SESSION
+chmod 755 "$HOME/.local/bin/machine-room-browser" "$HOME/.local/bin/machine-room-session"
+
+# User autostart overrides labwc's default. Preserve it so panel/network/audio
+# startup is not accidentally removed. Preserve a pre-existing user file too.
+autostart="$HOME/.config/labwc/autostart"
+if [[ ! -f "$autostart" ]]; then
+  if [[ -f /etc/xdg/labwc/autostart ]]; then cp /etc/xdg/labwc/autostart "$autostart";
+  else touch "$autostart"; fi
+fi
+if ! grep -qF '# Machine Room TV startup' "$autostart"; then
+  cp -n "$autostart" "$autostart.before-machine-room" || true
+  cat >> "$autostart" <<'AUTOSTART'
+
+# Machine Room TV startup
+"$HOME/.local/bin/machine-room-session" &
+AUTOSTART
+fi
+sudo raspi-config nonint do_boot_behaviour B4
+sudo raspi-config nonint do_blanking 1
+systemctl --user daemon-reload
+systemctl --user enable --now machine-room-web.service
+echo 'Installed local serving and TV auto-start. Reboot when ready.'
+echo 'Recovery: systemctl --user stop machine-room-tv.service'
