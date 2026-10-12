@@ -1,0 +1,14 @@
+# Family privacy and safety — design baseline
+
+- Parent owns setup, cloud permissions, content controls and data sharing.
+- No automatic sharing of child images, audio, names, locations or raw sessions with GitHub or community agents.
+- Prefer local interpretation for webcam/sensor data when practical; request explicit informed adult consent for cloud processing, explain provider and retention implications.
+- Avoid storing raw audio/video by default; allow clear deletion and session data controls.
+- Distinguish private parent director data from player-facing fiction; prevent secret leakage.
+- The AI may propose gameplay but must not autonomously operate unsafe hardware, give electrical construction instructions to children without appropriate adult safeguards, or run unreviewed code.
+- Ensure parent can pause, override, stop recording and end the experience at any time.
+- Provide age-appropriate storytelling controls and content moderation; do not rely on model behavior alone.
+- Treat camera interpretation as fallible and avoid asserting certainty about a child or object.
+- Avoid exposing local web controls to unauthenticated neighbors/guests; implement pairing, session-scoped permissions and CSRF/origin protections.
+- No secrets/API keys in repo, logs, TV, or player phone. Use environment variables or protected storage.
+- These are design requirements, not a claim of legal compliance; assess applicable privacy laws before public release.
