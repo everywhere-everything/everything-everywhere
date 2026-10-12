@@ -2,13 +2,24 @@
   "name": "machine-room-prototypes",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24.3.0" },
+  "engines": {
+    "node": ">=25"
+  },
   "packageManager": "yarn@1.22.22",
   "scripts": {
-    "build": "node scripts/build-platformer.mjs",
-    "test": "yarn build && node --test examples/platformer/tests/*.test.mjs",
-    "dev": "yarn build && python3 -m http.server 8080 --bind 127.0.0.1 --directory dist/platformer",
+    "build": "node scripts/build-platformer.mjs && vite build --logLevel warn && vite build --config vite.server.config.ts --logLevel warn",
+    "test": "yarn build && node --test examples/platformer/tests/*.test.mjs server/tests/*.test.ts",
+    "dev": "yarn build && HOST=127.0.0.1 node dist/server/main.js",
     "deploy": "python3 scripts/pi/deploy.py",
     "test:deploy": "python3 -m unittest discover -s scripts/pi -p 'test_*.py'"
+  },
+  "dependencies": {
+    "vue": "3.5.43",
+    "ws": "8.22.0"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-vue": "6.0.10",
+    "vite": "8.3.4"
   }
 }
