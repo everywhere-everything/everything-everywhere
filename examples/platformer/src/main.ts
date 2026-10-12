@@ -93,15 +93,16 @@ function controls(): Record<string, Controls> {
 
 function updateUI(time: number) {
   const count = snapshots.filter(p => p.playable).slice(0, 4).length;
-  get('players').textContent = count ? `${count} ${count === 1 ? 'explorer' : 'explorers'} connected` : 'Keyboard ready · connect USB & press a button';
-  get('stars').textContent = `✦ ${world.collected.length} / 4`;
+  get('players').textContent = count ? `${count} × □` : '□ 1 · USB: ✕';
+  get('stars').textContent = `◇ ${world.collected.length} / 4`;
   get('pause').textContent = world.paused ? 'Resume' : 'Pause';
   get('overlay').hidden = !world.paused && !world.won;
   if (world.paused || world.won) {
-    get('overlay-kicker').textContent = world.won ? 'EVERYONE MADE IT' : 'TAKE YOUR TIME';
-    get('overlay-title').textContent = world.won ? 'A little further, together.' : 'Adventure paused';
-    get('overlay-message').textContent = world.won ? `${world.collected.length} of 4 stars found. Shall we take another path?` : reason;
-    get('continue').textContent = world.won ? 'Play again →' : 'Keep going →';
+    get('overlay-kicker').textContent = '';
+    get('overlay-title').textContent = world.won ? '✓' : 'Ⅱ';
+    get('overlay-message').textContent = world.won ? `◇ ${world.collected.length} / 4` : reason;
+    get('continue').textContent = world.won ? '↻' : '▶';
+    get('continue').setAttribute('aria-label', world.won ? 'Play again' : 'Continue');
   }
   if (!get('diagnostics').hidden && time - lastDiagnostics > 150) {
     lastDiagnostics = time;
@@ -117,7 +118,7 @@ function frame(time: number) {
   accumulator = world.paused || world.won ? 0 : Math.min(accumulator + elapsed, DT * 12);
   const input = controls();
   while (accumulator >= DT) { world = stepWorld(world, input); accumulator -= DT; }
-  render(ctx!, world, world.tick * DT);
+  render(ctx!, world);
   updateUI(time);
   requestAnimationFrame(frame);
 }
