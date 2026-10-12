@@ -3,8 +3,9 @@ export const HEIGHT = 720;
 export const DT = 1 / 120;
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Controls = { move: number; jump: boolean; run: boolean };
+export type Facing = 'left' | 'right';
 export type Player = Rect & {
-  id: string; vx: number; vy: number; grounded: boolean;
+  id: string; vx: number; vy: number; grounded: boolean; facing: Facing;
   jumpHeld: boolean; coyote: number; buffer: number; rescues: number;
 };
 export type World = {
@@ -21,7 +22,7 @@ export const STARS = [{ x: 315, y: 482 }, { x: 540, y: 412 }, { x: 785, y: 342 }
 export const GOAL: Rect = { x: 1190, y: 500, w: 45, h: 120 };
 export const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 export function spawn(id: string, slot = 0): Player {
-  return { id, x: 65 + slot * 46, y: 576, w: 30, h: 44, vx: 0, vy: 0,
+  return { id, x: 65 + slot * 46, y: 576, w: 30, h: 44, vx: 0, vy: 0, facing: 'right',
     grounded: true, jumpHeld: false, coyote: 8, buffer: 0, rescues: 0 };
 }
 export function createWorld(): World { return { tick: 0, paused: false, won: false, players: {}, active: [], collected: [] }; }
@@ -41,6 +42,8 @@ export function stepWorld(world: World, inputs: Record<string, Controls>): World
     const input = inputs[id];
     const move = Number.isFinite(input.move) ? Math.max(-1, Math.min(1, input.move)) : 0;
     const jump = input.jump === true;
+    // A small dead zone keeps stick drift from turning an idle player around.
+    if (Math.abs(move) > 0.2) p.facing = move > 0 ? 'right' : 'left';
     p.coyote = p.grounded ? 8 : Math.max(0, p.coyote - 1);
     p.buffer = jump && !p.jumpHeld ? 8 : Math.max(0, p.buffer - 1);
     if (p.buffer > 0 && p.coyote > 0) {
@@ -72,6 +75,7 @@ export function stepWorld(world: World, inputs: Record<string, Controls>): World
       const rescued = spawn(id, slot);
       rescued.rescues = old.rescues + 1;
       rescued.jumpHeld = jump;
+      rescued.facing = p.facing;
       next.players[id] = rescued;
       continue;
     }

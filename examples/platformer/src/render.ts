@@ -1,5 +1,5 @@
 import { WIDTH, HEIGHT, PLATFORMS, STARS, GOAL } from './world.js';
-import type { World, Rect } from './world.js';
+import type { World, Rect, Player } from './world.js';
 
 // Picture-book style chosen by the family: loose ink lines and watercolour washes on paper.
 // Children's drawings supply the characters; without them players stay inked outlines.
@@ -11,16 +11,20 @@ const WASH = {
   ochre: 'rgba(214, 166, 70, 0.8)',
   sky: 'rgba(132, 168, 196, 0.22)',
   wood: 'rgba(170, 112, 60, 0.82)',
+  leaf: ['rgba(76, 146, 72, 0.8)', 'rgba(46, 112, 58, 0.5)', 'rgba(140, 184, 88, 0.45)'],
 };
 const FONT = '"URW Gothic", "Century Gothic", "Avenir Next", sans-serif';
 
 const playerArt = new Image();
+playerArt.onload = () => { paintedPlayer = undefined; };
 playerArt.src = './family-art/player.png';
 const backgroundArt = new Image();
 backgroundArt.onload = () => { scenery = undefined; };
 backgroundArt.src = './family-art/background.png';
 // Where the drawn body sits within player.png, so the hitbox lines up with the body rather than the raised sign.
 const ART_BODY = { left: 0.32, right: 0.81, bottom: 0.96 };
+// The child drew the character looking to the left.
+const ART_FACING = 'left';
 
 type Point = [number, number];
 
@@ -162,14 +166,47 @@ function diamond(ctx: CanvasRenderingContext2D, x: number, y: number, seed: numb
   ink(ctx, shape, seed, 2.5);
 }
 
-function drawPlayer(ctx: CanvasRenderingContext2D, player: Rect): boolean {
+let paintedPlayer: HTMLCanvasElement | undefined;
+
+// The child's lines over a green wash that bleeds slightly past them, painted once.
+function paintPlayer(): HTMLCanvasElement {
+  const { naturalWidth: w, naturalHeight: h } = playerArt;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  const bleed = w * 0.012;
+  ctx.drawImage(playerArt, bleed, bleed * 0.7);
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.fillStyle = WASH.leaf[0];
+  ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = 'source-atop';
+  for (let i = 0; i < 14; i++) {
+    ctx.fillStyle = WASH.leaf[i % WASH.leaf.length];
+    ctx.beginPath();
+    ctx.ellipse(noise(i + 0.3) * w, noise(i + 0.7) * h, w * (0.12 + noise(i) * 0.2), h * (0.1 + noise(i + 0.1) * 0.18), noise(i + 0.9) * Math.PI, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.drawImage(playerArt, 0, 0);
+  return canvas;
+}
+
+function drawPlayer(ctx: CanvasRenderingContext2D, player: Player, tick: number): boolean {
   if (!playerArt.complete || !playerArt.naturalWidth) return false;
+  paintedPlayer ??= paintPlayer();
   const scale = player.w / ((ART_BODY.right - ART_BODY.left) * playerArt.naturalWidth);
   const width = playerArt.naturalWidth * scale;
   const height = playerArt.naturalHeight * scale;
-  const x = player.x - ART_BODY.left * width;
-  const y = player.y + player.h - ART_BODY.bottom * height;
-  ctx.drawImage(playerArt, x, y, width, height);
+  // A gentle idle breath, quicker and bouncier while walking; physics never sees it.
+  const walking = player.grounded && Math.abs(player.vx) > 20;
+  const bob = walking ? -Math.abs(Math.sin(tick / 9)) * 4 : Math.sin(tick / 50) * 1.5;
+  const centre = (ART_BODY.left + ART_BODY.right) / 2;
+  ctx.save();
+  ctx.translate(player.x + player.w / 2, player.y + player.h - ART_BODY.bottom * height + bob);
+  if (player.facing !== ART_FACING) ctx.scale(-1, 1);
+  ctx.drawImage(paintedPlayer, -centre * width, 0, width, height);
+  ctx.restore();
   return true;
 }
 
@@ -191,7 +228,7 @@ export function render(ctx: CanvasRenderingContext2D, world: World): void {
       ctx.fill();
     }
     ctx.fillStyle = INK;
-    if (drawPlayer(ctx, player)) ctx.fillText(String(slot + 1), player.x + player.w / 2, player.y - 12);
+    if (drawPlayer(ctx, player, world.tick)) ctx.fillText(String(slot + 1), player.x + player.w / 2, player.y - 12);
     else {
       ink(ctx, corners(player), 300 + slot * 7, 2.5);
       ctx.fillText(String(slot + 1), player.x + player.w / 2, player.y + 30);

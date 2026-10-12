@@ -127,3 +127,15 @@ test('the real level can be crossed using only movement and jump inputs', () => 
   assert.equal(world.players.p.rescues, 0);
   assert.ok(world.collected.length >= 3);
 });
+
+test('players face the way they last moved and ignore stick drift', () => {
+  const start = withPlayer(spawn('p'));
+
+  const left = ticks(start, 10, { move: -1, jump: false, run: false });
+  const drift = ticks(left, 10, { move: 0.1, jump: false, run: false });
+  const right = ticks(drift, 10, { move: 0.6, jump: false, run: false });
+
+  assert.equal(start.players.p.facing, 'right');
+  assert.equal(drift.players.p.facing, 'left');
+  assert.equal(right.players.p.facing, 'right');
+});
