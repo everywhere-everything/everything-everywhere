@@ -32,6 +32,10 @@
 28. Current user request (2026-10-12): make a first playable game on a Raspberry Pi to prove the basics. Actual board model and available accessories still need confirmation; a power brick was reported as 5 V / 1 A, with exact model unverified.
 29. Hardware follow-up (2026-10-12): user confirms Raspberry Pi 5 with 8 GB RAM and a microSD card attached to the Mac. Requests OS installation, Wi-Fi, TV auto-start and management from this Mac. Account username: `machineroom`. OS write, connectivity and TV startup are not yet verified.
 30. User requests a dedicated SSH key stored inside this repository, uncommitted. Created `.local/ssh/machineroom_ed25519` and its public key; the directory is excluded in `.gitignore`. Key pair and local file permissions verified. Authentication on the Pi is not yet tested. Credentials must not be recorded in project documentation.
+31. Follow-up: the user selected a Mario-like platformer and USB PS5 controller input as the first hardware checkpoint. Implemented an isolated TypeScript/Canvas prototype with a deterministic fixed-tick world and browser Gamepad adapter; this does not select the full platform architecture. See [platformer spec](game-modes/platformer.md).
+32. The user explicitly requested black and white shapes and symbols so children can create the visual style. Decorative art and branding were removed before the TV deployment. Mac browser preview approved before proceeding to the Pi.
+33. SSH key authentication is now verified at the observed LAN address `192.168.1.50`. The board reports Pi 5 Model B Rev 1.0, aarch64, Trixie 13.7 desktop, Chromium and labwc. USB enumeration detects Sony DualSense `054c:0ce6`. `throttled=0x0` observed; supply rating and sustained stability remain unresolved.
+34. User requested OS/Wi-Fi management, code transfer and TV auto-start, and explicitly authorized showing the reviewed prototype on the TV. Static release uploaded, local server and Chromium kiosk started, labwc auto-start installed. Reboot/offline startup and physical button/rumble acceptance remain unverified. See [Pi runbook](pi-setup.md).
 
 ## Proposed, not yet decided
 
@@ -41,7 +45,7 @@
 - Layered model routing and separate coding agent.
 - Draw the World as first vertical slice.
 - Runtime language, backend framework, storage, network topology and process boundaries.
-- [Beacon Rescue first-Pi proposal](proposals/first-slice.md): parent-confirmed physical inventions, offline deterministic gameplay, and a single-browser TypeScript/Vue prototype with keyboard controls. Recommended for the current basics-first request; neither this slice nor its architecture is approved. Draw the World remains an alternative.
+- [Beacon Rescue proposal](proposals/first-slice.md): retained as an unapproved physical-adventure concept. The user selected the platformer above for the first hardware checkpoint. Draw the World remains a future candidate.
 
 ## Open decisions for next phase
 

@@ -1,0 +1,64 @@
+# Pi platformer runbook
+
+## Local development
+
+Use Node 24.3 or newer, yarn 1.22 and Python 3. No package downloads are required. Tested with Node 25.6.1, yarn 1.22.22, Python 3.14.3 on the development Mac.
+
+```sh
+yarn test
+yarn test:deploy
+yarn dev
+```
+
+Open <http://localhost:8080>. Arrows/A/D move, Space jumps, Shift runs, P pauses, R restarts. `?` opens controls and controller diagnostics. Plug a controller into the machine running the browser and press a button after focusing the page. A controller connected to the Pi does not control a browser on the Mac.
+
+`yarn build` writes static files into `dist/platformer`. The build uses experimental Node type stripping, not TypeScript typechecking. The Pi requires no Node installation. The browser and game make no external asset or API requests.
+
+## SSH and deployment
+
+Pi: `machine-room`, account `machineroom`. Observed LAN address: `192.168.1.50`; DHCP may change it. Key and host trust file are in ignored `.local/ssh/`. Never commit that directory or copy it to the Pi.
+
+```sh
+yarn deploy --host 192.168.1.50 --check
+# First setup: copies the build, then installs reviewed desktop-user services.
+yarn deploy --host 192.168.1.50 --setup
+# Later updates: upload a new release, atomically activate, restart TV if running.
+yarn deploy --host 192.168.1.50
+# Return to the previous complete release (requires a previous deployment).
+yarn deploy --host 192.168.1.50 --rollback
+```
+
+First setup requests the Pi account's sudo password interactively. The installer sets desktop auto-login and disables display blanking, preserves existing labwc desktop startup, and adds a TV startup hook. No reboot is automatic. The user has requested and approved this Pi setup; further deployment remains an explicit action, not a background workflow.
+
+For an already running desktop, start the installed TV service:
+
+```sh
+ssh -i .local/ssh/machineroom_ed25519 -o UserKnownHostsFile=.local/ssh/known_hosts machineroom@192.168.1.50 'systemctl --user start machine-room-tv.service'
+```
+
+The static server listens only on Pi loopback port 8080. Desktop startup imports the display environment before launching kiosk Chromium. Current desktop sessions normally already provide that environment. Application request logging is disabled; controller diagnostics are in-memory and visible only when opened. The dedicated game-only Chromium profile uses `--password-store=basic` to avoid a desktop keyring creation prompt on auto-login. Do not use this profile for accounts or saved credentials.
+
+## Recovery
+
+Over the same SSH connection:
+
+```sh
+systemctl --user status machine-room-web.service machine-room-tv.service
+systemctl --user stop machine-room-tv.service
+systemctl --user restart machine-room-tv.service
+vcgencmd get_throttled
+```
+
+To disable TV auto-start, remove only the `# Machine Room TV startup` block from `~/.config/labwc/autostart`. The original user file is backed up as `autostart.before-machine-room`; preserve later user edits when restoring. Desktop auto-login/blanking can be changed with `sudo raspi-config`. The installer makes no Wi-Fi changes. Use Raspberry Pi Imager customization for fresh OS/Wi-Fi/SSH setup; do not reflash a working installation.
+
+## Evidence and remaining checks — 2026-10-12
+
+Verified over SSH: Raspberry Pi 5 Model B Rev 1.0, aarch64, Debian/Raspberry Pi OS desktop based on Trixie 13.7, Chromium and labwc installed. `lsusb` detects `054c:0ce6` Sony DualSense over USB. `vcgencmd get_throttled` returned `0x0` at inspection. Supply model/rating and stability under game/controller load remain unverified.
+
+Deployment verified: release activation, loopback HTTP response, both user services active, Chromium kiosk running with zero service restarts at inspection. TV auto-start installed; no reboot performed. A keyring creation prompt was reported and the browser launch was updated to use the dedicated basic password store described above.
+
+Automated: 18 controller/physics tests and four deployment/rollback tests pass. A scripted input route reaches the flag without a respawn. Mac Chromium smoke check exercised keyboard input, pause/resume and diagnostics; no page exceptions or external requests, canvas fills a 1280×720 viewport. Physical button input, rumble, four-controller play and a 30-minute Pi stability run remain to be checked. Gamepad API cannot prove cable transport or advanced DualSense capability.
+
+Before calling hardware acceptance complete, test movement/jump/analog run/pause/restart, unplug/reconnect, optional rumble, all players reaching the flag, startup after a reboot, startup without internet, and a 30-minute session without crashes or power warnings. No camera or microphone capture is needed for these checks.
+
+References: [official Pi kiosk guide](https://www.raspberrypi.com/tutorials/how-to-use-a-raspberry-pi-in-kiosk-mode/), [Pi power requirements](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#power-supply), [browser Gamepad API](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API/Using_the_Gamepad_API). Documentation describes capabilities; measured results above describe this setup.

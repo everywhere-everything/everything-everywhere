@@ -1,6 +1,6 @@
 # First Pi playable: Beacon Rescue
 
-Status: **proposed, awaiting review**. No game or architecture is approved yet.
+Status: **unapproved alternative, superseded for the first hardware checkpoint**. The user subsequently selected a USB-controller [platformer](../game-modes/platformer.md). The proposal below is retained for future physical-first adventure work; its architecture is not approved.
 
 ## What we are proving
 
