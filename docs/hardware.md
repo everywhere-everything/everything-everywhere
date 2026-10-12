@@ -28,3 +28,11 @@ Each device advertises: identity, input/output features, dynamic affordances, li
 ## DualSense over Bluetooth (researched 2026-10-12, not tested)
 
 Since the PS5 system update of 17 September 2025, a DualSense stores up to four pairings: hold PS plus a face button for five seconds to pair a slot, and PS plus that button to switch. The Pi could take a slot without unpairing the PS5. On the Pi, Linux `hid-playstation` supports Bluetooth, but browser input, rumble and light bar over Bluetooth are unverified; the controller speaker is USB-only there; and the Pi 5 shares one radio between Bluetooth and 2.4 GHz Wi-Fi, so 5 GHz Wi-Fi is preferable if latency appears. Switching the controller back to the PS5 looks like a disconnect and pauses the game. Sources: [PlayStation Blog](https://blog.playstation.com/2025/07/23/new-ps5-system-update-beta-previews-dualsense-wireless-controller-pairing-across-multiple-devices), [Gematsu](https://www.gematsu.com/2025/09/ps5-system-software-update-launches-september-17-adds-dualsense-wireless-controller-pairing-across-multiple-devices-power-saver).
+
+## What the prototype uses (2026-10-12)
+
+**DualSense over USB, WebHID in Chromium** (decision 47). `shared/dualsense.ts` reads input report 0x01 (sticks, triggers, buttons, gyroscope in °/s, accelerometer in g, two touch points, battery) and writes output report 0x02 (rumble motors, light bar, player lights, mute light, both adaptive triggers). Layouts follow Linux `hid-playstation`; trigger modes (0x01 resistance, 0x02 section, 0x06 vibration, 0x05 off) follow community research. Gyroscope and accelerometer are uncalibrated (full-scale conversion, no factory calibration report). The browser's Gamepad API keeps working alongside. On the Pi, a Chromium policy pre-approves the controllers for the kiosk page and a udev rule grants hidraw access.
+
+**Stream Deck Mini, from the server** with `@elgato-stream-deck/node` and its native `node-hid`. Six 80×80 LCD keys whose icons follow the game and the director's levers (`server/src/deck-layout.ts`, `deck-icons.ts`). The container gets the host's `/dev` but may only open hidraw devices, and udev gives the `plugdev` group access to Elgato devices only.
+
+Neither has been tested with real hardware yet; record results in [the runbook](pi-setup.md).

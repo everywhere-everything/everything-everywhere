@@ -25,6 +25,10 @@ Next to the player names, the director shows the TV and the Pi, refreshed every 
 
 Sensors that cannot be read show as unknown. On a Mac they all are; on the Pi, whether Docker's read-only `/sys` exposes the thermal and firmware files to the container has not been checked yet.
 
+## Games and the Stream Deck
+
+The director picks the game (Platformer or [Firefly Jar](game-modes/firefly-jar.md)); the TV opens that game's page and waits at its start screen. In Firefly Jar, a panel offers the same levers as the Stream Deck. A Stream Deck plugged into the Pi shows six keys: Start (Start again while playing), then Stop and Switch game in the platformer, or Release, Rain, Owl, Colour and Switch game in Firefly Jar. Key icons are drawn by the server as pixels, bold and wordless so children can read them too.
+
 ## Access
 
 No pairing, by the user's choice: any device on the home network can open the director, start or stop the game and read the names. Guests on the Wi-Fi can therefore do the same. Pairing remains open decision 7 when phones or private director data arrive.

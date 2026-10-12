@@ -31,8 +31,19 @@ def activate_program(release=None):
     # Port 8080 on the host network, so laptops on the home Wi-Fi reach the director.
     # Docker restarts the container after reboots and crashes; names live in its memory only.
     return f'''
+import grp
 import subprocess
 image, container, release = {IMAGE!r}, {CONTAINER!r}, {release!r}
+def stream_deck_access():
+    # The Stream Deck appears as /dev/hidrawN, numbered on plug-in, so the container sees the host's /dev
+    # but may only open hidraw devices (by major number); udev gives plugdev access to Elgato's alone.
+    try:
+        majors = [line.split()[0] for line in open('/proc/devices') if line.split()[1:] == ['hidraw']]
+        plugdev = grp.getgrnam('plugdev').gr_gid
+    except (OSError, KeyError):
+        return []
+    rules = [f'--device-cgroup-rule=c {{major}}:* rw' for major in majors]
+    return ['--volume', '/dev:/dev', '--volume', '/run/udev:/run/udev:ro', '--group-add', str(plugdev), *rules] if rules else []
 def docker(*args, check=True):
     return subprocess.run(['docker', *args], check=check, capture_output=True, text=True)
 def image_id(tag):
@@ -50,7 +61,7 @@ if release:
 docker('rm', '--force', container, check=False)
 docker('run', '--detach', '--name', container, '--restart', 'unless-stopped', '--network', 'host',
        '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--log-driver', 'none',
-       '--env', 'PORT=8080', f'{{image}}:current')
+       '--env', 'PORT=8080', *stream_deck_access(), f'{{image}}:current')
 docker('image', 'prune', '--force')
 print('Active image:', target[:19])
 '''

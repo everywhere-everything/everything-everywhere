@@ -120,6 +120,24 @@ if ! grep -qF '# Machine Room TV startup' "$autostart"; then
 "$HOME/.local/bin/machine-room-session" &
 AUTOSTART
 fi
+# WebHID: the kiosk page may open USB DualSense controllers (054c:0ce6, Edge 054c:0df2) without a prompt.
+sudo mkdir -p /etc/chromium/policies/managed
+sudo tee /etc/chromium/policies/managed/machine-room.json >/dev/null <<'POLICY'
+{
+  "WebHidAllowDevicesForUrls": [
+    { "devices": [ { "vendor_id": 1356, "product_id": 3302 }, { "vendor_id": 1356, "product_id": 3570 } ], "urls": [ "http://127.0.0.1:8080" ] }
+  ]
+}
+POLICY
+# hidraw access: DualSense for the desktop user's browser, Stream Deck (Elgato 0fd9) for the server container,
+# which joins plugdev. Nothing else gains raw HID access.
+sudo tee /etc/udev/rules.d/70-machine-room-hid.rules >/dev/null <<'UDEV'
+KERNEL=="hidraw*", ATTRS{idVendor}=="054c", ATTRS{idProduct}=="0ce6|0df2", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="0fd9", MODE="0660", GROUP="plugdev"
+UDEV
+sudo udevadm control --reload-rules
+sudo udevadm trigger --subsystem-match=hidraw
+
 # Lets this account power off or reboot over SSH without a password, and nothing else.
 # Overriding shutdown inhibitors still requires authentication.
 sudo tee /etc/polkit-1/rules.d/50-machine-room-power.rules >/dev/null <<POLKIT
