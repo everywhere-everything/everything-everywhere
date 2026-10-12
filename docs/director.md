@@ -1,0 +1,30 @@
+# Director
+
+Status: **decided for the prototype** (decision 44). The first piece of the parent's director role from the [experience blueprint](experience-blueprint.md): a page on a laptop that starts the game and names the players. Private plot controls, approvals and the AI creativity slider are future work.
+
+## Shape
+
+```text
+laptop browser ── /director/ ─┐
+                              ├─ Node server in Docker on the Pi (port 8080, host network)
+TV kiosk Chromium ── / ───────┘    holds the session: phase, round, names (memory only)
+        ↕ WebSocket /socket, JSON messages from shared/protocol.ts
+```
+
+- `shared/protocol.ts`: the session (`waiting` or `playing`, a `round` that grows on every start, four names) and the commands `start`, `stop` and `rename`.
+- `server/`: serves the built game at `/` and the director at `/director/`, keeps the session and sends it to every socket after each change. Commands are validated; names are cleaned to one printable line of at most 16 characters. Sockets from another site's page are refused (origin must match the host), so a web page a visitor opens cannot drive the TV.
+- `director/`: Vue 3 + Vite page with four name fields, Start (Start again while playing) and Stop. It reconnects after the Pi restarts.
+- The TV (`examples/platformer/src/director.ts`) shows "Waiting for the director" with the director's address until a round starts, then restarts the level and shows the names above the characters. ✕, Options or Enter on the waiting screen asks the server to start, so play never depends on the laptop. Without a session server (a plain static preview) the game plays straight away.
+
+## Access
+
+No pairing, by the user's choice: any device on the home network can open the director, start or stop the game and read the names. Guests on the Wi-Fi can therefore do the same. Pairing remains open decision 7 when phones or private director data arrive.
+
+## Running
+
+```sh
+yarn dev          # build, then serve on http://127.0.0.1:8080 (director at /director/)
+HOST=0.0.0.0 node dist/server/main.js   # to try the director from another device on the network
+```
+
+On the Pi, `yarn deploy` builds the image and starts it as described in [the runbook](pi-setup.md).

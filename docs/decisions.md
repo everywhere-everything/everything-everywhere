@@ -46,6 +46,9 @@
 42. User approved a polkit rule letting the kiosk account power off and reboot without a password (not overriding inhibitors), so the agent can shut the Pi down on request. The sudo password is still never handled by the agent.
 43. Bluetooth controllers were considered and set aside by the user. Since the September 2025 PS5 update a DualSense holds up to four pairings (PS + face button), so Pi use need not unpair the PS5; Pi Bluetooth input, rumble and latency are unverified.
 
+44. User requested a parental director app served from the Pi, used from a laptop at first, to start the game and name the players. The user chose the stack: a Node.js/TypeScript server, WebSocket via `ws`, a Vue 3 + Vite director app, a Docker container running the latest Node (`node:26.11.1-trixie-slim`) from Debian's `docker.io`, the image built on the Mac and shipped over SSH, and no pairing: anyone on the home Wi-Fi may direct. Names stay in server memory and are never logged. The TV waits for the director but can start the round itself with ✕ or Options, so a missing laptop never blocks play. See [director](director.md).
+45. Agents ask the user before choosing languages, runtimes, frameworks or deployment methods, and keep what they learn in this repository rather than in their own home-directory memory.
+
 ## Proposed, not yet decided
 
 - Vue 3 + PixiJS for TV, Phaser for physics, Rive for character animation.

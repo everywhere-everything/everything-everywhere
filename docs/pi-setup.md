@@ -2,7 +2,7 @@
 
 ## Local development
 
-Use Node 24.3 or newer, yarn 1.22 and Python 3. No package downloads are required. Tested with Node 25.6.1, yarn 1.22.22, Python 3.14.3 on the development Mac.
+Use Node 25 or newer, yarn 1.22, Python 3 and Docker. `yarn install` fetches Vue, Vite and `ws`. Tested with Node 25.6.1, yarn 1.22.22, Python 3.14.3 and Docker 29.0.1 on the development Mac.
 
 ```sh
 yarn test
@@ -10,9 +10,9 @@ yarn test:deploy
 yarn dev
 ```
 
-Open <http://localhost:8080>. Arrows/A/D move, Space jumps, Shift runs, P pauses, R restarts. `?` opens controls and controller diagnostics. Plug a controller into the machine running the browser and press a button after focusing the page. A controller connected to the Pi does not control a browser on the Mac.
+Open <http://localhost:8080> for the TV and <http://localhost:8080/director/> for the director. Arrows/A/D move, Space jumps, Shift runs, P pauses, R restarts. `?` opens controls and controller diagnostics. Plug a controller into the machine running the browser and press a button after focusing the page. A controller connected to the Pi does not control a browser on the Mac.
 
-`yarn build` writes static files into `dist/platformer`. The build uses experimental Node type stripping, not TypeScript typechecking. The Pi requires no Node installation. The browser and game make no external asset or API requests.
+`yarn build` writes the game to `dist/platformer`, the director to `dist/director` and the bundled server to `dist/server/main.js`. Nothing is typechecked: the game uses Node's type stripping and Vite strips types too. The Pi runs Node only inside the container. The browser and game make no external asset or API requests.
 
 ## SSH and deployment
 
@@ -20,11 +20,11 @@ Pi: `machine-room`, account `machineroom`. Observed LAN address: `192.168.1.50`;
 
 ```sh
 yarn deploy --host 192.168.1.50 --check
-# First setup: copies the build, then installs reviewed desktop-user services.
+# First setup: installs Docker and the TV services (asks for the sudo password), then deploys.
 yarn deploy --host 192.168.1.50 --setup
-# Later updates: upload a new release, atomically activate, restart TV if running.
+# Later updates: build the image, ship it over SSH, retag and restart the container and TV.
 yarn deploy --host 192.168.1.50
-# Return to the previous complete release (requires a previous deployment).
+# Return to the previous image (requires a previous deployment).
 yarn deploy --host 192.168.1.50 --rollback
 ```
 
@@ -36,14 +36,15 @@ For an already running desktop, start the installed TV service:
 ssh -i .local/ssh/machineroom_ed25519 -o UserKnownHostsFile=.local/ssh/known_hosts machineroom@192.168.1.50 'systemctl --user start machine-room-tv.service'
 ```
 
-The static server listens only on Pi loopback port 8080. Desktop startup imports the display environment before launching kiosk Chromium. Current desktop sessions normally already provide that environment. Application request logging is disabled; controller diagnostics are in-memory and visible only when opened. The dedicated game-only Chromium profile uses `--password-store=basic` to avoid a desktop keyring creation prompt on auto-login. Do not use this profile for accounts or saved credentials.
+The game and director are served by the `machine-room` container on port 8080 of every Pi network interface (host networking), so anyone on the home Wi-Fi can open the director. The image is built for arm64 on the Mac from `dist/` only and loaded with `docker save | ssh docker load`; it contains the family art and voices, so it must never be pushed to a registry. The Pi keeps `machine-room:current` and `machine-room:previous`; Docker's `--restart unless-stopped` brings the container back after reboots. The container runs read-only, without capabilities and with logging disabled. The kiosk account is in the `docker` group, which is root-equivalent, so deploys need no sudo. Desktop startup imports the display environment before launching kiosk Chromium. Current desktop sessions normally already provide that environment. Application request logging is disabled; controller diagnostics are in-memory and visible only when opened. The dedicated game-only Chromium profile uses `--password-store=basic` to avoid a desktop keyring creation prompt on auto-login. Do not use this profile for accounts or saved credentials.
 
 ## Recovery
 
 Over the same SSH connection:
 
 ```sh
-systemctl --user status machine-room-web.service machine-room-tv.service
+docker ps --filter name=machine-room
+systemctl --user status machine-room-tv.service
 systemctl --user stop machine-room-tv.service
 systemctl --user restart machine-room-tv.service
 vcgencmd get_throttled
@@ -70,6 +71,8 @@ Update 18:33: release `20261012T163325Z-15529` deployed with family voice takes,
 Update 18:39: the TV was reported "zoomed in". A screenshot showed a pinch-zoomed page (no saved zoom; the DualSense touchpads are pointer devices), and the output had fallen back to 4096x2160 at 30 Hz with an empty kanshi config. With the same approval as the audio change, a kanshi profile for the TV and the browser script with `--disable-pinch` were written over SSH (previous script kept as `machine-room-browser.before-pinch`), kanshi was reloaded with SIGHUP, and release `20261012T163903Z-15925` added a page-level pinch guard. Output confirmed back at 1920x1080 60 Hz. Reapplication after a real HDMI reconnect has not been observed.
 
 Update 18:50: the user ran `--setup` with the polkit power rule. `CanPowerOff` and `CanReboot` returned `yes` for the desktop account over SSH; `systemctl poweroff` then shut the Pi down without a password and it stopped answering on the network. Startup on the next power-on is not yet observed.
+
+Update 19:20: the director app and Docker deployment are built and tested on the Mac only (36 Node tests, 7 deploy tests; the arm64 image served the game and director in Docker Desktop; headless Chrome showed the TV waiting screen and the round starting from a scripted director). Not yet run on the Pi: `--setup` with `docker.io`, image load, the container after a reboot, and a laptop reaching the director over Wi-Fi. The old `~/machine-room/releases` folders stay on the Pi until removed by hand.
 
 Before calling hardware acceptance complete, test movement/jump/analog run/pause/restart, unplug/reconnect, optional rumble, all players reaching the flag, startup after a reboot, startup without internet, and a 30-minute session without crashes or power warnings. No camera or microphone capture is needed for these checks.
 
