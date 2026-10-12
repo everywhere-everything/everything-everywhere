@@ -1,0 +1,66 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { SEATS } from '../../shared/protocol.ts';
+import type { Feeling, Seat } from '../../shared/protocol.ts';
+import { useConnection } from '../../shared/connection.ts';
+import PilotScreen from './PilotScreen.vue';
+import RepairScreen from './RepairScreen.vue';
+
+// Which seat this phone sits next to is remembered on the phone; it only matters for comfort.
+const SEAT_KEY = 'machine-room-seat';
+function remembered(): Seat | undefined {
+  try { return SEATS.find(item => item === localStorage.getItem(SEAT_KEY)); } catch { return undefined; }
+}
+const seat = ref<Seat | undefined>(remembered());
+const { link, session, view, phoneUrls, send, onInput } = useConnection(
+  () => (seat.value ? { type: 'hello', device: 'phone', seat: seat.value } : undefined),
+);
+
+function choose(value: Seat | undefined) {
+  seat.value = value;
+  try { if (value) localStorage.setItem(SEAT_KEY, value); else localStorage.removeItem(SEAT_KEY); } catch { /* private mode */ }
+  if (value) send({ type: 'hello', device: 'phone', seat: value });
+}
+
+const role = computed(() => (session.value?.cockpit.pilot === seat.value ? 'pilot' : 'repair'));
+const inCockpit = computed(() => session.value?.game === 'cockpit');
+
+// The pilot's "better" and "worse" pop up big on the repairer's phone, with a buzz where phones can.
+const feeling = ref<Feeling>();
+let clear: ReturnType<typeof setTimeout> | undefined;
+onInput(input => {
+  if (input.kind !== 'feedback' || role.value !== 'repair') return;
+  feeling.value = input.feeling;
+  navigator.vibrate?.(input.feeling === 'better' ? [80] : [200, 80, 200]);
+  clearTimeout(clear);
+  clear = setTimeout(() => { feeling.value = undefined; }, 1600);
+});
+</script>
+
+<template>
+  <main :class="role">
+    <p v-if="link !== 'connected'" class="banner" role="status">
+      {{ link === 'connecting' ? 'Finding the Machine Room…' : 'Lost the Machine Room. Trying again…' }}
+    </p>
+
+    <section v-if="!seat" class="seats">
+      <h1>Which seat are you in?</h1>
+      <button v-for="item in SEATS" :key="item" class="big" type="button" @click="choose(item)">
+        {{ item === 'left' ? '◀ Left seat' : 'Right seat ▶' }}
+      </button>
+    </section>
+
+    <section v-else-if="!inCockpit" class="idle">
+      <h1>✈</h1>
+      <p>Waiting for the cockpit game…</p>
+    </section>
+
+    <PilotScreen v-else-if="role === 'pilot'" :view="view" :playing="session?.phase === 'playing'" @send="send" />
+    <RepairScreen v-else :view="view" :playing="session?.phase === 'playing'" :feeling="feeling" :phone-urls="phoneUrls" @send="send" />
+
+    <footer v-if="seat">
+      {{ seat === 'left' ? 'Left seat' : 'Right seat' }}<template v-if="inCockpit"> · {{ role === 'pilot' ? 'pilot' : 'repairs' }}</template>
+      · <button type="button" class="link" @click="choose(undefined)">change seat</button>
+    </footer>
+  </main>
+</template>

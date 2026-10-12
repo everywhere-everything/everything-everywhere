@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { GAMES, GAME_TITLES, MAX_NAME_LENGTH, MAX_PLAYERS } from '../../shared/protocol.ts';
-import { useConnection } from './connection.ts';
+import { useConnection } from '../../shared/connection.ts';
 import StatusPanel from './StatusPanel.vue';
 import FireflyPanel from './FireflyPanel.vue';
+import CockpitPanel from './CockpitPanel.vue';
+import PhonePanel from './PhonePanel.vue';
 
-const { link, session, status: report, send } = useConnection();
+const { link, session, status: report, phoneUrls, send } = useConnection();
 const drafts = ref<string[]>(Array(MAX_PLAYERS).fill(''));
 const editing = ref<number>();
 
@@ -74,6 +76,15 @@ function start() {
         :disabled="link !== 'connected'"
         @send="send"
       />
+      <CockpitPanel
+        v-if="session?.game === 'cockpit'"
+        :direction="session.cockpit"
+        :names="session.names"
+        :playing="playing"
+        :disabled="link !== 'connected'"
+        @send="send"
+      />
+      <PhonePanel :phone-urls="phoneUrls" />
       <StatusPanel :status="link === 'connected' ? report : undefined" />
     </div>
   </main>

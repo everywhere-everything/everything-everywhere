@@ -16,3 +16,5 @@ __pycache__/
 *.png
 !docs/assets/**
 /.local/
+/.family
+/pico/wifi_secrets.py

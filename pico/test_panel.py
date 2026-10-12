@@ -1,0 +1,67 @@
+import unittest
+
+from panel import COLOURS, Debouncer, latest_view, lights_for, repair_message
+
+
+def press(debouncer, readings):
+    """Feeds (pressed, time) readings and returns the times a press was reported."""
+    return [now for pressed, now in readings if debouncer.update(pressed, now)]
+
+
+class DebouncerTest(unittest.TestCase):
+    def test_a_held_button_counts_once(self):
+        readings = [(True, t) for t in range(0, 200, 10)]
+
+        presses = press(Debouncer(), readings)
+
+        self.assertEqual(presses, [30])
+
+    def test_contact_bounce_does_not_count(self):
+        readings = [(True, 0), (False, 5), (True, 10), (False, 15), (False, 100)]
+
+        presses = press(Debouncer(), readings)
+
+        self.assertEqual(presses, [])
+
+    def test_two_pushes_count_twice(self):
+        readings = [(True, 0), (True, 40), (False, 60), (False, 100), (True, 120), (True, 160)]
+
+        presses = press(Debouncer(), readings)
+
+        self.assertEqual(presses, [40, 160])
+
+
+class LightsTest(unittest.TestCase):
+    def test_a_fault_never_shows_which_part_is_broken(self):
+        red = {'state': 'flying', 'fault': {'kind': 'loose', 'colour': 'red'}, 'malfunction': 0}
+        blue = {'state': 'flying', 'fault': {'kind': 'worn', 'colour': 'blue'}, 'malfunction': 0}
+
+        self.assertEqual(lights_for(red, 12, 1000), lights_for(blue, 12, 1000))
+
+    def test_more_malfunction_lights_more_red(self):
+        lit = [sum(1 for c in lights_for({'state': 'flying', 'fault': None, 'malfunction': m}, 12, 0) if c != (0, 0, 0)) for m in (1, 2, 3)]
+
+        self.assertEqual(lit, [4, 8, 12])
+
+    def test_a_press_flashes_its_colour(self):
+        colours = lights_for(None, 8, 100, flash=('green', 150))
+
+        self.assertEqual(set(colours), {tuple(int(c * 0.6) for c in COLOURS['green'])})
+
+
+class MessagesTest(unittest.TestCase):
+    def test_a_button_sends_a_tighten_repair(self):
+        self.assertEqual(repair_message('yellow'), {'type': 'cockpit-repair', 'action': {'kind': 'tighten', 'colour': 'yellow'}})
+
+    def test_leaving_the_cockpit_forgets_the_view(self):
+        view = {'state': 'flying'}
+
+        kept = latest_view([{'type': 'status'}], view)
+        forgotten = latest_view([{'type': 'session', 'session': {'game': 'firefly'}}], view)
+
+        self.assertEqual(kept, view)
+        self.assertIsNone(forgotten)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -8,6 +8,7 @@
 - The AI may propose gameplay but must not autonomously operate unsafe hardware, give electrical construction instructions to children without appropriate adult safeguards, or run unreviewed code.
 - Ensure parent can pause, override, stop recording and end the experience at any time.
 - Provide age-appropriate storytelling controls and content moderation; do not rely on model behavior alone.
+- The phone app's camera reads only an average colour, on the phone; frames are never stored or sent (see [phone app](phone.md)). The home certificate authority's private key stays on the parent's Mac.
 - Treat camera interpretation as fallible and avoid asserting certainty about a child or object.
 - Avoid exposing local web controls to unauthenticated neighbors/guests; implement pairing, session-scoped permissions and CSRF/origin protections.
 - No secrets/API keys in repo, logs, TV, or player phone. Use environment variables or protected storage.

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cockpit · Machine Room</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="stage" aria-label="Cockpit">
+    <canvas id="game" width="1280" height="720" tabindex="0" aria-label="Cockpit. The pilot flies through hoops while the repairer fixes the engine."></canvas>
+    <button id="diagnostics-toggle" class="corner" aria-label="Help and controller diagnostics">?</button>
+    <div id="overlay" class="overlay" hidden>
+      <h2 id="overlay-title">Cockpit</h2>
+      <p id="overlay-message"></p>
+      <div class="actions">
+        <button id="continue" aria-label="Start">▶</button>
+        <button id="connect" hidden>Connect PS5 controllers</button>
+      </div>
+    </div>
+    <section id="diagnostics" hidden>
+      <p>The pilot flies with the left stick or d-pad (keyboard: arrows). The repairer fixes the engine with the Pico panel or a phone (keyboard: 1–4 tighten red, yellow, green, blue; Shift+1–4 fit a new part; [ and ] turn the dial). Options or Enter starts; P pauses; M mutes; H honks.</p>
+      <pre id="pad-data">Waiting…</pre>
+    </section>
+  </main>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

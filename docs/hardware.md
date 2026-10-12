@@ -35,4 +35,8 @@ Since the PS5 system update of 17 September 2025, a DualSense stores up to four 
 
 **Stream Deck Mini, from the server** with `@elgato-stream-deck/node` and its native `node-hid`. Six 80×80 LCD keys whose icons follow the game and the director's levers (`server/src/deck-layout.ts`, `deck-icons.ts`). The container gets the host's `/dev` but may only open hidraw devices, and udev gives the `plugdev` group access to Elgato devices only.
 
-Neither has been tested with real hardware yet; record results in [the runbook](pi-setup.md).
+**Phones, from the browser** (decision 49): the [phone app](phone.md) over HTTPS on port 8443 with a home certificate authority, touch controls and the rear camera reading a colour on the phone.
+
+**Pico WH panel** (decision 49): MicroPython in [`pico/`](../pico/README.md), buttons, NeoPixels and an optional vibration motor, on a battery pack, over Wi-Fi to the server's WebSocket.
+
+None of these has been tested with real hardware yet; record results in [the runbook](pi-setup.md). The family's other parts are listed in the ignored `.family` file.

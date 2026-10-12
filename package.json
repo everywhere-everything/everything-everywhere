@@ -7,11 +7,12 @@
   },
   "packageManager": "yarn@1.22.22",
   "scripts": {
-    "build": "node scripts/build-platformer.mjs && vite build --logLevel warn && vite build --config vite.firefly.config.ts --logLevel warn && vite build --config vite.server.config.ts --logLevel warn",
-    "test": "yarn build && node --test examples/platformer/tests/*.test.mjs examples/firefly/tests/*.test.ts shared/tests/*.test.ts server/tests/*.test.ts",
+    "build": "node scripts/build-platformer.mjs && vite build --logLevel warn && vite build --config vite.firefly.config.ts --logLevel warn && vite build --config vite.cockpit.config.ts --logLevel warn && vite build --config vite.phone.config.ts --logLevel warn && vite build --config vite.server.config.ts --logLevel warn",
+    "test": "yarn build && node --test examples/platformer/tests/*.test.mjs examples/firefly/tests/*.test.ts examples/cockpit/tests/*.test.ts phone/tests/*.test.ts director/tests/*.test.ts shared/tests/*.test.ts server/tests/*.test.ts",
     "dev": "yarn build && HOST=127.0.0.1 node dist/server/main.js",
     "deploy": "python3 scripts/pi/deploy.py",
-    "test:deploy": "python3 -m unittest discover -s scripts/pi -p 'test_*.py'"
+    "test:deploy": "python3 -m unittest discover -s scripts/pi -p 'test_*.py'",
+    "test:pico": "python3 -m unittest discover -s pico -p 'test_*.py'"
   },
   "dependencies": {
     "@elgato-stream-deck/node": "7.8.0"
@@ -19,6 +20,7 @@
   "devDependencies": {
     "@types/ws": "^8.18.2",
     "@vitejs/plugin-vue": "6.0.10",
+    "qrcode-generator": "2.0.4",
     "vite": "8.3.4",
     "vue": "3.5.43",
     "ws": "8.22.0"

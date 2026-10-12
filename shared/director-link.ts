@@ -1,5 +1,5 @@
 import { GAME_PATHS, SOCKET_PATH } from './protocol.ts';
-import type { Command, Game, ServerMessage, Session } from './protocol.ts';
+import type { CockpitInput, Command, Game, ServerMessage, Session } from './protocol.ts';
 
 // `standalone` means no session server answered (a static preview), so the game plays without a director.
 export type DirectorMode = 'connecting' | 'directed' | 'standalone';
@@ -10,7 +10,9 @@ export class DirectorLink {
   readonly game: Game;
   session: Session | undefined;
   directorUrls: string[] = [];
+  phoneUrls: string[] = [];
   onSession: (session: Session) => void = () => {};
+  onInput: (input: CockpitInput) => void = () => {};
   private socket: WebSocket | undefined;
 
   constructor(game: Game) {
@@ -25,10 +27,12 @@ export class DirectorLink {
     socket.onopen = () => { this.mode = 'directed'; };
     socket.onmessage = event => {
       const message = JSON.parse(event.data) as ServerMessage;
+      if (message.type === 'cockpit-input') this.onInput(message.input);
       if (message.type !== 'session') return;
       if (message.session.game !== this.game) { location.assign(GAME_PATHS[message.session.game]); return; }
       this.session = message.session;
       this.directorUrls = message.directorUrls;
+      this.phoneUrls = message.phoneUrls;
       this.onSession(message.session);
     };
     // Once directed, keep the last session and keep trying; the game carries on meanwhile.

@@ -1,10 +1,11 @@
-import { FIREFLY_COLOURS, GAMES, MAX_NAME_LENGTH, MAX_PLAYERS } from '../../shared/protocol.ts';
-import type { Command, Session, TvStatus } from '../../shared/protocol.ts';
+import { FIREFLY_COLOURS, GAMES, MAX_MALFUNCTION, MAX_NAME_LENGTH, MAX_PLAYERS, PART_COLOURS, SEATS } from '../../shared/protocol.ts';
+import type { CockpitView, Command, RepairAction, Session, TvStatus } from '../../shared/protocol.ts';
 
 export function createSession(): Session {
   return {
     game: 'platformer', phase: 'waiting', round: 0, names: Array(MAX_PLAYERS).fill(''),
     firefly: { rain: false, owl: false, only: null, releases: 0 },
+    cockpit: { pilot: 'left', breaks: 0, fixes: 0 },
   };
 }
 
@@ -39,7 +40,58 @@ export function parseCommand(raw: unknown): Command | undefined {
     const status = parseTvStatus(message.status);
     if (status) return { type: 'tv-status', status };
   }
+  if (message.type === 'cockpit-swap' || message.type === 'cockpit-break' || message.type === 'cockpit-fix' || message.type === 'cockpit-horn') {
+    return { type: message.type };
+  }
+  if (message.type === 'cockpit-repair') {
+    const action = parseRepairAction(message.action);
+    if (action) return { type: 'cockpit-repair', action };
+  }
+  if (message.type === 'cockpit-feedback' && (message.feeling === 'better' || message.feeling === 'worse')) {
+    return { type: 'cockpit-feedback', feeling: message.feeling };
+  }
+  if (message.type === 'cockpit-view') {
+    const view = parseCockpitView(message.view);
+    if (view) return { type: 'cockpit-view', view };
+  }
+  if (message.type === 'hello' && message.device === 'panel') return { type: 'hello', device: 'panel' };
+  if (message.type === 'hello' && message.device === 'phone') {
+    const seat = SEATS.find(item => item === message.seat);
+    if (seat) return { type: 'hello', device: 'phone', seat };
+  }
   return undefined;
+}
+
+const record = (raw: unknown) => (typeof raw === 'object' && raw !== null ? raw as Record<string, unknown> : undefined);
+const fraction = (value: unknown) => Number.isFinite(value) ? Math.max(0, Math.min(1, value as number)) : undefined;
+
+function parseRepairAction(raw: unknown): RepairAction | undefined {
+  const action = record(raw);
+  if (!action) return undefined;
+  const colour = PART_COLOURS.find(item => item === action.colour);
+  if ((action.kind === 'tighten' || action.kind === 'part') && colour) return { kind: action.kind, colour };
+  const level = fraction(action.level);
+  if (action.kind === 'dial' && level !== undefined) return { kind: 'dial', level };
+  return undefined;
+}
+
+const VIEW_STATES = ['waiting', 'flying', 'landed'] as const;
+const FAULT_KINDS = ['loose', 'worn', 'pressure'] as const;
+
+function parseCockpitView(raw: unknown): CockpitView | undefined {
+  const view = record(raw);
+  const state = VIEW_STATES.find(item => item === view?.state);
+  if (!view || !state) return undefined;
+  const fault = record(view.fault);
+  const kind = FAULT_KINDS.find(item => item === fault?.kind);
+  const colour = PART_COLOURS.find(item => item === fault?.colour);
+  return {
+    state,
+    fault: kind && colour ? { kind, colour } : null,
+    closeness: fraction(view.closeness) ?? null,
+    malfunction: count(view.malfunction, MAX_MALFUNCTION),
+    rings: count(view.rings, 1000), goal: count(view.goal, 1000),
+  };
 }
 
 const TV_STATES = ['waiting', 'playing', 'paused', 'won'] as const;
@@ -65,9 +117,21 @@ function parseTvStatus(raw: unknown): TvStatus | undefined {
 
 export function applyCommand(session: Session, command: Command): Session {
   switch (command.type) {
-    case 'start': return { ...session, phase: 'playing', round: session.round + 1, firefly: { ...createSession().firefly } };
+    case 'start': {
+      const fresh = createSession();
+      return { ...session, phase: 'playing', round: session.round + 1, firefly: fresh.firefly, cockpit: { ...fresh.cockpit, pilot: session.cockpit.pilot } };
+    }
     case 'stop': return session.phase === 'waiting' ? session : { ...session, phase: 'waiting' };
-    case 'tv-status': return session;
+    case 'tv-status':
+    case 'cockpit-repair':
+    case 'cockpit-feedback':
+    case 'cockpit-horn':
+    case 'cockpit-view':
+    case 'hello':
+      return session;
+    case 'cockpit-swap': return { ...session, cockpit: { ...session.cockpit, pilot: session.cockpit.pilot === 'left' ? 'right' : 'left' } };
+    case 'cockpit-break': return { ...session, cockpit: { ...session.cockpit, breaks: session.cockpit.breaks + 1 } };
+    case 'cockpit-fix': return { ...session, cockpit: { ...session.cockpit, fixes: session.cockpit.fixes + 1 } };
     // A new game starts at its own waiting screen, with the director's levers reset.
     case 'select-game': return session.game === command.game ? session : { ...createSession(), game: command.game, names: session.names, round: session.round };
     case 'firefly-release': return { ...session, firefly: { ...session.firefly, releases: session.firefly.releases + 1 } };

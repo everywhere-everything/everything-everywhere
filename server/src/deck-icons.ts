@@ -1,6 +1,6 @@
 // Stream Deck key images, drawn as RGB pixels so the server needs no image library.
 // Shapes are kept bold and wordless, in the picture-book palette, so children can read them.
-import type { FireflyColour } from '../../shared/protocol.ts';
+import type { FireflyColour, Game, Seat } from '../../shared/protocol.ts';
 
 export type Rgb = [number, number, number];
 export const PALETTE = {
@@ -15,7 +15,9 @@ export const FIREFLY_RGB: Record<FireflyColour, Rgb> = {
 export type Icon =
   | { kind: 'start'; again: boolean }
   | { kind: 'stop' }
-  | { kind: 'game'; next: 'platformer' | 'firefly' }
+  | { kind: 'game'; next: Game }
+  | { kind: 'swap'; pilot: Seat }
+  | { kind: 'horn' }
   | { kind: 'release' }
   | { kind: 'rain'; on: boolean }
   | { kind: 'owl'; awake: boolean }
@@ -91,7 +93,13 @@ export function drawIcon(icon: Icon, size: number): Uint8Array {
     }
     case 'game': {
       const canvas = new Canvas(size, icon.next === 'firefly' ? PALETTE.night : PALETTE.sky);
-      if (icon.next === 'firefly') {
+      if (icon.next === 'cockpit') {
+        // A little propeller plane.
+        canvas.rect(0.18, 0.46, 0.78, 0.58, PALETTE.red);
+        canvas.rect(0.4, 0.3, 0.52, 0.74, PALETTE.paper);
+        canvas.triangle([[0.18, 0.46], [0.18, 0.32], [0.3, 0.46]], PALETTE.red);
+        canvas.line(0.82, 0.36, 0.82, 0.68, 0.04, PALETTE.ink);
+      } else if (icon.next === 'firefly') {
         // A jar with a firefly in it.
         canvas.rect(0.3, 0.32, 0.7, 0.8, [70, 90, 110]);
         canvas.rect(0.34, 0.24, 0.66, 0.32, PALETTE.owl);
@@ -102,6 +110,33 @@ export function drawIcon(icon: Icon, size: number): Uint8Array {
         for (const x of [0.25, 0.4, 0.55, 0.7]) canvas.circle(x, 0.66, 0.03, PALETTE.paper);
         canvas.line(0.75, 0.6, 0.75, 0.2, 0.04, PALETTE.ink);
         canvas.triangle([[0.75, 0.2], [0.75, 0.38], [0.52, 0.29]], PALETTE.red);
+      }
+      return canvas.pixels;
+    }
+    case 'swap': {
+      // Two seats; the pilot's has the steering wheel. Arrows say "swap".
+      const canvas = new Canvas(size, PALETTE.sky);
+      for (const [x, seat] of [[0.3, 'left'], [0.7, 'right']] as const) {
+        const pilot = icon.pilot === seat;
+        canvas.rect(x - 0.13, 0.5, x + 0.13, 0.82, pilot ? PALETTE.eye : PALETTE.cloud);
+        if (pilot) {
+          canvas.circle(x, 0.48, 0.12, PALETTE.ink);
+          canvas.circle(x, 0.48, 0.08, PALETTE.eye);
+          canvas.line(x - 0.1, 0.48, x + 0.1, 0.48, 0.035, PALETTE.ink);
+        }
+      }
+      canvas.line(0.3, 0.2, 0.7, 0.2, 0.04, PALETTE.ink);
+      canvas.triangle([[0.22, 0.2], [0.32, 0.13], [0.32, 0.27]], PALETTE.ink);
+      canvas.triangle([[0.78, 0.2], [0.68, 0.13], [0.68, 0.27]], PALETTE.ink);
+      return canvas.pixels;
+    }
+    case 'horn': {
+      const canvas = new Canvas(size, PALETTE.red);
+      canvas.rect(0.18, 0.42, 0.34, 0.58, PALETTE.eye);
+      canvas.triangle([[0.32, 0.5], [0.62, 0.24], [0.62, 0.76]], PALETTE.eye);
+      for (const [r, x] of [[0.08, 0.72], [0.14, 0.8]]) {
+        canvas.line(x, 0.5 - r, x + 0.04, 0.5, 0.035, PALETTE.paper);
+        canvas.line(x + 0.04, 0.5, x, 0.5 + r, 0.035, PALETTE.paper);
       }
       return canvas.pixels;
     }

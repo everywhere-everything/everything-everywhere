@@ -1,0 +1,90 @@
+# The cockpit's repair panel: a Pico WH on a battery pack, with coloured buttons and NeoPixels.
+# It joins the home Wi-Fi, connects to the Machine Room server and sends a repair for each button press.
+import time
+
+import machine
+import network
+
+import config
+import wifi_secrets
+from panel import Debouncer, HELLO, latest_view, lights_for, repair_message
+from ws import Client, Closed
+
+led = machine.Pin('LED', machine.Pin.OUT)
+buttons = {colour: machine.Pin(pin, machine.Pin.IN, machine.Pin.PULL_UP) for colour, pin in config.BUTTONS.items()}
+debouncers = {colour: Debouncer() for colour in buttons}
+
+pixels = None
+if config.NEOPIXEL_PIN is not None:
+    import neopixel
+    pixels = neopixel.NeoPixel(machine.Pin(config.NEOPIXEL_PIN), config.NEOPIXEL_COUNT, bpp=config.NEOPIXEL_BYTES)
+
+motor = machine.Pin(config.VIBRATION_PIN, machine.Pin.OUT) if config.VIBRATION_PIN is not None else None
+
+
+def show(colours):
+    if not pixels:
+        return
+    for i, colour in enumerate(colours):
+        pixels[i] = colour + (0,) if config.NEOPIXEL_BYTES == 4 else colour
+    pixels.write()
+
+
+def join_wifi():
+    wlan = network.WLAN(network.STA_IF)
+    wlan.active(True)
+    # Power saving makes the Pico W slow to answer; the panel runs on a battery pack big enough not to care.
+    wlan.config(pm=0xa11140)
+    if not wlan.isconnected():
+        wlan.connect(wifi_secrets.SSID, wifi_secrets.PASSWORD)
+        for _ in range(40):
+            if wlan.isconnected():
+                break
+            led.toggle()
+            time.sleep_ms(250)
+    if not wlan.isconnected():
+        raise OSError('Wi-Fi did not connect')
+    print('Wi-Fi:', wlan.ifconfig()[0])
+
+
+def run():
+    client = Client(config.SERVER_HOST, config.SERVER_PORT)
+    client.send(HELLO)
+    print('Connected to', config.SERVER_HOST)
+    led.on()
+    view = None
+    flash = None
+    buzz_until = 0
+    last_ping = time.ticks_ms()
+    while True:
+        now = time.ticks_ms()
+        before = view
+        view = latest_view(client.receive(), view)
+        # A rising malfunction means a wrong repair: buzz in the repairer's hands.
+        if motor and view and before and view.get('malfunction', 0) > before.get('malfunction', 0):
+            buzz_until = now + 400
+        if motor:
+            motor.value(1 if time.ticks_diff(buzz_until, now) > 0 else 0)
+        for colour, pin in buttons.items():
+            if debouncers[colour].update(pin.value() == 0, now):
+                client.send(repair_message(colour))
+                flash = (colour, now + 150)
+        show(lights_for(view, config.NEOPIXEL_COUNT, now, flash))
+        # Saying hello again now and then keeps the connection busy, so a dead link is noticed.
+        if time.ticks_diff(now, last_ping) > 20000:
+            client.send(HELLO)
+            last_ping = now
+        time.sleep_ms(10)
+
+
+while True:
+    try:
+        join_wifi()
+        run()
+    except (OSError, Closed) as error:
+        print('Reconnecting after:', error)
+        led.off()
+        show([(0, 0, 0)] * config.NEOPIXEL_COUNT)
+        if motor:
+            motor.value(0)
+        time.sleep(2)

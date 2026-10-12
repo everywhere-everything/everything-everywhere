@@ -1,0 +1,66 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+import type { PartColour } from '../../shared/protocol.ts';
+import { averageColour, classifyColour, steady } from './colour.ts';
+
+// Looks at the middle of the camera picture until one part colour holds steady. Frames are read
+// on the phone and thrown away: nothing is recorded, stored or sent, only the colour's name.
+const emit = defineEmits<{ part: [colour: PartColour]; close: [] }>();
+const video = ref<HTMLVideoElement>();
+const seen = ref<PartColour | null>(null);
+const problem = ref<string>();
+let stream: MediaStream | undefined;
+let timer: ReturnType<typeof setInterval> | undefined;
+const history: (PartColour | null)[] = [];
+const sample = document.createElement('canvas');
+sample.width = sample.height = 24;
+const sampleContext = sample.getContext('2d', { willReadFrequently: true })!;
+
+function look() {
+  const v = video.value;
+  if (!v || !v.videoWidth) return;
+  const size = Math.min(v.videoWidth, v.videoHeight) * 0.3;
+  sampleContext.drawImage(v, (v.videoWidth - size) / 2, (v.videoHeight - size) / 2, size, size, 0, 0, sample.width, sample.height);
+  const [r, g, b] = averageColour(sampleContext.getImageData(0, 0, sample.width, sample.height).data);
+  seen.value = classifyColour(r, g, b);
+  history.push(seen.value);
+  const found = steady(history);
+  if (found) emit('part', found);
+}
+
+function stop() {
+  clearInterval(timer);
+  for (const track of stream?.getTracks() ?? []) track.stop();
+  stream = undefined;
+}
+// The camera turns off as soon as the page is hidden.
+const hidden = () => { if (document.hidden) emit('close'); };
+
+onMounted(async () => {
+  document.addEventListener('visibilitychange', hidden);
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 320 }, height: { ideal: 240 } }, audio: false });
+    video.value!.srcObject = stream;
+    await video.value!.play();
+    timer = setInterval(look, 100);
+  } catch {
+    problem.value = 'The camera did not open. A grown-up can allow it in the browser settings.';
+  }
+});
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', hidden);
+  stop();
+});
+</script>
+
+<template>
+  <div class="camera">
+    <p v-if="problem" class="hint">{{ problem }}</p>
+    <div v-else class="viewfinder" :class="seen ?? 'none'">
+      <video ref="video" muted playsinline />
+      <span class="target" aria-hidden="true" />
+    </div>
+    <p class="hint">{{ seen ? `That looks ${seen}… hold it still` : 'Hold the new part in the square' }}</p>
+    <button type="button" class="big" @click="emit('close')">Back</button>
+  </div>
+</template>

@@ -1,21 +1,53 @@
-// Messages between the Pi's session server, the TV and the director.
+// Messages between the Pi's session server, the TV, the director, the kids' phones and the Pico panel.
 export const MAX_PLAYERS = 4;
 export const MAX_NAME_LENGTH = 16;
 
-export const GAMES = ['platformer', 'firefly'] as const;
+export const GAMES = ['platformer', 'firefly', 'cockpit'] as const;
 export type Game = typeof GAMES[number];
 // Where the TV opens each game.
-export const GAME_PATHS: Record<Game, string> = { platformer: '/', firefly: '/firefly/' };
-export const GAME_TITLES: Record<Game, string> = { platformer: 'Platformer', firefly: 'Firefly Jar' };
+export const GAME_PATHS: Record<Game, string> = { platformer: '/', firefly: '/firefly/', cockpit: '/cockpit/' };
+export const GAME_TITLES: Record<Game, string> = { platformer: 'Platformer', firefly: 'Firefly Jar', cockpit: 'Cockpit' };
 
 export const FIREFLY_COLOURS = ['gold', 'blue', 'pink', 'green'] as const;
 export type FireflyColour = typeof FIREFLY_COLOURS[number];
 // The director's levers in Firefly Jar. `releases` grows each time the director lets more fireflies out.
 export type FireflyDirection = { rain: boolean; owl: boolean; only: FireflyColour | null; releases: number };
 
+// Cockpit: two seats up front, each with a phone. One seat flies; the other player goes to the back to repair.
+export const SEATS = ['left', 'right'] as const;
+export type Seat = typeof SEATS[number];
+export const PART_COLOURS = ['red', 'yellow', 'green', 'blue'] as const;
+export type PartColour = typeof PART_COLOURS[number];
+// `breaks` and `fixes` grow each time the director breaks something or fixes everything.
+export type CockpitDirection = { pilot: Seat; breaks: number; fixes: number };
+// What the repairer did: a press of a coloured button (the Pico panel or the phone), a new part
+// shown to the phone's camera, or the phone's pressure dial (0..1).
+export type RepairAction =
+  | { kind: 'tighten'; colour: PartColour }
+  | { kind: 'part'; colour: PartColour }
+  | { kind: 'dial'; level: number };
+export type Feeling = 'better' | 'worse';
+// Inputs the server passes on from phones and the panel to the TV, and from the pilot to the repairer.
+export type CockpitInput =
+  | { kind: 'repair'; action: RepairAction }
+  | { kind: 'feedback'; feeling: Feeling }
+  | { kind: 'horn' };
+export type FaultKind = 'loose' | 'worn' | 'pressure';
+// What the TV tells the phones and the panel about the engine. The pressure target is not shared:
+// the pilot reads it off the gauge and talks the repairer to it.
+export type CockpitView = {
+  state: 'waiting' | 'flying' | 'landed';
+  fault: { kind: FaultKind; colour: PartColour } | null;
+  // How close the dial is to the target, 0..1, while a pressure fault is open.
+  closeness: number | null;
+  malfunction: number;
+  rings: number; goal: number;
+};
+export const MAX_MALFUNCTION = 3;
+
 export type Phase = 'waiting' | 'playing';
 // `round` grows on every start, so the TV can tell a fresh start from a repeated state message.
-export type Session = { game: Game; phase: Phase; round: number; names: string[]; firefly: FireflyDirection };
+export type Session = { game: Game; phase: Phase; round: number; names: string[]; firefly: FireflyDirection; cockpit: CockpitDirection };
 
 // What the TV reports about itself, so the director can see the game without looking at the screen.
 export type TvState = 'waiting' | 'playing' | 'paused' | 'won';
@@ -34,7 +66,17 @@ export type Command =
   | { type: 'firefly-rain'; on: boolean }
   | { type: 'firefly-owl'; on: boolean }
   | { type: 'firefly-only'; colour: FireflyColour | null }
-  | { type: 'tv-status'; status: TvStatus };
+  | { type: 'tv-status'; status: TvStatus }
+  | { type: 'cockpit-swap' }
+  | { type: 'cockpit-break' }
+  | { type: 'cockpit-fix' }
+  | { type: 'cockpit-repair'; action: RepairAction }
+  | { type: 'cockpit-feedback'; feeling: Feeling }
+  | { type: 'cockpit-horn' }
+  | { type: 'cockpit-view'; view: CockpitView }
+  // Phones and the Pico panel say what they are, so the director can see them and they skip the health reports.
+  | { type: 'hello'; device: 'phone'; seat: Seat }
+  | { type: 'hello'; device: 'panel' };
 
 // Pi firmware flags: `now` is the current state, `sinceBoot` anything that happened since power-on.
 export type ThrottleFlag = 'under-voltage' | 'frequency-capped' | 'throttled' | 'soft-temperature-limit';
@@ -50,11 +92,15 @@ export type Health = {
 // A Stream Deck plugged into the Pi, if any.
 export type DeckStatus = { model: string } | null;
 // `tv` is null when no TV has reported recently; `tvSeenSecondsAgo` says how stale the last report is.
-export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: number | null; deck: DeckStatus };
+export type Devices = { phones: Seat[]; panels: number };
+export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: number | null; deck: DeckStatus; devices: Devices };
 
-// `directorUrls` are the addresses the TV shows, so a laptop on the home network can find the director.
+// `directorUrls` and `phoneUrls` are the addresses the TV shows, so laptops and phones on the home network
+// can find them. Phones need HTTPS for the camera, so `phoneUrls` is empty when the Pi has no certificate.
 export type ServerMessage =
-  | { type: 'session'; session: Session; directorUrls: string[] }
-  | { type: 'status'; status: Status };
+  | { type: 'session'; session: Session; directorUrls: string[]; phoneUrls: string[] }
+  | { type: 'status'; status: Status }
+  | { type: 'cockpit-input'; input: CockpitInput }
+  | { type: 'cockpit-view'; view: CockpitView };
 
 export const SOCKET_PATH = '/socket';

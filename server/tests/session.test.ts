@@ -93,3 +93,47 @@ test('unknown games and colours are ignored', () => {
 
   assert.deepEqual(parsed, [undefined, undefined, undefined]);
 });
+
+test('a new round resets the cockpit levers but keeps who is flying', () => {
+  const session = [{ type: 'cockpit-swap' }, { type: 'cockpit-break' }, { type: 'cockpit-break' }, { type: 'cockpit-fix' }]
+    .map(parseCommand).reduce((state, command) => applyCommand(state, command!), createSession());
+
+  const restarted = applyCommand(session, { type: 'start' });
+
+  assert.deepEqual(session.cockpit, { pilot: 'right', breaks: 2, fixes: 1 });
+  assert.deepEqual(restarted.cockpit, { pilot: 'right', breaks: 0, fixes: 0 });
+});
+
+test('repair actions are checked before they reach the TV', () => {
+  const inputs = [
+    { type: 'cockpit-repair', action: { kind: 'tighten', colour: 'red' } },
+    { type: 'cockpit-repair', action: { kind: 'dial', level: 1.7 } },
+    { type: 'cockpit-repair', action: { kind: 'part', colour: 'purple' } },
+    { type: 'cockpit-repair', action: { kind: 'hammer' } },
+    { type: 'cockpit-feedback', feeling: 'meh' },
+  ];
+
+  const parsed = inputs.map(parseCommand);
+
+  assert.deepEqual(parsed, [
+    { type: 'cockpit-repair', action: { kind: 'tighten', colour: 'red' } },
+    { type: 'cockpit-repair', action: { kind: 'dial', level: 1 } },
+    undefined, undefined, undefined,
+  ]);
+});
+
+test('phones say which seat they are in; the panel needs no seat', () => {
+  const inputs = [{ type: 'hello', device: 'phone', seat: 'right' }, { type: 'hello', device: 'phone', seat: 'back' }, { type: 'hello', device: 'panel' }];
+
+  const parsed = inputs.map(parseCommand);
+
+  assert.deepEqual(parsed, [{ type: 'hello', device: 'phone', seat: 'right' }, undefined, { type: 'hello', device: 'panel' }]);
+});
+
+test('the TV view of the engine is clamped and an unknown fault is dropped', () => {
+  const raw = { type: 'cockpit-view', view: { state: 'flying', fault: { kind: 'melted', colour: 'red' }, closeness: 3, malfunction: 9, rings: 2, goal: 12 } };
+
+  const parsed = parseCommand(raw);
+
+  assert.deepEqual(parsed, { type: 'cockpit-view', view: { state: 'flying', fault: null, closeness: 1, malfunction: 3, rings: 2, goal: 12 } });
+});

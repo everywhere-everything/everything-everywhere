@@ -1,0 +1,200 @@
+import { createWorld, stepWorld, pauseWorld, restartWorld, closeness, DT, GOAL, type Inputs } from './world.ts';
+import { render } from './render.ts';
+import { joltFor, outputFor, pilotFrom, type Jolt } from './controls.ts';
+import { CockpitSound } from './sound.ts';
+import { DirectorLink } from '../../../shared/director-link.ts';
+import { DualSenses } from '../../../shared/dualsense-hid.ts';
+import { QUIET_OUTPUT } from '../../../shared/dualsense.ts';
+import { PART_COLOURS, SEATS } from '../../../shared/protocol.ts';
+import type { CockpitDirection, CockpitView, RepairAction, Session } from '../../../shared/protocol.ts';
+
+const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const canvas = get<HTMLCanvasElement>('game');
+const ctx = canvas.getContext('2d')!;
+const sound = new CockpitSound();
+const pads = new DualSenses();
+const director = new DirectorLink('cockpit');
+const CALM: CockpitDirection = { pilot: 'left', breaks: 0, fixes: 0 };
+
+let world = createWorld(Date.now() >>> 0);
+let names: string[] = [];
+let round: number | undefined;
+let startRequested = false;
+let accumulator = 0;
+let lastTime = 0;
+let lastReport = 0;
+let framesSinceReport = 0;
+let lastView = '';
+let lastViewAt = 0;
+let hornUntil = 0;
+let jolt: Jolt | undefined;
+// Repairs and honks wait here until the next tick of the world.
+let actions: RepairAction[] = [];
+let horn = false;
+const keys = new Set<string>();
+
+const direction = (): CockpitDirection => director.session?.cockpit ?? CALM;
+const waiting = () => director.mode !== 'standalone' && director.session?.phase !== 'playing';
+const pilotSeat = () => direction().pilot;
+
+director.onSession = (session: Session) => {
+  names = session.names;
+  if (session.phase === 'waiting') startRequested = false;
+  if (session.phase === 'playing' && session.round !== round) {
+    round = session.round;
+    world = restartWorld(world, session.cockpit);
+    accumulator = 0;
+    sound.start();
+  }
+};
+director.onInput = input => {
+  if (input.kind === 'repair') actions.push(input.action);
+  if (input.kind === 'horn') horn = true;
+};
+director.connect();
+const startFromTv = () => {
+  if (startRequested) return;
+  startRequested = true;
+  director.send({ type: 'start' });
+};
+
+void pads.start();
+get('connect').onclick = () => void pads.request();
+
+window.addEventListener('keydown', event => {
+  keys.add(event.code);
+  if (event.code === 'KeyM') sound.muted = !sound.muted;
+  if (event.code === 'Slash' || event.key === '?') toggleDiagnostics();
+  if (event.code === 'Enter' && waiting()) startFromTv();
+  if ((event.code === 'KeyP' || event.code === 'Escape') && !waiting()) world = pauseWorld(world, !world.paused);
+  if (event.code === 'KeyH') horn = true;
+  // Development stand-ins for the Pico panel and the repairer's phone.
+  const digit = /^Digit([1-4])$/.exec(event.code);
+  if (digit) actions.push({ kind: event.shiftKey ? 'part' : 'tighten', colour: PART_COLOURS[Number(digit[1]) - 1] });
+  if (event.code === 'BracketLeft' || event.code === 'BracketRight') {
+    actions.push({ kind: 'dial', level: Math.max(0, Math.min(1, world.dial + (event.code === 'BracketLeft' ? -0.05 : 0.05))) });
+  }
+});
+window.addEventListener('keyup', event => keys.delete(event.code));
+window.addEventListener('wheel', event => { if (event.ctrlKey) event.preventDefault(); }, { passive: false });
+get('diagnostics-toggle').onclick = () => toggleDiagnostics();
+get('continue').onclick = () => { if (waiting()) startFromTv(); else world = pauseWorld(world, false); };
+function toggleDiagnostics() {
+  const panel = get('diagnostics');
+  panel.hidden = !panel.hidden;
+}
+
+// With two controllers, the first is the left seat's and the second the right's; with one, it always flies.
+const pilotPad = () => (pads.pads.length > 1 ? pads.pads[SEATS.indexOf(pilotSeat())] : pads.pads[0]);
+
+function gatherInputs(): Inputs {
+  const pad = pilotPad();
+  const fromPad = pad?.state ? pilotFrom(pad.state) : { x: 0, y: 0 };
+  const axis = (minus: string[], plus: string[]) => (plus.some(k => keys.has(k)) ? 1 : 0) - (minus.some(k => keys.has(k)) ? 1 : 0);
+  for (const each of pads.pads) if (each.state?.buttons.options && waiting()) startFromTv();
+  const inputs: Inputs = {
+    pilot: { x: fromPad.x || axis(['ArrowLeft', 'KeyA'], ['ArrowRight', 'KeyD']), y: fromPad.y || axis(['ArrowUp', 'KeyW'], ['ArrowDown', 'KeyS']) },
+    actions, horn,
+  };
+  actions = [];
+  horn = false;
+  return inputs;
+}
+
+function feedback(now: number) {
+  jolt = joltFor(world.events, now, jolt);
+  const pilot = pilotPad();
+  for (const pad of pads.pads) {
+    pad.set(waiting() ? { ...QUIET_OUTPUT, lightbar: { r: 40, g: 40, b: 60 } } : outputFor(world, pad === pilot, now, jolt));
+  }
+}
+
+// Phones and the Pico panel see the engine through this view; only changes are sent, at most ten a second.
+function shareView(time: number) {
+  const close = closeness(world);
+  const view: CockpitView = {
+    state: waiting() ? 'waiting' : world.landed ? 'landed' : 'flying',
+    fault: world.fault ? { kind: world.fault.kind, colour: world.fault.colour } : null,
+    closeness: close === null ? null : Math.round(close * 20) / 20,
+    malfunction: world.malfunction, rings: world.collected, goal: GOAL,
+  };
+  const text = JSON.stringify(view);
+  if (text === lastView || time - lastViewAt < 100) return;
+  lastView = text; lastViewAt = time;
+  director.send({ type: 'cockpit-view', view });
+}
+
+function report(time: number) {
+  framesSinceReport++;
+  if (time - lastReport < 2000) return;
+  const fps = lastReport ? Math.round((framesSinceReport * 1000) / (time - lastReport)) : 0;
+  lastReport = time; framesSinceReport = 0;
+  const pixels = (n: number) => Math.round(n * devicePixelRatio);
+  director.send({ type: 'tv-status', status: {
+    game: 'cockpit', state: waiting() ? 'waiting' : world.landed ? 'won' : world.paused ? 'paused' : 'playing',
+    players: 2, score: `Rings ${world.collected} / ${GOAL}, malfunction ${world.malfunction}`,
+    controllers: pads.pads.map(pad => `${pad.name} (${pad.transport}${pad.state ? `, battery ${pad.state.battery.percent}%` : ''})`),
+    fps, viewport: `${pixels(screen.width)}×${pixels(screen.height)}`, sound: sound.muted ? 'muted' : 'on',
+  } });
+}
+
+function updateOverlay() {
+  const show = waiting() || world.paused || world.landed;
+  get('overlay').hidden = !show;
+  if (!show) return;
+  if (waiting()) {
+    const [directorUrl] = director.directorUrls;
+    const [phoneUrl] = director.phoneUrls;
+    get('overlay-title').textContent = director.mode === 'connecting' ? '…' : 'Cockpit';
+    get('overlay-message').textContent = (phoneUrl ? `Phones: ${phoneUrl}\n` : '') + (directorUrl ? `Director: ${directorUrl}\n` : '') + 'Press Options or Enter to take off.';
+  } else if (world.landed) {
+    get('overlay-title').textContent = 'Landed!';
+    get('overlay-message').textContent = `Through all ${GOAL} hoops, engine and all.`;
+  } else {
+    get('overlay-title').textContent = 'Ⅱ';
+    get('overlay-message').textContent = '';
+  }
+  get('connect').hidden = !pads.available || pads.pads.length > 0;
+}
+
+function updateDiagnostics() {
+  if (get('diagnostics').hidden) return;
+  const pilot = pilotPad();
+  const lines = pads.pads.map((pad, i) => {
+    const s = pad.state;
+    const seat = pads.pads.length > 1 ? `${SEATS[i] ?? 'extra'} seat` : 'only controller';
+    if (!s) return `${i + 1}. ${pad.name} (${pad.transport}, ${seat}): no reports yet`;
+    return `${i + 1}. ${pad.name} (${pad.transport}, ${seat}${pad === pilot ? ', flying' : ''}) battery ${s.battery.percent}%  stick ${s.left.x.toFixed(2)} ${s.left.y.toFixed(2)}`;
+  });
+  const engine = world.fault ? `${world.fault.colour} ${world.fault.kind}` : 'running smoothly';
+  get('pad-data').textContent = [`Pilot: ${pilotSeat()} seat. Engine: ${engine}. Dial ${world.dial.toFixed(2)}. Malfunction ${world.malfunction}.`, '',
+    !pads.available ? 'WebHID is not available in this browser.' : lines.join('\n') || 'No DualSense connected over USB.'].join('\n');
+}
+
+function frame(time: number) {
+  const elapsed = lastTime ? Math.min((time - lastTime) / 1000, 0.1) : 0;
+  lastTime = time;
+  const still = waiting() || world.paused || world.landed;
+  accumulator = still ? 0 : Math.min(accumulator + elapsed, DT * 12);
+  // Repairs made while the craft is not flying do not count.
+  if (still) { actions = []; horn = false; }
+  while (accumulator >= DT) {
+    world = stepWorld(world, gatherInputs(), direction());
+    for (const event of world.events) {
+      sound.play(event);
+      if (event.kind === 'horn') hornUntil = time + 900;
+    }
+    feedback(time);
+    accumulator -= DT;
+  }
+  feedback(time);
+  const seat = SEATS.indexOf(pilotSeat());
+  render(ctx, world, { pilotName: names[seat] || `${pilotSeat()} seat`, hornUntil, now: time });
+  shareView(time);
+  updateOverlay();
+  updateDiagnostics();
+  report(time);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.addEventListener('pagehide', () => { for (const pad of pads.pads) pad.set(QUIET_OUTPUT); });

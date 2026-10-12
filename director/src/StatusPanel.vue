@@ -61,6 +61,12 @@ const pi = computed<Row[]>(() => {
     { label: 'Up for', value: `${duration(health.uptimeSeconds)} (server ${duration(health.serverUptimeSeconds)})`, level: 'ok' },
     { label: 'Release', value: health.release ?? 'development', level: 'ok' },
     { label: 'Stream Deck', value: props.status?.deck ? props.status.deck.model : 'not connected', level: props.status?.deck ? 'ok' : 'unknown' },
+    {
+      label: 'Phones',
+      value: props.status?.devices.phones.length ? props.status.devices.phones.map(seat => `${seat} seat`).join(', ') : 'none',
+      level: props.status?.devices.phones.length ? 'ok' : 'unknown',
+    },
+    { label: 'Pico panel', value: props.status?.devices.panels ? 'connected' : 'not connected', level: props.status?.devices.panels ? 'ok' : 'unknown' },
   ];
 });
 

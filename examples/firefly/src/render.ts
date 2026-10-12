@@ -2,51 +2,13 @@
 import { WIDTH, HEIGHT, JAR, GOAL, CATCH_RADIUS } from './world.ts';
 import type { World, Firefly } from './world.ts';
 import type { FireflyColour, FireflyDirection } from '../../../shared/protocol.ts';
+import { INK, PAPER, FONT, noise, inkPath, circlePoints, wash } from '../../../shared/ink.ts';
 
 export const FIREFLY_COLOURS_CSS: Record<FireflyColour, string> = {
   gold: '#ffcd46', blue: '#6eb4ff', pink: '#ff82c8', green: '#96eb6e',
 };
 // Each player's net and light bar colour, by player number.
 export const PLAYER_COLOURS = ['#7bb661', '#e8902a', '#5b8fd6', '#d66fa8'];
-const INK = '#1d1a24';
-const PAPER = '#f7f2e7';
-const FONT = '"URW Gothic", "Century Gothic", "Avenir Next", sans-serif';
-
-// Deterministic noise, so lines wobble the same way every frame and nothing shimmers.
-function noise(seed: number): number {
-  const x = Math.sin(seed * 12.9898) * 43758.5453;
-  return x - Math.floor(x);
-}
-
-function inkPath(ctx: CanvasRenderingContext2D, points: [number, number][], seed: number, width = 2.5, close = false) {
-  ctx.beginPath();
-  points.forEach(([x, y], i) => {
-    const wx = x + (noise(seed + i * 3.1) - 0.5) * 2.2;
-    const wy = y + (noise(seed + i * 7.7) - 0.5) * 2.2;
-    if (i === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
-  });
-  if (close) ctx.closePath();
-  ctx.lineWidth = width;
-  ctx.strokeStyle = INK;
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  ctx.stroke();
-}
-
-function circlePoints(cx: number, cy: number, r: number, steps = 28): [number, number][] {
-  return Array.from({ length: steps + 1 }, (_, i) => {
-    const a = (i / steps) * Math.PI * 2;
-    return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
-  });
-}
-
-function wash(ctx: CanvasRenderingContext2D, colour: string, alpha: number, draw: () => void) {
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.fillStyle = colour;
-  draw();
-  ctx.restore();
-}
 
 // The sky, moon, tree and bushes never change; they are painted once.
 let scenery: HTMLCanvasElement | undefined;

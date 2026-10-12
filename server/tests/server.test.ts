@@ -5,16 +5,20 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { once } from 'node:events';
 import { WebSocket } from 'ws';
-import { startServer } from '../src/server.ts';
+import { execFileSync } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { startServer, type Tls } from '../src/server.ts';
 
-async function fixture() {
+async function fixture(tls?: Tls) {
   const dist = await mkdtemp(path.join(tmpdir(), 'machine-room-'));
   await mkdir(path.join(dist, 'platformer'));
   await mkdir(path.join(dist, 'director'));
   await writeFile(path.join(dist, 'platformer/index.html'), 'game');
   await writeFile(path.join(dist, 'director/index.html'), 'director');
+  await mkdir(path.join(dist, 'phone'));
+  await writeFile(path.join(dist, 'phone/index.html'), 'phone');
   await writeFile(path.join(dist, 'secret.txt'), 'outside');
-  const running = await startServer({ dist, port: 0, host: '127.0.0.1', statusEveryMs: 50 });
+  const running = await startServer({ dist, port: 0, host: '127.0.0.1', statusEveryMs: 50, tls });
   return { running, cleanup: async () => { await running.close(); await rm(dist, { recursive: true }); } };
 }
 
@@ -104,4 +108,90 @@ test('a page from another site cannot open the socket', async t => {
   const [error] = await once(socket, 'error');
 
   assert.match(String(error), /403/);
+});
+
+async function selectCockpit(port: number) {
+  const director = await connect(port);
+  const selected = nextMessage(director.socket, 'session', message => message.session.game === 'cockpit');
+  director.socket.send(JSON.stringify({ type: 'select-game', game: 'cockpit' }));
+  await selected;
+  return director;
+}
+
+test('repairs from the panel reach the TV, and feedback from the pilot reaches the phones', async t => {
+  const { running, cleanup } = await fixture();
+  t.after(cleanup);
+  const director = await selectCockpit(running.port);
+  const tv = await connect(running.port);
+  const panel = await connect(running.port);
+  const phone = await connect(running.port);
+
+  panel.socket.send(JSON.stringify({ type: 'hello', device: 'panel' }));
+  const repair = nextMessage(tv.socket, 'cockpit-input');
+  panel.socket.send(JSON.stringify({ type: 'cockpit-repair', action: { kind: 'tighten', colour: 'blue' } }));
+  const feedback = nextMessage(phone.socket, 'cockpit-input', message => message.input.kind === 'feedback');
+  tv.socket.send(JSON.stringify({ type: 'cockpit-feedback', feeling: 'better' }));
+
+  assert.deepEqual((await repair).input, { kind: 'repair', action: { kind: 'tighten', colour: 'blue' } });
+  assert.deepEqual((await feedback).input, { kind: 'feedback', feeling: 'better' });
+  for (const client of [director, tv, panel, phone]) client.socket.close();
+});
+
+test('the TV view of the engine goes to phones and panels, and directors see who is connected', async t => {
+  const { running, cleanup } = await fixture();
+  t.after(cleanup);
+  const director = await selectCockpit(running.port);
+  const tv = await connect(running.port);
+  const panel = await connect(running.port);
+  const phone = await connect(running.port);
+  const view = { state: 'flying', fault: { kind: 'loose', colour: 'red' }, closeness: null, malfunction: 1, rings: 3, goal: 12 };
+
+  panel.socket.send(JSON.stringify({ type: 'hello', device: 'panel' }));
+  phone.socket.send(JSON.stringify({ type: 'hello', device: 'phone', seat: 'right' }));
+  const seen = nextMessage(director.socket, 'status', message => message.status.devices.panels === 1 && message.status.devices.phones.length === 1);
+  const devices = (await seen).status.devices;
+  const received = nextMessage(panel.socket, 'cockpit-view');
+  tv.socket.send(JSON.stringify({ type: 'cockpit-view', view }));
+
+  assert.deepEqual(devices, { phones: ['right'], panels: 1 });
+  assert.deepEqual((await received).view, view);
+  for (const client of [director, tv, panel, phone]) client.socket.close();
+});
+
+// A throwaway self-signed certificate; openssl is on the Mac and in Debian.
+async function testTls(): Promise<Tls> {
+  const dir = await mkdtemp(path.join(tmpdir(), 'machine-room-tls-'));
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=localhost',
+    '-keyout', path.join(dir, 'key.pem'), '-out', path.join(dir, 'cert.pem')], { stdio: 'ignore' });
+  const [key, cert] = await Promise.all(['key.pem', 'cert.pem'].map(name => readFile(path.join(dir, name))));
+  await rm(dir, { recursive: true });
+  return { key, cert, ca: cert, port: 0 };
+}
+
+test('with a certificate, phones get an HTTPS address and the CA certificate is offered', async t => {
+  const tls = await testTls();
+  const { running, cleanup } = await fixture(tls);
+  t.after(cleanup);
+
+  const tv = await connect(running.port);
+  const ca = await fetch(`http://127.0.0.1:${running.port}/ca.crt`);
+
+  assert.ok(running.securePort);
+  assert.ok(tv.first.phoneUrls.length > 0);
+  assert.ok(tv.first.phoneUrls.every((url: string) => url.startsWith('https://') && url.endsWith(`:${running.securePort}/phone/`)));
+  assert.equal(await ca.text(), tls.ca.toString());
+  tv.socket.close();
+});
+
+test('without a certificate there is no HTTPS address and no CA download', async t => {
+  const { running, cleanup } = await fixture();
+  t.after(cleanup);
+
+  const tv = await connect(running.port);
+  const ca = await fetch(`http://127.0.0.1:${running.port}/ca.crt`);
+
+  assert.equal(running.securePort, undefined);
+  assert.deepEqual(tv.first.phoneUrls, []);
+  assert.equal(ca.status, 404);
+  tv.socket.close();
 });

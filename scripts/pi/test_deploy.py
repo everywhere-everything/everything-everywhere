@@ -27,6 +27,18 @@ class DeploymentTests(unittest.TestCase):
         self.assertTrue(result['run'].endswith('machine-room:current'))
         self.assertIn('--network host', result['run'])
 
+    def test_the_phone_certificate_is_mounted_only_when_it_exists(self):
+        with tempfile.TemporaryDirectory() as tls, fake_docker({'machine-room:current': 'sha256:a', 'machine-room:previous': 'sha256:b'}) as state:
+            exec(activate_program(tls_dir=tls), {})
+            without = state()['run']
+            Path(tls, 'server.key').write_text('key')
+            exec(activate_program(tls_dir=tls), {})
+            with_key = state()['run']
+
+        self.assertNotIn('TLS_DIR', without)
+        self.assertIn(f'--volume {tls}:/tls:ro', with_key)
+        self.assertIn('--env TLS_DIR=/tls', with_key)
+
     def test_rollback_swaps_current_and_previous(self):
         with fake_docker({'machine-room:current': 'sha256:new', 'machine-room:previous': 'sha256:old'}) as state:
             exec(activate_program(), {})

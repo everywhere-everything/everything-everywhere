@@ -24,7 +24,11 @@ IMAGE = 'machine-room'
 CONTAINER = 'machine-room'
 
 
-def activate_program(release=None):
+TLS_DIR = '~/machine-room/tls'
+TLS_FILES = ['server.key', 'server.crt', 'ca.crt']
+
+
+def activate_program(release=None, tls_dir=TLS_DIR):
     """Python run on the Pi: point the `current` tag at a release (or back at `previous`) and restart the container."""
     if release is not None and not re.fullmatch(r'[0-9TZ-]+', release):
         raise ValueError('Invalid release ID.')
@@ -32,8 +36,9 @@ def activate_program(release=None):
     # Docker restarts the container after reboots and crashes; names live in its memory only.
     return f'''
 import grp
+import os
 import subprocess
-image, container, release = {IMAGE!r}, {CONTAINER!r}, {release!r}
+image, container, release, tls_dir = {IMAGE!r}, {CONTAINER!r}, {release!r}, os.path.expanduser({tls_dir!r})
 def stream_deck_access():
     # The Stream Deck appears as /dev/hidrawN, numbered on plug-in, so the container sees the host's /dev
     # but may only open hidraw devices (by major number); udev gives plugdev access to Elgato's alone.
@@ -44,6 +49,11 @@ def stream_deck_access():
         return []
     rules = [f'--device-cgroup-rule=c {{major}}:* rw' for major in majors]
     return ['--volume', '/dev:/dev', '--volume', '/run/udev:/run/udev:ro', '--group-add', str(plugdev), *rules] if rules else []
+def tls_access():
+    # The phones' HTTPS port (8443) needs the certificate from scripts/tls/make-certs.sh, read-only.
+    if not os.path.isfile(os.path.join(tls_dir, 'server.key')):
+        return []
+    return ['--volume', f'{{tls_dir}}:/tls:ro', '--env', 'TLS_DIR=/tls', '--env', 'HTTPS_PORT=8443']
 def docker(*args, check=True):
     return subprocess.run(['docker', *args], check=check, capture_output=True, text=True)
 def image_id(tag):
@@ -61,7 +71,7 @@ if release:
 docker('rm', '--force', container, check=False)
 docker('run', '--detach', '--name', container, '--restart', 'unless-stopped', '--network', 'host',
        '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--log-driver', 'none',
-       '--env', 'PORT=8080', *stream_deck_access(), f'{{image}}:current')
+       '--env', 'PORT=8080', *stream_deck_access(), *tls_access(), f'{{image}}:current')
 docker('image', 'prune', '--force')
 print('Active image:', target[:19])
 '''
@@ -116,11 +126,17 @@ def main():
         if save.wait() != 0:
             raise subprocess.CalledProcessError(save.returncode, 'docker save')
         subprocess.run(['docker', 'rmi', tag], check=True, capture_output=True)
+        # The phones' certificate, when one has been made. The CA's private key never leaves the Mac.
+        tls = ROOT / '.local/tls'
+        if all((tls / name).is_file() for name in TLS_FILES):
+            remote(f'mkdir -p -m 700 {TLS_DIR}')
+            subprocess.run(['scp', *options, *[str(tls / name) for name in TLS_FILES], f'{target}:{TLS_DIR}/'], check=True)
+            remote(f'chmod 600 {TLS_DIR}/server.key')
         remote('python3 -c ' + shlex.quote(activate_program(release)))
     remote('if systemctl --user is-active --quiet machine-room-tv.service; then systemctl --user restart machine-room-tv.service; fi')
     if args.setup:
         print('Kiosk installed. Reboot the Pi when ready; no reboot was performed automatically.')
-    print('Deployment complete. The Pi serves the game and the director on port 8080 of the home network; no cloud hosting is involved.')
+    print('Deployment complete. The Pi serves the games and the director on port 8080 of the home network, and the phones on HTTPS port 8443 when a certificate was made; no cloud hosting is involved.')
 
 
 if __name__ == '__main__':

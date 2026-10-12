@@ -1,0 +1,31 @@
+# Phone app
+
+Status: **decided for the prototype** (decision 49). The kids' companion: a web page on any phone on the home Wi-Fi, served by the Pi at `https://<pi>:8443/phone/`. It is an input like the controllers, with a touch screen and a camera. Currently used by the [cockpit](game-modes/cockpit.md); other games show "waiting".
+
+## Opening it
+
+The director's **Phones** panel shows two QR codes:
+
+1. **Certificate (once per phone)**: downloads the home certificate authority, `http://<pi>:8080/ca.crt`. Phones only allow the camera on HTTPS pages, and only trust the Pi's HTTPS once this certificate is installed.
+   - iPhone: open the download, Settings → Profile Downloaded → Install, then Settings → General → About → Certificate Trust Settings → turn on "Machine Room home CA".
+   - Android: Settings → Security → Encryption & credentials → Install a certificate → CA certificate (wording varies by phone). Not yet tested.
+2. **Phone app**: opens the app. The phone asks which seat it is next to (remembered on the phone, changeable at the bottom).
+
+Without a certificate on the Pi, the panel explains how to make one, and the app still works over plain HTTP without the camera.
+
+## The certificate
+
+`scripts/tls/make-certs.sh [name-or-ip ...]` (default `machine-room.local 192.168.1.50`) writes ignored `.local/tls/`:
+
+- `ca.key` and `ca.crt`: the home certificate authority, made once. **`ca.key` never leaves the Mac.** The authority is limited by name constraints to `.local` names, `localhost` and home address ranges (192.168.x, 10.x, 127.x), so even a leaked key could not vouch for a real website. Phones may still not honour name constraints on user-installed authorities; treat `ca.key` as a secret either way.
+- `server.key` and `server.crt`: the Pi's certificate, valid 820 days (phones refuse longer). Run the script again with the new address if the Pi's address changes, then deploy.
+
+`yarn deploy` copies `server.key`, `server.crt` and `ca.crt` to `~/machine-room/tls/` on the Pi and mounts them read-only into the container, which then also listens on port 8443. The key file must be readable by the container's `node` user (uid 1000), which is the Pi's first account.
+
+## Privacy
+
+The camera only runs while "Fit a new part" is open, and stops when the page is hidden. Each tenth of a second the phone averages the colours in the middle square of the picture and keeps only the name of the colour (red, yellow, green, blue or none). No picture is stored, sent or shown anywhere but the phone's own screen. The server never receives camera data. Seat choice is the only thing stored on the phone.
+
+## Code
+
+Vue 3 + Vite in `phone/`; the socket code is shared with the director (`shared/connection.ts`). Colour recognition is in `phone/src/colour.ts`, with tests.

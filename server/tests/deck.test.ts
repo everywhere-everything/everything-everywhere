@@ -56,3 +56,25 @@ test('every icon fills a whole key with RGB pixels', () => {
 
   assert.deepEqual(sizes, icons.map(() => 80 * 80 * 3));
 });
+
+test('the Firefly Jar game key moves on to the cockpit, whose swap key hands over the controls', () => {
+  const firefly = press(createSession(), 2);
+
+  const cockpit = press(firefly, 5);
+  const swapped = press(cockpit, 1);
+
+  assert.equal(cockpit.game, 'cockpit');
+  assert.equal(cockpit.cockpit.pilot, 'left');
+  assert.equal(swapped.cockpit.pilot, 'right');
+});
+
+test('the cockpit deck draws every key, and its game key returns to the platformer', () => {
+  const cockpit = press(press(createSession(), 2), 5);
+  const keys = deckLayout(applyCommand(cockpit, { type: 'start' }));
+
+  const sizes = keys.map(key => drawIcon(key.icon, 72).length);
+
+  assert.deepEqual(sizes, keys.map(() => 72 * 72 * 3));
+  assert.deepEqual(keys[2].command, { type: 'cockpit-horn' });
+  assert.deepEqual(keys[5].command, { type: 'select-game', game: 'platformer' });
+});

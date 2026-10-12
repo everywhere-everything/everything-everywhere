@@ -1,0 +1,57 @@
+# Cockpit
+
+Status: **decided for the prototype** (decision 50). Requested by the user on 2026-10-12: a cockpit with the phones on the sides and the Stream Deck in the middle; one child flies while the other goes to the back to repair the engine; wrong repairs make the craft malfunction and move uncontrollably; the pilot gives feedback on how the repairs are going. The detailed rules below are the agent's design. Inspiration and resemblances are in [credits](../credits.md).
+
+## The room
+
+```text
+            TV: the view out of the window, and the dashboard
+   [phone]   [left seat]  [Stream Deck]  [right seat]   [phone]
+                    (DualSense per seat, optional)
+
+                 ... the back of the room ...
+         [Pico panel: coloured buttons, lights, battery]
+```
+
+- **Pilot**: flies through hoops with the DualSense (left stick or d-pad; keyboard arrows on the TV), reads the dashboard and the pilot phone, and tells the repairer what to do: "the red one is loose!", "more... more... stop!". The phone has 👍 Better! and 👎 Worse! buttons that pop up big (and buzz, where the phone can) on the repairer's phone.
+- **Repairer**: goes to the back with their phone. Fixes the engine with the Pico panel's coloured buttons, the phone's spanners and pressure dial, and the phone's camera.
+- **Stream Deck** (between the seats): Start, **Swap pilots** (the seat with the steering wheel flies; the phones swap roles), **Toot** (the horn), Switch game.
+- **Director** (laptop): swap pilots, break something now, fix everything, plus the phone QR codes.
+
+## The engine
+
+Four parts: red, yellow, green and blue. Something breaks 8 seconds after take-off and then every 15 to 28 seconds after the last fix; the director can break something at once. Only one fault at a time.
+
+| Fault | The dashboard shows | Fix |
+| --- | --- | --- |
+| Loose | The part flashes with ↻ and dots for the turns left | Press that colour's button three times (Pico panel or phone spanner) |
+| Worn out | The part flashes with a crack | Show something of that colour to the phone's camera |
+| Pressure | The part flashes with ⇅; the gauge shows a green zone | Turn the phone's dial until the needle sits in the green zone for a second |
+
+The repairer cannot see which part is broken: the Pico panel only shows that something is (an amber light running round), and the repairer's phone shows nothing about it. The pilot has to say.
+
+**Wrong repairs**: pressing or showing a colour that is not the broken part, or turning the dial a long way the wrong way, adds a level of malfunction (up to three). The craft then shakes, rolls and is shoved in a new random direction every second, harder at each level; the warning lights flash, the pilot's controller rumbles and the Pico panel goes red. The right part fixed the wrong way does nothing at all, which is itself a clue. Each fix takes one level away; with nothing left to fix, the shaking eases one level every ten seconds.
+
+A broken engine also slows the craft. Twelve hoops land the craft. There is no crashing, no timer and no losing.
+
+## Devices and feedback
+
+| Device | Use |
+| --- | --- |
+| TV | View, hoops, dashboard (parts, gauge, warning lights, hoops count, pilot's name), "TOOT!" |
+| DualSense (pilot's) | Stick flies. Light bar green when fine, amber while broken, flashing red while malfunctioning; rumble grumbles with the malfunction and thumps on a wrong repair; R2 shudders while malfunctioning; the mute light pulses while something is broken |
+| DualSense (other seat) | Dim and still. With one controller, it always flies |
+| Pilot phone | What is broken and what to tell the repairer, a warmer/colder bar for the pressure, Better/Worse buttons, horn |
+| Repairer phone | Four spanners, pressure dial, camera "fit a new part"; Better/Worse pop-ups; the screen shakes while malfunctioning |
+| Pico panel | Coloured buttons (tighten), NeoPixels (waiting, running, something broken, malfunction level, landed), optional vibration motor on a wrong repair |
+| Stream Deck | Start, swap pilots, horn, switch game |
+
+Player 1's name is the left seat's, player 2's the right's.
+
+## Rules in code
+
+`examples/cockpit/src/world.ts` is a pure fixed-tick simulation with a seeded generator, tested in `examples/cockpit/tests/`. Phones and the panel send `cockpit-repair`, `cockpit-feedback` and `cockpit-horn` to the server, which passes them on to the TV as `cockpit-input`; the TV sends a `cockpit-view` (fault kind and colour, dial closeness, malfunction, hoops) back for the phones and panel. The pressure target is never sent.
+
+## Not yet checked
+
+Everything with hardware: the DualSense feel, the phones' camera colour reading in real light, the Pico panel, and the HTTPS certificate on real phones. See [the runbook](../pi-setup.md).

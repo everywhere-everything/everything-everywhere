@@ -27,7 +27,11 @@ Sensors that cannot be read show as unknown. On a Mac they all are; on the Pi, w
 
 ## Games and the Stream Deck
 
-The director picks the game (Platformer or [Firefly Jar](game-modes/firefly-jar.md)); the TV opens that game's page and waits at its start screen. In Firefly Jar, a panel offers the same levers as the Stream Deck. A Stream Deck plugged into the Pi shows six keys: Start (Start again while playing), then Stop and Switch game in the platformer, or Release, Rain, Owl, Colour and Switch game in Firefly Jar. Key icons are drawn by the server as pixels, bold and wordless so children can read them too.
+The director picks the game (Platformer, [Firefly Jar](game-modes/firefly-jar.md) or [Cockpit](game-modes/cockpit.md)); the TV opens that game's page and waits at its start screen. In Firefly Jar, a panel offers the same levers as the Stream Deck. A Stream Deck plugged into the Pi shows six keys: Start (Start again while playing), then Stop and Switch game in the platformer, Release, Rain, Owl, Colour and Switch game in Firefly Jar, or Swap pilots, Toot and Switch game in the cockpit. In the cockpit a panel offers Swap pilots, Break something and Fix everything. Key icons are drawn by the server as pixels, bold and wordless so children can read them too.
+
+## Phones
+
+The **Phones** panel shows QR codes for the kids' [phone app](phone.md): first the home certificate (once per phone), then the app itself, using the Pi's IPv4 address because phones resolve it more reliably than a `.local` name. The dashboard lists connected phones by seat and whether the Pico panel is connected. Phones and the panel do not receive the health reports.
 
 ## Access
 
