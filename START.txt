@@ -1,0 +1,9 @@
+MACHINE ROOM — CODEX HANDOVER
+
+1. Unzip this archive.
+2. Open the extracted folder in Codex or your editor.
+3. Read README.md.
+4. Paste Prompt 1 from CODEX_START_HERE.md into Codex.
+5. Review the proposed first playable slice BEFORE asking Codex to write code.
+
+This pack contains specifications, not a working app.
