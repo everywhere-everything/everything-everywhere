@@ -126,6 +126,16 @@ if ! grep -qF '# Machine Room TV startup' "$autostart"; then
 "$HOME/.local/bin/machine-room-session" &
 AUTOSTART
 fi
+# Lets this account power off or reboot over SSH without a password, and nothing else.
+# Overriding shutdown inhibitors still requires authentication.
+sudo tee /etc/polkit-1/rules.d/50-machine-room-power.rules >/dev/null <<POLKIT
+polkit.addRule(function (action, subject) {
+  var allowed = ['org.freedesktop.login1.power-off', 'org.freedesktop.login1.power-off-multiple-sessions',
+                 'org.freedesktop.login1.reboot', 'org.freedesktop.login1.reboot-multiple-sessions'];
+  if (subject.user === '$(id -un)' && allowed.indexOf(action.id) >= 0) return polkit.Result.YES;
+});
+POLKIT
+sudo chmod 644 /etc/polkit-1/rules.d/50-machine-room-power.rules
 sudo raspi-config nonint do_boot_behaviour B4
 sudo raspi-config nonint do_blanking 1
 systemctl --user daemon-reload
