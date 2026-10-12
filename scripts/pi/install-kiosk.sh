@@ -65,7 +65,7 @@ else:
 PY
 exec chromium --kiosk --no-first-run --no-default-browser-check \
   --disable-background-networking --disable-sync --password-store=basic \
-  --autoplay-policy=no-user-gesture-required \
+  --autoplay-policy=no-user-gesture-required --disable-pinch \
   --user-data-dir="$HOME/.local/state/machine-room/chromium" http://127.0.0.1:8080/
 BROWSER
 
@@ -80,6 +80,21 @@ monitor.alsa.rules = [
   }
 ]
 AUDIO
+
+# kanshi reapplies this whenever the TV reconnects; display.py alone only runs at login,
+# so an HDMI renegotiation fell back to the TV's preferred 4096x2160 at 30 Hz.
+kanshi_config="$HOME/.config/kanshi/config"
+mkdir -p "$(dirname "$kanshi_config")"
+if [[ ! -s "$kanshi_config" ]]; then
+  cat > "$kanshi_config" <<'KANSHI'
+# Machine Room: keep the TV at an advertised 1080p/60 mode for low input lag.
+profile machine-room-tv {
+  output * mode 1920x1080@60Hz
+}
+KANSHI
+elif ! grep -q 'Machine Room' "$kanshi_config"; then
+  echo "Existing kanshi config left unchanged; add a 1920x1080@60Hz profile for the TV by hand if needed." >&2
+fi
 
 cat > "$HOME/.local/bin/machine-room-session" <<'SESSION'
 #!/usr/bin/env bash

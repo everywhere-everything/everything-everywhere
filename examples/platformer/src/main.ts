@@ -58,6 +58,8 @@ window.addEventListener('keydown', event => {
   keys.add(event.code);
 });
 window.addEventListener('keyup', event => keys.delete(event.code));
+// DualSense touchpads register as laptop touchpads; a pinch must not zoom the TV.
+window.addEventListener('wheel', event => { if (event.ctrlKey) event.preventDefault(); }, { passive: false });
 window.addEventListener('blur', () => { setPaused(true, 'The window lost focus. Come back when you’re ready.'); tracker.clear(); });
 document.addEventListener('visibilitychange', () => {
   lastTime = 0; accumulator = 0;
