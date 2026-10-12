@@ -19,5 +19,6 @@ test('an IPv4 address is preferred over the .local name', () => {
 });
 
 test('the certificate download is on the same host, over plain HTTP', () => {
-  assert.equal(certificateUrl('https://192.168.1.50:8443/phone/', '8080'), 'http://192.168.1.50:8080/ca.crt');
+  assert.equal(certificateUrl('https://192.168.1.50:8443/phone/', '8080'), 'http://192.168.1.50:8080/ca.mobileconfig');
+  assert.equal(certificateUrl('https://192.168.1.50:8443/phone/', '8080', 'ca.crt'), 'http://192.168.1.50:8080/ca.crt');
 });

@@ -8,6 +8,7 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import { SOCKET_PATH } from '../../shared/protocol.ts';
 import type { CockpitView, Command, Seat, ServerMessage, Session, Status, TvStatus } from '../../shared/protocol.ts';
 import { readHealth } from './health.ts';
+import { mobileConfig } from './profile.ts';
 import { startDeck, type Deck } from './deck.ts';
 import { applyCommand, createSession, parseCommand } from './session.ts';
 
@@ -81,10 +82,16 @@ export async function startServer({ dist, port, host, statusEveryMs = 2000, heal
   let view: CockpitView | undefined;
   let deck: Deck | undefined;
   // What each phone or panel said it is. Other clients (the TV, directors) get the health reports.
+  const profile = tls ? mobileConfig(tls.ca) : undefined;
   const devices = new Map<WebSocket, { device: 'phone'; seat: Seat } | { device: 'panel' }>();
   const handle = (request: IncomingMessage, response: ServerResponse) => {
     if (request.method !== 'GET' && request.method !== 'HEAD') return send(response, 405, 'Method not allowed');
-    if (tls && new URL(request.url ?? '/', 'http://localhost').pathname === '/ca.crt') {
+    const pathname = new URL(request.url ?? '/', 'http://localhost').pathname;
+    if (profile && pathname === '/ca.mobileconfig') {
+      response.writeHead(200, { ...HEADERS, 'Content-Type': 'application/x-apple-aspen-config' });
+      return response.end(request.method === 'HEAD' ? undefined : profile);
+    }
+    if (tls && pathname === '/ca.crt') {
       // Served inline: iOS Safari offers to install a profile for this type, but saves attachments as plain files.
       response.writeHead(200, { ...HEADERS, 'Content-Type': 'application/x-x509-ca-cert' });
       return response.end(request.method === 'HEAD' ? undefined : tls.ca);

@@ -19,6 +19,7 @@ export function preferredUrl(urls: string[]): string | undefined {
 }
 
 // The home certificate is offered over plain HTTP on the director's own port, at the same host as the phone app.
-export function certificateUrl(phoneUrl: string, httpPort: string): string {
-  return `http://${new URL(phoneUrl).hostname}${httpPort ? `:${httpPort}` : ''}/ca.crt`;
+// iPhones get it as a configuration profile; Android takes the bare certificate.
+export function certificateUrl(phoneUrl: string, httpPort: string, file: 'ca.mobileconfig' | 'ca.crt' = 'ca.mobileconfig'): string {
+  return `http://${new URL(phoneUrl).hostname}${httpPort ? `:${httpPort}` : ''}/${file}`;
 }

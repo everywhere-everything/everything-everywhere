@@ -6,9 +6,9 @@ Status: **decided for the prototype** (decision 49). The kids' companion: a web 
 
 The director's **Phones** panel shows two QR codes:
 
-1. **Certificate (once per phone)**: downloads the home certificate authority, `http://<pi>:8080/ca.crt`. Phones only allow the camera on HTTPS pages, and only trust the Pi's HTTPS once this certificate is installed.
-   - iPhone: open the download, Settings → Profile Downloaded → Install, then Settings → General → About → Certificate Trust Settings → turn on "Machine Room home CA".
-   - Android: Settings → Security → Encryption & credentials → Install a certificate → CA certificate (wording varies by phone). Not yet tested.
+1. **Certificate (once per phone)**: the home certificate authority. Phones only allow the camera on HTTPS pages, and only trust the Pi's HTTPS once this certificate is installed.
+   - iPhone: the QR code opens `http://<pi>:8080/ca.mobileconfig`, an Apple configuration profile. Open it in **Safari** (other browsers cannot install profiles) and allow the download, then Settings → Profile Downloaded → Install, then Settings → General → About → Certificate Trust Settings → turn on "Machine Room home CA". A bare `.crt` served as a download only landed in Files on the user's iPhone, which is why the profile exists.
+   - Android: the panel links `http://<pi>:8080/ca.crt`; install it under Settings → Security → Encryption & credentials → Install a certificate → CA certificate (wording varies by phone). Not yet tested.
 2. **Phone app**: opens the app. The phone asks which seat it is next to (remembered on the phone, changeable at the bottom).
 
 Without a certificate on the Pi, the panel explains how to make one, and the app still works over plain HTTP without the camera.

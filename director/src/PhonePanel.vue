@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue';
 import { certificateUrl, preferredUrl, qrPath } from './qr.ts';
 
+const port = location.port;
+
 // QR codes for the kids' phones: the home certificate first (once per phone), then the phone app.
 const props = defineProps<{ phoneUrls: string[] }>();
 const step = ref<'app' | 'certificate'>('app');
@@ -28,8 +30,9 @@ const code = computed(() => (shown.value ? qrPath(shown.value) : undefined));
       </svg>
       <p class="url"><a :href="shown">{{ shown }}</a></p>
       <p v-if="step === 'certificate'" class="hint">
-        Scan with the phone's camera and install the "Machine Room home CA" profile. On an iPhone, also turn it on under
-        Settings → General → About → Certificate Trust Settings. The phone then trusts the Pi, so the app may use the camera.
+        iPhone: scan with the camera, open in Safari and allow the profile. Then Settings → Profile Downloaded → Install,
+        and switch it on under Settings → General → About → Certificate Trust Settings.
+        Android: open <a :href="certificateUrl(appUrl!, port, 'ca.crt')">the certificate file</a> instead and install it as a CA certificate.
       </p>
       <p v-else class="hint">Scan with each phone in the cockpit, then pick the seat it sits next to.</p>
     </template>

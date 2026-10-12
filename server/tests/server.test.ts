@@ -182,6 +182,9 @@ test('with a certificate, phones get an HTTPS address and the CA certificate is 
   assert.equal(await ca.text(), tls.ca.toString());
   assert.equal(ca.headers.get('content-type'), 'application/x-x509-ca-cert');
   assert.equal(ca.headers.get('content-disposition'), null);
+  const profile = await fetch(`http://127.0.0.1:${running.port}/ca.mobileconfig`);
+  assert.equal(profile.headers.get('content-type'), 'application/x-apple-aspen-config');
+  assert.match(await profile.text(), /<string>com\.apple\.security\.root<\/string>/);
   tv.socket.close();
 });
 
