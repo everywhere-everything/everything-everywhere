@@ -1,0 +1,172 @@
+import { createWorld, stepWorld, pauseWorld, restartWorld, DT, WIDTH, HEIGHT, GOAL, type NetInput } from './world.ts';
+import { render } from './render.ts';
+import { aimFrom, centredAim, feelingsFor, outputFor, type Aim, type Feeling } from './controls.ts';
+import { GardenSound } from './sound.ts';
+import { DirectorLink } from '../../../shared/director-link.ts';
+import { DualSenses, type DualSense } from '../../../shared/dualsense-hid.ts';
+import { QUIET_OUTPUT } from '../../../shared/dualsense.ts';
+import type { FireflyDirection, Session } from '../../../shared/protocol.ts';
+
+const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const canvas = get<HTMLCanvasElement>('game');
+const ctx = canvas.getContext('2d')!;
+const sound = new GardenSound();
+const pads = new DualSenses();
+const director = new DirectorLink('firefly');
+const CALM: FireflyDirection = { rain: false, owl: false, only: null, releases: 0 };
+
+let world = createWorld(Date.now() >>> 0);
+let names: string[] = [];
+let round: number | undefined;
+let startRequested = false;
+let accumulator = 0;
+let lastTime = 0;
+let lastReport = 0;
+let framesSinceReport = 0;
+const aims = new Map<DualSense, Aim>();
+const feelings = new Map<string, Feeling>();
+let mouse: { x: number; y: number; down: boolean; clicked: boolean } | undefined;
+
+const direction = (): FireflyDirection => director.session?.firefly ?? CALM;
+const waiting = () => director.mode !== 'standalone' && director.session?.phase !== 'playing';
+
+director.onSession = (session: Session) => {
+  names = session.names;
+  if (session.phase === 'waiting') startRequested = false;
+  if (session.phase === 'playing' && session.round !== round) {
+    round = session.round;
+    world = restartWorld(world, session.firefly.releases);
+    accumulator = 0;
+    sound.start();
+  }
+};
+director.connect();
+const startFromTv = () => {
+  if (startRequested) return;
+  startRequested = true;
+  director.send({ type: 'start' });
+};
+
+void pads.start();
+pads.onChange = () => { for (const pad of pads.pads) if (!aims.has(pad)) aims.set(pad, centredAim()); };
+get('connect').onclick = () => void pads.request();
+
+// The mouse is a stand-in net for trying the game without a controller.
+const toWorld = (event: MouseEvent) => {
+  const rect = canvas.getBoundingClientRect();
+  const scale = Math.min(rect.width / WIDTH, rect.height / HEIGHT);
+  return { x: (event.clientX - rect.left - (rect.width - WIDTH * scale) / 2) / scale, y: (event.clientY - rect.top - (rect.height - HEIGHT * scale) / 2) / scale };
+};
+canvas.addEventListener('mousemove', event => { mouse = { ...(mouse ?? { down: false, clicked: false }), ...toWorld(event) }; });
+canvas.addEventListener('mousedown', event => { mouse = { ...toWorld(event), down: true, clicked: true }; });
+canvas.addEventListener('mouseup', () => { if (mouse) mouse.down = false; });
+
+window.addEventListener('keydown', event => {
+  if (event.code === 'KeyM') sound.muted = !sound.muted;
+  if (event.code === 'Slash' || event.key === '?') toggleDiagnostics();
+  if (event.code === 'Enter' && waiting()) startFromTv();
+  if ((event.code === 'KeyP' || event.code === 'Escape') && !waiting()) world = pauseWorld(world, !world.paused);
+});
+window.addEventListener('wheel', event => { if (event.ctrlKey) event.preventDefault(); }, { passive: false });
+get('diagnostics-toggle').onclick = () => toggleDiagnostics();
+get('continue').onclick = () => { if (waiting()) startFromTv(); else world = pauseWorld(world, false); };
+function toggleDiagnostics() {
+  const panel = get('diagnostics');
+  panel.hidden = !panel.hidden;
+}
+
+// Player ids start with their number so the world's sorted order matches the numbers on screen.
+function gatherInputs(seconds: number): Record<string, NetInput> {
+  const inputs: Record<string, NetInput> = {};
+  for (const [slot, pad] of pads.pads.slice(0, 4).entries()) {
+    if (!pad.state) continue;
+    const { aim, input } = aimFrom(aims.get(pad) ?? centredAim(), pad.state, seconds);
+    aims.set(pad, aim);
+    if (pad.state.buttons.options && waiting()) startFromTv();
+    inputs[`${slot + 1}:ds`] = input;
+  }
+  if (mouse) {
+    inputs[`${Object.keys(inputs).length + 1}:mouse`] = { x: mouse.x, y: mouse.y, swish: mouse.clicked };
+    mouse.clicked = false;
+  }
+  return inputs;
+}
+
+function feedback(now: number) {
+  for (const [slot, pad] of pads.pads.slice(0, 4).entries()) {
+    const id = `${slot + 1}:ds`;
+    const feeling = feelingsFor(world.events, id, now, feelings.get(id));
+    if (feeling) feelings.set(id, feeling); else feelings.delete(id);
+    pad.set(waiting() ? { ...QUIET_OUTPUT, player: slot + 1, lightbar: { r: 40, g: 40, b: 60 } } : outputFor(world, direction(), world.active.indexOf(id), id, now, feeling));
+  }
+}
+
+function report(time: number) {
+  framesSinceReport++;
+  if (time - lastReport < 2000) return;
+  const fps = lastReport ? Math.round((framesSinceReport * 1000) / (time - lastReport)) : 0;
+  lastReport = time; framesSinceReport = 0;
+  const pixels = (n: number) => Math.round(n * devicePixelRatio);
+  director.send({ type: 'tv-status', status: {
+    game: 'firefly', state: waiting() ? 'waiting' : world.won ? 'won' : world.paused ? 'paused' : 'playing',
+    players: world.active.length, score: `Jar ${world.jar.length} / ${GOAL}`,
+    controllers: pads.pads.map(pad => `${pad.name} (${pad.transport}${pad.state ? `, battery ${pad.state.battery.percent}%` : ''})`),
+    fps, viewport: `${pixels(screen.width)}×${pixels(screen.height)}`, sound: sound.muted ? 'muted' : 'on',
+  } });
+}
+
+function updateOverlay() {
+  const show = waiting() || world.paused || world.won;
+  get('overlay').hidden = !show;
+  if (!show) return;
+  const [url] = director.directorUrls;
+  if (waiting()) {
+    get('overlay-title').textContent = director.mode === 'connecting' ? '…' : 'Firefly Jar';
+    get('overlay-message').textContent = (url ? `The director starts the game at\n${url}\n` : '') + 'or press Options or Enter.';
+  } else if (world.won) {
+    get('overlay-title').textContent = 'The jar is full!';
+    get('overlay-message').textContent = `${GOAL} fireflies light up the garden.`;
+  } else {
+    get('overlay-title').textContent = 'Ⅱ';
+    get('overlay-message').textContent = '';
+  }
+  get('connect').hidden = !pads.available || pads.pads.length > 0;
+}
+
+function updateDiagnostics() {
+  if (get('diagnostics').hidden) return;
+  const lines = pads.pads.map((pad, i) => {
+    const s = pad.state;
+    if (!s) return `${i + 1}. ${pad.name} (${pad.transport}): no reports yet`;
+    const f = (n: number) => n.toFixed(1).padStart(7);
+    return [
+      `${i + 1}. ${pad.name} (${pad.transport}) battery ${s.battery.percent}% ${s.battery.charging}`,
+      `   gyro °/s ${f(s.gyro.x)} ${f(s.gyro.y)} ${f(s.gyro.z)}   accel g ${f(s.accel.x)} ${f(s.accel.y)} ${f(s.accel.z)}`,
+      `   sticks ${f(s.left.x)} ${f(s.left.y)}   L2 ${s.l2.toFixed(2)} R2 ${s.r2.toFixed(2)}   touches ${s.touches.map(t => `${t.x.toFixed(2)},${t.y.toFixed(2)}`).join(' ') || '-'}`,
+      `   pressed ${Object.entries(s.buttons).filter(([, on]) => on).map(([name]) => name).join(' ') || '-'}`,
+    ].join('\n');
+  });
+  get('pad-data').textContent = !pads.available ? 'WebHID is not available in this browser.'
+    : lines.join('\n\n') || 'No DualSense connected over USB. Press "Connect PS5 controllers".';
+}
+
+function frame(time: number) {
+  const elapsed = lastTime ? Math.min((time - lastTime) / 1000, 0.1) : 0;
+  lastTime = time;
+  const inputs = gatherInputs(elapsed);
+  accumulator = waiting() || world.paused || world.won ? 0 : Math.min(accumulator + elapsed, DT * 12);
+  while (accumulator >= DT) {
+    world = stepWorld(world, inputs, direction());
+    for (const event of world.events) sound.play(event);
+    feedback(time);
+    accumulator -= DT;
+  }
+  feedback(time);
+  render(ctx, world, direction(), names);
+  updateOverlay();
+  updateDiagnostics();
+  report(time);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.addEventListener('pagehide', () => { for (const pad of pads.pads) pad.set(QUIET_OUTPUT); });

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Firefly Jar · Machine Room</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="stage" aria-label="Firefly Jar">
+    <canvas id="game" width="1280" height="720" tabindex="0" aria-label="Firefly Jar. Sweep your controller like a net to catch fireflies."></canvas>
+    <button id="diagnostics-toggle" class="corner" aria-label="Controller diagnostics">?</button>
+    <div id="overlay" class="overlay" hidden>
+      <h2 id="overlay-title">Firefly Jar</h2>
+      <p id="overlay-message"></p>
+      <div class="actions">
+        <button id="continue" aria-label="Start">▶</button>
+        <button id="connect" hidden>Connect PS5 controllers</button>
+      </div>
+    </div>
+    <section id="diagnostics" hidden>
+      <p>Turn the controller to steer your net and flick it (or press ✕ / R2) to catch. The left stick and touchpad also steer; click the touchpad to re-centre. Options or Enter starts; P pauses; M mutes. Without a controller, the mouse is a net.</p>
+      <pre id="pad-data">Waiting…</pre>
+    </section>
+  </main>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

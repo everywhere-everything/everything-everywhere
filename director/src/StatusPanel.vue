@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { GAME_TITLES } from '../../shared/protocol.ts';
 import type { Status, ThrottleFlag } from '../../shared/protocol.ts';
 
 const props = defineProps<{ status: Status | undefined }>();
@@ -8,7 +9,7 @@ const FLAG_LABELS: Record<ThrottleFlag, string> = {
   'under-voltage': 'under-voltage', 'frequency-capped': 'frequency capped',
   throttled: 'throttled', 'soft-temperature-limit': 'soft temperature limit',
 };
-const TV_LABELS = { waiting: 'Waiting for the director', playing: 'Playing', paused: 'Paused', won: 'Everyone reached the flag' };
+const TV_LABELS = { waiting: 'Waiting for the director', playing: 'Playing', paused: 'Paused', won: 'Won' };
 
 const gb = (bytes: number) => `${(bytes / 1e9).toFixed(1)} GB`;
 function duration(seconds: number): string {
@@ -59,6 +60,7 @@ const pi = computed<Row[]>(() => {
     },
     { label: 'Up for', value: `${duration(health.uptimeSeconds)} (server ${duration(health.serverUptimeSeconds)})`, level: 'ok' },
     { label: 'Release', value: health.release ?? 'development', level: 'ok' },
+    { label: 'Stream Deck', value: props.status?.deck ? props.status.deck.model : 'not connected', level: props.status?.deck ? 'ok' : 'unknown' },
   ];
 });
 
@@ -71,7 +73,7 @@ const tv = computed<Row[]>(() => {
     return [{ label: 'Screen', value: `Not responding (${seen})`, level: 'bad' }];
   }
   return [
-    { label: 'Game', value: TV_LABELS[report.state], level: report.state === 'paused' ? 'warn' : 'ok' },
+    { label: 'Game', value: `${GAME_TITLES[report.game]}: ${TV_LABELS[report.state]}`, level: report.state === 'paused' ? 'warn' : 'ok' },
     { label: 'Players', value: `${report.players} playing · ${report.score}`, level: 'ok' },
     {
       label: 'Controllers',

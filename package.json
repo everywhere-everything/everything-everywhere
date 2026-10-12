@@ -7,8 +7,8 @@
   },
   "packageManager": "yarn@1.22.22",
   "scripts": {
-    "build": "node scripts/build-platformer.mjs && vite build --logLevel warn && vite build --config vite.server.config.ts --logLevel warn",
-    "test": "yarn build && node --test examples/platformer/tests/*.test.mjs server/tests/*.test.ts",
+    "build": "node scripts/build-platformer.mjs && vite build --logLevel warn && vite build --config vite.firefly.config.ts --logLevel warn && vite build --config vite.server.config.ts --logLevel warn",
+    "test": "yarn build && node --test examples/platformer/tests/*.test.mjs examples/firefly/tests/*.test.ts shared/tests/*.test.ts server/tests/*.test.ts",
     "dev": "yarn build && HOST=127.0.0.1 node dist/server/main.js",
     "deploy": "python3 scripts/pi/deploy.py",
     "test:deploy": "python3 -m unittest discover -s scripts/pi -p 'test_*.py'"

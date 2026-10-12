@@ -4,7 +4,7 @@ import { createWorld, stepWorld, pauseWorld, restartWorld, DT } from './world.js
 import type { Controls } from './world.js';
 import { render } from './render.js';
 import { cues, SoundBoard } from './sound.js';
-import { DirectorLink } from './director.js';
+import { DirectorLink } from '../../../shared/director-link.ts';
 import type { Session } from '../../../shared/protocol.ts';
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -27,7 +27,7 @@ let framesSinceReport = 0;
 let reason = 'Ready when you are.';
 let names: string[] = [];
 let round: number | undefined;
-const director = new DirectorLink();
+const director = new DirectorLink('platformer');
 let startRequested = false;
 director.onSession = (session: Session) => {
   names = session.names;

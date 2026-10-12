@@ -8,11 +8,13 @@ const source = path.join(root, 'examples/platformer');
 const output = path.join(root, 'dist/platformer');
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
-// The protocol shared with the session server and director is copied next to the game's own modules.
-const SHARED = "'../../../shared/protocol.ts'";
-const modules = (await readdir(path.join(source, 'src'))).filter(name => name.endsWith('.ts')).map(name => path.join(source, 'src', name));
-for (const filename of [...modules, path.join(root, 'shared/protocol.ts')]) {
-  const compiled = stripTypeScriptTypes(await readFile(filename, 'utf8'), { mode: 'strip' }).replaceAll(SHARED, "'./protocol.js'");
+// Modules shared with the server, director and other games are copied next to the game's own modules,
+// and imports of them (`../../../shared/x.ts` from the game, `./x.ts` within shared) point at the copies.
+const listTs = async folder => (await readdir(folder)).filter(name => name.endsWith('.ts')).map(name => path.join(folder, name));
+const modules = [...await listTs(path.join(source, 'src')), ...await listTs(path.join(root, 'shared'))];
+for (const filename of modules) {
+  const compiled = stripTypeScriptTypes(await readFile(filename, 'utf8'), { mode: 'strip' })
+    .replace(/'(?:\.\.\/\.\.\/\.\.\/shared\/|\.\/)([\w-]+)\.ts'/g, "'./$1.js'");
   await writeFile(path.join(output, path.basename(filename).replace(/\.ts$/, '.js')), compiled);
 }
 for (const name of ['index.html', 'style.css']) {

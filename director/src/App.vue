@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { MAX_NAME_LENGTH, MAX_PLAYERS } from '../../shared/protocol.ts';
+import { GAMES, GAME_TITLES, MAX_NAME_LENGTH, MAX_PLAYERS } from '../../shared/protocol.ts';
 import { useConnection } from './connection.ts';
 import StatusPanel from './StatusPanel.vue';
+import FireflyPanel from './FireflyPanel.vue';
 
 const { link, session, status: report, send } = useConnection();
 const drafts = ref<string[]>(Array(MAX_PLAYERS).fill(''));
@@ -38,6 +39,13 @@ function start() {
 
     <div class="layout">
       <form class="panel" @submit.prevent="start">
+        <fieldset class="games" :disabled="link !== 'connected'">
+          <legend>Game</legend>
+          <label v-for="game in GAMES" :key="game">
+            <input type="radio" name="game" :checked="session?.game === game" @change="send({ type: 'select-game', game })">
+            {{ GAME_TITLES[game] }}
+          </label>
+        </fieldset>
         <fieldset :disabled="link !== 'connected'">
           <legend>Players</legend>
           <label v-for="(_, slot) in drafts" :key="slot">
@@ -59,6 +67,13 @@ function start() {
           <button type="button" :disabled="link !== 'connected' || !playing" @click="send({ type: 'stop' })">Stop</button>
         </div>
       </form>
+      <FireflyPanel
+        v-if="session?.game === 'firefly'"
+        :direction="session.firefly"
+        :playing="playing"
+        :disabled="link !== 'connected'"
+        @send="send"
+      />
       <StatusPanel :status="link === 'connected' ? report : undefined" />
     </div>
   </main>

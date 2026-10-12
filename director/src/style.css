@@ -33,3 +33,11 @@ button { font: inherit; font-weight: bold; color: var(--ink); background: var(--
 button[type="submit"] { background: var(--red); color: var(--paper); }
 button:disabled { opacity: 0.45; cursor: default; }
 :focus-visible { outline: 3px dashed var(--red); outline-offset: 2px; }
+.games { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.games label, .colours label { margin: 4px 0; gap: 8px; }
+.games input, .colours input { flex: none; }
+.levers { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.levers button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.colours { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.colours label .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--ink); }
+.swatch.gold { background: #ffcd46; } .swatch.blue { background: #6eb4ff; } .swatch.pink { background: #ff82c8; } .swatch.green { background: #96eb6e; }
