@@ -26,6 +26,7 @@ You are collaborating on an **open-source family adventure platform**. The repos
 - Prioritize an end-to-end, offline-safe vertical slice before adding multiple agents or elaborate graphics.
 - Prefer TypeScript, Vue 3 Composition API, Pinia, and yarn where appropriate; these are user preferences, **not** irrevocable architectural commitments. Ruby/Rails is a possible backend choice, not decided.
 - Ask the user before choosing a programming language, runtime, framework, library, transport or deployment method; offer options rather than picking a default and proceeding. Record the answer in `docs/decisions.md`.
+- Follow [docs/ethics.md](docs/ethics.md): make original work, never copy or trace other people's art, sounds or code. Record in [docs/credits.md](docs/credits.md), as you go, every new asset and how it was made, every new dependency and its licence, and every design that draws on an existing work (what was taken and what was left out). Say when an idea came from the model rather than a named source.
 - Keep everything learned in this repository (skills under `.agents/skills/`, `docs/`, this file), never in an agent's home-directory memory such as `~/.claude` or `~/.codex`. Temporary files go in ignored `.local/tmp/`.
 
 ## Initial task

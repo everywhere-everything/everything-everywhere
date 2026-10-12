@@ -51,6 +51,7 @@
 
 46. User asked for the director dashboard to show Pi health and state: temperature, power flags, load, memory, disk, Wi-Fi, uptime and release from the Pi; game state, controllers, frame rate, screen and sound reported by the TV.
 47. User asked to use all DualSense features and the Stream Deck, and for a second game of the agent's choosing. The user chose: WebHID in the TV's Chromium for the DualSense (raw USB reports, pre-approved by Chromium policy, udev access on the Pi), the Stream Deck Mini on the Pi driven by the server with `@elgato-stream-deck/node` (native `node-hid`, USB passthrough into the container), and the game **Firefly Jar**: kids sweep their controllers like nets to catch fireflies, while the parent directs from the Stream Deck. A DualSense and the Stream Deck can be plugged into the Mac for development. The new game is built with Vite, already used for the director (an agent choice the user can revisit).
+48. User asked for an ethics doc and a credits doc, to make sure nothing copies original artwork or rips off existing work, and for inspiration and choices to be documented as work happens. See [ethics](ethics.md) and [credits](credits.md). Choosing a licence for the repository remains open.
 
 ## Proposed, not yet decided
 

@@ -2,6 +2,8 @@
 
 Status: **decided for the prototype** (decision 47). The agent's choice of second game, made to use the DualSense's own features, to get the kids moving and to give the parent a director's role on the Stream Deck.
 
+Inspiration and resemblances are in [credits](../credits.md).
+
 ## Play
 
 A night garden on the TV. Each child holds a DualSense like a butterfly net: turning it steers their net, and a flick (or ✕ / R2) swishes it. A swish over a firefly puts it in the shared jar at the bottom of the screen; 20 fireflies fill the jar and light up the garden. Co-operative, no timer, no losing.

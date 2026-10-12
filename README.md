@@ -22,7 +22,7 @@ See the [platformer spec](docs/game-modes/platformer.md), [director](docs/direct
 
 ## Start here
 
-1. Read [Vision](docs/vision.md), [Product principles](docs/principles.md), and [Decisions and open questions](docs/decisions.md).
+1. Read [Vision](docs/vision.md), [Product principles](docs/principles.md), [Ethics](docs/ethics.md), [Credits](docs/credits.md), and [Decisions and open questions](docs/decisions.md).
 2. Read [Experience blueprint](docs/experience-blueprint.md) and [Draw the World](docs/game-modes/draw-the-world.md).
 3. Give Codex the instructions in [AGENTS.md](AGENTS.md), then paste the first prompt from [CODEX_START_HERE.md](CODEX_START_HERE.md).
 4. Work in small, reviewable commits. **Do not begin by implementing a large platform.** First refine the experience and produce a thin vertical slice.

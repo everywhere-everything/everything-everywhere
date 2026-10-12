@@ -1,0 +1,62 @@
+# Credits
+
+Who made what, and what we drew on. Add to this as work happens (see [ethics](ethics.md)): every new asset, every design that leans on an existing work, and every new dependency.
+
+## The family
+
+| What | Made by | Where it lives |
+| --- | --- | --- |
+| Player characters | Drawings by the children | `.local/family-art/`, never committed |
+| Player 1 cutout | A cleaned trace of the child's drawing, produced by Codex image generation | `.local/family-art/sources/player-traced.png` |
+| Platformer background | A family photo of the games cupboard, stylised locally by `scripts/art/stylise-background.sh` | `.local/family-art/` |
+| Voice takes (Begint, Springen, Vallen) | Recorded by the family | `.local/`, never committed |
+
+Children are not named in this public file (see [ethics](ethics.md)).
+
+## Inspiration and references
+
+| Our work | Drew on | Taken | Left out |
+| --- | --- | --- | --- |
+| Platformer | The platform game genre, which the user asked for as "Mario-like" | Running, variable-height jumps, platforms, collectibles, a finish flag | All Nintendo characters, levels, sprites, sounds and music; level geometry is original |
+| Picture-book style | A page from a Dutch children's book the family shared (title not recorded) | Loose ink lines, watercolour washes, paper colour, polka dots, thought clouds | The book's characters, compositions and the image itself; it is not stored in the repository or build |
+| Firefly Jar | An idea from the model (Claude) on 2026-10-12, made to use the DualSense and give the parent a director's role. No game was consulted. It resembles: bug-catching with a net (Animal Crossing and motion-control net mini-games), "Red light, green light" and Johann Sebastian Joust (the owl), Astro's Playroom (trigger resistance and rain-like trigger patter) and catching fireflies in a jar in real summers | The general mechanics, which are common ground | Any characters, art, sounds or level designs from those games |
+| Director role | Tabletop games' game master, from [the vision](vision.md) | A parent shaping play live | |
+| Walkie-talkie idea ([ideas](ideas.md)) | The open-source AIOC cable, as a candidate part | Nothing yet | |
+
+Broader research leads for the platform as a whole are in [prior art](research/prior-art.md).
+
+## Made in code
+
+- Stream Deck key icons are drawn pixel by pixel in `server/src/deck-icons.ts`.
+- Game scenery, characters other than the family's, the owl, fireflies and the jar are drawn with Canvas in each game's `render.ts`.
+- Sound effects and tunes are synthesised with Web Audio in each game's `sound.ts`; nothing is sampled.
+- Text uses URW Gothic as installed on the Pi (Debian's URW base35 fonts), with system fallbacks. No font files are bundled.
+
+## Technical references
+
+- **DualSense USB reports** (`shared/dualsense.ts`): written in our own code from the publicly documented layout. The model's knowledge of it comes from community reverse-engineering, such as the Linux kernel's `hid-playstation` driver, SDL's PS5 support and projects like `dualsensectl`. No code was copied. Byte layouts are still to be confirmed on a controller.
+- **Stream Deck**: driven through Elgato's `@elgato-stream-deck` library (below).
+- **Pi health**: Raspberry Pi firmware's `get_throttled` bits, as documented by Raspberry Pi.
+
+## Software
+
+Shipped in the server's Docker image (`yarn install --production`):
+
+| Package | Version | Licence |
+| --- | --- | --- |
+| @elgato-stream-deck/node, core, node-lib | 7.8.0 | MIT |
+| node-hid | 3.4.0 | MIT or X11 |
+| node-addon-api | 8.9.2 | MIT |
+| jpeg-js | 0.4.4 | BSD-3-Clause |
+| eventemitter3 | 5.0.4 | MIT |
+| tslib | 2.8.1 | 0BSD |
+| p-queue, p-timeout, p-finally | 6.6.2, 3.2.0, 1.0.0 | MIT |
+| pkg-prebuilds | 1.1.0 | MIT |
+
+Bundled into the built pages or server: Vue 3.5.43 (MIT), ws 8.22.0 (MIT). Build tools: Vite 8.3.4 and @vitejs/plugin-vue 6.0.10 (MIT), Node.js.
+
+Runtime platform, not distributed by this repository: the `node:26.11.1-trixie-slim` image (Node.js, MIT; Debian packages under their own licences), Raspberry Pi OS, Chromium, labwc, kanshi, Docker (`docker.io`).
+
+## Made with
+
+Code, docs and designs were written with OpenAI Codex and Anthropic Claude, directed and reviewed by the family.
