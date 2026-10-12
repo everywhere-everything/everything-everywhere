@@ -63,6 +63,8 @@ Update 17:58: release `20261012T155845Z-11205` deployed with the children's play
 
 Update 18:09: release `20261012T160922Z-12321` deployed with the picture-book style and the stylised cupboard background. Both user services active, TV service with zero restarts; each Chromium process under 20% CPU in a single `top` sample, 52.1°C, `throttled=0x0`. Smoothness during play has not been measured.
 
+Update 18:19: release `20261012T161856Z-13795` deployed with sound cues and swaying platforms. With user approval, the installer's WirePlumber rule and updated browser script (adding `--autoplay-policy=no-user-gesture-required`) were written directly over SSH instead of a sudo `--setup` run; the previous browser script is kept as `machine-room-browser.before-sound`. After restarting WirePlumber, `wpctl status` shows HDMI as the default sink ahead of the DualSense. Chromium runs with the flag and has a PipeWire stream. Audible sound on the TV has not been confirmed.
+
 Before calling hardware acceptance complete, test movement/jump/analog run/pause/restart, unplug/reconnect, optional rumble, all players reaching the flag, startup after a reboot, startup without internet, and a 30-minute session without crashes or power warnings. No camera or microphone capture is needed for these checks.
 
 References: [official Pi kiosk guide](https://www.raspberrypi.com/tutorials/how-to-use-a-raspberry-pi-in-kiosk-mode/), [Pi power requirements](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#power-supply), [browser Gamepad API](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API/Using_the_Gamepad_API). Documentation describes capabilities; measured results above describe this setup.
