@@ -1,11 +1,166 @@
 import { WIDTH, HEIGHT, PLATFORMS, STARS, GOAL } from './world.js';
 import type { World, Rect } from './world.js';
 
-// Children supply the world's visual identity; without their drawings everything stays an outline.
+// Picture-book style chosen by the family: loose ink lines and watercolour washes on paper.
+// Children's drawings supply the characters; without them players stay inked outlines.
+const PAPER = '#f7f2e7';
+const INK = '#26211d';
+const WASH = {
+  red: 'rgba(190, 62, 50, 0.78)',
+  green: 'rgba(96, 142, 88, 0.72)',
+  ochre: 'rgba(214, 166, 70, 0.8)',
+  sky: 'rgba(132, 168, 196, 0.22)',
+  wood: 'rgba(170, 112, 60, 0.82)',
+};
+const FONT = '"URW Gothic", "Century Gothic", "Avenir Next", sans-serif';
+
 const playerArt = new Image();
 playerArt.src = './family-art/player.png';
+const backgroundArt = new Image();
+backgroundArt.onload = () => { scenery = undefined; };
+backgroundArt.src = './family-art/background.png';
 // Where the drawn body sits within player.png, so the hitbox lines up with the body rather than the raised sign.
 const ART_BODY = { left: 0.32, right: 0.81, bottom: 0.96 };
+
+type Point = [number, number];
+
+// Deterministic jitter, so the hand-drawn wobble stays still between frames.
+function noise(seed: number): number {
+  const x = Math.sin(seed * 12.9898) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function wobble(points: Point[], seed: number, amount: number): Point[] {
+  const result: Point[] = [];
+  for (const [i, [x, y]] of points.entries()) {
+    const next = points[i + 1];
+    result.push([x + (noise(seed + i * 7.1) - 0.5) * amount, y + (noise(seed + i * 3.7) - 0.5) * amount]);
+    if (!next) break;
+    const steps = Math.floor(Math.hypot(next[0] - x, next[1] - y) / 48);
+    for (let s = 1; s <= steps; s++) {
+      const t = s / (steps + 1);
+      const k = seed + i * 31 + s * 5.3;
+      result.push([x + (next[0] - x) * t + (noise(k) - 0.5) * amount, y + (next[1] - y) * t + (noise(k + 1.9) - 0.5) * amount]);
+    }
+  }
+  return result;
+}
+
+function trace(ctx: CanvasRenderingContext2D, points: Point[]) {
+  ctx.beginPath();
+  ctx.moveTo(...points[0]);
+  for (const point of points.slice(1)) ctx.lineTo(...point);
+}
+
+function ink(ctx: CanvasRenderingContext2D, points: Point[], seed: number, width = 3) {
+  ctx.strokeStyle = INK;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = width;
+  trace(ctx, wobble(points, seed, 2.5));
+  ctx.stroke();
+}
+
+// Watercolour sits slightly off the ink line, as it would on paper.
+function wash(ctx: CanvasRenderingContext2D, points: Point[], seed: number, colour: string) {
+  ctx.fillStyle = colour;
+  trace(ctx, wobble(points.map(([x, y]) => [x + 3, y + 2] as Point), seed + 99, 7));
+  ctx.closePath();
+  ctx.fill();
+}
+
+const corners = (r: Rect): Point[] => [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h], [r.x, r.y]];
+
+function polkaDots(ctx: CanvasRenderingContext2D, area: Rect, seed: number, spacing = 22) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(area.x, area.y, area.w, area.h);
+  ctx.clip();
+  ctx.fillStyle = PAPER;
+  for (let y = area.y + spacing / 2, row = 0; y < area.y + area.h; y += spacing, row++) {
+    for (let x = area.x + (row % 2 ? spacing / 2 : spacing / 4); x < area.x + area.w; x += spacing) {
+      ctx.beginPath();
+      ctx.arc(x + (noise(seed + x) - 0.5) * 3, y + (noise(seed + y) - 0.5) * 3, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+// A thought cloud: inked circles whose inner lines are covered by paper, leaving one outline.
+function cloud(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  const puffs: Point[] = [[0, 0], [0.9, -0.35], [1.9, -0.1], [2.6, 0.25], [1.3, 0.35], [-0.7, 0.3]];
+  const radii = [1, 1.15, 0.95, 0.7, 0.9, 0.7];
+  const circles = puffs.map(([dx, dy], i) => [x + dx * size, y + dy * size, radii[i] * size * 0.62]);
+  ctx.fillStyle = INK;
+  for (const [cx, cy, r] of circles) { ctx.beginPath(); ctx.arc(cx, cy, r + 1.6, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = PAPER;
+  for (const [cx, cy, r] of circles) { ctx.beginPath(); ctx.arc(cx, cy, r - 1.4, 0, Math.PI * 2); ctx.fill(); }
+}
+
+function paper(ctx: CanvasRenderingContext2D) {
+  ctx.fillStyle = PAPER;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  if (backgroundArt.complete && backgroundArt.naturalWidth) {
+    ctx.drawImage(backgroundArt, 0, 0, WIDTH, HEIGHT);
+    return;
+  }
+  wash(ctx, [[-20, -20], [WIDTH + 20, -20], [WIDTH + 20, 300], [WIDTH * 0.6, 340], [WIDTH * 0.25, 290], [-20, 330]], 3, WASH.sky);
+  ctx.fillStyle = 'rgba(120, 100, 70, 0.07)';
+  for (let i = 0; i < 1400; i++) ctx.fillRect(noise(i) * WIDTH, noise(i + 0.5) * HEIGHT, 1.5, 1.5);
+}
+
+function platform(ctx: CanvasRenderingContext2D, rect: Rect, seed: number) {
+  const ground = rect.h > 40;
+  wash(ctx, corners(rect), seed, ground ? WASH.wood : WASH.red);
+  if (ground) {
+    // Wood grain, so the ground reads as the shelf in the background.
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    for (let y = rect.y + 16; y < rect.y + rect.h - 6; y += 18) {
+      const from = rect.x + 10 + noise(seed + y) * 40;
+      ink(ctx, [[from, y], [from + rect.w * 0.45, y + 2], [rect.x + rect.w - 12, y - 1]], seed + y, 1.5);
+    }
+    ctx.restore();
+  } else {
+    polkaDots(ctx, rect, seed, 18);
+  }
+  ink(ctx, corners(rect), seed);
+}
+
+function flag(ctx: CanvasRenderingContext2D) {
+  const x = GOAL.x + 12;
+  const banner: Point[] = [[x, 462], [x + 58, 476], [x + 4, 506]];
+  wash(ctx, banner, 41, WASH.red);
+  polkaDots(ctx, { x, y: 462, w: 58, h: 44 }, 41, 14);
+  ink(ctx, [...banner, [x, 462]], 43, 2.5);
+  ink(ctx, [[x, 622], [x, 452]], 42, 3.5);
+}
+
+let scenery: HTMLCanvasElement | undefined;
+
+// Everything that never moves is painted once, which keeps each frame cheap on the Pi.
+function drawScenery(): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = WIDTH;
+  canvas.height = HEIGHT;
+  const ctx = canvas.getContext('2d')!;
+  paper(ctx);
+  if (!backgroundArt.naturalWidth) {
+    cloud(ctx, 150, 110, 34);
+    cloud(ctx, 640, 70, 26);
+    cloud(ctx, 1040, 150, 40);
+  }
+  for (const [i, rect] of PLATFORMS.entries()) platform(ctx, rect, 11 + i * 17);
+  flag(ctx);
+  return canvas;
+}
+
+function diamond(ctx: CanvasRenderingContext2D, x: number, y: number, seed: number) {
+  const shape: Point[] = [[x, y - 14], [x + 13, y], [x, y + 14], [x - 13, y], [x, y - 14]];
+  wash(ctx, shape, seed, WASH.ochre);
+  ink(ctx, shape, seed, 2.5);
+}
 
 function drawPlayer(ctx: CanvasRenderingContext2D, player: Rect): boolean {
   if (!playerArt.complete || !playerArt.naturalWidth) return false;
@@ -19,31 +174,26 @@ function drawPlayer(ctx: CanvasRenderingContext2D, player: Rect): boolean {
 }
 
 export function render(ctx: CanvasRenderingContext2D, world: World): void {
-  ctx.fillStyle = 'black';
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
-  ctx.fillStyle = 'white';
-  for (const platform of PLATFORMS) ctx.fillRect(platform.x, platform.y, platform.w, platform.h);
-  ctx.strokeStyle = 'white';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(GOAL.x + 12, 620); ctx.lineTo(GOAL.x + 12, 462);
-  ctx.lineTo(GOAL.x + 65, 483); ctx.lineTo(GOAL.x + 12, 505);
-  ctx.stroke();
+  scenery ??= drawScenery();
+  ctx.drawImage(scenery, 0, 0);
   for (const [i, item] of STARS.entries()) {
-    if (world.collected.includes(i)) continue;
-    ctx.beginPath();
-    ctx.moveTo(item.x, item.y - 12); ctx.lineTo(item.x + 12, item.y);
-    ctx.lineTo(item.x, item.y + 12); ctx.lineTo(item.x - 12, item.y);
-    ctx.closePath(); ctx.stroke();
+    if (!world.collected.includes(i)) diamond(ctx, item.x, item.y + Math.sin(world.tick / 40 + i) * 3, 200 + i * 13);
   }
-  ctx.font = '24px sans-serif';
+  ctx.font = `bold 22px ${FONT}`;
   ctx.textAlign = 'center';
   for (const [slot, id] of world.active.entries()) {
     const player = world.players[id];
     if (!player) continue;
+    if (player.grounded) {
+      ctx.fillStyle = 'rgba(38, 33, 29, 0.14)';
+      ctx.beginPath();
+      ctx.ellipse(player.x + player.w / 2, player.y + player.h + 1, player.w * 0.8, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = INK;
     if (drawPlayer(ctx, player)) ctx.fillText(String(slot + 1), player.x + player.w / 2, player.y - 12);
     else {
-      ctx.strokeRect(player.x, player.y, player.w, player.h);
+      ink(ctx, corners(player), 300 + slot * 7, 2.5);
       ctx.fillText(String(slot + 1), player.x + player.w / 2, player.y + 30);
     }
   }

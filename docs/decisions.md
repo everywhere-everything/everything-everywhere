@@ -38,6 +38,7 @@
 34. User requested OS/Wi-Fi management, code transfer and TV auto-start, and explicitly authorized showing the reviewed prototype on the TV. Static release uploaded, local server and Chromium kiosk started, labwc auto-start installed. Reboot/offline startup and physical button/rumble acceptance remain unverified. See [Pi runbook](pi-setup.md).
 35. Kids reported delayed movement and jumping. The TV was running at 4096×2160 at 30 Hz; it now prefers an advertised 1080p/60 mode at kiosk startup. Whether this fully removes the perceived delay is not yet confirmed by the kids.
 36. The user asked to style the game with the children's drawings, starting with the playable character. Drawings are a family asset kept in ignored `.local/family-art/`, not committed to this open-source repository, and the game falls back to outlines without them.
+37. The user replaced the black and white direction (32) with a picture-book ink and watercolour style, from a shared children's book page, and asked for the latest family photo (the games cupboard) as the background. The photo is stylised locally into an ignored file; the book is reference only and is not copied or stored in the build.
 
 ## Proposed, not yet decided
 

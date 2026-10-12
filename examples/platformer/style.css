@@ -1,16 +1,24 @@
 * { box-sizing: border-box; }
-:root { font-family: sans-serif; color: white; background: black; }
+:root {
+  --paper: #f7f2e7; --ink: #26211d; --red: #be3e32;
+  font-family: "URW Gothic", "Century Gothic", "Avenir Next", sans-serif;
+  color: var(--ink); background: var(--paper);
+}
 body { margin: 0; }
-.stage { position: relative; width: 100vw; height: 100dvh; overflow: hidden; background: black; }
+.stage { position: relative; width: 100vw; height: 100dvh; overflow: hidden; background: var(--paper); }
 canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
-.hud { position: absolute; top: 12px; left: 16px; right: 16px; display: flex; align-items: center; gap: 20px; pointer-events: none; }
+.hud { position: absolute; top: 12px; left: 16px; right: 16px; display: flex; align-items: center; gap: 20px; pointer-events: none; font-weight: bold; }
+.hud span { background: var(--paper); border: 2px solid var(--ink); border-radius: 18px 14px 20px 12px; padding: 4px 14px; }
 .hud button { margin-left: auto; pointer-events: auto; }
-button { font: inherit; color: white; background: black; border: 1px solid white; padding: 8px 12px; cursor: pointer; }
-button:focus-visible, canvas:focus-visible { outline: 2px dashed white; outline-offset: -4px; }
+button { font: inherit; font-weight: bold; color: var(--ink); background: var(--paper); border: 2.5px solid var(--ink); border-radius: 16px 12px 18px 10px; padding: 8px 14px; cursor: pointer; }
+button:focus-visible, canvas:focus-visible { outline: 3px dashed var(--red); outline-offset: -4px; }
 [hidden] { display: none !important; }
-.overlay { position: absolute; inset: 0; background: black; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; }
-h2 { font-size: 24px; font-weight: normal; margin: 12px 0; }
+/* A thought cloud, as in the picture book that inspired the style. */
+.overlay { position: absolute; inset: 0; background: rgba(247, 242, 231, 0.55); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+.overlay > * { position: relative; }
+.overlay::before { content: ""; position: absolute; width: min(520px, 80vw); height: min(300px, 50vh); background: var(--paper); border: 3px solid var(--ink); border-radius: 48% 52% 45% 55% / 55% 48% 52% 45%; box-shadow: 0 0 0 10px rgba(247, 242, 231, 0.6); }
+h2 { font-size: 40px; font-weight: bold; margin: 12px 0; }
 p { line-height: 1.5; }
-#diagnostics { position: absolute; inset: 60px 16px 16px; overflow: auto; background: black; border: 1px solid white; padding: 16px; }
+#diagnostics { position: absolute; inset: 60px 16px 16px; overflow: auto; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 18px; padding: 16px; }
 .tools { display: flex; flex-wrap: wrap; gap: 8px; }
-pre { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid white; padding: 12px; max-height: 40vh; overflow: auto; font-size: 12px; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; border: 1.5px solid var(--ink); border-radius: 10px; padding: 12px; max-height: 40vh; overflow: auto; font-size: 12px; }
