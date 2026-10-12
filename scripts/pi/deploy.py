@@ -94,7 +94,8 @@ def main():
         subprocess.run(['scp', *options, '-r', str(ROOT / 'dist/platformer'), f'{target}:machine-room/releases/{release}'], check=True)
         remote('python3 -c ' + shlex.quote(activate_program(release)))
         if args.setup:
-            subprocess.run(['scp', *options, str(ROOT / 'scripts/pi/install-kiosk.sh'), f'{target}:machine-room/install-kiosk.sh'], check=True)
+            for filename in ['install-kiosk.sh', 'display.py']:
+                subprocess.run(['scp', *options, str(ROOT / 'scripts/pi' / filename), f'{target}:machine-room/{filename}'], check=True)
             remote('bash machine-room/install-kiosk.sh', interactive=True)
             print('Kiosk installed. Reboot the Pi when ready; no reboot was performed automatically.')
     if not args.setup:

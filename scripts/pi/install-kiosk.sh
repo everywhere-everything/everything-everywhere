@@ -75,6 +75,10 @@ set -euo pipefail
 for variable in WAYLAND_DISPLAY DISPLAY XDG_RUNTIME_DIR XDG_SESSION_TYPE XDG_CURRENT_DESKTOP; do
   if [[ -n "${!variable:-}" ]]; then systemctl --user import-environment "$variable"; fi
 done
+if command -v wlr-randr >/dev/null && [[ -f "$HOME/machine-room/display.py" ]]; then
+  # Unsupported modes leave the existing display untouched; don't block play.
+  python3 "$HOME/machine-room/display.py" --apply || true
+fi
 systemctl --user restart machine-room-tv.service
 SESSION
 chmod 755 "$HOME/.local/bin/machine-room-browser" "$HOME/.local/bin/machine-room-session"
