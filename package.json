@@ -1,0 +1,14 @@
+{
+  "name": "machine-room-prototypes",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24.3.0" },
+  "packageManager": "yarn@1.22.22",
+  "scripts": {
+    "build": "node scripts/build-platformer.mjs",
+    "test": "yarn build && node --test examples/platformer/tests/*.test.mjs",
+    "dev": "yarn build && python3 -m http.server 8080 --bind 127.0.0.1 --directory dist/platformer",
+    "deploy": "python3 scripts/pi/deploy.py",
+    "test:deploy": "python3 -m unittest discover -s scripts/pi -p 'test_*.py'"
+  }
+}
