@@ -39,6 +39,12 @@
 35. Kids reported delayed movement and jumping. The TV was running at 4096×2160 at 30 Hz; it now prefers an advertised 1080p/60 mode at kiosk startup. After deploying, the user reported play no longer feels laggy.
 36. The user asked to style the game with the children's drawings, starting with the playable character. Drawings are a family asset kept in ignored `.local/family-art/`, not committed to this open-source repository, and the game falls back to outlines without them.
 37. The user replaced the black and white direction (32) with a picture-book ink and watercolour style, from a shared children's book page, and asked for the latest family photo (the games cupboard) as the background. The photo is stylised locally into an ignored file; the book is reference only and is not copied or stored in the build.
+38. User requested sound. Short synthesised cues follow world changes; the family then recorded Dutch voice takes (Begint, Springen, Vallen) that replace the tones for start, jump and fall. Recordings are treated like drawings: local and ignored, never committed. The user confirmed the voices on the Mac.
+39. User requested floating platforms that move back and forth. Their positions are a pure function of the world tick, keeping replays deterministic; players and diamonds ride them.
+40. User requested two players with a second child-made character. Each controller is a player; the keyboard splits into two halves that join on first press. Player 2's painted drawing keeps its own colours; player 1's line drawing gets the green wash.
+41. Two DualSense touchpads act as laptop touchpads, and a pinch zoomed the TV. Pinch is disabled in the kiosk and the page. The TV also fell back to 4K30 after an HDMI renegotiation; a kanshi profile now pins 1080p/60 on every reconnect.
+42. User approved a polkit rule letting the kiosk account power off and reboot without a password (not overriding inhibitors), so the agent can shut the Pi down on request. The sudo password is still never handled by the agent.
+43. Bluetooth controllers were considered and set aside by the user. Since the September 2025 PS5 update a DualSense holds up to four pairings (PS + face button), so Pi use need not unpair the PS5; Pi Bluetooth input, rumble and latency are unverified.
 
 ## Proposed, not yet decided
 

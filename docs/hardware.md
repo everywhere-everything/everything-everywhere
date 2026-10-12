@@ -24,3 +24,7 @@ Camera-based observation of paper drawings, household-object arrangements, const
 ## Capability description model (concept)
 
 Each device advertises: identity, input/output features, dynamic affordances, limitations, permission requirements, calibration state, latency class and tested support. This allows AI to invent interactions across devices without treating them as interchangeable generic controls.
+
+## DualSense over Bluetooth (researched 2026-10-12, not tested)
+
+Since the PS5 system update of 17 September 2025, a DualSense stores up to four pairings: hold PS plus a face button for five seconds to pair a slot, and PS plus that button to switch. The Pi could take a slot without unpairing the PS5. On the Pi, Linux `hid-playstation` supports Bluetooth, but browser input, rumble and light bar over Bluetooth are unverified; the controller speaker is USB-only there; and the Pi 5 shares one radio between Bluetooth and 2.4 GHz Wi-Fi, so 5 GHz Wi-Fi is preferable if latency appears. Switching the controller back to the PS5 looks like a disconnect and pauses the game. Sources: [PlayStation Blog](https://blog.playstation.com/2025/07/23/new-ps5-system-update-beta-previews-dualsense-wireless-controller-pairing-across-multiple-devices), [Gematsu](https://www.gematsu.com/2025/09/ps5-system-software-update-launches-september-17-adds-dualsense-wireless-controller-pairing-across-multiple-devices-power-saver).
