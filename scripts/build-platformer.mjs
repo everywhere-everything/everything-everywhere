@@ -17,4 +17,11 @@ for (const name of await readdir(path.join(source, 'src'))) {
 for (const name of ['index.html', 'style.css']) {
   await copyFile(path.join(source, name), path.join(output, name));
 }
-console.log('Built dist/platformer — static files only; no package downloads.');
+// Children's drawings stay in the ignored .local folder; the game falls back to outlines without them.
+const art = path.join(root, '.local/family-art');
+const artFiles = (await readdir(art).catch(() => [])).filter(name => name.endsWith('.png'));
+if (artFiles.length) {
+  await mkdir(path.join(output, 'family-art'));
+  for (const name of artFiles) await copyFile(path.join(art, name), path.join(output, 'family-art', name));
+}
+console.log(`Built dist/platformer — static files only; no package downloads. Family art: ${artFiles.join(', ') || 'none'}.`);

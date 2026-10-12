@@ -36,6 +36,8 @@
 32. The user explicitly requested black and white shapes and symbols so children can create the visual style. Decorative art and branding were removed before the TV deployment. Mac browser preview approved before proceeding to the Pi.
 33. SSH key authentication is now verified at the observed LAN address `192.168.1.50`. The board reports Pi 5 Model B Rev 1.0, aarch64, Trixie 13.7 desktop, Chromium and labwc. USB enumeration detects Sony DualSense `054c:0ce6`. `throttled=0x0` observed; supply rating and sustained stability remain unresolved.
 34. User requested OS/Wi-Fi management, code transfer and TV auto-start, and explicitly authorized showing the reviewed prototype on the TV. Static release uploaded, local server and Chromium kiosk started, labwc auto-start installed. Reboot/offline startup and physical button/rumble acceptance remain unverified. See [Pi runbook](pi-setup.md).
+35. Kids reported delayed movement and jumping. The TV was running at 4096×2160 at 30 Hz; it now prefers an advertised 1080p/60 mode at kiosk startup. Whether this fully removes the perceived delay is not yet confirmed by the kids.
+36. The user asked to style the game with the children's drawings, starting with the playable character. Drawings are a family asset kept in ignored `.local/family-art/`, not committed to this open-source repository, and the game falls back to outlines without them.
 
 ## Proposed, not yet decided
 

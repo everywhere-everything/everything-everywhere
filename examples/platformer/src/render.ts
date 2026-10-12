@@ -1,7 +1,23 @@
 import { WIDTH, HEIGHT, PLATFORMS, STARS, GOAL } from './world.js';
-import type { World } from './world.js';
+import type { World, Rect } from './world.js';
 
-// Deliberately unstyled: children will supply the world's visual identity.
+// Children supply the world's visual identity; without their drawings everything stays an outline.
+const playerArt = new Image();
+playerArt.src = './family-art/player.png';
+// Where the drawn body sits within player.png, so the hitbox lines up with the body rather than the raised sign.
+const ART_BODY = { left: 0.32, right: 0.81, bottom: 0.96 };
+
+function drawPlayer(ctx: CanvasRenderingContext2D, player: Rect): boolean {
+  if (!playerArt.complete || !playerArt.naturalWidth) return false;
+  const scale = player.w / ((ART_BODY.right - ART_BODY.left) * playerArt.naturalWidth);
+  const width = playerArt.naturalWidth * scale;
+  const height = playerArt.naturalHeight * scale;
+  const x = player.x - ART_BODY.left * width;
+  const y = player.y + player.h - ART_BODY.bottom * height;
+  ctx.drawImage(playerArt, x, y, width, height);
+  return true;
+}
+
 export function render(ctx: CanvasRenderingContext2D, world: World): void {
   ctx.fillStyle = 'black';
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -25,8 +41,11 @@ export function render(ctx: CanvasRenderingContext2D, world: World): void {
   for (const [slot, id] of world.active.entries()) {
     const player = world.players[id];
     if (!player) continue;
-    ctx.strokeRect(player.x, player.y, player.w, player.h);
-    ctx.fillText(String(slot + 1), player.x + player.w / 2, player.y + 30);
+    if (drawPlayer(ctx, player)) ctx.fillText(String(slot + 1), player.x + player.w / 2, player.y - 12);
+    else {
+      ctx.strokeRect(player.x, player.y, player.w, player.h);
+      ctx.fillText(String(slot + 1), player.x + player.w / 2, player.y + 30);
+    }
   }
   ctx.textAlign = 'left';
 }

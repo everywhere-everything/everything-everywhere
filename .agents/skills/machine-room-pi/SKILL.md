@@ -18,4 +18,10 @@ Read [the Pi runbook](../../../docs/pi-setup.md) for commands and measured hardw
 - A local command error such as `Operation not permitted` can be the agent's permission boundary; it is not evidence that the Pi is offline. Retest after permissions change.
 - `throttled=0x0` is an observation at that instant, not proof of an adequate supply under load. A 5 V / 1 A supply is insufficient for the Pi 5 requirements. Never override USB power limits to compensate.
 
+- Children's drawings: the parent saves phone photos via Photos → Share → Save to Files → a shared folder (HEIC). Convert with `sips -s format jpeg`. Cleaned transparent cutouts go in ignored `.local/family-art/` (`player.png` is the playable character); `yarn build` copies them into `dist/platformer/family-art/`, and the renderer falls back to outlines when a file is missing. Never commit drawings or photos. Keep the child's lines and shapes rather than restyling them.
+- `ART_BODY` in `render.ts` gives the drawn body's position as fractions of `player.png`, so the hitbox lines up with the body, not with protruding details. Update it when the player art is replaced, then check a headless Chrome screenshot of the built page.
+- Temporary files (photo conversions, previews, screenshots) go in ignored `.local/tmp/`, not in the agent's home directory.
+- Reported controller lag can come from the display. The TV defaulted to 4096×2160 at 30 Hz; `scripts/pi/display.py` picks an advertised 1920×1080 at 60 Hz through `wlr-randr` at kiosk startup and leaves the display alone otherwise. Check `wlr-randr` before blaming input code. Kids noticed the delay in both movement and jumping.
+- Commit in small increments as work completes.
+
 Run `yarn test`, `yarn test:deploy`, and `bash -n scripts/pi/install-kiosk.sh` for relevant changes. Confirm actual browser and hardware behavior separately, and record the limits of what was tested.
