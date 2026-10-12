@@ -1,5 +1,5 @@
-// The cockpit in the picture-book style: a window onto a daytime sky with hoops to fly through,
-// and a dashboard showing the engine. The pilot reads the dashboard and tells the repairer what to do.
+// The spacecraft cockpit in the picture-book style: a window onto space with glowing rings to fly
+// through, and a dashboard showing the engine. The pilot reads the dashboard and tells the repairer what to do.
 import { WIDTH, HEIGHT, RING_RADIUS, DIAL_TOLERANCE, GOAL } from './world.ts';
 import type { World, Ring } from './world.ts';
 import { MAX_MALFUNCTION, PART_COLOURS } from '../../../shared/protocol.ts';
@@ -10,38 +10,53 @@ export const PART_COLOURS_CSS: Record<PartColour, string> = {
   red: '#d2493b', yellow: '#f2c53d', green: '#5fa055', blue: '#4f86c6',
 };
 const BRICK = '#be3e32';
+const GOLD = '#f2c53d';
 const VIEW = { height: 500, centreX: WIDTH / 2, centreY: 250, unitX: 520, unitY: 210 };
 const DASH = { top: VIEW.height };
 
 // What the game page adds on top of the world: names and passing moments.
 export type Overlay = { pilotName: string; hornUntil: number; now: number };
 
-// The sky, sun and window frame never change; they are painted once.
-let sky: HTMLCanvasElement | undefined;
-function drawSky(): HTMLCanvasElement {
+// Deep space, the stars and a distant ringed planet never change; they are painted once.
+let space: HTMLCanvasElement | undefined;
+function drawSpace(): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH; canvas.height = VIEW.height;
   const ctx = canvas.getContext('2d')!;
   const gradient = ctx.createLinearGradient(0, 0, 0, VIEW.height);
-  gradient.addColorStop(0, '#8fb8d8'); gradient.addColorStop(0.6, '#c9dde6'); gradient.addColorStop(1, PAPER);
+  gradient.addColorStop(0, '#141a33'); gradient.addColorStop(1, '#2a2f5a');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, WIDTH, VIEW.height);
+  // Paper grain, then stars of a few sizes.
   for (let i = 0; i < 2200; i++) {
-    ctx.fillStyle = `rgba(29, 26, 36, ${noise(i) * 0.04})`;
+    ctx.fillStyle = `rgba(247, 242, 231, ${noise(i) * 0.04})`;
     ctx.fillRect(noise(i + 0.3) * WIDTH, noise(i + 0.7) * VIEW.height, 2, 2);
   }
-  wash(ctx, '#f6d36b', 0.95, () => { ctx.beginPath(); ctx.arc(1080, 90, 46, 0, Math.PI * 2); ctx.fill(); });
-  inkPath(ctx, circlePoints(1080, 90, 46), 3, 2);
+  for (let i = 0; i < 160; i++) {
+    ctx.fillStyle = `rgba(255, 250, 225, ${0.35 + noise(i + 9) * 0.6})`;
+    ctx.beginPath(); ctx.arc(noise(i + 1.1) * WIDTH, noise(i + 2.2) * VIEW.height, 0.8 + noise(i + 3.3) * 1.6, 0, Math.PI * 2); ctx.fill();
+  }
+  // A ringed planet far away, in the corner.
+  const [px, py, pr] = [1080, 110, 52];
+  wash(ctx, '#e8a35a', 0.95, () => { ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill(); });
+  wash(ctx, '#c97a3c', 0.6, () => { ctx.fillRect(px - pr, py - 8, pr * 2, 12); });
+  inkPath(ctx, circlePoints(px, py, pr), 3, 2);
+  ctx.save(); ctx.translate(px, py); ctx.rotate(-0.3);
+  inkPath(ctx, circlePoints(0, 0, 1, 32).map(([x, y]) => [x * pr * 1.7, y * pr * 0.35]), 4, 2.5);
+  ctx.restore();
   return canvas;
 }
 
-function cloud(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, seed: number) {
-  wash(ctx, '#ffffff', 0.85, () => {
-    ctx.beginPath();
-    for (let i = 0; i < 4; i++) ctx.arc(x + (i - 1.5) * size * 0.5, y - noise(seed + i) * size * 0.3, size * (0.35 + noise(seed + i + 9) * 0.2), 0, Math.PI * 2);
-    ctx.fill();
+// Lumpy grey rocks drifting past, outlined in ink.
+function asteroid(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, seed: number) {
+  const points: [number, number][] = Array.from({ length: 11 }, (_, i) => {
+    const a = (i / 10) * Math.PI * 2;
+    const r = size * (0.75 + noise(seed + i) * 0.35);
+    return [x + Math.cos(a) * r, y + Math.sin(a) * r];
   });
-  inkPath(ctx, [[x - size, y + 4], [x + size, y + 4]], seed, 1.6);
+  wash(ctx, '#8d8a96', 0.95, () => { ctx.beginPath(); points.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.fill(); });
+  inkPath(ctx, points, seed, 2);
+  wash(ctx, '#6d6a76', 0.9, () => { ctx.beginPath(); ctx.arc(x - size * 0.25, y - size * 0.15, size * 0.22, 0, Math.PI * 2); ctx.fill(); });
 }
 
 function project(ring: Ring, world: World) {
@@ -53,17 +68,21 @@ function project(ring: Ring, world: World) {
   };
 }
 
+// A glowing golden gate with white lights round it.
 function drawRing(ctx: CanvasRenderingContext2D, ring: Ring, world: World) {
   const p = project(ring, world);
   ctx.save();
   ctx.globalAlpha = Math.min(1, (1 - ring.z) * 3);
-  ctx.lineWidth = Math.max(3, 26 * p.scale);
-  ctx.strokeStyle = BRICK;
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = Math.max(6, 60 * p.scale);
+  ctx.globalAlpha *= 0.25;
   ctx.beginPath(); ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2); ctx.stroke();
-  // White polka dots, as on the platformer's bricks.
+  ctx.globalAlpha = Math.min(1, (1 - ring.z) * 3);
+  ctx.lineWidth = Math.max(3, 22 * p.scale);
+  ctx.beginPath(); ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2); ctx.stroke();
   ctx.fillStyle = PAPER;
   for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2 + ring.id;
+    const a = (i / 12) * Math.PI * 2 + ring.id + (Math.floor(world.tick / 20) % 2) * (Math.PI / 12);
     ctx.beginPath(); ctx.arc(p.x + Math.cos(a) * p.rx, p.y + Math.sin(a) * p.ry, Math.max(1, 5 * p.scale), 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
@@ -80,44 +99,49 @@ function drawView(ctx: CanvasRenderingContext2D, world: World) {
   ctx.translate(VIEW.centreX + shakeX, VIEW.centreY + shakeY);
   ctx.rotate(roll);
   ctx.translate(-VIEW.centreX, -VIEW.centreY);
-  sky ??= drawSky();
-  ctx.drawImage(sky, -80, -60, WIDTH + 160, VIEW.height + 120);
-  // Hills on the horizon move against the craft, so climbing and turning read as movement.
-  const horizon = 330 - world.craft.y * 70;
-  for (let layer = 0; layer < 2; layer++) {
-    const shift = -world.craft.x * (40 + layer * 60);
-    wash(ctx, layer ? '#7aa36a' : '#9cbf8a', 1, () => {
-      ctx.beginPath(); ctx.moveTo(-200, VIEW.height + 100);
-      for (let x = -200; x <= WIDTH + 200; x += 40) ctx.lineTo(x + shift, horizon + layer * 40 - noise(Math.floor(x / 40) + layer * 50) * 50);
-      ctx.lineTo(WIDTH + 200, VIEW.height + 100); ctx.fill();
-    });
+  space ??= drawSpace();
+  ctx.drawImage(space, -80, -60, WIDTH + 160, VIEW.height + 120);
+  // A big planet below moves against the craft, so climbing and turning read as movement.
+  const top = 420 - world.craft.y * 70;
+  const shift = -world.craft.x * 80;
+  wash(ctx, '#5f9b8a', 1, () => { ctx.beginPath(); ctx.ellipse(VIEW.centreX + shift, top + 900, 1300, 900, 0, 0, Math.PI * 2); ctx.fill(); });
+  for (let i = 0; i < 7; i++) {
+    const cx = VIEW.centreX + shift * 1.2 + (noise(i + 70) - 0.5) * 1400, cy = top + 30 + noise(i + 71) * 60, r = 14 + noise(i + 72) * 26;
+    wash(ctx, '#4b8274', 1, () => { ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.35, 0, 0, Math.PI * 2); ctx.fill(); });
   }
+  inkPath(ctx, Array.from({ length: 41 }, (_, i) => {
+    const a = Math.PI * 1.5 + (i / 40 - 0.5) * 1.6;
+    return [VIEW.centreX + shift + Math.cos(a) * 1300, top + 900 + Math.sin(a) * 900] as [number, number];
+  }), 60, 3);
+  // Asteroids drift slowly across, further ones slower.
   for (let i = 0; i < 6; i++) {
-    const x = ((noise(i + 20) * WIDTH - world.craft.x * 160 - world.tick * (0.3 + noise(i) * 0.4)) % (WIDTH + 300) + WIDTH + 300) % (WIDTH + 300) - 150;
-    cloud(ctx, x, 60 + noise(i + 30) * 170 - world.craft.y * 40, 50 + noise(i + 40) * 40, i * 11);
+    const x = ((noise(i + 20) * WIDTH - world.craft.x * 160 - world.tick * (0.25 + noise(i) * 0.4)) % (WIDTH + 300) + WIDTH + 300) % (WIDTH + 300) - 150;
+    asteroid(ctx, x, 50 + noise(i + 30) * 260 - world.craft.y * 40, 14 + noise(i + 40) * 26, i * 11);
   }
   for (const ring of [...world.rings].sort((a, b) => b.z - a.z)) drawRing(ctx, ring, world);
   ctx.restore();
-  // The nose and its spinning propeller stay put in the middle of the window.
+  // The spacecraft's red nose, with a white stripe, stays put at the bottom of the window.
   const cx = VIEW.centreX, base = VIEW.height;
   const nose: [number, number][] = Array.from({ length: 13 }, (_, i) => {
     const a = Math.PI - (i / 12) * Math.PI;
     return [cx + Math.cos(a) * 120, base - Math.sin(a) * 88];
   });
   wash(ctx, BRICK, 1, () => { ctx.beginPath(); nose.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.fill(); });
+  wash(ctx, PAPER, 0.9, () => { ctx.beginPath(); ctx.ellipse(cx, base, 70, 44, 0, Math.PI, 0); ctx.fill(); });
+  wash(ctx, BRICK, 1, () => { ctx.beginPath(); ctx.ellipse(cx, base, 48, 26, 0, Math.PI, 0); ctx.fill(); });
   inkPath(ctx, nose, 70, 3);
-  const blade = world.paused ? 0.6 : world.tick * 0.9;
-  ctx.save(); ctx.translate(cx, base - 88); ctx.rotate(blade);
-  wash(ctx, INK, 0.25, () => { ctx.beginPath(); ctx.ellipse(0, 0, 90, 12, 0, 0, Math.PI * 2); ctx.fill(); });
-  ctx.restore();
-  wash(ctx, PAPER, 1, () => { ctx.beginPath(); ctx.arc(cx, base - 88, 10, 0, Math.PI * 2); ctx.fill(); });
-  inkPath(ctx, circlePoints(cx, base - 88, 10, 12), 71, 2);
+  // Sparks fly off the nose while something is malfunctioning.
+  for (let i = 0; i < m * 3; i++) {
+    const a = noise(world.tick * 0.37 + i) * Math.PI;
+    const r = 90 + noise(world.tick * 0.53 + i) * 40;
+    wash(ctx, GOLD, 1, () => { ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r, base - Math.sin(a) * r * 0.75, 4, 0, Math.PI * 2); ctx.fill(); });
+  }
   // A small cross shows where the craft will pass.
   inkPath(ctx, [[cx - 16, VIEW.centreY], [cx + 16, VIEW.centreY]], 72, 2);
   inkPath(ctx, [[cx, VIEW.centreY - 16], [cx, VIEW.centreY + 16]], 73, 2);
-  // Window frame.
-  ctx.lineWidth = 14; ctx.strokeStyle = INK;
-  ctx.strokeRect(7, 7, WIDTH - 14, VIEW.height - 7);
+  // Window frame, with rounded corners like a porthole.
+  ctx.lineWidth = 16; ctx.strokeStyle = INK;
+  ctx.beginPath(); ctx.roundRect(8, 8, WIDTH - 16, VIEW.height - 8, 40); ctx.stroke();
 }
 
 function drawPart(ctx: CanvasRenderingContext2D, colour: PartColour, x: number, y: number, world: World) {
@@ -174,8 +198,12 @@ function drawGauge(ctx: CanvasRenderingContext2D, world: World, x: number, y: nu
 
 function drawDashboard(ctx: CanvasRenderingContext2D, world: World, overlay: Overlay) {
   const top = DASH.top;
-  wash(ctx, '#a0764e', 1, () => ctx.fillRect(0, top, WIDTH, HEIGHT - top));
-  for (let i = 0; i < 9; i++) inkPath(ctx, [[0, top + 12 + i * 24], [WIDTH, top + 14 + i * 24]], 400 + i, 0.8);
+  // A metal dashboard: blue-grey panels held on with rivets.
+  wash(ctx, '#56637a', 1, () => ctx.fillRect(0, top, WIDTH, HEIGHT - top));
+  for (const x of [0, 520, 800, WIDTH]) inkPath(ctx, [[x, top], [x, HEIGHT]], 400 + x, 1.5);
+  for (let x = 20; x < WIDTH; x += 60) for (const y of [top + 14, HEIGHT - 12]) {
+    wash(ctx, '#8d9ab0', 1, () => { ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill(); });
+  }
   inkPath(ctx, [[0, top], [WIDTH, top]], 410, 4);
   // The engine: four coloured parts.
   PART_COLOURS.forEach((colour, i) => drawPart(ctx, colour, 90 + i * 115, top + 105, world));
@@ -190,7 +218,7 @@ function drawDashboard(ctx: CanvasRenderingContext2D, world: World, overlay: Ove
   ctx.fillStyle = PAPER; ctx.font = `bold 34px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillText(`◯ ${world.collected} / ${GOAL}`, 840, top + 150);
   ctx.font = `bold 24px ${FONT}`;
-  ctx.fillText(`✈ ${overlay.pilotName}`, 840, top + 192);
+  ctx.fillText(`Pilot: ${overlay.pilotName}`, 840, top + 192);
   if (overlay.now < overlay.hornUntil) {
     ctx.save(); ctx.translate(1000, 120); ctx.rotate(-0.08);
     wash(ctx, PAPER, 0.95, () => { ctx.beginPath(); ctx.ellipse(0, 0, 150, 60, 0, 0, Math.PI * 2); ctx.fill(); });

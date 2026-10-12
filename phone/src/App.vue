@@ -51,7 +51,7 @@ onInput(input => {
     </section>
 
     <section v-else-if="!inCockpit" class="idle">
-      <h1>✈</h1>
+      <h1>🚀</h1>
       <p>Waiting for the cockpit game…</p>
     </section>
 

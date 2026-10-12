@@ -1,4 +1,5 @@
-// Cockpit rules: a pure fixed-tick simulation. The pilot steers through rings while the engine breaks;
+// Cockpit rules: a pure fixed-tick simulation. The pilot steers the spacecraft through rings to a space
+// station while the engine breaks;
 // the repairer in the back fixes it with the Pico panel and a phone. Wrong repairs make the craft
 // shake and drift until the engine is put right. Rendering, sound and controllers read the world only.
 import { MAX_MALFUNCTION, PART_COLOURS } from '../../../shared/protocol.ts';
@@ -43,6 +44,7 @@ export type WorldEvent =
   | { kind: 'fixed'; malfunction: number }
   | { kind: 'calmer'; malfunction: number }
   | { kind: 'horn' }
+  // Through the last ring and docked at the space station.
   | { kind: 'landed' };
 // `pilot` is the stick, -1..1 each way; `actions` are repairs that arrived since the last tick.
 export type Inputs = { pilot: { x: number; y: number }; actions: RepairAction[]; horn: boolean };

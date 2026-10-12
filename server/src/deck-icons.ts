@@ -92,13 +92,16 @@ export function drawIcon(icon: Icon, size: number): Uint8Array {
       return canvas.pixels;
     }
     case 'game': {
-      const canvas = new Canvas(size, icon.next === 'firefly' ? PALETTE.night : PALETTE.sky);
+      const canvas = new Canvas(size, icon.next === 'platformer' ? PALETTE.sky : PALETTE.night);
       if (icon.next === 'cockpit') {
-        // A little propeller plane.
-        canvas.rect(0.18, 0.46, 0.78, 0.58, PALETTE.red);
-        canvas.rect(0.4, 0.3, 0.52, 0.74, PALETTE.paper);
-        canvas.triangle([[0.18, 0.46], [0.18, 0.32], [0.3, 0.46]], PALETTE.red);
-        canvas.line(0.82, 0.36, 0.82, 0.68, 0.04, PALETTE.ink);
+        // A little rocket among the stars.
+        for (const [x, y] of [[0.2, 0.2], [0.8, 0.3], [0.25, 0.75], [0.85, 0.8]]) canvas.circle(x, y, 0.02, PALETTE.paper);
+        canvas.rect(0.42, 0.34, 0.58, 0.7, PALETTE.paper);
+        canvas.triangle([[0.42, 0.34], [0.58, 0.34], [0.5, 0.14]], PALETTE.red);
+        canvas.triangle([[0.42, 0.56], [0.42, 0.74], [0.32, 0.74]], PALETTE.red);
+        canvas.triangle([[0.58, 0.56], [0.58, 0.74], [0.68, 0.74]], PALETTE.red);
+        canvas.circle(0.5, 0.46, 0.05, PALETTE.sky);
+        canvas.triangle([[0.45, 0.72], [0.55, 0.72], [0.5, 0.88]], PALETTE.eye);
       } else if (icon.next === 'firefly') {
         // A jar with a firefly in it.
         canvas.rect(0.3, 0.32, 0.7, 0.8, [70, 90, 110]);
@@ -115,7 +118,7 @@ export function drawIcon(icon: Icon, size: number): Uint8Array {
     }
     case 'swap': {
       // Two seats; the pilot's has the steering wheel. Arrows say "swap".
-      const canvas = new Canvas(size, PALETTE.sky);
+      const canvas = new Canvas(size, PALETTE.cloud);
       for (const [x, seat] of [[0.3, 'left'], [0.7, 'right']] as const) {
         const pilot = icon.pilot === seat;
         canvas.rect(x - 0.13, 0.5, x + 0.13, 0.82, pilot ? PALETTE.eye : PALETTE.cloud);

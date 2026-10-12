@@ -146,10 +146,10 @@ function updateOverlay() {
     const [directorUrl] = director.directorUrls;
     const [phoneUrl] = director.phoneUrls;
     get('overlay-title').textContent = director.mode === 'connecting' ? '…' : 'Cockpit';
-    get('overlay-message').textContent = (phoneUrl ? `Phones: ${phoneUrl}\n` : '') + (directorUrl ? `Director: ${directorUrl}\n` : '') + 'Press Options or Enter to take off.';
+    get('overlay-message').textContent = (phoneUrl ? `Phones: ${phoneUrl}\n` : '') + (directorUrl ? `Director: ${directorUrl}\n` : '') + 'Press Options or Enter to blast off.';
   } else if (world.landed) {
-    get('overlay-title').textContent = 'Landed!';
-    get('overlay-message').textContent = `Through all ${GOAL} hoops, engine and all.`;
+    get('overlay-title').textContent = 'Docked!';
+    get('overlay-message').textContent = `Through all ${GOAL} rings to the space station, engine and all.`;
   } else {
     get('overlay-title').textContent = 'Ⅱ';
     get('overlay-message').textContent = '';

@@ -9,7 +9,7 @@ const emit = defineEmits<{ send: [command: Command] }>();
 // What the pilot should tell the repairer; the TV shows the same on the dashboard.
 const advice = computed(() => {
   const fault = props.view?.fault;
-  if (!fault) return 'The engine is fine. Fly through the hoops!';
+  if (!fault) return 'The engine is fine. Steer through the rings!';
   switch (fault.kind) {
     case 'loose': return `The ${fault.colour} part is loose. Tell them to press ${fault.colour} three times.`;
     case 'worn': return `The ${fault.colour} part is worn out. Tell them to find something ${fault.colour} and show it to their camera.`;
