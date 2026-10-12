@@ -1,3 +1,6 @@
+from contextlib import contextmanager
+import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -14,37 +17,68 @@ class DeploymentTests(unittest.TestCase):
             activate_program('../../etc')
         self.assertEqual(endpoint('machineroom', '192.168.1.100'), 'machineroom@192.168.1.100')
 
-    def test_activation_and_rollback_preserve_complete_builds(self):
-        with tempfile.TemporaryDirectory() as directory, patch.object(Path, 'home', return_value=Path(directory)):
-            base = Path(directory) / 'machine-room'
-            for release in ['20261012T120000Z-1', '20261012T120001Z-1']:
-                target = base / 'releases' / release
-                target.mkdir(parents=True)
-                (target / 'index.html').write_text(release)
-                exec(activate_program(release), {})
-            self.assertEqual((base / 'current/index.html').read_text(), '20261012T120001Z-1')
-            exec(activate_program(), {})
-            self.assertEqual((base / 'current/index.html').read_text(), '20261012T120000Z-1')
-
-    def test_incomplete_release_does_not_replace_current(self):
-        with tempfile.TemporaryDirectory() as directory, patch.object(Path, 'home', return_value=Path(directory)):
-            base = Path(directory) / 'machine-room'
-            target = base / 'releases/20261012T120000Z-1'
-            target.mkdir(parents=True)
-            (target / 'index.html').write_text('working')
+    def test_activation_points_current_at_the_release_and_keeps_the_previous(self):
+        with fake_docker({'machine-room:20261012T120000Z-1': 'sha256:new', 'machine-room:current': 'sha256:old'}) as state:
             exec(activate_program('20261012T120000Z-1'), {})
+
+            result = state()
+
+        self.assertEqual(result['tags'], {'machine-room:current': 'sha256:new', 'machine-room:previous': 'sha256:old'})
+        self.assertTrue(result['run'].endswith('machine-room:current'))
+        self.assertIn('--network host', result['run'])
+
+    def test_rollback_swaps_current_and_previous(self):
+        with fake_docker({'machine-room:current': 'sha256:new', 'machine-room:previous': 'sha256:old'}) as state:
+            exec(activate_program(), {})
+
+            tags = state()['tags']
+
+        self.assertEqual(tags, {'machine-room:current': 'sha256:old', 'machine-room:previous': 'sha256:new'})
+
+    def test_missing_release_changes_nothing(self):
+        with fake_docker({'machine-room:current': 'sha256:working'}) as state:
             with self.assertRaises(SystemExit):
                 exec(activate_program('20261012T120001Z-1'), {})
-            self.assertEqual((base / 'current/index.html').read_text(), 'working')
 
-    def test_rollback_rejects_release_outside_managed_directory(self):
-        with tempfile.TemporaryDirectory() as directory, patch.object(Path, 'home', return_value=Path(directory)):
-            base = Path(directory) / 'machine-room'
-            base.mkdir()
-            (base / 'previous').symlink_to('../elsewhere')
-            with self.assertRaises(SystemExit):
-                exec(activate_program(), {})
-            self.assertFalse((base / 'current').exists())
+            tags = state()['tags']
+
+        self.assertEqual(tags, {'machine-room:current': 'sha256:working'})
+
+
+FAKE_DOCKER = r'''#!/usr/bin/env python3
+import json, sys
+from pathlib import Path
+path = Path(__file__).with_name('state.json')
+state = json.loads(path.read_text())
+tags, args = state['tags'], sys.argv[1:]
+def resolve(ref):
+    return ref if ref.startswith('sha256:') else tags.get(ref)
+if args[:2] == ['image', 'inspect']:
+    found = resolve(args[-1])
+    if not found:
+        sys.exit(1)
+    print(found)
+elif args[0] == 'tag':
+    tags[args[2]] = resolve(args[1])
+elif args[0] == 'rmi':
+    tags.pop(args[1])
+elif args[0] == 'run':
+    state['run'] = ' '.join(args)
+path.write_text(json.dumps(state))
+'''
+
+
+@contextmanager
+def fake_docker(tags):
+    """A stand-in `docker` on PATH that only tracks image tags and the last `docker run`."""
+    with tempfile.TemporaryDirectory() as directory:
+        folder = Path(directory)
+        (folder / 'state.json').write_text(json.dumps({'tags': tags}))
+        (folder / 'docker').write_text(FAKE_DOCKER)
+        (folder / 'docker').chmod(0o755)
+        state = lambda: json.loads((folder / 'state.json').read_text())
+        with patch.dict(os.environ, {'PATH': f'{folder}{os.pathsep}{os.environ["PATH"]}'}):
+            yield state
 
 
 if __name__ == '__main__':

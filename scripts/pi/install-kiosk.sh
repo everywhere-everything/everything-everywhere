@@ -10,32 +10,25 @@ fi
 for tool in python3 chromium labwc raspi-config systemctl; do
   command -v "$tool" >/dev/null || { echo "Missing $tool. Use Raspberry Pi OS with desktop and labwc." >&2; exit 1; }
 done
-test -f "$HOME/machine-room/current/index.html" || { echo 'Deploy the static build first.' >&2; exit 1; }
 systemctl --user show-environment >/dev/null
 sudo -v
 mkdir -p "$HOME/.config/systemd/user" "$HOME/.config/labwc" "$HOME/.local/bin" "$HOME/.local/state/machine-room"
 
-cat > "$HOME/.config/systemd/user/machine-room-web.service" <<'UNIT'
-[Unit]
-Description=Machine Room local static game
+# The game and director run in a container that deploy.py starts; Docker restarts it after reboots.
+# Debian's docker.io, chosen by the user. The docker group is root-equivalent; it lets deploys run without sudo.
+if ! command -v docker >/dev/null; then sudo apt-get update && sudo apt-get install -y docker.io; fi
+sudo systemctl enable --now docker.service
+sudo usermod -aG docker "$(id -un)"
 
-[Service]
-ExecStart=/usr/bin/python3 -m http.server 8080 --bind 127.0.0.1 --directory %h/machine-room/current
-Restart=on-failure
-RestartSec=2
-StandardOutput=null
-StandardError=null
-NoNewPrivileges=true
-
-[Install]
-WantedBy=default.target
-UNIT
+# The Python static server it replaces served on the same port.
+if [[ -f "$HOME/.config/systemd/user/machine-room-web.service" ]]; then
+  systemctl --user disable --now machine-room-web.service || true
+  rm "$HOME/.config/systemd/user/machine-room-web.service"
+fi
 
 cat > "$HOME/.config/systemd/user/machine-room-tv.service" <<'UNIT'
 [Unit]
 Description=Machine Room TV browser
-Requires=machine-room-web.service
-After=machine-room-web.service
 
 [Service]
 ExecStart=%h/.local/bin/machine-room-browser
@@ -52,7 +45,8 @@ set -euo pipefail
 python3 - <<'PY'
 import time
 import urllib.request
-for attempt in range(100):
+# The container can take a while after boot; the service restarts this script if it gives up.
+for attempt in range(300):
     try:
         with urllib.request.urlopen('http://127.0.0.1:8080/index.html', timeout=1) as response:
             if response.status == 200:
@@ -139,6 +133,5 @@ sudo chmod 644 /etc/polkit-1/rules.d/50-machine-room-power.rules
 sudo raspi-config nonint do_boot_behaviour B4
 sudo raspi-config nonint do_blanking 1
 systemctl --user daemon-reload
-systemctl --user enable --now machine-room-web.service
-echo 'Installed local serving and TV auto-start. Reboot when ready.'
+echo 'Installed Docker and TV auto-start. Reboot when ready.'
 echo 'Recovery: systemctl --user stop machine-room-tv.service'

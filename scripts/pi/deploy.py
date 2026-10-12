@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Explicit, manual LAN deployment. Builds contain no SSH keys or source sessions."""
+"""Explicit, manual LAN deployment of the container image. Builds contain no SSH keys or source sessions."""
 import argparse
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 import re
@@ -19,38 +20,39 @@ def endpoint(user, host):
     return f'{user}@{host}'
 
 
+IMAGE = 'machine-room'
+CONTAINER = 'machine-room'
+
+
 def activate_program(release=None):
+    """Python run on the Pi: point the `current` tag at a release (or back at `previous`) and restart the container."""
     if release is not None and not re.fullmatch(r'[0-9TZ-]+', release):
         raise ValueError('Invalid release ID.')
-    # Both switches use os.replace so requests see the old or new complete build.
+    # Port 8080 on the host network, so laptops on the home Wi-Fi reach the director.
+    # Docker restarts the container after reboots and crashes; names live in its memory only.
     return f'''
-from pathlib import Path
-import os
-base = Path.home() / 'machine-room'
-current = base / 'current'
-previous = base / 'previous'
-release = {release!r}
-if current.exists() and not current.is_symlink():
-    raise SystemExit('Refusing to replace a current directory; expected a managed symlink.')
-old = os.readlink(current) if current.is_symlink() else None
-target = 'releases/' + release if release else (os.readlink(previous) if previous.is_symlink() else None)
-if not target or not target.startswith('releases/'):
-    raise SystemExit('No valid release available to activate.')
-resolved = (base / target).resolve()
-if resolved.parent != (base / 'releases').resolve() or not (resolved / 'index.html').is_file():
-    raise SystemExit('Release is incomplete or outside the releases directory.')
-if old:
-    if not old.startswith('releases/') or (base / old).resolve().parent != (base / 'releases').resolve():
-        raise SystemExit('Current release is outside the managed releases directory.')
-    temp = base / '.previous-next'
-    temp.unlink(missing_ok=True)
-    temp.symlink_to(old)
-    os.replace(temp, previous)
-temp = base / '.current-next'
-temp.unlink(missing_ok=True)
-temp.symlink_to(target)
-os.replace(temp, current)
-print('Active build:', target)
+import subprocess
+image, container, release = {IMAGE!r}, {CONTAINER!r}, {release!r}
+def docker(*args, check=True):
+    return subprocess.run(['docker', *args], check=check, capture_output=True, text=True)
+def image_id(tag):
+    result = docker('image', 'inspect', '--format', '{{{{.Id}}}}', f'{{image}}:{{tag}}', check=False)
+    return result.stdout.strip() if result.returncode == 0 else None
+current, previous = image_id('current'), image_id('previous')
+target = image_id(release) if release else previous
+if not target:
+    raise SystemExit('No loaded release to activate.' if release else 'No previous release to roll back to.')
+if current and current != target:
+    docker('tag', current, f'{{image}}:previous')
+docker('tag', target, f'{{image}}:current')
+if release:
+    docker('rmi', f'{{image}}:{{release}}')
+docker('rm', '--force', container, check=False)
+docker('run', '--detach', '--name', container, '--restart', 'unless-stopped', '--network', 'host',
+       '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--log-driver', 'none',
+       '--env', 'PORT=8080', f'{{image}}:current')
+docker('image', 'prune', '--force')
+print('Active image:', target[:19])
 '''
 
 
@@ -85,22 +87,29 @@ def main():
         return
     # Read-only identity check happens before any remote mutation.
     remote('python3 -c ' + shlex.quote("from pathlib import Path; assert Path('/proc/device-tree/model').read_bytes().startswith(b'Raspberry Pi 5'), 'Expected a Raspberry Pi 5'"))
+    if args.setup and not args.rollback:
+        for filename in ['install-kiosk.sh', 'display.py']:
+            subprocess.run(['scp', *options, str(ROOT / 'scripts/pi' / filename), f'{target}:machine-room/{filename}'], check=True)
+        remote('bash machine-room/install-kiosk.sh', interactive=True)
+    remote('command -v docker >/dev/null && docker info >/dev/null 2>&1 || { echo "Docker is not usable on the Pi; run this deploy once with --setup." >&2; exit 1; }')
     if args.rollback:
         remote('python3 -c ' + shlex.quote(activate_program()))
     else:
-        subprocess.run(['node', 'scripts/build-platformer.mjs'], cwd=ROOT, check=True)
-        release = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + str(__import__('os').getpid())
-        remote('mkdir -p machine-room/releases')
-        subprocess.run(['scp', *options, '-r', str(ROOT / 'dist/platformer'), f'{target}:machine-room/releases/{release}'], check=True)
+        subprocess.run(['yarn', '-s', 'build'], cwd=ROOT, check=True)
+        release = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + str(os.getpid())
+        tag = f'{IMAGE}:{release}'
+        # Only dist/ is the build context; the image stays on this Mac and the Pi.
+        subprocess.run(['docker', 'build', '--platform', 'linux/arm64', '--file', str(ROOT / 'docker/Dockerfile'), '--tag', tag, str(ROOT / 'dist')], check=True)
+        save = subprocess.Popen(['docker', 'save', tag], stdout=subprocess.PIPE)
+        subprocess.run(['ssh', *options, target, 'gzip -dc | docker load'], stdin=subprocess.Popen(['gzip', '-1'], stdin=save.stdout, stdout=subprocess.PIPE).stdout, check=True)
+        if save.wait() != 0:
+            raise subprocess.CalledProcessError(save.returncode, 'docker save')
+        subprocess.run(['docker', 'rmi', tag], check=True, capture_output=True)
         remote('python3 -c ' + shlex.quote(activate_program(release)))
-        if args.setup:
-            for filename in ['install-kiosk.sh', 'display.py']:
-                subprocess.run(['scp', *options, str(ROOT / 'scripts/pi' / filename), f'{target}:machine-room/{filename}'], check=True)
-            remote('bash machine-room/install-kiosk.sh', interactive=True)
-            print('Kiosk installed. Reboot the Pi when ready; no reboot was performed automatically.')
-    if not args.setup:
-        remote('if systemctl --user is-active --quiet machine-room-tv.service; then systemctl --user restart machine-room-tv.service; fi')
-    print('Deployment complete. The Pi serves this build on loopback; no cloud hosting is involved.')
+    remote('if systemctl --user is-active --quiet machine-room-tv.service; then systemctl --user restart machine-room-tv.service; fi')
+    if args.setup:
+        print('Kiosk installed. Reboot the Pi when ready; no reboot was performed automatically.')
+    print('Deployment complete. The Pi serves the game and the director on port 8080 of the home network; no cloud hosting is involved.')
 
 
 if __name__ == '__main__':
