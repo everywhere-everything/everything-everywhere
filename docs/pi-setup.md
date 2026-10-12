@@ -59,7 +59,7 @@ Deployment verified: release activation, loopback HTTP response, both user servi
 
 Automated: 18 controller/physics tests and four deployment/rollback tests pass. A scripted input route reaches the flag without a respawn. Mac Chromium smoke check exercised keyboard input, pause/resume and diagnostics; no page exceptions or external requests, canvas fills a 1280×720 viewport. Physical button input, rumble, four-controller play and a 30-minute Pi stability run remain to be checked. Gamepad API cannot prove cable transport or advanced DualSense capability.
 
-Update 17:58: release `20261012T155845Z-11205` deployed with the children's player drawing; the Pi serves `family-art/player.png` and both `machine-room-web` and `machine-room-tv` user services are active. `wlr-randr` reports the TV on HDMI-A-1 at 1920×1080, 60 Hz, and the session script calls `display.py` at startup. Persistence after a reboot and whether the kids still notice input delay are not yet verified.
+Update 17:58: release `20261012T155845Z-11205` deployed with the children's player drawing; the Pi serves `family-art/player.png` and both `machine-room-web` and `machine-room-tv` user services are active. `wlr-randr` reports the TV on HDMI-A-1 at 1920×1080, 60 Hz, and the session script calls `display.py` at startup. Persistence after a reboot is not yet verified; the user reported the lag gone.
 
 Before calling hardware acceptance complete, test movement/jump/analog run/pause/restart, unplug/reconnect, optional rumble, all players reaching the flag, startup after a reboot, startup without internet, and a 30-minute session without crashes or power warnings. No camera or microphone capture is needed for these checks.
 
