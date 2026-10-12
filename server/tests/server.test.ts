@@ -180,6 +180,8 @@ test('with a certificate, phones get an HTTPS address and the CA certificate is 
   assert.ok(tv.first.phoneUrls.length > 0);
   assert.ok(tv.first.phoneUrls.every((url: string) => url.startsWith('https://') && url.endsWith(`:${running.securePort}/phone/`)));
   assert.equal(await ca.text(), tls.ca.toString());
+  assert.equal(ca.headers.get('content-type'), 'application/x-x509-ca-cert');
+  assert.equal(ca.headers.get('content-disposition'), null);
   tv.socket.close();
 });
 

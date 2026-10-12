@@ -85,7 +85,8 @@ export async function startServer({ dist, port, host, statusEveryMs = 2000, heal
   const handle = (request: IncomingMessage, response: ServerResponse) => {
     if (request.method !== 'GET' && request.method !== 'HEAD') return send(response, 405, 'Method not allowed');
     if (tls && new URL(request.url ?? '/', 'http://localhost').pathname === '/ca.crt') {
-      response.writeHead(200, { ...HEADERS, 'Content-Type': 'application/x-x509-ca-cert', 'Content-Disposition': 'attachment; filename="machine-room-ca.crt"' });
+      // Served inline: iOS Safari offers to install a profile for this type, but saves attachments as plain files.
+      response.writeHead(200, { ...HEADERS, 'Content-Type': 'application/x-x509-ca-cert' });
       return response.end(request.method === 'HEAD' ? undefined : tls.ca);
     }
     void serveStatic(dist, request, response);
