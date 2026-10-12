@@ -44,7 +44,7 @@ get('rumble').onclick = async () => {
   const first = rawPads.find(p => p?.connected) ?? undefined;
   get('rumble-result').textContent = await testRumble(first);
 };
-const watched = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyA', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyP', 'KeyR', 'KeyM', 'Escape', 'Enter']);
+const watched = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyA', 'KeyD', 'KeyW', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyP', 'KeyR', 'KeyM', 'Escape', 'Enter']);
 window.addEventListener('keydown', event => {
   if (!watched.has(event.code)) return;
   if (event.target instanceof HTMLButtonElement && ['Space', 'Enter'].includes(event.code)) return;
@@ -75,29 +75,45 @@ function poll() {
   if (snapshots.some(p => p.restartPressed)) restart();
 }
 
+// Two people can share one keyboard. Each half joins as the next player the first time it is pressed.
+type KeyGroup = 'wasd' | 'arrows';
+const KEY_GROUPS: Record<KeyGroup, { left: string; right: string; jump: string[]; run: string }> = {
+  wasd: { left: 'KeyA', right: 'KeyD', jump: ['KeyW', 'Space'], run: 'ShiftLeft' },
+  arrows: { left: 'ArrowLeft', right: 'ArrowRight', jump: ['ArrowUp'], run: 'ShiftRight' },
+};
+const joinedGroups: KeyGroup[] = [];
+
+// Ids start with the player number so the world's sorted order matches the numbers on screen.
 function controls(): Record<string, Controls> {
   const inputs: Record<string, Controls> = {};
   const playable = snapshots.filter(p => p.playable).slice(0, 4);
-  for (const pad of playable) {
+  for (const [slot, pad] of playable.entries()) {
     const b = pad.buttons;
-    inputs[`pad:${pad.index}`] = {
+    inputs[`${slot + 1}:pad${pad.index}`] = {
       move: b.left.pressed || b.right.pressed ? Number(b.right.pressed) - Number(b.left.pressed) : pad.leftStick.x,
       jump: b.cross.pressed, run: b.r2.value > 0.25 || b.square.pressed,
     };
   }
-  const first = playable[0] ? `pad:${playable[0].index}` : 'keyboard';
-  inputs[first] ??= { move: 0, jump: false, run: false };
-  const left = keys.has('ArrowLeft') || keys.has('KeyA');
-  const right = keys.has('ArrowRight') || keys.has('KeyD');
-  if (left || right) inputs[first].move = Number(right) - Number(left);
-  inputs[first].jump ||= keys.has('Space');
-  inputs[first].run ||= keys.has('ShiftLeft') || keys.has('ShiftRight');
+  for (const [group, k] of Object.entries(KEY_GROUPS) as [KeyGroup, typeof KEY_GROUPS[KeyGroup]][]) {
+    const pressed = [k.left, k.right, ...k.jump].some(code => keys.has(code));
+    if (pressed && !joinedGroups.includes(group)) joinedGroups.push(group);
+  }
+  for (const [order, group] of joinedGroups.entries()) {
+    const slot = playable.length + order;
+    if (slot >= 4) break;
+    const k = KEY_GROUPS[group];
+    inputs[`${slot + 1}:${group}`] = {
+      move: Number(keys.has(k.right)) - Number(keys.has(k.left)),
+      jump: k.jump.some(code => keys.has(code)), run: keys.has(k.run),
+    };
+  }
   return inputs;
 }
 
 function updateUI(time: number) {
-  const count = snapshots.filter(p => p.playable).slice(0, 4).length;
-  get('players').textContent = count ? `${count} × □` : '□ 1 · USB: ✕';
+  const pads = snapshots.filter(p => p.playable).length;
+  const count = world.active.length;
+  get('players').textContent = count ? `${count} × □${pads ? '' : ' · USB: ✕'}` : '□ ? · USB: ✕';
   get('stars').textContent = `◇ ${world.collected.length} / 4`;
   get('pause').textContent = world.paused ? 'Resume' : 'Pause';
   get('overlay').hidden = !world.paused && !world.won;

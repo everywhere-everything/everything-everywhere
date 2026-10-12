@@ -1,5 +1,5 @@
 import { WIDTH, HEIGHT, PLATFORMS, GOAL, platformsAt, starsAt } from './world.js';
-import type { World, Rect, Player } from './world.js';
+import type { World, Rect, Player, Facing } from './world.js';
 
 // Picture-book style chosen by the family: loose ink lines and watercolour washes on paper.
 // Children's drawings supply the characters; without them players stay inked outlines.
@@ -15,18 +15,32 @@ const WASH = {
 };
 const FONT = '"URW Gothic", "Century Gothic", "Avenir Next", sans-serif';
 
-const playerArt = new Image();
-playerArt.onload = () => { paintedPlayer = undefined; };
-playerArt.src = './family-art/player.png';
 const backgroundArt = new Image();
 backgroundArt.onload = () => { scenery = undefined; };
 backgroundArt.src = './family-art/background.png';
-// Where the drawn body sits within player.png, so the hitbox lines up with the body rather than the raised sign.
-const ART_BODY = { left: 0.32, right: 0.81, bottom: 0.96 };
-// The child drew the character looking to the left.
-const ART_FACING = 'left';
-// Parts of the drawing that stay paper-white under the wash, as fractions of player.png.
-const ART_UNPAINTED: Rect[] = [{ x: 0.44, y: 0.76, w: 0.275, h: 0.13 }];
+// One character per player slot, each drawn by the children. Fractions are of the image.
+type Character = {
+  file: string;
+  // Where the drawn body sits, so the hitbox lines up with the body rather than raised arms or signs.
+  body: { left: number; right: number; bottom: number };
+  // The way the child drew it looking; it is mirrored to face the other way.
+  facing: Facing;
+  // Line drawings get a green wash; painted ones keep their own colours.
+  finish: 'green-wash' | 'as-painted';
+  // Areas left paper-white under the wash.
+  unpainted: Rect[];
+};
+const CHARACTERS: Character[] = [
+  { file: 'player.png', body: { left: 0.32, right: 0.81, bottom: 0.96 }, facing: 'left', finish: 'green-wash',
+    unpainted: [{ x: 0.44, y: 0.76, w: 0.275, h: 0.13 }] },
+  { file: 'player2.png', body: { left: 0.2, right: 0.8, bottom: 0.97 }, facing: 'right', finish: 'as-painted', unpainted: [] },
+];
+const characterArt = CHARACTERS.map(character => {
+  const image = new Image();
+  image.src = `./family-art/${character.file}`;
+  return image;
+});
+const painted = new Map<number, HTMLCanvasElement>();
 
 type Point = [number, number];
 
@@ -180,17 +194,21 @@ function diamond(ctx: CanvasRenderingContext2D, x: number, y: number, seed: numb
   ink(ctx, shape, seed, 2.5);
 }
 
-let paintedPlayer: HTMLCanvasElement | undefined;
+const loaded = (image: HTMLImageElement) => image.complete && image.naturalWidth > 0;
 
 // The child's lines over a green wash that bleeds slightly past them, painted once.
-function paintPlayer(): HTMLCanvasElement {
-  const { naturalWidth: w, naturalHeight: h } = playerArt;
+function paint(character: Character, art: HTMLImageElement): HTMLCanvasElement {
+  const { naturalWidth: w, naturalHeight: h } = art;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
+  if (character.finish === 'as-painted') {
+    ctx.drawImage(art, 0, 0);
+    return canvas;
+  }
   const bleed = w * 0.012;
-  ctx.drawImage(playerArt, bleed, bleed * 0.7);
+  ctx.drawImage(art, bleed, bleed * 0.7);
   ctx.globalCompositeOperation = 'source-in';
   ctx.fillStyle = WASH.leaf[0];
   ctx.fillRect(0, 0, w, h);
@@ -202,28 +220,43 @@ function paintPlayer(): HTMLCanvasElement {
     ctx.fill();
   }
   ctx.globalCompositeOperation = 'destination-out';
-  for (const area of ART_UNPAINTED) ctx.fillRect(area.x * w, area.y * h, area.w * w, area.h * h);
+  for (const area of character.unpainted) ctx.fillRect(area.x * w, area.y * h, area.w * w, area.h * h);
   ctx.globalCompositeOperation = 'multiply';
-  ctx.drawImage(playerArt, 0, 0);
+  ctx.drawImage(art, 0, 0);
   return canvas;
 }
 
-function drawPlayer(ctx: CanvasRenderingContext2D, player: Player, tick: number): boolean {
-  if (!playerArt.complete || !playerArt.naturalWidth) return false;
-  paintedPlayer ??= paintPlayer();
-  const scale = player.w / ((ART_BODY.right - ART_BODY.left) * playerArt.naturalWidth);
-  const width = playerArt.naturalWidth * scale;
-  const height = playerArt.naturalHeight * scale;
+// Slots without their own drawing borrow the first character that has one.
+function characterFor(slot: number): number | undefined {
+  const own = slot % CHARACTERS.length;
+  if (loaded(characterArt[own])) return own;
+  const fallback = characterArt.findIndex(loaded);
+  return fallback >= 0 ? fallback : undefined;
+}
+
+// Returns the top of the drawing, so labels clear tall characters; undefined when there is no art.
+function drawPlayer(ctx: CanvasRenderingContext2D, player: Player, slot: number, tick: number): number | undefined {
+  const index = characterFor(slot);
+  if (index === undefined) return undefined;
+  const character = CHARACTERS[index];
+  const art = characterArt[index];
+  if (!painted.has(index)) painted.set(index, paint(character, art));
+  const { body } = character;
+  const scale = player.w / ((body.right - body.left) * art.naturalWidth);
+  const width = art.naturalWidth * scale;
+  const height = art.naturalHeight * scale;
   // A gentle idle breath, quicker and bouncier while walking; physics never sees it.
   const walking = player.grounded && Math.abs(player.vx) > 20;
-  const bob = walking ? -Math.abs(Math.sin(tick / 9)) * 4 : Math.sin(tick / 50) * 1.5;
-  const centre = (ART_BODY.left + ART_BODY.right) / 2;
+  const phase = slot * 1.7;
+  const bob = walking ? -Math.abs(Math.sin(tick / 9 + phase)) * 4 : Math.sin(tick / 50 + phase) * 1.5;
+  const centre = (body.left + body.right) / 2;
   ctx.save();
-  ctx.translate(player.x + player.w / 2, player.y + player.h - ART_BODY.bottom * height + bob);
-  if (player.facing !== ART_FACING) ctx.scale(-1, 1);
-  ctx.drawImage(paintedPlayer, -centre * width, 0, width, height);
+  const top = player.y + player.h - body.bottom * height + bob;
+  ctx.translate(player.x + player.w / 2, top);
+  if (player.facing !== character.facing) ctx.scale(-1, 1);
+  ctx.drawImage(painted.get(index)!, -centre * width, 0, width, height);
   ctx.restore();
-  return true;
+  return top;
 }
 
 export function render(ctx: CanvasRenderingContext2D, world: World): void {
@@ -248,7 +281,8 @@ export function render(ctx: CanvasRenderingContext2D, world: World): void {
       ctx.fill();
     }
     ctx.fillStyle = INK;
-    if (drawPlayer(ctx, player, world.tick)) ctx.fillText(String(slot + 1), player.x + player.w / 2, player.y - 12);
+    const top = drawPlayer(ctx, player, slot, world.tick);
+    if (top !== undefined) ctx.fillText(String(slot + 1), player.x + player.w / 2, Math.min(player.y, top) - 8);
     else {
       ink(ctx, corners(player), 300 + slot * 7, 2.5);
       ctx.fillText(String(slot + 1), player.x + player.w / 2, player.y + 30);
