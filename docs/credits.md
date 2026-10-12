@@ -32,6 +32,7 @@ Broader research leads for the platform as a whole are in [prior art](research/p
 - The cockpit's space scene, planets, asteroids, rings, spacecraft nose, dashboard cogs and gauge are drawn with Canvas in `examples/cockpit/src/render.ts`, with the shared picture-book helpers in `shared/ink.ts`. The phone app uses emoji from the phone's own font for its buttons.
 - Game scenery, characters other than the family's, the owl, fireflies and the jar are drawn with Canvas in each game's `render.ts`.
 - Sound effects and tunes are synthesised with Web Audio in each game's `sound.ts`; nothing is sampled.
+- The narrator's Dutch sentences (`shared/phrases.ts`) are written for Machine Room and spoken by ElevenLabs or Piper.
 - Text uses URW Gothic as installed on the Pi (Debian's URW base35 fonts), with system fallbacks. No font files are bundled.
 
 ## Technical references
@@ -56,6 +57,17 @@ Shipped in the server's Docker image (`yarn install --production`):
 | pkg-prebuilds | 1.1.0 | MIT |
 
 Bundled into the built pages or server: Vue 3.5.43 (MIT), ws 8.22.0 (MIT), qrcode-generator 2.0.4 (MIT, by Kazuhiko Arase; "QR Code" is a registered trademark of DENSO WAVE). Build tools: Vite 8.3.4 and @vitejs/plugin-vue 6.0.10 (MIT), Node.js.
+
+Built into the Docker image for voice (downloads pinned and checked in `docker/Dockerfile`):
+
+| Component | Version | Licence |
+| --- | --- | --- |
+| Piper (rhasspy/piper), speech | 2023.11.14-2, linux-aarch64 | MIT; bundles espeak-ng (GPL-3.0) and ONNX Runtime (MIT) |
+| Piper voice `nl_NL-alex-medium` | rhasspy/piper-voices `c10ece1` | CC0 (dataset), per its model card |
+| whisper.cpp (ggml-org), speech recognition | v1.9.4 | MIT |
+| Whisper `ggml-base-q5_1` model (OpenAI Whisper, converted by ggerganov) | whisper.cpp models `5359861` | MIT |
+
+Services, not distributed: ElevenLabs (text to speech, fixed sentences only), Spotify Web API (music on the WiiM Pro).
 
 Runtime platform, not distributed by this repository: MicroPython on the Pico (MIT), OpenSSL for the home certificate, the `node:26.11.1-trixie-slim` image (Node.js, MIT; Debian packages under their own licences), Raspberry Pi OS, Chromium, labwc, kanshi, Docker (`docker.io`).
 

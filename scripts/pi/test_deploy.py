@@ -18,8 +18,8 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(endpoint('machineroom', '192.168.1.100'), 'machineroom@192.168.1.100')
 
     def test_activation_points_current_at_the_release_and_keeps_the_previous(self):
-        with fake_docker({'machine-room:20261012T120000Z-1': 'sha256:new', 'machine-room:current': 'sha256:old'}) as state:
-            exec(activate_program('20261012T120000Z-1'), {})
+        with tempfile.TemporaryDirectory() as data, fake_docker({'machine-room:20261012T120000Z-1': 'sha256:new', 'machine-room:current': 'sha256:old'}) as state:
+            exec(activate_program('20261012T120000Z-1', data_dir=data), {})
 
             result = state()
 
@@ -28,20 +28,34 @@ class DeploymentTests(unittest.TestCase):
         self.assertIn('--network host', result['run'])
 
     def test_the_phone_certificate_is_mounted_only_when_it_exists(self):
-        with tempfile.TemporaryDirectory() as tls, fake_docker({'machine-room:current': 'sha256:a', 'machine-room:previous': 'sha256:b'}) as state:
-            exec(activate_program(tls_dir=tls), {})
+        with tempfile.TemporaryDirectory() as tls, tempfile.TemporaryDirectory() as data, fake_docker({'machine-room:current': 'sha256:a', 'machine-room:previous': 'sha256:b'}) as state:
+            exec(activate_program(tls_dir=tls, data_dir=data), {})
             without = state()['run']
             Path(tls, 'server.key').write_text('key')
-            exec(activate_program(tls_dir=tls), {})
+            exec(activate_program(tls_dir=tls, data_dir=data), {})
             with_key = state()['run']
 
         self.assertNotIn('TLS_DIR', without)
         self.assertIn(f'--volume {tls}:/tls:ro', with_key)
         self.assertIn('--env TLS_DIR=/tls', with_key)
 
+    def test_the_data_folder_is_writable_and_voice_secrets_are_passed_only_when_present(self):
+        with tempfile.TemporaryDirectory() as folder, fake_docker({'machine-room:current': 'sha256:a', 'machine-room:previous': 'sha256:b'}) as state:
+            data, env = Path(folder, 'data'), Path(folder, 'voice.env')
+            exec(activate_program(data_dir=str(data), voice_env=str(env)), {})
+            without = state()['run']
+            env.write_text('ELEVENLABS_API_KEY=x')
+            exec(activate_program(data_dir=str(data), voice_env=str(env)), {})
+            with_env = state()['run']
+
+        self.assertIn(f'--volume {data}:/data', without)
+        self.assertIn('--tmpfs /tmp:size=64m', without)
+        self.assertNotIn('--env-file', without)
+        self.assertIn(f'--env-file {env}', with_env)
+
     def test_rollback_swaps_current_and_previous(self):
-        with fake_docker({'machine-room:current': 'sha256:new', 'machine-room:previous': 'sha256:old'}) as state:
-            exec(activate_program(), {})
+        with tempfile.TemporaryDirectory() as data, fake_docker({'machine-room:current': 'sha256:new', 'machine-room:previous': 'sha256:old'}) as state:
+            exec(activate_program(data_dir=data), {})
 
             tags = state()['tags']
 

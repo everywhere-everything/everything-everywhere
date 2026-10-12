@@ -5,6 +5,9 @@ import { GardenSound } from './sound.ts';
 import { DirectorLink } from '../../../shared/director-link.ts';
 import { DualSenses, type DualSense } from '../../../shared/dualsense-hid.ts';
 import { QUIET_OUTPUT } from '../../../shared/dualsense.ts';
+import { Narrator } from '../../../shared/narrator.ts';
+import { PushToTalk } from '../../../shared/push-to-talk.ts';
+import { showHearing } from '../../../shared/caption.ts';
 import type { FireflyDirection, Session } from '../../../shared/protocol.ts';
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -14,6 +17,10 @@ const sound = new GardenSound();
 const pads = new DualSenses();
 const director = new DirectorLink('firefly');
 const CALM: FireflyDirection = { rain: false, owl: false, only: null, releases: 0 };
+const narrator = new Narrator(() => director.session);
+const talk = new PushToTalk();
+talk.onChange = showHearing();
+let muteHeld = false;
 
 let world = createWorld(Date.now() >>> 0);
 let names: string[] = [];
@@ -31,6 +38,14 @@ const direction = (): FireflyDirection => director.session?.firefly ?? CALM;
 const waiting = () => director.mode !== 'standalone' && director.session?.phase !== 'playing';
 
 director.onSession = (session: Session) => {
+  // The director's levers are announced as they are pulled during a round.
+  const before = director.session?.firefly;
+  if (before && session.phase === 'playing' && session.round === round) {
+    const now = session.firefly;
+    if (now.owl !== before.owl) narrator.say(now.owl ? 'firefly-owl-awake' : 'firefly-owl-asleep');
+    if (now.rain && !before.rain) narrator.say('firefly-rain');
+    if (now.only !== before.only) narrator.say(now.only ? `firefly-only-${now.only}` : 'firefly-any');
+  }
   names = session.names;
   if (session.phase === 'waiting') startRequested = false;
   if (session.phase === 'playing' && session.round !== round) {
@@ -38,6 +53,7 @@ director.onSession = (session: Session) => {
     world = restartWorld(world, session.firefly.releases);
     accumulator = 0;
     sound.start();
+    narrator.say('firefly-start');
   }
 };
 director.connect();
@@ -62,11 +78,13 @@ canvas.addEventListener('mousedown', event => { mouse = { ...toWorld(event), dow
 canvas.addEventListener('mouseup', () => { if (mouse) mouse.down = false; });
 
 window.addEventListener('keydown', event => {
-  if (event.code === 'KeyM') sound.muted = !sound.muted;
+  if (event.code === 'KeyM') narrator.muted = sound.muted = !sound.muted;
+  if (event.code === 'KeyV' && !event.repeat) void talk.start();
   if (event.code === 'Slash' || event.key === '?') toggleDiagnostics();
   if (event.code === 'Enter' && waiting()) startFromTv();
   if ((event.code === 'KeyP' || event.code === 'Escape') && !waiting()) world = pauseWorld(world, !world.paused);
 });
+window.addEventListener('keyup', event => { if (event.code === 'KeyV') void talk.stop(); });
 window.addEventListener('wheel', event => { if (event.ctrlKey) event.preventDefault(); }, { passive: false });
 get('diagnostics-toggle').onclick = () => toggleDiagnostics();
 get('continue').onclick = () => { if (waiting()) startFromTv(); else world = pauseWorld(world, false); };
@@ -92,12 +110,22 @@ function gatherInputs(seconds: number): Record<string, NetInput> {
   return inputs;
 }
 
+// Holding any controller's mute button records speech for the Pi to recognise.
+function listenWhileMuteHeld() {
+  const held = pads.pads.some(pad => pad.state?.buttons.mute);
+  if (held && !muteHeld) void talk.start();
+  if (!held && muteHeld) void talk.stop();
+  muteHeld = held;
+}
+
 function feedback(now: number) {
   for (const [slot, pad] of pads.pads.slice(0, 4).entries()) {
     const id = `${slot + 1}:ds`;
     const feeling = feelingsFor(world.events, id, now, feelings.get(id));
     if (feeling) feelings.set(id, feeling); else feelings.delete(id);
-    pad.set(waiting() ? { ...QUIET_OUTPUT, player: slot + 1, lightbar: { r: 40, g: 40, b: 60 } } : outputFor(world, direction(), world.active.indexOf(id), id, now, feeling));
+    const output = waiting() ? { ...QUIET_OUTPUT, player: slot + 1, lightbar: { r: 40, g: 40, b: 60 } } : outputFor(world, direction(), world.active.indexOf(id), id, now, feeling);
+    // The mute light glows steadily while the microphone listens.
+    pad.set(talk.state === 'listening' ? { ...output, micLed: 'on' } : output);
   }
 }
 
@@ -154,10 +182,14 @@ function frame(time: number) {
   const elapsed = lastTime ? Math.min((time - lastTime) / 1000, 0.1) : 0;
   lastTime = time;
   const inputs = gatherInputs(elapsed);
+  listenWhileMuteHeld();
   accumulator = waiting() || world.paused || world.won ? 0 : Math.min(accumulator + elapsed, DT * 12);
   while (accumulator >= DT) {
     world = stepWorld(world, inputs, direction());
-    for (const event of world.events) sound.play(event);
+    for (const event of world.events) {
+      sound.play(event);
+      if (event.kind === 'won') narrator.say('firefly-full');
+    }
     feedback(time);
     accumulator -= DT;
   }

@@ -1,11 +1,14 @@
 import { FIREFLY_COLOURS, GAMES, MAX_MALFUNCTION, MAX_NAME_LENGTH, MAX_PLAYERS, PART_COLOURS, SEATS } from '../../shared/protocol.ts';
 import type { CockpitView, Command, RepairAction, Session, TvStatus } from '../../shared/protocol.ts';
+import { PLAYLIST_URI } from './spotify.ts';
 
 export function createSession(): Session {
   return {
     game: 'platformer', phase: 'waiting', round: 0, names: Array(MAX_PLAYERS).fill(''),
     firefly: { rain: false, owl: false, only: null, releases: 0 },
     cockpit: { pilot: 'left', breaks: 0, fixes: 0 },
+    voice: { narrator: 'on', engine: 'elevenlabs' },
+    music: { auto: 'on' },
   };
 }
 
@@ -54,6 +57,24 @@ export function parseCommand(raw: unknown): Command | undefined {
     const view = parseCockpitView(message.view);
     if (view) return { type: 'cockpit-view', view };
   }
+  if (message.type === 'voice-narrator' && (message.narrator === 'on' || message.narrator === 'off')) {
+    return { type: 'voice-narrator', narrator: message.narrator };
+  }
+  if (message.type === 'voice-engine' && (message.engine === 'elevenlabs' || message.engine === 'piper')) {
+    return { type: 'voice-engine', engine: message.engine };
+  }
+  if (message.type === 'music-play' && (message.uri === null || (typeof message.uri === 'string' && PLAYLIST_URI.test(message.uri)))) {
+    return { type: 'music-play', uri: message.uri };
+  }
+  if (message.type === 'music-pause' || message.type === 'music-refresh') return { type: message.type };
+  if (message.type === 'music-volume' && Number.isFinite(message.percent)) {
+    return { type: 'music-volume', percent: Math.round(Math.max(0, Math.min(100, message.percent as number))) };
+  }
+  if (message.type === 'music-assign') {
+    const game = GAMES.find(item => item === message.game);
+    if (game && (message.uri === null || (typeof message.uri === 'string' && PLAYLIST_URI.test(message.uri)))) return { type: 'music-assign', game, uri: message.uri };
+  }
+  if (message.type === 'music-auto' && (message.auto === 'on' || message.auto === 'off')) return { type: 'music-auto', auto: message.auto };
   if (message.type === 'hello' && message.device === 'panel') return { type: 'hello', device: 'panel' };
   if (message.type === 'hello' && message.device === 'phone') {
     const seat = SEATS.find(item => item === message.seat);
@@ -128,12 +149,24 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'cockpit-horn':
     case 'cockpit-view':
     case 'hello':
+    case 'music-play':
+    case 'music-pause':
+    case 'music-volume':
+    case 'music-assign':
+    case 'music-refresh':
       return session;
+    case 'voice-narrator': return session.voice.narrator === command.narrator ? session : { ...session, voice: { ...session.voice, narrator: command.narrator } };
+    case 'voice-engine': return session.voice.engine === command.engine ? session : { ...session, voice: { ...session.voice, engine: command.engine } };
+    case 'music-auto': return session.music.auto === command.auto ? session : { ...session, music: { auto: command.auto } };
     case 'cockpit-swap': return { ...session, cockpit: { ...session.cockpit, pilot: session.cockpit.pilot === 'left' ? 'right' : 'left' } };
     case 'cockpit-break': return { ...session, cockpit: { ...session.cockpit, breaks: session.cockpit.breaks + 1 } };
     case 'cockpit-fix': return { ...session, cockpit: { ...session.cockpit, fixes: session.cockpit.fixes + 1 } };
-    // A new game starts at its own waiting screen, with the director's levers reset.
-    case 'select-game': return session.game === command.game ? session : { ...createSession(), game: command.game, names: session.names, round: session.round };
+    // A new game starts at its own waiting screen, with the director's levers reset; names and settings stay.
+    case 'select-game': {
+      if (session.game === command.game) return session;
+      const { names, round, voice, music } = session;
+      return { ...createSession(), game: command.game, names, round, voice, music };
+    }
     case 'firefly-release': return { ...session, firefly: { ...session.firefly, releases: session.firefly.releases + 1 } };
     case 'firefly-rain': return session.firefly.rain === command.on ? session : { ...session, firefly: { ...session.firefly, rain: command.on } };
     case 'firefly-owl': return session.firefly.owl === command.on ? session : { ...session, firefly: { ...session.firefly, owl: command.on } };

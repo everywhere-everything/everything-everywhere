@@ -29,6 +29,10 @@ Sensors that cannot be read show as unknown. On a Mac they all are; on the Pi, w
 
 The director picks the game (Platformer, [Firefly Jar](game-modes/firefly-jar.md) or [Cockpit](game-modes/cockpit.md)); the TV opens that game's page and waits at its start screen. In Firefly Jar, a panel offers the same levers as the Stream Deck. A Stream Deck plugged into the Pi shows six keys: Start (Start again while playing), then Stop and Switch game in the platformer, Release, Rain, Owl, Colour and Switch game in Firefly Jar, or Swap pilots, Toot and Switch game in the cockpit. In the cockpit a panel offers Swap pilots, Break something and Fix everything. Key icons are drawn by the server as pixels, bold and wordless so children can read them too.
 
+## Voice and music
+
+The **Voice** panel switches the [TV narrator](voice.md) on or off, chooses ElevenLabs or Piper, plays a test sentence on the laptop, shows which voice engines are ready and shows the last push-to-talk text for a minute. The **Music** panel controls [Spotify on the WiiM Pro](music.md): play, pause, volume and a playlist for each game that starts with the round.
+
 ## Phones
 
 The **Phones** panel shows QR codes for the kids' [phone app](phone.md): first the home certificate (once per phone), then the app itself, using the Pi's IPv4 address because phones resolve it more reliably than a `.local` name. The dashboard lists connected phones by seat and whether the Pico panel is connected. Phones and the panel do not receive the health reports.

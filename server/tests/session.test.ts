@@ -137,3 +137,27 @@ test('the TV view of the engine is clamped and an unknown fault is dropped', () 
 
   assert.deepEqual(parsed, { type: 'cockpit-view', view: { state: 'flying', fault: null, closeness: 1, malfunction: 3, rings: 2, goal: 12 } });
 });
+
+test('voice and music settings survive a change of game', () => {
+  const session = [{ type: 'voice-narrator', narrator: 'off' }, { type: 'voice-engine', engine: 'piper' }, { type: 'music-auto', auto: 'off' }]
+    .map(parseCommand).reduce((state, command) => applyCommand(state, command!), createSession());
+
+  const switched = applyCommand(session, { type: 'select-game', game: 'cockpit' });
+
+  assert.deepEqual(switched.voice, { narrator: 'off', engine: 'piper' });
+  assert.deepEqual(switched.music, { auto: 'off' });
+});
+
+test('music commands only accept Spotify playlists and sane volumes', () => {
+  const inputs = [
+    { type: 'music-play', uri: 'spotify:playlist:37i9dQZF1DX0XUsuxWHRQd' }, { type: 'music-play', uri: 'https://evil.example' },
+    { type: 'music-volume', percent: 140 }, { type: 'music-assign', game: 'cockpit', uri: null }, { type: 'voice-engine', engine: 'siri' },
+  ];
+
+  const parsed = inputs.map(parseCommand);
+
+  assert.deepEqual(parsed, [
+    { type: 'music-play', uri: 'spotify:playlist:37i9dQZF1DX0XUsuxWHRQd' }, undefined,
+    { type: 'music-volume', percent: 100 }, { type: 'music-assign', game: 'cockpit', uri: null }, undefined,
+  ]);
+});

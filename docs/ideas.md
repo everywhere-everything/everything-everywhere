@@ -16,7 +16,7 @@ Raised 2026-10-12. The kids have Alecto walkie-talkies (model not yet known). Th
 
 ## Music and sound on the WiiM Pro
 
-Raised 2026-10-12: play something from the Pi on the family's WiiM Pro streamer, perhaps through Spotify Connect. Not planned; ask the user before any tech choice.
+Raised 2026-10-12. Spotify control is now built (decision 53, [music](music.md)); playing the Pi's own sounds on the WiiM is still an idea.
 
 - **Spotify Connect** makes the WiiM a *receiver*: the Spotify app (or anything holding the account's permission) tells it what to play from Spotify. The Pi cannot send its own sounds that way. It can **control** Spotify through the Spotify Web API: start a playlist on the WiiM, pause, change volume, for example an "adventure music" key on the Stream Deck. That needs Spotify Premium, a registered Spotify developer app and an OAuth token kept on the Pi; check Spotify's developer terms for home use.
 - To play the Pi's own audio (game sounds, the family's voice takes, generated narration), the WiiM also accepts AirPlay 2, Google Cast and UPnP/DLNA, and has a documented HTTP API (`httpapi.asp?command=setPlayerCmd:play:<url>`) that plays a URL. The Pi would serve the audio file over HTTP and ask the WiiM to play it. Simplest of the options; untested on this unit.

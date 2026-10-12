@@ -26,9 +26,13 @@ CONTAINER = 'machine-room'
 
 TLS_DIR = '~/machine-room/tls'
 TLS_FILES = ['server.key', 'server.crt', 'ca.crt']
+# The container's one writable folder: the voice cache, the Spotify login and the music settings.
+DATA_DIR = '~/machine-room/data'
+# ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID, from ignored .local/voice.env; never printed.
+VOICE_ENV = '~/machine-room/voice.env'
 
 
-def activate_program(release=None, tls_dir=TLS_DIR):
+def activate_program(release=None, tls_dir=TLS_DIR, data_dir=DATA_DIR, voice_env=VOICE_ENV):
     """Python run on the Pi: point the `current` tag at a release (or back at `previous`) and restart the container."""
     if release is not None and not re.fullmatch(r'[0-9TZ-]+', release):
         raise ValueError('Invalid release ID.')
@@ -39,6 +43,7 @@ import grp
 import os
 import subprocess
 image, container, release, tls_dir = {IMAGE!r}, {CONTAINER!r}, {release!r}, os.path.expanduser({tls_dir!r})
+data_dir, voice_env = os.path.expanduser({data_dir!r}), os.path.expanduser({voice_env!r})
 def stream_deck_access():
     # The Stream Deck appears as /dev/hidrawN, numbered on plug-in, so the container sees the host's /dev
     # but may only open hidraw devices (by major number); udev gives plugdev access to Elgato's alone.
@@ -54,6 +59,11 @@ def tls_access():
     if not os.path.isfile(os.path.join(tls_dir, 'server.key')):
         return []
     return ['--volume', f'{{tls_dir}}:/tls:ro', '--env', 'TLS_DIR=/tls', '--env', 'HTTPS_PORT=8443']
+def data_access():
+    # Piper and whisper write short-lived files to /tmp, which is memory only; /data survives updates.
+    os.makedirs(data_dir, mode=0o700, exist_ok=True)
+    secrets = ['--env-file', voice_env] if os.path.isfile(voice_env) else []
+    return ['--tmpfs', '/tmp:size=64m', '--volume', f'{{data_dir}}:/data', '--env', 'DATA_DIR=/data', *secrets]
 def docker(*args, check=True):
     return subprocess.run(['docker', *args], check=check, capture_output=True, text=True)
 def image_id(tag):
@@ -71,7 +81,7 @@ if release:
 docker('rm', '--force', container, check=False)
 docker('run', '--detach', '--name', container, '--restart', 'unless-stopped', '--network', 'host',
        '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--log-driver', 'none',
-       '--env', 'PORT=8080', *stream_deck_access(), *tls_access(), f'{{image}}:current')
+       '--env', 'PORT=8080', *stream_deck_access(), *tls_access(), *data_access(), f'{{image}}:current')
 docker('image', 'prune', '--force')
 print('Active image:', target[:19])
 '''
@@ -86,6 +96,7 @@ def main():
     action.add_argument('--check', action='store_true', help='Check SSH and Pi identity without deployment')
     action.add_argument('--rollback', action='store_true', help='Switch back to the preceding deployed build')
     parser.add_argument('--setup', action='store_true', help='After deployment, run the reviewed kiosk installer over interactive SSH')
+    parser.add_argument('--spotify', action='store_true', help='Replace the Pi\'s Spotify login with .local/spotify.json (otherwise it is only copied when the Pi has none)')
     args = parser.parse_args()
     try:
         target = endpoint(args.user, args.host)
@@ -132,6 +143,17 @@ def main():
             remote(f'mkdir -p -m 700 {TLS_DIR}')
             subprocess.run(['scp', *options, *[str(tls / name) for name in TLS_FILES], f'{target}:{TLS_DIR}/'], check=True)
             remote(f'chmod 600 {TLS_DIR}/server.key')
+        # Secrets for the voice and the Spotify login, when they exist on this Mac.
+        voice = ROOT / '.local/voice.env'
+        if voice.is_file():
+            subprocess.run(['scp', *options, str(voice), f'{target}:{VOICE_ENV}'], check=True)
+            remote(f'chmod 600 {VOICE_ENV}')
+        spotify = ROOT / '.local/spotify.json'
+        remote(f'mkdir -p -m 700 {DATA_DIR}')
+        # Spotify may replace the token on the Pi; only overwrite it when asked.
+        if spotify.is_file() and (args.spotify or subprocess.run(['ssh', *options, target, f'test -f {DATA_DIR}/spotify.json']).returncode != 0):
+            subprocess.run(['scp', *options, str(spotify), f'{target}:{DATA_DIR}/spotify.json'], check=True)
+            remote(f'chmod 600 {DATA_DIR}/spotify.json')
         remote('python3 -c ' + shlex.quote(activate_program(release)))
     remote('if systemctl --user is-active --quiet machine-room-tv.service; then systemctl --user restart machine-room-tv.service; fi')
     if args.setup:

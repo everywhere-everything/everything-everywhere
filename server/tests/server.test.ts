@@ -7,9 +7,11 @@ import { once } from 'node:events';
 import { WebSocket } from 'ws';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
-import { startServer, type Tls } from '../src/server.ts';
+import { startServer, type Options, type Tls } from '../src/server.ts';
+import { createSpeech } from '../src/speech.ts';
+import { createListener } from '../src/listen.ts';
 
-async function fixture(tls?: Tls) {
+async function fixture(tls?: Tls, extra: Partial<Options> = {}) {
   const dist = await mkdtemp(path.join(tmpdir(), 'machine-room-'));
   await mkdir(path.join(dist, 'platformer'));
   await mkdir(path.join(dist, 'director'));
@@ -18,7 +20,7 @@ async function fixture(tls?: Tls) {
   await mkdir(path.join(dist, 'phone'));
   await writeFile(path.join(dist, 'phone/index.html'), 'phone');
   await writeFile(path.join(dist, 'secret.txt'), 'outside');
-  const running = await startServer({ dist, port: 0, host: '127.0.0.1', statusEveryMs: 50, tls });
+  const running = await startServer({ dist, port: 0, host: '127.0.0.1', statusEveryMs: 50, tls, ...extra });
   return { running, cleanup: async () => { await running.close(); await rm(dist, { recursive: true }); } };
 }
 
@@ -199,4 +201,39 @@ test('without a certificate there is no HTTPS address and no CA download', async
   assert.deepEqual(tv.first.phoneUrls, []);
   assert.equal(ca.status, 404);
   tv.socket.close();
+});
+
+test('the TV fetches narration by sentence, in the engine the director chose', async t => {
+  const cacheDir = await mkdtemp(path.join(tmpdir(), 'machine-room-cache-'));
+  t.after(() => rm(cacheDir, { recursive: true, force: true }));
+  const speech = createSpeech({ cacheDir, runPiper: async (text, out) => writeFile(out, `wav:${text}`) });
+  const { running, cleanup } = await fixture(undefined, { speech });
+  t.after(cleanup);
+
+  const known = await fetch(`http://127.0.0.1:${running.port}/voice/phrase/cockpit-fixed`);
+  const unknown = await fetch(`http://127.0.0.1:${running.port}/voice/phrase/hello-world`);
+  const named = await fetch(`http://127.0.0.1:${running.port}/voice/say?text=${encodeURIComponent('Pip bestuurt nu het ruimteschip.')}`);
+
+  assert.equal(known.headers.get('content-type'), 'audio/wav');
+  assert.equal(await known.text(), 'wav:Gerepareerd! Goed gedaan.');
+  assert.equal(unknown.status, 404);
+  assert.equal(await named.text(), 'wav:Pip bestuurt nu het ruimteschip.');
+});
+
+test('a push-to-talk recording comes back as text and the director hears about it', async t => {
+  const listener = createListener({ runWhisper: async () => ' Muziek aan.\n' });
+  const { running, cleanup } = await fixture(undefined, { listener });
+  t.after(cleanup);
+  const director = await connect(running.port);
+
+  const heard = nextMessage(director.socket, 'heard');
+  const response = await fetch(`http://127.0.0.1:${running.port}/voice/listen`, { method: 'POST', body: new Uint8Array(100) });
+  const foreign = await fetch(`http://127.0.0.1:${running.port}/voice/listen`, { method: 'POST', body: new Uint8Array(100), headers: { Origin: 'http://example.com' } });
+  const status = await nextMessage(director.socket, 'status', message => message.status.voice.heard !== null);
+
+  assert.deepEqual(await response.json(), { text: 'Muziek aan.' });
+  assert.equal((await heard).text, 'Muziek aan.');
+  assert.equal(foreign.status, 403);
+  assert.equal(status.status.voice.heard.text, 'Muziek aan.');
+  director.socket.close();
 });

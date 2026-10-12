@@ -1,0 +1,48 @@
+# Voice
+
+Status: **decided for the prototype** (decision 52). Dutch throughout. The first version is a **TV narrator**; speech recognition is wired up as a microphone check and does nothing else yet.
+
+## Narrator
+
+The TV games say what happens: the cockpit's countdown, each fault ("Het rode onderdeel zit los!"), wrong repairs (once per few seconds), fixes, a new pilot by name, docking; Firefly Jar's start, the owl, the rain, the colour challenge and the full jar. The sentences are in [`shared/phrases.ts`](../shared/phrases.ts).
+
+| Voice | Where | Used for |
+| --- | --- | --- |
+| ElevenLabs | Cloud | Only the fixed sentences in `shared/phrases.ts`: no names, nothing a child said. Each is made once and cached in the Pi's data folder, so after the first time it works offline and costs nothing |
+| Piper (`nl_NL-alex-medium`) | On the Pi | Everything else (sentences with a player's name), and every sentence when ElevenLabs is off, not set up or failing |
+
+The director's **Voice** panel turns the narrator on or off, picks the voice, plays a test sentence on the laptop, and shows whether Piper, ElevenLabs and speech recognition are ready. M on the TV mutes sound and narrator together. At start-up the server makes every fixed sentence ahead of time (ElevenLabs first, then Piper), so narration plays straight away.
+
+Sentences with names are made into a temporary file, read and deleted: names are never written to the Pi's disk (decision 44).
+
+### ElevenLabs set-up
+
+1. In ElevenLabs, pick a voice that speaks Dutch well and copy its voice ID; create an API key (a key limited to text to speech is enough).
+2. On the Mac, create `.local/voice.env` (ignored by git) yourself:
+
+   ```sh
+   ELEVENLABS_API_KEY=...
+   ELEVENLABS_VOICE_ID=...
+   # optional; the default is eleven_multilingual_v2
+   ELEVENLABS_MODEL=eleven_multilingual_v2
+   ```
+
+3. `yarn deploy` copies it to `~/machine-room/voice.env` on the Pi (mode 600) and passes it to the container. It is never printed or logged. Agents must not ask for or handle the key.
+
+To hear a new ElevenLabs voice, delete `~/machine-room/data/voice/elevenlabs/` on the Pi (or change the voice ID: the cache is per voice and model).
+
+## Speech recognition (push-to-talk)
+
+Hold a DualSense's **mute button** at the TV (or V on a keyboard) and speak; let go to finish. The mute light glows while listening. The TV records from the controller's own microphone (the input named "DualSense"/"Wireless Controller"; otherwise the default microphone), at most 14 seconds, and posts it to the Pi. whisper.cpp (`ggml-base-q5_1`, Dutch) turns it into text. The text shows on the TV ("Ik hoorde: …") and in the director's Voice panel for a minute, and is then forgotten.
+
+Privacy: the recording exists in the TV page's memory and, while whisper reads it, in a temporary file in the container's memory-only `/tmp`. Neither the audio nor the text is stored, logged or sent anywhere else (AGENTS.md rule 7). The kiosk is allowed the microphone by Chromium policy (`AudioCaptureAllowedUrls`, written by `--setup`).
+
+Recognised speech does not control anything yet. Next steps the user can choose: a voice menu ("start", "volgende spel", "muziek aan"), or words as game input.
+
+## Code
+
+- Server: `server/src/speech.ts` (ElevenLabs, Piper, cache), `server/src/listen.ts` (whisper.cpp), routes `GET /voice/phrase/<id>`, `GET /voice/say?text=` (Piper only, 120 characters), `POST /voice/listen` (same-origin only, WAV up to 15 s).
+- TV: `shared/narrator.ts`, `shared/push-to-talk.ts`, `shared/caption.ts`, `shared/wav.ts`.
+- Image: Piper 2023.11.14-2 for linux-aarch64 and whisper.cpp v1.9.4 built for the Pi 5's Cortex-A76 (`armv8.2-a+dotprod+fp16`, not the Mac's own CPU), with every download checked against a SHA-256 in `docker/Dockerfile`. The image grew to about 235 MB.
+
+Tested on the Mac in the arm64 container: Piper speaks the Dutch sentences, cached sentences return in about 30 ms, and whisper turned Piper's "Het rode onderdeel zit los! Druk drie keer op rood." back into "Het rode onderdeel zit los, druk drie keer op route." in 1.4 s. Not yet tested: anything on the Pi, ElevenLabs with a real key, the DualSense microphone, children's voices.

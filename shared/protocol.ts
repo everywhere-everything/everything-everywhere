@@ -45,9 +45,17 @@ export type CockpitView = {
 };
 export const MAX_MALFUNCTION = 3;
 
+// The TV narrator speaks Dutch. ElevenLabs only ever receives the fixed sentences in shared/phrases.ts.
+export type VoiceEngine = 'elevenlabs' | 'piper';
+export type VoiceSetting = { narrator: 'on' | 'off'; engine: VoiceEngine };
+// Whether a playlist starts on the WiiM when a game's round starts.
+export type MusicSetting = { auto: 'on' | 'off' };
+
 export type Phase = 'waiting' | 'playing';
 // `round` grows on every start, so the TV can tell a fresh start from a repeated state message.
-export type Session = { game: Game; phase: Phase; round: number; names: string[]; firefly: FireflyDirection; cockpit: CockpitDirection };
+export type Session = { game: Game; phase: Phase; round: number; names: string[]; firefly: FireflyDirection; cockpit: CockpitDirection;
+  voice: VoiceSetting; music: MusicSetting;
+};
 
 // What the TV reports about itself, so the director can see the game without looking at the screen.
 export type TvState = 'waiting' | 'playing' | 'paused' | 'won';
@@ -74,6 +82,15 @@ export type Command =
   | { type: 'cockpit-feedback'; feeling: Feeling }
   | { type: 'cockpit-horn' }
   | { type: 'cockpit-view'; view: CockpitView }
+  | { type: 'voice-narrator'; narrator: 'on' | 'off' }
+  | { type: 'voice-engine'; engine: VoiceEngine }
+  // `uri` is a Spotify playlist URI; null resumes whatever was playing.
+  | { type: 'music-play'; uri: string | null }
+  | { type: 'music-pause' }
+  | { type: 'music-volume'; percent: number }
+  | { type: 'music-assign'; game: Game; uri: string | null }
+  | { type: 'music-auto'; auto: 'on' | 'off' }
+  | { type: 'music-refresh' }
   // Phones and the Pico panel say what they are, so the director can see them and they skip the health reports.
   | { type: 'hello'; device: 'phone'; seat: Seat }
   | { type: 'hello'; device: 'panel' };
@@ -93,7 +110,18 @@ export type Health = {
 export type DeckStatus = { model: string } | null;
 // `tv` is null when no TV has reported recently; `tvSeenSecondsAgo` says how stale the last report is.
 export type Devices = { phones: Seat[]; panels: number };
-export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: number | null; deck: DeckStatus; devices: Devices };
+export type EngineState = 'ready' | 'missing' | 'not-set-up' | 'failing';
+// `heard` is the last thing recognised, kept only briefly in memory so the director can check the microphone.
+export type VoiceStatus = { piper: EngineState; elevenlabs: EngineState; whisper: EngineState; heard: { text: string; secondsAgo: number } | null };
+export type Playlist = { name: string; uri: string };
+export type MusicStatus = {
+  spotify: EngineState; device: string | null; error: string | null;
+  playing: { title: string; artist: string; paused: boolean } | null; volume: number | null;
+  playlists: Playlist[]; assignments: Partial<Record<Game, string>>;
+};
+export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: number | null; deck: DeckStatus; devices: Devices;
+  voice: VoiceStatus; music: MusicStatus;
+};
 
 // `directorUrls` and `phoneUrls` are the addresses the TV shows, so laptops and phones on the home network
 // can find them. Phones need HTTPS for the camera, so `phoneUrls` is empty when the Pi has no certificate.
@@ -101,6 +129,7 @@ export type ServerMessage =
   | { type: 'session'; session: Session; directorUrls: string[]; phoneUrls: string[] }
   | { type: 'status'; status: Status }
   | { type: 'cockpit-input'; input: CockpitInput }
-  | { type: 'cockpit-view'; view: CockpitView };
+  | { type: 'cockpit-view'; view: CockpitView }
+  | { type: 'heard'; text: string };
 
 export const SOCKET_PATH = '/socket';

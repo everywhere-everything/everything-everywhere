@@ -6,6 +6,8 @@ import StatusPanel from './StatusPanel.vue';
 import FireflyPanel from './FireflyPanel.vue';
 import CockpitPanel from './CockpitPanel.vue';
 import PhonePanel from './PhonePanel.vue';
+import VoicePanel from './VoicePanel.vue';
+import MusicPanel from './MusicPanel.vue';
 
 const { link, session, status: report, phoneUrls, send } = useConnection();
 const drafts = ref<string[]>(Array(MAX_PLAYERS).fill(''));
@@ -85,6 +87,8 @@ function start() {
         @send="send"
       />
       <PhonePanel :phone-urls="phoneUrls" />
+      <VoicePanel v-if="session" :setting="session.voice" :status="report?.voice" :disabled="link !== 'connected'" @send="send" />
+      <MusicPanel v-if="session" :setting="session.music" :status="report?.music" :disabled="link !== 'connected'" @send="send" />
       <StatusPanel :status="link === 'connected' ? report : undefined" />
     </div>
   </main>

@@ -9,6 +9,9 @@ import { SOCKET_PATH } from '../../shared/protocol.ts';
 import type { CockpitView, Command, Seat, ServerMessage, Session, Status, TvStatus } from '../../shared/protocol.ts';
 import { readHealth } from './health.ts';
 import { mobileConfig } from './profile.ts';
+import type { Speech, Audio } from './speech.ts';
+import { MAX_RECORDING_BYTES, type Listener } from './listen.ts';
+import type { Music } from './music.ts';
 import { startDeck, type Deck } from './deck.ts';
 import { applyCommand, createSession, parseCommand } from './session.ts';
 
@@ -16,7 +19,11 @@ import { applyCommand, createSession, parseCommand } from './session.ts';
 // `tls` adds an HTTPS port for the phones, whose browsers only open the camera on a secure page;
 // `ca` is the public certificate phones install to trust it, offered at /ca.crt.
 export type Tls = { key: Buffer; cert: Buffer; ca: Buffer; port: number };
-export type Options = { dist: string; port: number; host?: string; statusEveryMs?: number; healthRoot?: string; deck?: boolean; tls?: Tls };
+// `speech`, `listener` and `music` are optional, so the server runs (and tests run) without Piper, whisper or Spotify.
+export type Options = {
+  dist: string; port: number; host?: string; statusEveryMs?: number; healthRoot?: string; deck?: boolean; tls?: Tls;
+  speech?: Speech; listener?: Listener; music?: Music; musicEveryMs?: number;
+};
 export type Running = { server: Server; port: number; securePort: number | undefined; close: () => Promise<void> };
 
 const TYPES: Record<string, string> = {
@@ -52,6 +59,25 @@ function send(response: ServerResponse, status: number, text: string) {
   response.writeHead(status, { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
   response.end(text);
 }
+function sendAudio(request: IncomingMessage, response: ServerResponse, audio: Audio | undefined) {
+  if (!audio) return send(response, 404, 'No voice available');
+  response.writeHead(200, { ...HEADERS, 'Content-Type': audio.type, 'Content-Length': audio.body.length });
+  response.end(request.method === 'HEAD' ? undefined : audio.body);
+}
+function sendJson(response: ServerResponse, status: number, body: unknown) {
+  response.writeHead(status, { ...HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+  response.end(JSON.stringify(body));
+}
+async function readBody(request: IncomingMessage, limit: number): Promise<Buffer | undefined> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += (chunk as Buffer).length;
+    if (size > limit) return undefined;
+    chunks.push(chunk as Buffer);
+  }
+  return Buffer.concat(chunks);
+}
 function redirect(response: ServerResponse, location: string) {
   response.writeHead(308, { ...HEADERS, Location: location });
   response.end();
@@ -76,17 +102,47 @@ export function sameOrigin(request: IncomingMessage): boolean {
 // A TV report older than this means the TV page is closed or stuck.
 const TV_STALE_SECONDS = 10;
 
-export async function startServer({ dist, port, host, statusEveryMs = 2000, healthRoot = '/', deck: useDeck = false, tls }: Options): Promise<Running> {
+// What was last recognised stays this long for the director's microphone check, then is forgotten.
+const HEARD_SECONDS = 60;
+
+export async function startServer({
+  dist, port, host, statusEveryMs = 2000, healthRoot = '/', deck: useDeck = false, tls, speech, listener, music, musicEveryMs = 10_000,
+}: Options): Promise<Running> {
   let session: Session = createSession();
   let tv: { status: TvStatus; at: number } | undefined;
   let view: CockpitView | undefined;
   let deck: Deck | undefined;
+  let heard: { text: string; at: number } | undefined;
   // What each phone or panel said it is. Other clients (the TV, directors) get the health reports.
   const profile = tls ? mobileConfig(tls.ca) : undefined;
   const devices = new Map<WebSocket, { device: 'phone'; seat: Seat } | { device: 'panel' }>();
+  // The TV posts a push-to-talk recording; only the recognised text comes back and goes to the director.
+  async function listen(request: IncomingMessage, response: ServerResponse) {
+    if (!sameOrigin(request)) return send(response, 403, 'Forbidden');
+    if (!listener) return send(response, 503, 'Speech recognition is not available');
+    const wav = await readBody(request, MAX_RECORDING_BYTES);
+    if (!wav) return send(response, 413, 'Recording too long');
+    try {
+      const text = await listener.transcribe(wav);
+      heard = { text, at: Date.now() };
+      broadcast(JSON.stringify({ type: 'heard', text } satisfies ServerMessage));
+      sendJson(response, 200, { text });
+    } catch {
+      send(response, 503, 'Speech recognition failed');
+    }
+  }
   const handle = (request: IncomingMessage, response: ServerResponse) => {
+    const url = new URL(request.url ?? '/', 'http://localhost');
+    const pathname = url.pathname;
+    if (request.method === 'POST' && pathname === '/voice/listen') return void listen(request, response);
     if (request.method !== 'GET' && request.method !== 'HEAD') return send(response, 405, 'Method not allowed');
-    const pathname = new URL(request.url ?? '/', 'http://localhost').pathname;
+    if (pathname.startsWith('/voice/phrase/')) {
+      return void (speech?.phrase(pathname.slice('/voice/phrase/'.length), session.voice.engine) ?? Promise.resolve(undefined))
+        .then(audio => sendAudio(request, response, audio));
+    }
+    if (pathname === '/voice/say') {
+      return void (speech?.say(url.searchParams.get('text') ?? '') ?? Promise.resolve(undefined)).then(audio => sendAudio(request, response, audio));
+    }
     if (profile && pathname === '/ca.mobileconfig') {
       response.writeHead(200, { ...HEADERS, 'Content-Type': 'application/x-apple-aspen-config' });
       return response.end(request.method === 'HEAD' ? undefined : profile);
@@ -120,9 +176,28 @@ export async function startServer({ dist, port, host, statusEveryMs = 2000, heal
         phones: known.flatMap(item => (item.device === 'phone' ? [item.seat] : [])),
         panels: known.filter(item => item.device === 'panel').length,
       },
+      voice: {
+        ...(speech?.status() ?? { piper: 'missing', elevenlabs: 'not-set-up' }),
+        whisper: listener?.status() ?? 'missing',
+        heard: heardRecently(),
+      },
+      music: music?.status() ?? {
+        spotify: 'not-set-up', device: null, error: null, playing: null, volume: null, playlists: [], assignments: {},
+      },
     };
     return JSON.stringify({ type: 'status', status: current } satisfies ServerMessage);
   }
+  function heardRecently() {
+    if (!heard) return null;
+    const secondsAgo = Math.round((Date.now() - heard.at) / 1000);
+    if (secondsAgo > HEARD_SECONDS) { heard = undefined; return null; }
+    return { text: heard.text, secondsAgo };
+  }
+  const pushStatus = () => void status().then(text => broadcast(text, watchers));
+  // Music commands call Spotify, then show the result on the dashboard.
+  const withMusic = (work: (music: Music) => Promise<void>) => {
+    if (music) void work(music).then(() => music.refresh()).then(pushStatus);
+  };
   const relay = (input: Extract<ServerMessage, { type: 'cockpit-input' }>['input']) => {
     if (session.game === 'cockpit') broadcast(JSON.stringify({ type: 'cockpit-input', input } satisfies ServerMessage));
   };
@@ -137,6 +212,13 @@ export async function startServer({ dist, port, host, statusEveryMs = 2000, heal
         view = command.view;
         broadcast(JSON.stringify({ type: 'cockpit-view', view } satisfies ServerMessage), client => devices.has(client));
         return;
+      case 'music-play': return withMusic(m => m.play(command.uri));
+      case 'music-pause': return withMusic(m => m.pause());
+      case 'music-volume': return withMusic(m => m.volume(command.percent));
+      case 'music-assign': return withMusic(m => m.assign(command.game, command.uri));
+      case 'music-refresh': return withMusic(m => m.refresh('reload'));
+      case 'start': if (session.music.auto === 'on') withMusic(m => m.startRound(session.game)); break;
+      case 'stop': if (session.music.auto === 'on' && session.phase === 'playing') withMusic(m => m.pause()); break;
     }
     const next = applyCommand(session, command);
     if (next === session) return;
@@ -147,7 +229,9 @@ export async function startServer({ dist, port, host, statusEveryMs = 2000, heal
   }
   deck = useDeck ? await startDeck({ session: () => session, apply, onChange: () => void status().then(text => broadcast(text, watchers)) }) : undefined;
   // Health is read only while someone is watching.
-  const ticker = setInterval(() => { if ([...sockets.clients].some(watchers)) void status().then(text => broadcast(text, watchers)); }, statusEveryMs);
+  const ticker = setInterval(() => { if ([...sockets.clients].some(watchers)) pushStatus(); }, statusEveryMs);
+  // What the WiiM is playing, asked of Spotify only while a director is watching.
+  const musicTicker = setInterval(() => { if (music && [...sockets.clients].some(watchers)) void music.refresh(); }, musicEveryMs);
   const upgrade = (request: IncomingMessage, socket: Duplex, head: Buffer) => {
     if (new URL(request.url ?? '/', 'http://localhost').pathname !== SOCKET_PATH || !sameOrigin(request)) {
       socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
@@ -182,6 +266,7 @@ export async function startServer({ dist, port, host, statusEveryMs = 2000, heal
     server, port: actualPort, securePort,
     close: () => new Promise(resolve => {
       clearInterval(ticker);
+      clearInterval(musicTicker);
       void deck?.close();
       for (const client of sockets.clients) client.terminate();
       sockets.close();

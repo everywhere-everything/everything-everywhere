@@ -9,6 +9,7 @@
 - Ensure parent can pause, override, stop recording and end the experience at any time.
 - Provide age-appropriate storytelling controls and content moderation; do not rely on model behavior alone.
 - The phone app's camera reads only an average colour, on the phone; frames are never stored or sent (see [phone app](phone.md)). The home certificate authority's private key stays on the parent's Mac.
+- Push-to-talk recordings are recognised on the Pi by whisper.cpp in memory; audio and text are never stored, logged or sent (see [voice](voice.md)). Only fixed narrator sentences, never names or children's words, go to ElevenLabs. API keys and the Spotify login live in ignored `.local/` on the Mac and in the Pi's `~/machine-room/`, never in the repository or image.
 - Treat camera interpretation as fallible and avoid asserting certainty about a child or object.
 - Avoid exposing local web controls to unauthenticated neighbors/guests; implement pairing, session-scoped permissions and CSRF/origin protections.
 - No secrets/API keys in repo, logs, TV, or player phone. Use environment variables or protected storage.

@@ -33,9 +33,9 @@ button { font: inherit; font-weight: bold; color: var(--ink); background: var(--
 button[type="submit"] { background: var(--red); color: var(--paper); }
 button:disabled { opacity: 0.45; cursor: default; }
 :focus-visible { outline: 3px dashed var(--red); outline-offset: 2px; }
-.games { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-.games label, .colours label { margin: 4px 0; gap: 8px; }
-.games input, .colours input { flex: none; }
+.games, .choices { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.games label, .colours label, .choices label { margin: 4px 0; gap: 8px; }
+.games input, .colours input, .choices input, .assign input[type="checkbox"] { flex: none; }
 .levers { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
 .levers button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .colours { display: flex; flex-wrap: wrap; gap: 4px 16px; }
@@ -45,3 +45,10 @@ button:disabled { opacity: 0.45; cursor: default; }
 .phones .steps [aria-selected="true"] { background: var(--ink); color: var(--paper); }
 .phones .qr { display: block; width: min(260px, 100%); height: auto; margin: 0 auto; }
 .phones .url { text-align: center; overflow-wrap: anywhere; font-size: 14px; }
+.panel fieldset + fieldset, .panel fieldset + .levers { margin-top: 10px; }
+.panel .levers + dl { margin-top: 12px; }
+.panel select { font: inherit; padding: 6px 8px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; max-width: 100%; }
+.panel .volume, .panel .assign { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.panel .volume input { flex: 1; }
+.panel .assign span { min-width: 9em; }
+.hint.warn { color: #8a5a10; }

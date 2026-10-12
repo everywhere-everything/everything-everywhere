@@ -5,6 +5,11 @@ import { CockpitSound } from './sound.ts';
 import { DirectorLink } from '../../../shared/director-link.ts';
 import { DualSenses } from '../../../shared/dualsense-hid.ts';
 import { QUIET_OUTPUT } from '../../../shared/dualsense.ts';
+import { Narrator } from '../../../shared/narrator.ts';
+import { PushToTalk } from '../../../shared/push-to-talk.ts';
+import { showHearing } from '../../../shared/caption.ts';
+import { pilotSentence } from '../../../shared/phrases.ts';
+import type { WorldEvent } from './world.ts';
 import { PART_COLOURS, SEATS } from '../../../shared/protocol.ts';
 import type { CockpitDirection, CockpitView, RepairAction, Session } from '../../../shared/protocol.ts';
 
@@ -15,6 +20,11 @@ const sound = new CockpitSound();
 const pads = new DualSenses();
 const director = new DirectorLink('cockpit');
 const CALM: CockpitDirection = { pilot: 'left', breaks: 0, fixes: 0 };
+const narrator = new Narrator(() => director.session);
+const talk = new PushToTalk();
+talk.onChange = showHearing();
+let muteHeld = false;
+let lastWrongSaid = 0;
 
 let world = createWorld(Date.now() >>> 0);
 let names: string[] = [];
@@ -38,6 +48,12 @@ const waiting = () => director.mode !== 'standalone' && director.session?.phase 
 const pilotSeat = () => direction().pilot;
 
 director.onSession = (session: Session) => {
+  // A new pilot mid-flight is announced by name, which only the Pi's own voice may speak.
+  const before = director.session;
+  if (before && session.phase === 'playing' && session.round === round && before.cockpit.pilot !== session.cockpit.pilot) {
+    const name = session.names[SEATS.indexOf(session.cockpit.pilot)];
+    if (name) narrator.sayText(pilotSentence(name)); else narrator.say('cockpit-swap');
+  }
   names = session.names;
   if (session.phase === 'waiting') startRequested = false;
   if (session.phase === 'playing' && session.round !== round) {
@@ -45,6 +61,7 @@ director.onSession = (session: Session) => {
     world = restartWorld(world, session.cockpit);
     accumulator = 0;
     sound.start();
+    narrator.say('cockpit-start');
   }
 };
 director.onInput = input => {
@@ -63,7 +80,8 @@ get('connect').onclick = () => void pads.request();
 
 window.addEventListener('keydown', event => {
   keys.add(event.code);
-  if (event.code === 'KeyM') sound.muted = !sound.muted;
+  if (event.code === 'KeyM') narrator.muted = sound.muted = !sound.muted;
+  if (event.code === 'KeyV' && !event.repeat) void talk.start();
   if (event.code === 'Slash' || event.key === '?') toggleDiagnostics();
   if (event.code === 'Enter' && waiting()) startFromTv();
   if ((event.code === 'KeyP' || event.code === 'Escape') && !waiting()) world = pauseWorld(world, !world.paused);
@@ -75,7 +93,10 @@ window.addEventListener('keydown', event => {
     actions.push({ kind: 'dial', level: Math.max(0, Math.min(1, world.dial + (event.code === 'BracketLeft' ? -0.05 : 0.05))) });
   }
 });
-window.addEventListener('keyup', event => keys.delete(event.code));
+window.addEventListener('keyup', event => {
+  keys.delete(event.code);
+  if (event.code === 'KeyV') void talk.stop();
+});
 window.addEventListener('wheel', event => { if (event.ctrlKey) event.preventDefault(); }, { passive: false });
 get('diagnostics-toggle').onclick = () => toggleDiagnostics();
 get('continue').onclick = () => { if (waiting()) startFromTv(); else world = pauseWorld(world, false); };
@@ -92,6 +113,7 @@ function gatherInputs(): Inputs {
   const fromPad = pad?.state ? pilotFrom(pad.state) : { x: 0, y: 0 };
   const axis = (minus: string[], plus: string[]) => (plus.some(k => keys.has(k)) ? 1 : 0) - (minus.some(k => keys.has(k)) ? 1 : 0);
   for (const each of pads.pads) if (each.state?.buttons.options && waiting()) startFromTv();
+  listenWhileMuteHeld();
   const inputs: Inputs = {
     pilot: { x: fromPad.x || axis(['ArrowLeft', 'KeyA'], ['ArrowRight', 'KeyD']), y: fromPad.y || axis(['ArrowUp', 'KeyW'], ['ArrowDown', 'KeyS']) },
     actions, horn,
@@ -101,11 +123,29 @@ function gatherInputs(): Inputs {
   return inputs;
 }
 
+// Holding any controller's mute button records speech for the Pi to recognise.
+function listenWhileMuteHeld() {
+  const held = pads.pads.some(pad => pad.state?.buttons.mute);
+  if (held && !muteHeld) void talk.start();
+  if (!held && muteHeld) void talk.stop();
+  muteHeld = held;
+}
+
+function narrate(event: WorldEvent, time: number) {
+  if (event.kind === 'fault') narrator.say(event.fault === 'pressure' ? 'cockpit-pressure' : `cockpit-${event.fault}-${event.colour}`);
+  if (event.kind === 'fixed') narrator.say('cockpit-fixed');
+  if (event.kind === 'landed') narrator.say('cockpit-docked');
+  // Several wrong presses in a row get one "oei".
+  if (event.kind === 'wrong' && time - lastWrongSaid > 4000) { narrator.say('cockpit-wrong'); lastWrongSaid = time; }
+}
+
 function feedback(now: number) {
   jolt = joltFor(world.events, now, jolt);
   const pilot = pilotPad();
   for (const pad of pads.pads) {
-    pad.set(waiting() ? { ...QUIET_OUTPUT, lightbar: { r: 40, g: 40, b: 60 } } : outputFor(world, pad === pilot, now, jolt));
+    const output = waiting() ? { ...QUIET_OUTPUT, lightbar: { r: 40, g: 40, b: 60 } } : outputFor(world, pad === pilot, now, jolt);
+    // The mute light glows steadily while the microphone listens.
+    pad.set(talk.state === 'listening' ? { ...output, micLed: 'on' } : output);
   }
 }
 
@@ -177,11 +217,12 @@ function frame(time: number) {
   const still = waiting() || world.paused || world.landed;
   accumulator = still ? 0 : Math.min(accumulator + elapsed, DT * 12);
   // Repairs made while the craft is not flying do not count.
-  if (still) { actions = []; horn = false; }
+  if (still) { actions = []; horn = false; listenWhileMuteHeld(); }
   while (accumulator >= DT) {
     world = stepWorld(world, gatherInputs(), direction());
     for (const event of world.events) {
       sound.play(event);
+      narrate(event, time);
       if (event.kind === 'horn') hornUntil = time + 900;
     }
     feedback(time);
