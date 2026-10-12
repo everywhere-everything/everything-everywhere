@@ -98,8 +98,8 @@ def main():
         subprocess.run(['yarn', '-s', 'build'], cwd=ROOT, check=True)
         release = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + str(os.getpid())
         tag = f'{IMAGE}:{release}'
-        # Only dist/ is the build context; the image stays on this Mac and the Pi.
-        subprocess.run(['docker', 'build', '--platform', 'linux/arm64', '--file', str(ROOT / 'docker/Dockerfile'), '--tag', tag, '--build-arg', f'RELEASE={release}', str(ROOT / 'dist')], check=True)
+        # .dockerignore limits the context to dist/ and the lockfile; the image stays on this Mac and the Pi.
+        subprocess.run(['docker', 'build', '--platform', 'linux/arm64', '--file', str(ROOT / 'docker/Dockerfile'), '--tag', tag, '--build-arg', f'RELEASE={release}', str(ROOT)], check=True)
         save = subprocess.Popen(['docker', 'save', tag], stdout=subprocess.PIPE)
         subprocess.run(['ssh', *options, target, 'gzip -dc | docker load'], stdin=subprocess.Popen(['gzip', '-1'], stdin=save.stdout, stdout=subprocess.PIPE).stdout, check=True)
         if save.wait() != 0:

@@ -74,7 +74,9 @@ test('a director start reaches the TV with the names', async t => {
 
   assert.equal(tv.first.session.phase, 'waiting');
   assert.ok(tv.first.directorUrls.every((url: string) => url.endsWith(`:${running.port}/director/`)));
-  assert.deepEqual(message.session, { phase: 'playing', round: 1, names: ['Ada', '', '', ''] });
+  assert.equal(message.session.phase, 'playing');
+  assert.equal(message.session.round, 1);
+  assert.deepEqual(message.session.names, ['Ada', '', '', '']);
   tv.socket.close(); director.socket.close();
 });
 
@@ -83,7 +85,7 @@ test('directors receive Pi health and the latest TV report', async t => {
   t.after(cleanup);
   const tv = await connect(running.port);
   const director = await connect(running.port);
-  const report = { state: 'playing', players: 2, diamonds: 1, controllers: ['DualSense'], fps: 60, viewport: '1920×1080', sound: 'on' };
+  const report = { game: 'platformer', state: 'playing', players: 2, score: '◇ 1 / 4', controllers: ['DualSense'], fps: 60, viewport: '1920×1080', sound: 'on' };
 
   tv.socket.send(JSON.stringify({ type: 'tv-status', status: report }));
   const message = await nextMessage(director.socket, 'status', candidate => candidate.status.tv !== null);

@@ -72,7 +72,7 @@ const tv = computed<Row[]>(() => {
   }
   return [
     { label: 'Game', value: TV_LABELS[report.state], level: report.state === 'paused' ? 'warn' : 'ok' },
-    { label: 'Players', value: `${report.players} playing · ◇ ${report.diamonds} / 4`, level: 'ok' },
+    { label: 'Players', value: `${report.players} playing · ${report.score}`, level: 'ok' },
     {
       label: 'Controllers',
       value: report.controllers.length ? report.controllers.join(', ') : 'none connected',

@@ -174,7 +174,7 @@ function report(time: number) {
   const state = waiting() ? 'waiting' : world.won ? 'won' : world.paused ? 'paused' : 'playing';
   const pixels = (n: number) => Math.round(n * devicePixelRatio);
   director.send({ type: 'tv-status', status: {
-    state, players: world.active.length, diamonds: world.collected.length,
+    game: 'platformer', state, players: world.active.length, score: `◇ ${world.collected.length} / 4`,
     controllers: snapshots.map(pad => pad.id), fps,
     viewport: `${pixels(screen.width)}×${pixels(screen.height)}`, sound: sound.muted ? 'muted' : 'on',
   } });
