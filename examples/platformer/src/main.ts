@@ -11,6 +11,7 @@ const ctx = canvas.getContext('2d');
 if (!ctx) throw new Error('A 2D canvas is required.');
 const tracker = new PadTracker();
 const sound = new SoundBoard();
+void sound.load();
 const keys = new Set<string>();
 let world = createWorld();
 let snapshots: PadSnapshot[] = [];

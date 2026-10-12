@@ -24,4 +24,14 @@ if (artFiles.length) {
   await mkdir(path.join(output, 'family-art'));
   for (const name of artFiles) await copyFile(path.join(art, name), path.join(output, 'family-art', name));
 }
-console.log(`Built dist/platformer — static files only; no package downloads. Family art: ${artFiles.join(', ') || 'none'}.`);
+// Family voice takes, listed per cue because the browser cannot list a folder.
+const sounds = path.join(art, 'sounds');
+const soundFiles = (await readdir(sounds).catch(() => [])).filter(name => name.endsWith('.ogg')).sort();
+const takes = {};
+for (const name of soundFiles) (takes[name.replace(/-\d+\.ogg$/, '')] ??= []).push(`family-art/sounds/${name}`);
+if (soundFiles.length) {
+  await mkdir(path.join(output, 'family-art/sounds'), { recursive: true });
+  for (const name of soundFiles) await copyFile(path.join(sounds, name), path.join(output, 'family-art/sounds', name));
+}
+await writeFile(path.join(output, 'sounds.json'), JSON.stringify(takes));
+console.log(`Built dist/platformer — static files only; no package downloads. Family art: ${artFiles.join(', ') || 'none'}. Voice takes: ${soundFiles.length}.`);

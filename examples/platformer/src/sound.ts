@@ -1,16 +1,20 @@
+import { PLATFORMS } from './world.js';
 import type { World } from './world.js';
 
-export type Cue = 'jump' | 'diamond' | 'rescue' | 'win';
+export type Cue = 'start' | 'jump' | 'fall' | 'diamond' | 'win';
+// Feet below the ground's surface can only mean a player has dropped into a gap.
+const GAP_DEPTH = Math.min(...PLATFORMS.filter(p => p.h > 40).map(p => p.y)) + 20;
 
 // Sounds follow from what changed in one fixed tick; audio never feeds back into the world.
 export function cues(before: World, after: World): Cue[] {
   const result: Cue[] = [];
+  if (before.tick === 0 && after.tick === 1) result.push('start');
   for (const id of after.active) {
     const old = before.players[id];
     const now = after.players[id];
-    if (!old || !now) continue;
-    if (now.rescues > old.rescues) result.push('rescue');
-    else if (now.vy < -600 && old.vy >= -600) result.push('jump');
+    if (!old || !now || now.rescues > old.rescues) continue;
+    if (now.vy < -600 && old.vy >= -600) result.push('jump');
+    if (now.y + now.h > GAP_DEPTH && old.y + old.h <= GAP_DEPTH) result.push('fall');
   }
   if (after.collected.length > before.collected.length) result.push('diamond');
   if (after.won && !before.won) result.push('win');
@@ -19,26 +23,70 @@ export function cues(before: World, after: World): Cue[] {
 
 type Note = { from: number; to?: number; start: number; length: number; wave: OscillatorType; volume: number };
 
-// Soft, short synthesised tones; no audio files to download or store.
+// Soft, short synthesised tones, used whenever the family has not recorded a cue.
 const SCORES: Record<Cue, Note[]> = {
+  start: [],
   jump: [{ from: 330, to: 660, start: 0, length: 0.14, wave: 'triangle', volume: 0.35 }],
   diamond: [
     { from: 1319, start: 0, length: 0.18, wave: 'sine', volume: 0.3 },
     { from: 1976, start: 0.08, length: 0.3, wave: 'sine', volume: 0.25 },
   ],
-  rescue: [{ from: 520, to: 180, start: 0, length: 0.35, wave: 'triangle', volume: 0.3 }],
+  fall: [{ from: 520, to: 180, start: 0, length: 0.35, wave: 'triangle', volume: 0.3 }],
   win: [523, 659, 784, 1047].map((from, i) => ({ from, start: i * 0.12, length: 0.35, wave: 'triangle' as OscillatorType, volume: 0.3 })),
 };
 
 export class SoundBoard {
   private context?: AudioContext;
+  private takes: Partial<Record<Cue, AudioBuffer[]>> = {};
+  private playing: Partial<Record<Cue, AudioBufferSourceNode>> = {};
+  private last: Partial<Record<Cue, number>> = {};
   muted = false;
 
-  play(cue: Cue) {
-    if (this.muted || typeof AudioContext === 'undefined') return;
+  private audio(): AudioContext | undefined {
+    if (typeof AudioContext === 'undefined') return undefined;
     this.context ??= new AudioContext();
-    const ctx = this.context;
-    if (ctx.state === 'suspended') void ctx.resume();
+    if (this.context.state === 'suspended') void this.context.resume();
+    return this.context;
+  }
+
+  // Recorded takes replace the synthesised tones for their cue once decoded.
+  async load(manifest = './sounds.json') {
+    const ctx = this.audio();
+    if (!ctx) return;
+    try {
+      const listing: Partial<Record<Cue, string[]>> = await (await fetch(manifest)).json();
+      for (const [cue, files] of Object.entries(listing) as [Cue, string[]][]) {
+        const buffers = await Promise.all(files.map(async file => ctx.decodeAudioData(await (await fetch(file)).arrayBuffer())));
+        this.takes[cue] = buffers;
+      }
+    } catch {
+      // Missing or unreadable recordings leave the synthesised tones in place.
+    }
+  }
+
+  play(cue: Cue) {
+    if (this.muted) return;
+    const ctx = this.audio();
+    if (!ctx) return;
+    const takes = this.takes[cue];
+    if (takes?.length) this.voice(ctx, cue, takes);
+    else this.tone(ctx, cue);
+  }
+
+  // A new take cuts off the previous one for the same cue, and never repeats it twice in a row.
+  private voice(ctx: AudioContext, cue: Cue, takes: AudioBuffer[]) {
+    let pick = Math.floor(Math.random() * takes.length);
+    if (takes.length > 1 && pick === this.last[cue]) pick = (pick + 1) % takes.length;
+    this.last[cue] = pick;
+    this.playing[cue]?.stop();
+    const source = ctx.createBufferSource();
+    source.buffer = takes[pick];
+    source.connect(ctx.destination);
+    source.start();
+    this.playing[cue] = source;
+  }
+
+  private tone(ctx: AudioContext, cue: Cue) {
     const now = ctx.currentTime;
     for (const note of SCORES[cue]) {
       const oscillator = ctx.createOscillator();
