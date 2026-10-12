@@ -65,8 +65,21 @@ else:
 PY
 exec chromium --kiosk --no-first-run --no-default-browser-check \
   --disable-background-networking --disable-sync --password-store=basic \
+  --autoplay-policy=no-user-gesture-required \
   --user-data-dir="$HOME/.local/state/machine-room/chromium" http://127.0.0.1:8080/
 BROWSER
+
+# Game sound belongs on the TV. USB devices outrank HDMI by default, so a plugged-in
+# DualSense would otherwise take over as the speaker.
+mkdir -p "$HOME/.config/wireplumber/wireplumber.conf.d"
+cat > "$HOME/.config/wireplumber/wireplumber.conf.d/51-machine-room-tv-audio.conf" <<'AUDIO'
+monitor.alsa.rules = [
+  {
+    matches = [ { node.name = "~alsa_output.usb-Sony_Interactive_Entertainment_DualSense.*" } ]
+    actions = { update-props = { priority.session = 500, priority.driver = 500 } }
+  }
+]
+AUDIO
 
 cat > "$HOME/.local/bin/machine-room-session" <<'SESSION'
 #!/usr/bin/env bash

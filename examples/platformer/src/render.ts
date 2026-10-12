@@ -25,6 +25,8 @@ backgroundArt.src = './family-art/background.png';
 const ART_BODY = { left: 0.32, right: 0.81, bottom: 0.96 };
 // The child drew the character looking to the left.
 const ART_FACING = 'left';
+// Parts of the drawing that stay paper-white under the wash, as fractions of player.png.
+const ART_UNPAINTED: Rect[] = [{ x: 0.44, y: 0.76, w: 0.275, h: 0.13 }];
 
 type Point = [number, number];
 
@@ -187,6 +189,8 @@ function paintPlayer(): HTMLCanvasElement {
     ctx.ellipse(noise(i + 0.3) * w, noise(i + 0.7) * h, w * (0.12 + noise(i) * 0.2), h * (0.1 + noise(i + 0.1) * 0.18), noise(i + 0.9) * Math.PI, 0, Math.PI * 2);
     ctx.fill();
   }
+  ctx.globalCompositeOperation = 'destination-out';
+  for (const area of ART_UNPAINTED) ctx.fillRect(area.x * w, area.y * h, area.w * w, area.h * h);
   ctx.globalCompositeOperation = 'multiply';
   ctx.drawImage(playerArt, 0, 0);
   return canvas;

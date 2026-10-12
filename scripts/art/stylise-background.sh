@@ -16,8 +16,8 @@ sips -s format png "$photo" --out "$work/source.png" >/dev/null
 magick "$work/source.png" -auto-orient -gravity north -crop "100%x75%+0+%[fx:int(h*$top)]" +repage \
   -resize 1280x720^ -gravity north -extent 1280x720 "$work/crop.png"
 # Watercolour: painterly smoothing, softened colour, faded towards the paper.
-magick "$work/crop.png" -kuwahara 4 -modulate 128,85 -level 0%,92% -posterize 10 -blur 0x1.2 \
-  \( -size 1280x720 xc:'#f7f2e7' \) +swap -compose blend -define compose:args=40,60 -composite "$work/wash.png"
+magick "$work/crop.png" -kuwahara 4 -modulate 108,95 -posterize 10 -blur 0x1.2 \
+  \( -size 1280x720 xc:'#f7f2e7' \) +swap -compose blend -define compose:args=64,36 -composite "$work/wash.png"
 # Ink: strong edges only, slightly thickened and kept light so the game's ink reads first.
 magick "$work/crop.png" -colorspace gray -blur 0x1.5 -canny 0x1+8%+24% -morphology Dilate Disk:0.8 \
   -negate -evaluate multiply 1 +level 45%,100% "$work/ink.png"

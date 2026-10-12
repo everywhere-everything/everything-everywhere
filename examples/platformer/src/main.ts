@@ -3,12 +3,14 @@ import type { RawPad, PadSnapshot } from './input.js';
 import { createWorld, stepWorld, pauseWorld, restartWorld, DT } from './world.js';
 import type { Controls } from './world.js';
 import { render } from './render.js';
+import { cues, SoundBoard } from './sound.js';
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = get<HTMLCanvasElement>('game');
 const ctx = canvas.getContext('2d');
 if (!ctx) throw new Error('A 2D canvas is required.');
 const tracker = new PadTracker();
+const sound = new SoundBoard();
 const keys = new Set<string>();
 let world = createWorld();
 let snapshots: PadSnapshot[] = [];
@@ -41,7 +43,7 @@ get('rumble').onclick = async () => {
   const first = rawPads.find(p => p?.connected) ?? undefined;
   get('rumble-result').textContent = await testRumble(first);
 };
-const watched = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyA', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyP', 'KeyR', 'Escape', 'Enter']);
+const watched = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyA', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyP', 'KeyR', 'KeyM', 'Escape', 'Enter']);
 window.addEventListener('keydown', event => {
   if (!watched.has(event.code)) return;
   if (event.target instanceof HTMLButtonElement && ['Space', 'Enter'].includes(event.code)) return;
@@ -49,6 +51,7 @@ window.addEventListener('keydown', event => {
   if (!event.repeat) {
     if (event.code === 'KeyP' || event.code === 'Escape') setPaused(!world.paused);
     if (event.code === 'KeyR') restart();
+    if (event.code === 'KeyM') sound.muted = !sound.muted;
     if (event.code === 'Enter' && world.paused) setPaused(false);
   }
   keys.add(event.code);
@@ -117,7 +120,12 @@ function frame(time: number) {
   lastTime = time;
   accumulator = world.paused || world.won ? 0 : Math.min(accumulator + elapsed, DT * 12);
   const input = controls();
-  while (accumulator >= DT) { world = stepWorld(world, input); accumulator -= DT; }
+  while (accumulator >= DT) {
+    const before = world;
+    world = stepWorld(world, input);
+    for (const cue of cues(before, world)) sound.play(cue);
+    accumulator -= DT;
+  }
   render(ctx!, world);
   updateUI(time);
   requestAnimationFrame(frame);
