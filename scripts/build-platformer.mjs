@@ -8,11 +8,12 @@ const source = path.join(root, 'examples/platformer');
 const output = path.join(root, 'dist/platformer');
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
-for (const name of await readdir(path.join(source, 'src'))) {
-  if (!name.endsWith('.ts')) continue;
-  const filename = path.join(source, 'src', name);
-  const compiled = stripTypeScriptTypes(await readFile(filename, 'utf8'), { mode: 'strip' });
-  await writeFile(path.join(output, name.replace(/\.ts$/, '.js')), compiled);
+// The protocol shared with the session server and director is copied next to the game's own modules.
+const SHARED = "'../../../shared/protocol.ts'";
+const modules = (await readdir(path.join(source, 'src'))).filter(name => name.endsWith('.ts')).map(name => path.join(source, 'src', name));
+for (const filename of [...modules, path.join(root, 'shared/protocol.ts')]) {
+  const compiled = stripTypeScriptTypes(await readFile(filename, 'utf8'), { mode: 'strip' }).replaceAll(SHARED, "'./protocol.js'");
+  await writeFile(path.join(output, path.basename(filename).replace(/\.ts$/, '.js')), compiled);
 }
 for (const name of ['index.html', 'style.css']) {
   await copyFile(path.join(source, name), path.join(output, name));

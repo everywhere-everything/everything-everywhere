@@ -4,6 +4,8 @@ import { createWorld, stepWorld, pauseWorld, restartWorld, DT } from './world.js
 import type { Controls } from './world.js';
 import { render } from './render.js';
 import { cues, SoundBoard } from './sound.js';
+import { DirectorLink } from './director.js';
+import type { Session } from '../../../shared/protocol.ts';
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = get<HTMLCanvasElement>('game');
@@ -21,6 +23,25 @@ let accumulator = 0;
 let lastTime = 0;
 let lastDiagnostics = 0;
 let reason = 'Ready when you are.';
+let names: string[] = [];
+let round: number | undefined;
+const director = new DirectorLink();
+let startRequested = false;
+director.onSession = (session: Session) => {
+  names = session.names;
+  if (session.phase === 'waiting') startRequested = false;
+  if (session.phase === 'playing' && session.round !== round) { round = session.round; restart(); setPaused(false); }
+};
+director.connect();
+// The TV waits on a title screen until the director starts play, unless no session server is running.
+const waiting = () => director.mode !== 'standalone' && director.session?.phase !== 'playing';
+// A flat laptop battery must not block play: the TV can start the round itself.
+// Held buttons repeat every frame; ask once per waiting screen, or each request would start another round.
+const startFromTv = () => {
+  if (startRequested) return;
+  startRequested = true;
+  director.send({ type: 'start' });
+};
 let apiStatus = typeof navigator.getGamepads === 'function'
   ? 'Gamepad API available. Hardware compatibility is pending a real USB test.'
   : 'Gamepad API unavailable. Keyboard fallback is active.';
@@ -31,7 +52,7 @@ function setPaused(value: boolean, message = 'Ready when you are.') {
 function restart() { world = restartWorld(world); accumulator = 0; keys.clear(); }
 get('pause').onclick = () => setPaused(!world.paused);
 get('restart').onclick = restart;
-get('continue').onclick = () => { if (world.won) restart(); else setPaused(false); canvas.focus(); };
+get('continue').onclick = () => { if (waiting()) startFromTv(); else if (world.won) restart(); else setPaused(false); canvas.focus(); };
 get('fullscreen').onclick = async () => {
   try { await document.querySelector<HTMLElement>('.stage')?.requestFullscreen(); }
   catch { get('api-status').textContent = 'Full screen is unavailable. The game can still run in this window.'; }
@@ -50,10 +71,11 @@ window.addEventListener('keydown', event => {
   if (event.target instanceof HTMLButtonElement && ['Space', 'Enter'].includes(event.code)) return;
   event.preventDefault();
   if (!event.repeat) {
-    if (event.code === 'KeyP' || event.code === 'Escape') setPaused(!world.paused);
-    if (event.code === 'KeyR') restart();
+    if (waiting()) { if (['Enter', 'KeyP', 'Escape'].includes(event.code)) startFromTv(); }
+    else if (event.code === 'KeyP' || event.code === 'Escape') setPaused(!world.paused);
+    if (event.code === 'KeyR' && !waiting()) restart();
     if (event.code === 'KeyM') sound.muted = !sound.muted;
-    if (event.code === 'Enter' && world.paused) setPaused(false);
+    if (event.code === 'Enter' && world.paused && !waiting()) setPaused(false);
   }
   keys.add(event.code);
 });
@@ -73,6 +95,7 @@ function poll() {
   const present = new Set(snapshots.filter(p => p.playable).slice(0, 4).map(p => p.index));
   if ([...previousIndexes].some(index => !present.has(index))) setPaused(true, 'A controller disconnected. Reconnect it, or continue with the keyboard.');
   previousIndexes = present;
+  if (waiting()) { if (snapshots.some(p => p.pausePressed || p.buttons.cross.pressed)) startFromTv(); return; }
   if (snapshots.some(p => p.pausePressed)) setPaused(!world.paused);
   if (snapshots.some(p => p.restartPressed)) restart();
 }
@@ -118,8 +141,15 @@ function updateUI(time: number) {
   get('players').textContent = count ? `${count} × □${pads ? '' : ' · USB: ✕'}` : '□ ? · USB: ✕';
   get('stars').textContent = `◇ ${world.collected.length} / 4`;
   get('pause').textContent = world.paused ? 'Resume' : 'Pause';
-  get('overlay').hidden = !world.paused && !world.won;
-  if (world.paused || world.won) {
+  get('overlay').hidden = !world.paused && !world.won && !waiting();
+  if (waiting()) {
+    const [url] = director.directorUrls;
+    get('overlay-kicker').textContent = '';
+    get('overlay-title').textContent = director.mode === 'connecting' ? '…' : 'Waiting for the director';
+    get('overlay-message').textContent = url ? `On a laptop, open\n${url}\nor press ✕ to play.` : 'Press ✕ to play.';
+    get('continue').textContent = '▶';
+    get('continue').setAttribute('aria-label', 'Start');
+  } else if (world.paused || world.won) {
     get('overlay-kicker').textContent = '';
     get('overlay-title').textContent = world.won ? '✓' : 'Ⅱ';
     get('overlay-message').textContent = world.won ? `◇ ${world.collected.length} / 4` : reason;
@@ -137,7 +167,7 @@ function frame(time: number) {
   poll();
   const elapsed = lastTime ? Math.min((time - lastTime) / 1000, 0.1) : 0;
   lastTime = time;
-  accumulator = world.paused || world.won ? 0 : Math.min(accumulator + elapsed, DT * 12);
+  accumulator = world.paused || world.won || waiting() ? 0 : Math.min(accumulator + elapsed, DT * 12);
   const input = controls();
   while (accumulator >= DT) {
     const before = world;
@@ -145,7 +175,7 @@ function frame(time: number) {
     for (const cue of cues(before, world)) sound.play(cue);
     accumulator -= DT;
   }
-  render(ctx!, world);
+  render(ctx!, world, names);
   updateUI(time);
   requestAnimationFrame(frame);
 }

@@ -259,7 +259,8 @@ function drawPlayer(ctx: CanvasRenderingContext2D, player: Player, slot: number,
   return top;
 }
 
-export function render(ctx: CanvasRenderingContext2D, world: World): void {
+// `names` holds the director's player names by slot; an empty name shows the player number.
+export function render(ctx: CanvasRenderingContext2D, world: World, names: readonly string[] = []): void {
   scenery ??= drawScenery();
   ctx.drawImage(scenery, 0, 0);
   for (const [i, rect] of platformsAt(world.tick).entries()) {
@@ -281,11 +282,12 @@ export function render(ctx: CanvasRenderingContext2D, world: World): void {
       ctx.fill();
     }
     ctx.fillStyle = INK;
+    const label = names[slot] || String(slot + 1);
     const top = drawPlayer(ctx, player, slot, world.tick);
-    if (top !== undefined) ctx.fillText(String(slot + 1), player.x + player.w / 2, Math.min(player.y, top) - 8);
+    if (top !== undefined) ctx.fillText(label, player.x + player.w / 2, Math.min(player.y, top) - 8);
     else {
       ink(ctx, corners(player), 300 + slot * 7, 2.5);
-      ctx.fillText(String(slot + 1), player.x + player.w / 2, player.y + 30);
+      ctx.fillText(label, player.x + player.w / 2, player.y + 30);
     }
   }
   ctx.textAlign = 'left';
