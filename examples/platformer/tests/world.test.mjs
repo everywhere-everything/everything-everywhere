@@ -99,3 +99,31 @@ test('all active players must reach the goal; finished state is stable', () => {
   assert.equal(world.won, true);
   assert.equal(stepWorld(world, input), world);
 });
+
+test('the real level can be crossed using only movement and jump inputs', () => {
+  let world = ticks(createWorld(), 1);
+  const step = (move = 0, jump = false) => {
+    world = stepWorld(world, { p: { move, jump, run: true } });
+  };
+  const moveTo = x => {
+    for (let i = 0; i < 1000 && world.players.p.x < x; i++) step(1);
+    assert.ok(world.players.p.x >= x);
+  };
+  const leapTo = x => {
+    for (let i = 0; i < 1000; i++) {
+      step(world.players.p.x < x ? 1 : 0, true);
+      if (i > 3 && world.players.p.grounded) break;
+    }
+    step();
+    assert.equal(world.players.p.grounded, true);
+  };
+  moveTo(180); leapTo(300);
+  moveTo(365); leapTo(530);
+  moveTo(580); leapTo(770);
+  moveTo(810); leapTo(1030);
+  moveTo(1200);
+  for (let i = 0; i < 150; i++) step();
+  assert.equal(world.won, true);
+  assert.equal(world.players.p.rescues, 0);
+  assert.ok(world.collected.length >= 3);
+});
