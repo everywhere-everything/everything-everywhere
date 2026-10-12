@@ -61,6 +61,8 @@ Automated: 18 controller/physics tests and four deployment/rollback tests pass. 
 
 Update 17:58: release `20261012T155845Z-11205` deployed with the children's player drawing; the Pi serves `family-art/player.png` and both `machine-room-web` and `machine-room-tv` user services are active. `wlr-randr` reports the TV on HDMI-A-1 at 1920×1080, 60 Hz, and the session script calls `display.py` at startup. Persistence after a reboot is not yet verified; the user reported the lag gone.
 
+Update 18:09: release `20261012T160922Z-12321` deployed with the picture-book style and the stylised cupboard background. Both user services active, TV service with zero restarts; each Chromium process under 20% CPU in a single `top` sample, 52.1°C, `throttled=0x0`. Smoothness during play has not been measured.
+
 Before calling hardware acceptance complete, test movement/jump/analog run/pause/restart, unplug/reconnect, optional rumble, all players reaching the flag, startup after a reboot, startup without internet, and a 30-minute session without crashes or power warnings. No camera or microphone capture is needed for these checks.
 
 References: [official Pi kiosk guide](https://www.raspberrypi.com/tutorials/how-to-use-a-raspberry-pi-in-kiosk-mode/), [Pi power requirements](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#power-supply), [browser Gamepad API](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API/Using_the_Gamepad_API). Documentation describes capabilities; measured results above describe this setup.
