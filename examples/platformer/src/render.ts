@@ -1,4 +1,4 @@
-import { WIDTH, HEIGHT, PLATFORMS, STARS, GOAL } from './world.js';
+import { WIDTH, HEIGHT, PLATFORMS, GOAL, platformsAt, starsAt } from './world.js';
 import type { World, Rect, Player } from './world.js';
 
 // Picture-book style chosen by the family: loose ink lines and watercolour washes on paper.
@@ -117,7 +117,7 @@ function paper(ctx: CanvasRenderingContext2D) {
 }
 
 function platform(ctx: CanvasRenderingContext2D, rect: Rect, seed: number) {
-  const ground = rect.h > 40;
+  const ground = isGround(rect);
   wash(ctx, corners(rect), seed, ground ? WASH.wood : WASH.red);
   if (ground) {
     // Wood grain, so the ground reads as the shelf in the background.
@@ -144,6 +144,18 @@ function flag(ctx: CanvasRenderingContext2D) {
 }
 
 let scenery: HTMLCanvasElement | undefined;
+const isGround = (rect: Rect) => rect.h > 40;
+const SPRITE_MARGIN = 16;
+
+// Swaying platforms are painted once each, then moved as whole pictures.
+const floatingSprites = new Map(PLATFORMS.flatMap((rect, i) => {
+  if (isGround(rect)) return [];
+  const canvas = document.createElement('canvas');
+  canvas.width = rect.w + SPRITE_MARGIN * 2;
+  canvas.height = rect.h + SPRITE_MARGIN * 2;
+  platform(canvas.getContext('2d')!, { ...rect, x: SPRITE_MARGIN, y: SPRITE_MARGIN }, 11 + i * 17);
+  return [[i, canvas] as const];
+}));
 
 // Everything that never moves is painted once, which keeps each frame cheap on the Pi.
 function drawScenery(): HTMLCanvasElement {
@@ -157,7 +169,7 @@ function drawScenery(): HTMLCanvasElement {
     cloud(ctx, 640, 70, 26);
     cloud(ctx, 1040, 150, 40);
   }
-  for (const [i, rect] of PLATFORMS.entries()) platform(ctx, rect, 11 + i * 17);
+  for (const [i, rect] of PLATFORMS.entries()) if (isGround(rect)) platform(ctx, rect, 11 + i * 17);
   flag(ctx);
   return canvas;
 }
@@ -217,7 +229,11 @@ function drawPlayer(ctx: CanvasRenderingContext2D, player: Player, tick: number)
 export function render(ctx: CanvasRenderingContext2D, world: World): void {
   scenery ??= drawScenery();
   ctx.drawImage(scenery, 0, 0);
-  for (const [i, item] of STARS.entries()) {
+  for (const [i, rect] of platformsAt(world.tick).entries()) {
+    const sprite = floatingSprites.get(i);
+    if (sprite) ctx.drawImage(sprite, Math.round(rect.x) - SPRITE_MARGIN, rect.y - SPRITE_MARGIN);
+  }
+  for (const [i, item] of starsAt(world.tick).entries()) {
     if (!world.collected.includes(i)) diamond(ctx, item.x, item.y + Math.sin(world.tick / 40 + i) * 3, 200 + i * 13);
   }
   ctx.font = `bold 22px ${FONT}`;

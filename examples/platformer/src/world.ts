@@ -19,6 +19,24 @@ export const PLATFORMS: readonly Rect[] = [
   { x: 950, y: 470, w: 150, h: 24 },
 ];
 export const STARS = [{ x: 315, y: 482 }, { x: 540, y: 412 }, { x: 785, y: 342 }, { x: 1025, y: 432 }];
+// Floating platforms sway sideways; ground stays put. Each diamond rides the platform beneath it.
+// Offsets start at zero on tick 0, so the level begins where it is drawn above.
+type Sway = { platform: number; travel: number; period: number; direction: 1 | -1 };
+const SWAYS: readonly Sway[] = [
+  { platform: 3, travel: 45, period: 600, direction: 1 }, { platform: 4, travel: 40, period: 720, direction: -1 },
+  { platform: 5, travel: 50, period: 660, direction: 1 }, { platform: 6, travel: 45, period: 780, direction: -1 },
+];
+const STAR_PLATFORMS = [3, 4, 5, 6];
+function sway(platform: number, tick: number): number {
+  const s = SWAYS.find(item => item.platform === platform);
+  return s ? Math.round(s.direction * s.travel * Math.sin((2 * Math.PI * tick) / s.period) * 100) / 100 : 0;
+}
+export function platformsAt(tick: number): Rect[] {
+  return PLATFORMS.map((rect, i) => ({ ...rect, x: rect.x + sway(i, tick) }));
+}
+export function starsAt(tick: number): { x: number; y: number }[] {
+  return STARS.map((star, i) => ({ ...star, x: star.x + sway(STAR_PLATFORMS[i], tick) }));
+}
 export const GOAL: Rect = { x: 1190, y: 500, w: 45, h: 120 };
 export const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 export function spawn(id: string, slot = 0): Player {
@@ -39,6 +57,11 @@ export function stepWorld(world: World, inputs: Record<string, Controls>): World
   for (const [slot, id] of next.active.entries()) {
     const old = world.players[id] ?? spawn(id, slot);
     const p = { ...old };
+    // A player standing on a swaying platform travels with it.
+    if (p.grounded) {
+      const below = platformsAt(world.tick).findIndex(r => p.y + p.h === r.y && p.x + p.w > r.x && p.x < r.x + r.w);
+      if (below >= 0) p.x += sway(below, next.tick) - sway(below, world.tick);
+    }
     const input = inputs[id];
     const move = Number.isFinite(input.move) ? Math.max(-1, Math.min(1, input.move)) : 0;
     const jump = input.jump === true;
@@ -56,16 +79,18 @@ export function stepWorld(world: World, inputs: Record<string, Controls>): World
     const acceleration = p.grounded ? 2300 : 1400;
     p.vx += Math.max(-acceleration * DT, Math.min(acceleration * DT, target - p.vx));
     p.x = Math.max(0, Math.min(WIDTH - p.w, p.x + p.vx * DT));
-    for (const wall of PLATFORMS) {
+    const platforms = platformsAt(next.tick);
+    for (const wall of platforms) {
       if (!overlaps(p, wall)) continue;
-      if (p.vx > 0) p.x = wall.x - p.w;
-      if (p.vx < 0) p.x = wall.x + wall.w;
+      // A platform swaying into a standing player pushes them, rather than lifting them on top.
+      const fromLeft = p.vx === 0 ? p.x + p.w / 2 < wall.x + wall.w / 2 : p.vx > 0;
+      p.x = fromLeft ? wall.x - p.w : wall.x + wall.w;
       p.vx = 0;
     }
     p.vy = Math.min(950, p.vy + 1750 * DT);
     p.y += p.vy * DT;
     p.grounded = false;
-    for (const floor of PLATFORMS) {
+    for (const floor of platforms) {
       if (!overlaps(p, floor)) continue;
       if (p.vy > 0) { p.y = floor.y - p.h; p.grounded = true; }
       else if (p.vy < 0) p.y = floor.y + floor.h;
@@ -79,7 +104,7 @@ export function stepWorld(world: World, inputs: Record<string, Controls>): World
       next.players[id] = rescued;
       continue;
     }
-    for (const [i, star] of STARS.entries()) {
+    for (const [i, star] of starsAt(next.tick).entries()) {
       if (!next.collected.includes(i) && overlaps(p, { x: star.x - 15, y: star.y - 15, w: 30, h: 30 })) next.collected.push(i);
     }
     next.players[id] = p;

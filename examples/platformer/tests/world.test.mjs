@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, stepWorld, spawn, pauseWorld, restartWorld, PLATFORMS, overlaps } from '../../../dist/platformer/world.js';
+import { createWorld, stepWorld, spawn, pauseWorld, restartWorld, PLATFORMS, platformsAt, starsAt, overlaps } from '../../../dist/platformer/world.js';
 const neutral = { move: 0, jump: false, run: false };
 function ticks(world, count, input = neutral) {
   for (let i = 0; i < count; i++) world = stepWorld(world, { p: input });
@@ -59,8 +59,9 @@ test('platform tops, undersides and sides remain solid', () => {
   const head = ticks(withPlayer({ ...spawn('p'), x: 280, y: 545, vy: -500, grounded: false, coyote: 0 }), 1);
   assert.equal(head.players.p.y, platform.y + platform.h);
   const side = ticks(withPlayer({ ...spawn('p'), x: 209, y: 510, vx: 330, grounded: false, coyote: 0 }), 1, { move: 1, jump: false, run: true });
-  assert.equal(side.players.p.x, platform.x - 30);
-  assert.equal(overlaps(side.players.p, platform), false);
+  const moved = platformsAt(1)[3];
+  assert.equal(side.players.p.x, moved.x - 30);
+  assert.equal(overlaps(side.players.p, moved), false);
 });
 test('falling into a gap respawns without losing shared stars', () => {
   const initial = { ...withPlayer({ ...spawn('p'), x: 410, y: 810 }), collected: [0] };
@@ -138,4 +139,30 @@ test('players face the way they last moved and ignore stick drift', () => {
   assert.equal(start.players.p.facing, 'right');
   assert.equal(drift.players.p.facing, 'left');
   assert.equal(right.players.p.facing, 'right');
+});
+
+test('floating platforms sway back and forth while the ground stays put', () => {
+  const ticks = [0, 150, 300, 450, 600];
+
+  const xs = ticks.map(tick => platformsAt(tick).map(p => p.x));
+  const stars = ticks.map(tick => starsAt(tick)[0].x - platformsAt(tick)[3].x);
+
+  assert.deepEqual(xs[0], PLATFORMS.map(p => p.x));
+  assert.deepEqual(xs.map(x => x.slice(0, 3)), ticks.map(() => PLATFORMS.slice(0, 3).map(p => p.x)));
+  assert.equal(xs[1][3], PLATFORMS[3].x + 45);
+  assert.equal(xs[3][3], PLATFORMS[3].x - 45);
+  assert.equal(xs[4][3], xs[0][3]);
+  assert.ok(stars.every(offset => offset === stars[0]));
+});
+
+test('a player standing on a swaying platform is carried with it', () => {
+  const platform = PLATFORMS[3];
+  const player = { ...spawn('p'), x: platform.x + 60, y: platform.y - 44 };
+  const world = withPlayer(player);
+
+  const later = ticks(world, 150);
+
+  assert.equal(later.players.p.grounded, true);
+  assert.equal(later.players.p.y, platform.y - 44);
+  assert.ok(Math.abs(later.players.p.x - (player.x + 45)) < 0.5);
 });
