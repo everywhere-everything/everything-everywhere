@@ -69,6 +69,8 @@ Update 18:33: release `20261012T163325Z-15529` deployed with family voice takes,
 
 Update 18:39: the TV was reported "zoomed in". A screenshot showed a pinch-zoomed page (no saved zoom; the DualSense touchpads are pointer devices), and the output had fallen back to 4096x2160 at 30 Hz with an empty kanshi config. With the same approval as the audio change, a kanshi profile for the TV and the browser script with `--disable-pinch` were written over SSH (previous script kept as `machine-room-browser.before-pinch`), kanshi was reloaded with SIGHUP, and release `20261012T163903Z-15925` added a page-level pinch guard. Output confirmed back at 1920x1080 60 Hz. Reapplication after a real HDMI reconnect has not been observed.
 
+Update 18:50: the user ran `--setup` with the polkit power rule. `CanPowerOff` and `CanReboot` returned `yes` for the desktop account over SSH; `systemctl poweroff` then shut the Pi down without a password and it stopped answering on the network. Startup on the next power-on is not yet observed.
+
 Before calling hardware acceptance complete, test movement/jump/analog run/pause/restart, unplug/reconnect, optional rumble, all players reaching the flag, startup after a reboot, startup without internet, and a 30-minute session without crashes or power warnings. No camera or microphone capture is needed for these checks.
 
 References: [official Pi kiosk guide](https://www.raspberrypi.com/tutorials/how-to-use-a-raspberry-pi-in-kiosk-mode/), [Pi power requirements](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#power-supply), [browser Gamepad API](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API/Using_the_Gamepad_API). Documentation describes capabilities; measured results above describe this setup.
