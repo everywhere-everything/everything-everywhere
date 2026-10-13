@@ -15,8 +15,7 @@ The link (a refresh token) is kept in the Pi's database and replaced whenever Sp
 ## The director's Music panel
 
 - What is playing, play (a chosen playlist, or carry on), pause, volume, and reload the playlist list.
-- **A playlist for each game**: chosen from your own and followed playlists; saved in the Pi's database.
-- **Start it with each round**: when on, starting a round plays that game's playlist on the WiiM, and Stop pauses it.
+- On the setup page, **Music for each game**: a playlist per game from your own and followed playlists, saved in the Pi's database, and **Start it with each round**: when on, starting a round plays that game's playlist on the WiiM, and Stop pauses it.
 
 What is playing is asked of Spotify every ten seconds, only while a director page is open.
 

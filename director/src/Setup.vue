@@ -1,11 +1,16 @@
 <script setup lang="ts">
-import { inject, ref } from 'vue';
+import { inject, ref, watch } from 'vue';
 import type { Connection } from '../../shared/connection.ts';
 import SetupPanel from './SetupPanel.vue';
 import VoicePanel from './VoicePanel.vue';
+import MusicSetupPanel from './MusicSetupPanel.vue';
+import PhoneSetupPanel from './PhoneSetupPanel.vue';
+import ActivityPanel from './ActivityPanel.vue';
 
 // The parent's one-off set-up, a page of its own: credentials for ElevenLabs and Spotify.
-const { link, session, status, phoneUrls, send } = inject<Connection>('connection')!;
+const { link, session, status, phoneUrls, activity, send } = inject<Connection>('connection')!;
+// Ask for the log on every (re)connection; new entries then arrive by themselves.
+watch(link, state => { if (state === 'connected') send({ type: 'activity-request' }); }, { immediate: true });
 const emit = defineEmits<{ navigate: [page: 'director'] }>();
 
 // After a Spotify login the Pi sends the browser back here with the outcome.
@@ -27,6 +32,9 @@ if (spotifyResult) history.replaceState(null, '', location.pathname);
     <div class="layout">
       <VoicePanel v-if="session" :setting="session.voice" :status="status?.voice" :disabled="link !== 'connected'" @send="send" />
       <SetupPanel :status="status?.setup" :phone-urls="phoneUrls" :disabled="link !== 'connected'" @send="send" />
+      <MusicSetupPanel v-if="session" :setting="session.music" :status="status?.music" :disabled="link !== 'connected'" @send="send" />
+      <PhoneSetupPanel :phone-urls="phoneUrls" />
+      <ActivityPanel :entries="activity" />
     </div>
   </main>
 </template>

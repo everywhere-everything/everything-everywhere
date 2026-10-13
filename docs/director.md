@@ -29,9 +29,13 @@ Sensors that cannot be read show as unknown. On a Mac they all are; on the Pi, w
 
 The director picks the game (Platformer, [Firefly Jar](game-modes/firefly-jar.md) or [Cockpit](game-modes/cockpit.md)); the TV opens that game's page and waits at its start screen. In Firefly Jar, a panel offers the same levers as the Stream Deck. A Stream Deck plugged into the Pi shows six keys: Start (Start again while playing), then Stop and Switch game in the platformer, Release, Rain, Owl, Colour and Switch game in Firefly Jar, or Swap pilots, Toot and Switch game in the cockpit. In the cockpit a panel offers Swap pilots, Break something and Fix everything. Key icons are drawn by the server as pixels, bold and wordless so children can read them too.
 
+## What the director shows
+
+Only the Pi and the TV are required (decision 55). The director page shows only what is there: the Phones panel once the Pi has its HTTPS certificate, Music once Spotify is linked, and in the Raspberry Pi panel only the sensors and devices that answer (Stream Deck, phones, Pico panel). The TV is always shown, because it is required.
+
 ## Setup page
 
-The **Setup** page (`/director/setup`, linked top right; the director stays one single-page app) shows the [ElevenLabs](voice.md) and [Spotify](music.md) set-up. Everything is saved in the Pi's SQLite database; keys are never sent back to a page, only their last four characters. It has no lock (decision 54).
+The **Setup** page (`/director/setup`, linked top right; the director stays one single-page app) holds everything that needs configuring: the narrator and [ElevenLabs](voice.md), [Spotify](music.md) and the playlist for each game, the phones' home certificate, and the **activity log**. The log lists, newest first and live, what the Pi noticed: rounds and game changes, setup changes, devices joining and leaving, the TV going quiet, voice engines and Spotify starting to fail. It never holds keys, player names or anything said into a microphone. Everything is saved in the Pi's SQLite database; keys are never sent back to a page, only their last four characters. It has no lock (decision 54).
 
 The database also keeps the chosen game, the player names and the voice and music settings, so they come back after a restart (the round itself starts again at the waiting screen).
 

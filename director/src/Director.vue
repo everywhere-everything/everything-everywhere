@@ -92,7 +92,7 @@ function start() {
         @send="send"
       />
       <PhonePanel :phone-urls="phoneUrls" />
-      <MusicPanel v-if="session" :setting="session.music" :status="report?.music" :disabled="link !== 'connected'" @send="send" />
+      <MusicPanel :status="report?.music" :disabled="link !== 'connected'" @send="send" />
       <StatusPanel :status="link === 'connected' ? report : undefined" />
     </div>
   </main>

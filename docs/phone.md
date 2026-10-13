@@ -4,7 +4,7 @@ Status: **decided for the prototype** (decision 49). The kids' companion: a web 
 
 ## Opening it
 
-The director's **Phones** panel shows two QR codes:
+The director's **setup page** shows the certificate QR code; the director page shows the phone app's QR code once the Pi has its certificate:
 
 1. **Certificate (once per phone)**: the home certificate authority. Phones only allow the camera on HTTPS pages, and only trust the Pi's HTTPS once this certificate is installed.
    - iPhone: the QR code opens `http://<pi>:8080/ca.mobileconfig`, an Apple configuration profile. Open it in **Safari** (other browsers cannot install profiles) and allow the download, then Settings → Profile Downloaded → Install, then Settings → General → About → Certificate Trust Settings → turn on "Machine Room home CA". A bare `.crt` served as a download only landed in Files on the user's iPhone, which is why the profile exists.

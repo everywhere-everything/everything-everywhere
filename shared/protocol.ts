@@ -96,6 +96,8 @@ export type Command =
   | { type: 'setup-elevenlabs-forget' }
   | { type: 'setup-spotify'; clientId: string; deviceName: string }
   | { type: 'setup-spotify-forget' }
+  // The setup page asks for the recent activity log; new entries then arrive as they happen.
+  | { type: 'activity-request' }
   // Phones and the Pico panel say what they are, so the director can see them and they skip the health reports.
   | { type: 'hello'; device: 'phone'; seat: Seat }
   | { type: 'hello'; device: 'panel' };
@@ -129,6 +131,9 @@ export type SetupStatus = {
   elevenlabs: { key: 'saved' | 'missing'; keyEnding: string | null; voiceId: string | null; model: string };
   spotify: { clientId: string | null; linked: 'linked' | 'not-linked'; deviceName: string };
 };
+// The activity log kept in the Pi's database. Messages never hold keys, names or what a child said.
+export type ActivityKind = 'system' | 'game' | 'setup' | 'device' | 'voice' | 'music';
+export type ActivityEntry = { id: number; at: string; kind: ActivityKind; message: string };
 export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: number | null; deck: DeckStatus; devices: Devices;
   voice: VoiceStatus; music: MusicStatus; setup: SetupStatus;
 };
@@ -140,6 +145,7 @@ export type ServerMessage =
   | { type: 'status'; status: Status }
   | { type: 'cockpit-input'; input: CockpitInput }
   | { type: 'cockpit-view'; view: CockpitView }
-  | { type: 'heard'; text: string };
+  | { type: 'heard'; text: string }
+  | { type: 'activity'; entries: ActivityEntry[]; mode: 'all' | 'new' };
 
 export const SOCKET_PATH = '/socket';

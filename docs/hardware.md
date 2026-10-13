@@ -1,5 +1,7 @@
 # Hardware vocabulary — exact affordances matter
 
+**Required: a Raspberry Pi and a TV. Everything else is optional** (decision 55). An instance without controllers, a Stream Deck, phones, a Pico panel or a speaker is complete; the director hides what is absent.
+
 ## First test rig
 
 ### Raspberry Pi 5 + TV

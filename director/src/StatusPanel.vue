@@ -60,14 +60,11 @@ const pi = computed<Row[]>(() => {
     },
     { label: 'Up for', value: `${duration(health.uptimeSeconds)} (server ${duration(health.serverUptimeSeconds)})`, level: 'ok' },
     { label: 'Release', value: health.release ?? 'development', level: 'ok' },
-    { label: 'Stream Deck', value: props.status?.deck ? props.status.deck.model : 'not connected', level: props.status?.deck ? 'ok' : 'unknown' },
-    {
-      label: 'Phones',
-      value: props.status?.devices.phones.length ? props.status.devices.phones.map(seat => `${seat} seat`).join(', ') : 'none',
-      level: props.status?.devices.phones.length ? 'ok' : 'unknown',
-    },
-    { label: 'Pico panel', value: props.status?.devices.panels ? 'connected' : 'not connected', level: props.status?.devices.panels ? 'ok' : 'unknown' },
-  ];
+    { label: 'Stream Deck', value: props.status?.deck?.model ?? '', level: props.status?.deck ? 'ok' : 'unknown' },
+    { label: 'Phones', value: props.status?.devices.phones.map(seat => `${seat} seat`).join(', ') ?? '', level: props.status?.devices.phones.length ? 'ok' : 'unknown' },
+    { label: 'Pico panel', value: 'connected', level: props.status?.devices.panels ? 'ok' : 'unknown' },
+  // Only the Pi and the TV are required: anything absent or unreadable is left out rather than shown as missing.
+  ].filter(row => row.level !== 'unknown');
 });
 
 const tv = computed<Row[]>(() => {
@@ -81,11 +78,7 @@ const tv = computed<Row[]>(() => {
   return [
     { label: 'Game', value: `${GAME_TITLES[report.game]}: ${TV_LABELS[report.state]}`, level: report.state === 'paused' ? 'warn' : 'ok' },
     { label: 'Players', value: `${report.players} playing · ${report.score}`, level: 'ok' },
-    {
-      label: 'Controllers',
-      value: report.controllers.length ? report.controllers.join(', ') : 'none connected',
-      level: report.controllers.length ? 'ok' : 'warn',
-    },
+    ...(report.controllers.length ? [{ label: 'Controllers', value: report.controllers.join(', '), level: 'ok' as const }] : []),
     // Below 55 frames a second the game feels sluggish on the TV.
     { label: 'Smoothness', value: `${report.fps} frames a second`, level: report.fps < 55 ? 'warn' : 'ok' },
     { label: 'Screen', value: report.viewport, level: 'ok' },

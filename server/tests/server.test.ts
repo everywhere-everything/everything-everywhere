@@ -298,3 +298,22 @@ test('linking Spotify starts at the Pi and is sent back to its HTTPS port', asyn
   assert.equal(location.origin, 'https://accounts.spotify.com');
   assert.equal(location.searchParams.get('redirect_uri'), `https://127.0.0.1:${running.securePort}/setup/spotify/callback`);
 });
+
+test('the setup page gets the activity log, then each new entry as it happens', async t => {
+  const store = openStore(':memory:');
+  const { running, cleanup } = await fixture(undefined, { store });
+  t.after(cleanup);
+  const setup = await connect(running.port);
+
+  const all = nextMessage(setup.socket, 'activity', message => message.mode === 'all');
+  setup.socket.send(JSON.stringify({ type: 'activity-request' }));
+  const history = await all;
+  const fresh = nextMessage(setup.socket, 'activity', message => message.mode === 'new');
+  setup.socket.send(JSON.stringify({ type: 'select-game', game: 'firefly' }));
+  const entry = await fresh;
+
+  assert.equal(history.entries[0].message, 'Server started');
+  assert.equal(entry.entries[0].message, 'Game chosen: Firefly Jar');
+  assert.equal(store.activity(1)[0].message, 'Game chosen: Firefly Jar');
+  setup.socket.close();
+});

@@ -79,7 +79,7 @@ export function parseCommand(raw: unknown): Command | undefined {
     if (game && (message.uri === null || (typeof message.uri === 'string' && PLAYLIST_URI.test(message.uri)))) return { type: 'music-assign', game, uri: message.uri };
   }
   if (message.type === 'music-auto' && (message.auto === 'on' || message.auto === 'off')) return { type: 'music-auto', auto: message.auto };
-  if (message.type === 'setup-elevenlabs-forget' || message.type === 'setup-spotify-forget') return { type: message.type };
+  if (message.type === 'setup-elevenlabs-forget' || message.type === 'setup-spotify-forget' || message.type === 'activity-request') return { type: message.type };
   if (message.type === 'setup-elevenlabs') {
     const apiKey = message.apiKey === null ? null : secret(message.apiKey);
     const voiceId = secret(message.voiceId);
@@ -172,6 +172,7 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'setup-elevenlabs-forget':
     case 'setup-spotify':
     case 'setup-spotify-forget':
+    case 'activity-request':
       return session;
     case 'voice-narrator': return session.voice.narrator === command.narrator ? session : { ...session, voice: { ...session.voice, narrator: command.narrator } };
     case 'voice-engine': return session.voice.engine === command.engine ? session : { ...session, voice: { ...session.voice, engine: command.engine } };

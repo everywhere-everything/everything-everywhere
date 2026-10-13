@@ -41,8 +41,6 @@ button:disabled { opacity: 0.45; cursor: default; }
 .colours { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .colours label .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--ink); }
 .swatch.gold { background: #ffcd46; } .swatch.blue { background: #6eb4ff; } .swatch.pink { background: #ff82c8; } .swatch.green { background: #96eb6e; }
-.phones .steps { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-.phones .steps [aria-selected="true"] { background: var(--ink); color: var(--paper); }
 .phones .qr { display: block; width: min(260px, 100%); height: auto; margin: 0 auto; }
 .phones .url { text-align: center; overflow-wrap: anywhere; font-size: 14px; }
 .panel fieldset + fieldset, .panel fieldset + .levers { margin-top: 10px; }
@@ -62,3 +60,10 @@ a.button.disabled { opacity: 0.45; pointer-events: none; }
 .setup .steps { padding-left: 20px; }
 .setup .steps li { margin: 4px 0; }
 .setup code { overflow-wrap: anywhere; }
+.activity { grid-column: 1 / -1; }
+.log { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; font-size: 15px; }
+.log li { display: grid; grid-template-columns: 8.5em 5.5em 1fr; gap: 10px; padding: 4px 0; border-bottom: 1px solid #e6dfd2; }
+.log time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.log .kind { font-size: 13px; font-weight: bold; color: var(--muted); }
+.log .kind.setup { color: #8a5a10; } .log .kind.device { color: #2f6a8a; } .log .kind.game { color: #4e7d3a; }
+.phones .qr + .url { margin-top: 6px; }

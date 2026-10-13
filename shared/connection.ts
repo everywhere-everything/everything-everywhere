@@ -1,6 +1,8 @@
 import { ref, shallowRef } from 'vue';
 import { SOCKET_PATH } from './protocol.ts';
-import type { CockpitInput, CockpitView, Command, ServerMessage, Session, Status } from './protocol.ts';
+import type { ActivityEntry, CockpitInput, CockpitView, Command, ServerMessage, Session, Status } from './protocol.ts';
+
+const KEEP_ACTIVITY = 200;
 
 export type Link = 'connecting' | 'connected' | 'disconnected';
 
@@ -12,6 +14,8 @@ export function useConnection(hello: () => Command | undefined = () => undefined
   const status = shallowRef<Status>();
   const view = shallowRef<CockpitView>();
   const phoneUrls = shallowRef<string[]>([]);
+  // Newest first; filled only on pages that ask for it with `activity-request`.
+  const activity = shallowRef<ActivityEntry[]>([]);
   const inputs = { listener: (_input: CockpitInput) => {} };
   let socket: WebSocket | undefined;
 
@@ -29,6 +33,9 @@ export function useConnection(hello: () => Command | undefined = () => undefined
       if (message.type === 'status') status.value = message.status;
       if (message.type === 'cockpit-view') view.value = message.view;
       if (message.type === 'cockpit-input') inputs.listener(message.input);
+      if (message.type === 'activity') {
+        activity.value = (message.mode === 'all' ? message.entries : [...message.entries, ...activity.value]).slice(0, KEEP_ACTIVITY);
+      }
     };
     socket.onclose = () => {
       link.value = 'disconnected';
@@ -42,6 +49,6 @@ export function useConnection(hello: () => Command | undefined = () => undefined
 
   open();
   const onInput = (listener: (input: CockpitInput) => void) => { inputs.listener = listener; };
-  return { link, session, status, view, phoneUrls, send, onInput };
+  return { link, session, status, view, phoneUrls, activity, send, onInput };
 }
 export type Connection = ReturnType<typeof useConnection>;

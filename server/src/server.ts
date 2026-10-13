@@ -14,6 +14,7 @@ import { MAX_RECORDING_BYTES, type Listener } from './listen.ts';
 import type { Music } from './music.ts';
 import { DEFAULT_DEVICE, type Spotify } from './spotify.ts';
 import type { Store } from './store.ts';
+import { describeChanges, describeCommand, type Note, type Snapshot } from './activity.ts';
 import { startDeck, type Deck } from './deck.ts';
 import { DEFAULT_ELEVENLABS_MODEL, applyCommand, familyOf, parseCommand, restoreSession } from './session.ts';
 
@@ -136,6 +137,7 @@ export async function startServer({
     try {
       const text = await listener.transcribe(wav);
       heard = { text, at: Date.now() };
+      note({ kind: 'voice', message: 'Push-to-talk: speech recognised' });
       broadcast(JSON.stringify({ type: 'heard', text } satisfies ServerMessage));
       sendJson(response, 200, { text });
     } catch {
@@ -155,10 +157,13 @@ export async function startServer({
     if (!spotify || !state || !code) return backToSetup(request, response, url.searchParams.get('error') ?? 'cancelled');
     try {
       await spotify.finishLogin(state, code);
+      note({ kind: 'setup', message: 'Spotify linked' });
       backToSetup(request, response, 'linked');
       void music?.refresh('reload').then(pushStatus);
     } catch (caught) {
-      backToSetup(request, response, caught instanceof Error ? caught.message : 'failed');
+      const reason = caught instanceof Error ? caught.message : 'failed';
+      note({ kind: 'setup', message: `Spotify link failed: ${reason}` });
+      backToSetup(request, response, reason);
     }
   }
   const handle = (request: IncomingMessage, response: ServerResponse) => {
@@ -263,6 +268,29 @@ export async function startServer({
     return { text: heard.text, secondsAgo };
   }
   const pushStatus = () => void status().then(text => broadcast(text, watchers));
+  // Writes to the activity log and shows the entry on any open setup page.
+  function note({ kind, message }: Note) {
+    if (!store) return;
+    const entry = store.log(kind, message);
+    broadcast(JSON.stringify({ type: 'activity', entries: [entry], mode: 'new' } satisfies ServerMessage), watchers);
+  }
+  function snapshot(): Snapshot {
+    const age = tv ? (Date.now() - tv.at) / 1000 : Infinity;
+    const voice = speech?.status() ?? { piper: 'missing' as const, elevenlabs: 'not-set-up' as const };
+    const musicNow = music?.status();
+    return {
+      tv: tv && age < TV_STALE_SECONDS ? tv.status.game : null, deck: deck?.status()?.model ?? null,
+      piper: voice.piper, elevenlabs: voice.elevenlabs, whisper: listener?.status() ?? 'missing',
+      spotify: musicNow?.spotify ?? 'not-set-up', spotifyError: musicNow?.error ?? null,
+    };
+  }
+  let seen: Snapshot | undefined;
+  // Hardware and services coming and going are noticed every few seconds, whether or not anyone watches.
+  function noticeChanges() {
+    const now = snapshot();
+    if (seen) for (const change of describeChanges(seen, now)) note(change);
+    seen = now;
+  }
   // Music commands call Spotify, then show the result on the dashboard.
   const withMusic = (work: (music: Music) => Promise<void>) => {
     if (music) void work(music).then(() => music.refresh()).then(pushStatus);
@@ -273,7 +301,13 @@ export async function startServer({
   function apply(command: Command, from?: WebSocket) {
     switch (command.type) {
       case 'tv-status': tv = { status: command.status, at: Date.now() }; return;
-      case 'hello': if (from) devices.set(from, command); return;
+      case 'hello':
+        if (from && !devices.has(from)) note({ kind: 'device', message: command.device === 'phone' ? `Phone joined (${command.seat} seat)` : 'Pico panel connected' });
+        if (from) devices.set(from, command);
+        return;
+      case 'activity-request':
+        if (from && store) from.send(JSON.stringify({ type: 'activity', entries: store.activity(200), mode: 'all' } satisfies ServerMessage));
+        return;
       case 'cockpit-repair': return relay({ kind: 'repair', action: command.action });
       case 'cockpit-feedback': return relay({ kind: 'feedback', feeling: command.feeling });
       case 'cockpit-horn': return relay({ kind: 'horn' });
@@ -284,26 +318,37 @@ export async function startServer({
       case 'music-play': return withMusic(m => m.play(command.uri));
       case 'music-pause': return withMusic(m => m.pause());
       case 'music-volume': return withMusic(m => m.volume(command.percent));
-      case 'music-assign': return withMusic(m => m.assign(command.game, command.uri));
+      case 'music-assign': {
+        const said = describeCommand(command, session, session);
+        if (said) note(said);
+        return withMusic(m => m.assign(command.game, command.uri));
+      }
       case 'music-refresh': return withMusic(m => m.refresh('reload'));
       case 'start': if (session.music.auto === 'on') withMusic(m => m.startRound(session.game)); break;
       case 'stop': if (session.music.auto === 'on' && session.phase === 'playing') withMusic(m => m.pause()); break;
       case 'setup-elevenlabs':
       case 'setup-elevenlabs-forget':
       case 'setup-spotify':
-      case 'setup-spotify-forget':
+      case 'setup-spotify-forget': {
+        const said = describeCommand(command, session, session);
+        if (said && store) note(said);
         return setup(command);
+      }
     }
     const next = applyCommand(session, command);
     if (next === session) return;
     if (next.game !== session.game) view = undefined;
+    const said = describeCommand(command, session, next);
     session = next;
+    if (said) note(said);
     store?.set('family', familyOf(session));
     broadcast(message());
     deck?.render();
   }
   deck = useDeck ? await startDeck({ session: () => session, apply, onChange: () => void status().then(text => broadcast(text, watchers)) }) : undefined;
   // Health is read only while someone is watching.
+  note({ kind: 'system', message: 'Server started' });
+  const watcher = setInterval(noticeChanges, 5000);
   const ticker = setInterval(() => { if ([...sockets.clients].some(watchers)) pushStatus(); }, statusEveryMs);
   // What the WiiM is playing, asked of Spotify only while a director is watching.
   const musicTicker = setInterval(() => { if (music && [...sockets.clients].some(watchers)) void music.refresh(); }, musicEveryMs);
@@ -326,7 +371,11 @@ export async function startServer({
       const command = parseCommand(raw);
       if (command) apply(command, client);
     });
-    client.on('close', () => devices.delete(client));
+    client.on('close', () => {
+      const known = devices.get(client);
+      if (known) note({ kind: 'device', message: known.device === 'phone' ? `Phone left (${known.seat} seat)` : 'Pico panel disconnected' });
+      devices.delete(client);
+    });
   });
   await new Promise<void>(resolve => server.listen(port, host, resolve));
   const address = server.address();
@@ -342,6 +391,7 @@ export async function startServer({
     close: () => new Promise(resolve => {
       clearInterval(ticker);
       clearInterval(musicTicker);
+      clearInterval(watcher);
       void deck?.close();
       for (const client of sockets.clients) client.terminate();
       sockets.close();
