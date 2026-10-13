@@ -94,7 +94,7 @@ Code: `server/src/gamekeeper/storyteller.ts`; the TV games report events with `d
 ## The game designer
 
 Asked from the director's **Game designer** panel ("30 minutes, three kids, something calm") or in the chat, the main model (Opus 5.5 or GPT-6.1 Sol) composes one [game plan](proposals/mix-and-match.md) for tonight. It reads:
-- the inventory: devices owned and connected, with notes;
+- the inventory: devices connected now, the ones the parent ticked that cannot be detected (keyboard, mouse, walkie-talkies, webcam), and notes;
 - the family's named places;
 - the children's ages, and how many players are named (never the names);
 - how the cockpit would cast with what is here;

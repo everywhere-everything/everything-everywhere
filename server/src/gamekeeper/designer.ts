@@ -57,10 +57,10 @@ export function describeHome({ inventory, connected, players, ages, summary, wor
   inventory: Inventory; connected: Connected; players: number; ages: string; summary: string; world: World;
 }): string {
   const devices = Object.entries(MANIFESTS).flatMap(([kind, manifest]) => {
-    const owned = inventory.items.find(item => item.kind === kind);
-    const here = connected[kind as keyof Connected] ?? 0;
-    if (kind === 'parent' || (!owned?.count && !here)) return [];
-    return [`- ${manifest.name}: owned ${owned?.count ?? 0}, here now ${manifest.detected === 'declared' ? 'unknown' : here}${owned?.note ? ` (${owned.note})` : ''}`];
+    const item = inventory.items.find(entry => entry.kind === kind);
+    const here = manifest.detected === 'declared' ? (item?.count ? 'the family has one' : 0) : connected[kind as keyof Connected] ?? 0;
+    if (kind === 'parent' || (!here && !item?.note)) return [];
+    return [`- ${manifest.name}: ${typeof here === 'string' ? here : `here now ${here}`}${item?.note ? ` (${item.note})` : ''}`];
   });
   const places = inventory.places.map(place => `- ${place.name}${place.note ? `: ${place.note}` : ''}`);
   const cast = bindCockpit(inventory, connected).map(item => `${item.role} ${item.capability}: ${item.kind ?? 'nothing'}`).join('; ');

@@ -31,7 +31,8 @@ const ANSWER = {
 test('the designer is told about devices, places, ages and the casting, but never names', () => {
   const home = describeHome(HOME);
 
-  assert.match(home, /PS5 controller \(DualSense\): owned 2, here now 2/);
+  assert.match(home, /PS5 controller \(DualSense\): here now 2/);
+  assert.match(home, /Keyboard: the family has one/);
   assert.match(home, /Behind the sofa: quiet corner/);
   assert.match(home, /the children are 5 and 8/);
   assert.match(home, /repairer pick-colour: dualsense/);

@@ -10,8 +10,9 @@ const props = defineProps<{ inventory: (Inventory & { connected: Connected }) | 
 const emit = defineEmits<{ send: [command: Command] }>();
 
 const LISTED = DEVICE_KINDS.filter(kind => kind !== 'parent');
-const REQUIRED: DeviceKind[] = ['tv', 'pi'];
-const counts = ref<Record<string, number>>({});
+// Devices the platform cannot see are ticked by the parent; the rest show what is connected.
+const declared = (kind: DeviceKind) => MANIFESTS[kind].detected === 'declared';
+const have = ref<Record<string, boolean>>({});
 const notes = ref<Record<string, string>>({});
 const places = ref<Place[]>([]);
 let loaded = false;
@@ -21,7 +22,7 @@ watch(() => props.inventory, inventory => {
   loaded = true;
   for (const kind of LISTED) {
     const item = inventory.items.find(entry => entry.kind === kind);
-    counts.value[kind] = item?.count ?? (REQUIRED.includes(kind) ? 1 : 0);
+    have.value[kind] = (item?.count ?? 0) > 0;
     notes.value[kind] = item?.note ?? '';
   }
   places.value = inventory.places.map(place => ({ ...place }));
@@ -31,7 +32,10 @@ function save() {
   emit('send', {
     type: 'inventory-set',
     inventory: {
-      items: LISTED.filter(kind => (counts.value[kind] ?? 0) > 0 || notes.value[kind]).map(kind => ({ kind, count: Number(counts.value[kind] ?? 0), note: notes.value[kind] ?? '' })),
+      items: LISTED.flatMap(kind => {
+        const count = declared(kind) && have.value[kind] ? 1 : 0;
+        return count || notes.value[kind] ? [{ kind, count, note: notes.value[kind] ?? '' }] : [];
+      }),
       places: places.value.filter(place => place.name.trim()),
     },
   });
@@ -46,14 +50,12 @@ const capabilityList = (kind: DeviceKind) => MANIFESTS[kind].offers.filter(offer
     <form @submit.prevent="save">
       <fieldset :disabled="disabled">
         <table class="kit">
-          <thead><tr><th>Device</th><th>Owned</th><th>Here now</th><th>Can do</th><th>Note</th></tr></thead>
+          <thead><tr><th>Device</th><th>Here now</th><th>Can do</th><th>Note</th></tr></thead>
           <tbody>
             <tr v-for="kind in LISTED" :key="kind">
               <th>{{ MANIFESTS[kind].name }}<small v-if="MANIFESTS[kind].needs" class="hint"><br>{{ MANIFESTS[kind].needs }}</small></th>
-              <td><input v-model.number="counts[kind]" type="number" min="0" max="20" :disabled="REQUIRED.includes(kind)" :aria-label="`${MANIFESTS[kind].name} owned`"></td>
-              <td :class="(inventory?.connected[kind] ?? 0) > 0 ? 'here' : 'away'">
-                {{ MANIFESTS[kind].detected === 'declared' ? '–' : inventory?.connected[kind] ?? 0 }}
-              </td>
+              <td v-if="declared(kind)"><label class="have"><input v-model="have[kind]" type="checkbox"> We have this</label></td>
+              <td v-else :class="(inventory?.connected[kind] ?? 0) > 0 ? 'here' : 'away'">{{ inventory?.connected[kind] ?? 0 }}</td>
               <td class="hint">{{ capabilityList(kind) }}</td>
               <td><input v-model="notes[kind]" maxlength="80" :aria-label="`${MANIFESTS[kind].name} note`"></td>
             </tr>

@@ -121,7 +121,8 @@ label.stacked textarea { font: inherit; border: 2px solid var(--ink); border-rad
 .kit { width: 100%; border-collapse: collapse; font-size: 14px; }
 .kit th, .kit td { text-align: left; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 .kit td input { padding: 4px 6px; }
-.kit td input[type="number"] { width: 4.5em; flex: none; }
+.kit .have { display: flex; gap: 6px; align-items: center; white-space: nowrap; font-weight: normal; }
+.kit .have input { flex: none; width: auto; }
 .kit .here { color: var(--ok); font-weight: bold; }
 .kit .away { color: var(--muted); }
 .place { display: flex; gap: 8px; margin: 6px 0; }
