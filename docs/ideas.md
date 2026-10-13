@@ -22,3 +22,28 @@ Raised 2026-10-12. Spotify control is now built (decision 53, [music](music.md))
 - To play the Pi's own audio (game sounds, the family's voice takes, generated narration), the WiiM also accepts AirPlay 2, Google Cast and UPnP/DLNA, and has a documented HTTP API (`httpapi.asp?command=setPlayerCmd:play:<url>`) that plays a URL. The Pi would serve the audio file over HTTP and ask the WiiM to play it. Simplest of the options; untested on this unit.
 - Streams to the WiiM arrive a second or more late, so it suits music and ambience; quick game sounds stay on the TV.
 - Next: the WiiM's address and firmware, and whether the user wants Spotify control, the Pi's own sounds, or both.
+
+## Nintendo Switch controllers
+
+Raised 2026-10-13 ("we don't have one, but useful to know"). Nothing tested; there is no Switch in the house.
+
+- **Joy-Cons and the Pro Controller** pair with Linux over Bluetooth (the kernel's `hid-nintendo` driver), and Chromium shows them to the games as ordinary gamepads. In the inventory they are the "Other gamepad" kind: steer, press, and pick a colour with the face buttons. Two Joy-Cons held sideways could be two players' controllers, which suits the cockpit and the platformer.
+- **What would not come through:** motion, HD Rumble and the right Joy-Con's IR camera. The browser's Gamepad API does not expose them, so swinging a Joy-Con like a net in Firefly Jar would not work the way the DualSense does. Reaching them would need a small helper on the Pi that reads the controller directly: a separate decision.
+- **The console itself** cannot run Machine Room or show its pages: the system is closed and has no usable browser.
+- Next, if the family gets one: pair a Joy-Con with the Pi, check it in the TV's `?` diagnostics, and add a manifest if it behaves differently from other gamepads.
+
+## Other machines than the Raspberry Pi
+
+Raised 2026-10-13. Machine Room has two halves, and the Pi does both today: the **server** (Node in Docker: session, database, voice, gamekeeper) and the **TV screen** (Chromium in kiosk mode on `/tv/`, with the controllers plugged into that machine). Anything that does both can stand in for the Pi, and the halves can run on different machines. Nothing below is tested except the Mac.
+
+| Option | What it takes | Notes |
+| --- | --- | --- |
+| Other 64-bit ARM Linux boards (Raspberry Pi 4, Orange Pi 5, Radxa Rock 5) | Little or no change: the image is already built for 64-bit ARM | A Pi 4 is slower, mostly for speech recognition |
+| The family's Mac | Already runs the whole thing in Docker (`machine-room-local`) | Chrome full-screen on an HDMI TV makes it the screen too, with the controllers plugged into the Mac |
+| Intel or AMD mini PCs (such as a fanless N100), an old laptop, a Linux desktop | A second image build for 64-bit Intel: the Dockerfile pins only the ARM downloads of Piper and whisper | Often faster than a Pi and better cooled; the likeliest alternative worth adding |
+| A smart TV, Google TV or Fire TV box, tablet or other laptop, as the screen only | The server runs elsewhere; the device opens `/tv/` | Controllers must connect to that device; the DualSense's extras need Chromium (WebHID), so most TV browsers get basic gamepads or none |
+| Apple TV, Chromecast without Google TV, game consoles | Not possible | No browser, or a browser that cannot use controllers this way, and none can run the server |
+
+Parts that are Pi-specific and would drop out quietly elsewhere: the temperature and power readings in Device status, the Pi helper (restart the TV, reboot, shut down), the kiosk set-up and the deploy scripts. The games and the director do not depend on them. With another machine, "only the Pi and the TV are required" (decision 55) would read "a Linux machine and a screen".
+
+Next, if wanted: an Intel build of the image (Piper and whisper downloads for 64-bit Intel, pinned by checksum like the ARM ones), tried on a mini PC.
