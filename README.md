@@ -20,6 +20,10 @@ Open <http://localhost:8080/tv/> for the TV and <http://localhost:8080/director/
 
 See the [platformer spec](docs/game-modes/platformer.md), [Firefly Jar](docs/game-modes/firefly-jar.md), [cockpit](docs/game-modes/cockpit.md), [director](docs/director.md), [phone app](docs/phone.md), [voice](docs/voice.md), [music](docs/music.md), [gamekeeper](docs/gamekeeper.md), [Pico panel](pico/README.md), [Pi setup and deployment runbook](docs/pi-setup.md), and [project Pi skill](.agents/skills/machine-room-pi/SKILL.md). SSH keys stay ignored and uncommitted.
 
+## Website
+
+`site/` is a small project website (Vite + Vue): *Play with everything everywhere all at once*. It wears the platform's built-in worlds and lists devices and games from the same code the Pi runs. `yarn dev:site` previews it; `yarn build:site` writes static files to `dist/site` that open from any web server. It is not served by the Pi and not published anywhere yet.
+
 ## Start here
 
 1. Read [Vision](docs/vision.md), [Product principles](docs/principles.md), [Ethics](docs/ethics.md), [Credits](docs/credits.md), and [Decisions and open questions](docs/decisions.md).

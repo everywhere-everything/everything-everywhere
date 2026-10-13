@@ -13,7 +13,9 @@
     "deploy": "python3 scripts/pi/deploy.py",
     "test:deploy": "python3 -m unittest discover -s scripts/pi -p 'test_*.py'",
     "test:pico": "python3 -m unittest discover -s pico -p 'test_*.py'",
-    "test:art": "python3 -m unittest discover -s .agents/skills/nasa-public-domain -p 'test_*.py'"
+    "test:art": "python3 -m unittest discover -s .agents/skills/nasa-public-domain -p 'test_*.py'",
+    "build:site": "vite build --config vite.site.config.ts --logLevel warn",
+    "dev:site": "vite --config vite.site.config.ts"
   },
   "dependencies": {
     "@elgato-stream-deck/node": "7.8.0",

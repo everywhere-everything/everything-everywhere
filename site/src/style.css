@@ -1,0 +1,58 @@
+/* The page's colours, letters and corners come from the chosen world (shared/worlds.ts: paintPage). */
+* { box-sizing: border-box; }
+:root {
+  --paper: #141a33; --ink: #f4efe1; --accent: #f2b33d; --sky: #0b1026;
+  --font: "URW Gothic", "Century Gothic", "Avenir Next", system-ui, sans-serif;
+  --radius-panel: 22px; --radius-button: 999px; --radius-field: 14px;
+  --surface: color-mix(in srgb, var(--paper) 92%, var(--ink));
+  --muted: color-mix(in srgb, var(--ink) 68%, var(--paper));
+  --line: color-mix(in srgb, var(--paper) 78%, var(--ink));
+  font-family: var(--font);
+  color: var(--ink); background: var(--paper);
+  transition: background-color 0.6s, color 0.6s;
+}
+body { margin: 0; line-height: 1.55; font-size: 18px; }
+.wrap { width: min(1080px, 100%); margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
+
+.hero {
+  position: relative; overflow: hidden; padding: clamp(56px, 12vh, 120px) 0 clamp(48px, 9vh, 96px);
+  background:
+    radial-gradient(ellipse 55% 90% at 85% 10%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%),
+    radial-gradient(ellipse 50% 80% at 5% 100%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%),
+    linear-gradient(to bottom, var(--sky), var(--paper));
+  border-bottom: 2.5px solid var(--ink);
+}
+.hero > .wrap { position: relative; }
+.name { margin: 0 0 12px; font-weight: bold; letter-spacing: 0.08em; text-transform: uppercase; font-size: 15px; color: var(--accent); }
+h1 { margin: 0; font-size: clamp(40px, 7.5vw, 88px); line-height: 1.02; max-width: 13ch; letter-spacing: -0.01em; }
+.lede { font-size: clamp(19px, 2.2vw, 24px); max-width: 38ch; margin: 24px 0 32px; }
+.worlds { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.worlds span { color: var(--muted); margin-right: 4px; }
+.worlds button {
+  font: inherit; font-size: 16px; font-weight: bold; cursor: pointer; color: var(--ink); background: transparent;
+  border: 2.5px solid var(--ink); border-radius: var(--radius-button); padding: 6px 16px;
+}
+.worlds button[aria-pressed="true"] { background: var(--accent); color: var(--paper); border-color: var(--accent); }
+.worlds button:focus-visible { outline: 3px dashed var(--accent); outline-offset: 3px; }
+.world-lore { margin: 18px 0 0; max-width: 60ch; color: var(--muted); font-size: 16px; min-height: 3.2em; }
+
+main section { padding: clamp(40px, 7vw, 72px) 0; border-bottom: 1.5px solid var(--line); }
+main section:last-child { border-bottom: 0; }
+h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 0 0 16px; max-width: 22ch; }
+h2 span { display: block; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+section > p { max-width: 62ch; }
+
+.devices, .games, .keepers, .principles { list-style: none; padding: 0; margin: 24px 0 0; }
+.devices { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.devices li { padding: 14px 16px; border: 2px solid var(--line); border-radius: var(--radius-field); background: var(--surface); }
+.devices strong { display: block; }
+.devices span { color: var(--muted); font-size: 15px; }
+.games { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.games li { padding: 20px 22px; border: 2.5px solid var(--ink); border-radius: var(--radius-panel); background: var(--surface); }
+.games h3 { margin: 0 0 8px; font-size: 24px; color: var(--accent); }
+.games p { margin: 0; }
+.keepers li, .principles li { padding: 10px 0; border-bottom: 1px solid var(--line); max-width: 70ch; }
+.keepers strong, .principles strong { margin-right: 6px; }
+
+footer { padding: 32px 0 48px; color: var(--muted); font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { :root { transition: none; } }
