@@ -1,6 +1,7 @@
 import type { Connected, Inventory } from './capabilities.ts';
 import type { GamePlan, Parameters } from './plans.ts';
 import type { World, WorldSummary } from './worlds.ts';
+import type { CheckedPart, Preflight, PreflightReport } from './preflight.ts';
 
 // Messages between the Pi's session server, the TV, the director, the kids' phones and the Pico panel.
 export const MAX_PLAYERS = 4;
@@ -77,12 +78,15 @@ export const LOOK_WEATHERS: Record<'platformer' | 'firefly' | 'cockpit', readonl
   platformer: WEATHERS, firefly: ['clear', 'mist', 'snow', 'stars'], cockpit: WEATHERS,
 };
 
-export type Phase = 'waiting' | 'playing';
+// `preflight` is the show that runs through every device before each round (shared/preflight.ts).
+export type Phase = 'waiting' | 'preflight' | 'playing';
 // `round` grows on every start, so the TV can tell a fresh start from a repeated state message.
 export type Session = { game: Game; phase: Phase; round: number; names: string[]; firefly: FireflyDirection; cockpit: CockpitDirection;
   voice: VoiceSetting; music: MusicSetting; look: Look; plan: ActivePlan | null;
   // The family's active world: every game and screen takes on its look and words.
   world: World;
+  // Set while the phase is `preflight`.
+  preflight: Preflight | null;
 };
 
 // What the TV reports about itself, so the director can see the game without looking at the screen.
@@ -166,6 +170,10 @@ export type Command =
   | { type: 'world-build'; brief: string; change: boolean }
   // Set by the server after resolving a world by id; never accepted from a client.
   | { type: 'world-set'; world: World }
+  // A device showed its part of the preflight. `preflight-set` and `preflight-done` come from the server only.
+  | { type: 'preflight-ack'; part: CheckedPart }
+  | { type: 'preflight-set'; preflight: Preflight }
+  | { type: 'preflight-done' }
   // Gamekeeper setup. A null `apiKey` keeps the saved key.
   | { type: 'setup-gamekeeper'; provider: GamekeeperProvider; dailyCapEur: number; eurPerUsd: number }
   | { type: 'setup-anthropic'; apiKey: string }
@@ -275,6 +283,8 @@ export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: nu
   inventory: Inventory & { connected: Connected };
   plans: GamePlan[];
   worlds: WorldSummary[];
+  // The last preflight's results, for Device status.
+  preflight: PreflightReport | null;
   builder: { thinking: boolean; last: { worldId: string; name: string; why: string; at: string } | null; error: string | null };
   designer: { thinking: boolean; last: { planId: string; title: string; why: string; at: string } | null; error: string | null };
 };

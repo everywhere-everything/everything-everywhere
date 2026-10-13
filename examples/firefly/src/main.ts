@@ -4,6 +4,7 @@ import { aimFrom, centredAim, feelingsFor, outputFor, type Aim, type Feeling } f
 import { GardenSound } from './sound.ts';
 import { DirectorLink } from '../../../shared/director-link.ts';
 import { DualSenses, type DualSense } from '../../../shared/dualsense-hid.ts';
+import { PreflightShow } from '../../../shared/preflight-show.ts';
 import { QUIET_OUTPUT } from '../../../shared/dualsense.ts';
 import { Narrator } from '../../../shared/narrator.ts';
 import { PushToTalk } from '../../../shared/push-to-talk.ts';
@@ -17,6 +18,7 @@ const ctx = canvas.getContext('2d')!;
 const sound = new GardenSound();
 const pads = new DualSenses();
 const director = new DirectorLink('firefly');
+const preflight = new PreflightShow(director, () => pads.pads);
 const CALM: FireflyDirection = { rain: false, owl: false, only: null, releases: 0 };
 const narrator = new Narrator(() => director.session);
 const look = new LookLayer();
@@ -125,6 +127,7 @@ function listenWhileMuteHeld() {
 }
 
 function feedback(now: number) {
+  if (preflight.active()) return;
   for (const [slot, pad] of pads.pads.slice(0, 4).entries()) {
     const id = `${slot + 1}:ds`;
     const feeling = feelingsFor(world.events, id, now, feelings.get(id));

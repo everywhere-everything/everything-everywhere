@@ -3,14 +3,15 @@ import { drawIcon } from './deck-icons.ts';
 import { deckLayout } from './deck-layout.ts';
 
 // `colourPanel` says whether the cockpit's deck is the repairer's colour panel right now.
-type Options = { session: () => Session; apply: (command: Command) => void; onChange: () => void; colourPanel?: () => boolean };
+// `stepMs` says how long the preflight's current step has been showing.
+type Options = { session: () => Session; apply: (command: Command) => void; onChange: () => void; colourPanel?: () => boolean; stepMs?: () => number };
 export type Deck = { status: () => DeckStatus; render: () => void; close: () => Promise<void> };
 
 const SCAN_MS = 3000;
 
 // Finds a Stream Deck, keeps its keys in step with the session and turns presses into commands.
 // The library and its native HID addon load lazily, so the server still runs where they are unavailable.
-export async function startDeck({ session, apply, onChange, colourPanel = () => false }: Options): Promise<Deck> {
+export async function startDeck({ session, apply, onChange, colourPanel = () => false, stepMs = () => 0 }: Options): Promise<Deck> {
   let library: typeof import('@elgato-stream-deck/node');
   try {
     library = await import('@elgato-stream-deck/node');
@@ -26,7 +27,7 @@ export async function startDeck({ session, apply, onChange, colourPanel = () => 
 
   async function render() {
     if (!device) return;
-    const layout = deckLayout(session(), colourPanel() ? 'colour-panel' : 'controls');
+    const layout = deckLayout(session(), colourPanel() ? 'colour-panel' : 'controls', stepMs());
     for (const [i, control] of buttons().entries()) {
       if (control.type !== 'button' || control.feedbackType !== 'lcd') continue;
       const icon = layout[i]?.icon ?? { kind: 'blank' as const };

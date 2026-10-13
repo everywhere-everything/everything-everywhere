@@ -27,6 +27,7 @@ import { bindCockpit } from '../../shared/binding.ts';
 import { BUILT_IN_PLANS, checkPlan, type GamePlan } from '../../shared/plans.ts';
 import { BUILT_IN_WORLDS, checkWorld, gameTitle, summary, type World } from '../../shared/worlds.ts';
 import { startDeck, type Deck } from './deck.ts';
+import { answer, currentPart, planPreflight, startPreflight, type PreflightReport } from '../../shared/preflight.ts';
 import { DEFAULT_ELEVENLABS_MODEL, applyCommand, familyOf, parseCommand, restoreSession } from './session.ts';
 
 // `deck` looks for a Stream Deck; tests leave it off so they never touch real USB devices.
@@ -41,6 +42,8 @@ export type Options = {
   store?: Store;
   // The gamekeeper's model providers and the Pi helper; the gamekeeper needs the database too.
   ai?: { claude: Provider; openai: Provider; helper?: Helper };
+  // Multiplies each preflight step's length; tests run it fast.
+  preflightPace?: number;
 };
 export type Running = { server: Server; port: number; securePort: number | undefined; close: () => Promise<void> };
 
@@ -141,6 +144,7 @@ const noUsage = () => ({ calls: 0, costUsd: 0, inputTokens: 0, outputTokens: 0, 
 
 export async function startServer({
   dist, port, host, statusEveryMs = 2000, healthRoot = '/', deck: useDeck = false, tls, speech, listener, music, spotify, musicEveryMs = 10_000, store, ai,
+  preflightPace = 1,
 }: Options): Promise<Running> {
   // Built-in worlds first, then the family's own (checked again, as anything read back from storage is).
   function allWorlds(): World[] {
@@ -288,6 +292,7 @@ export async function startServer({
       inventory: { ...(store?.get('inventory') ?? STARTING_INVENTORY), connected: connected() },
       plans: allPlans(),
       worlds: allWorlds().map(summary),
+      preflight: preflightReport,
       designer: designerState,
       builder: builderState,
       story: storyteller?.status() ?? {
@@ -514,12 +519,63 @@ export async function startServer({
     if (seen) for (const change of describeChanges(seen, now)) note(change);
     seen = now;
   }
+  // The preflight: the server walks through the steps; each screen and device shows its own part from the session.
+  let preflightTimer: ReturnType<typeof setTimeout> | undefined;
+  let deckTicker: ReturnType<typeof setInterval> | undefined;
+  let preflightReport: PreflightReport | null = null;
+  let stepStartedAt = 0;
+  const speakerPlaying = () => Boolean(music?.status().playing && music.status().playing?.paused === false);
+  function beginPreflight() {
+    const ready = music?.status().spotify === 'ready' && music.status().device ? 'ready' : 'absent';
+    const preflight = startPreflight(planPreflight(connected(), ready));
+    // Spotify can take a while, so the music is asked for now and plays on into the round.
+    if (session.music.auto === 'on' && !storyteller?.ownsMusic()) startMusic('preflight');
+    apply({ type: 'preflight-set', preflight });
+    enterStep();
+  }
+  function enterStep() {
+    const preflight = session.preflight;
+    if (!preflight) return;
+    const part = currentPart(preflight);
+    stepStartedAt = Date.now();
+    clearInterval(deckTicker);
+    // The Stream Deck's keys light one after another, so the deck is redrawn through its step.
+    if (part === 'stream-deck' && deck?.status()) {
+      deckTicker = setInterval(() => deck?.render(), 120);
+      apply({ type: 'preflight-ack', part });
+    }
+    if (part === 'speaker' && speakerPlaying()) apply({ type: 'preflight-ack', part });
+    deck?.render();
+    preflightTimer = setTimeout(() => {
+      const now = session.preflight;
+      if (!now) return;
+      if (currentPart(now) === 'speaker' && speakerPlaying()) apply({ type: 'preflight-ack', part: 'speaker' });
+      if (now.step + 1 >= now.steps.length) return endPreflight('finished');
+      apply({ type: 'preflight-set', preflight: { ...session.preflight!, step: now.step + 1 } });
+      enterStep();
+    }, preflight.steps[preflight.step].ms * preflightPace);
+  }
+  function endPreflight(ended: PreflightReport['ended']) {
+    clearTimeout(preflightTimer);
+    clearInterval(deckTicker);
+    if (session.preflight) {
+      preflightReport = { at: new Date().toISOString(), ended, results: session.preflight.results };
+      const results = Object.values(preflightReport.results);
+      note({ kind: 'game', message: `Preflight ${ended}: ${results.filter(result => result === 'answered').length} of ${results.length} devices answered` });
+    }
+    apply({ type: 'preflight-done' });
+    pushStatus();
+  }
+
   // Music commands call Spotify, then show the result on the dashboard.
   // With a gamekeeper the art director chooses for the game and world; without one, the world's kept songs play.
-  function startMusic() {
+  function startMusic(moment: 'round' | 'preflight' = 'round') {
     if (!music || music.status().spotify === 'not-set-up') return;
+    const brief = moment === 'preflight'
+      ? `Music for the preflight, the wake-up show before a round of ${gameTitle(session.world, session.game)}, playing on as the round's background. Start with an instrumental song that begins quietly and builds. Keep the look as it is.`
+      : `Music for a round of ${gameTitle(session.world, session.game)} starting now. Keep the look as it is.`;
     if (artDirector && music.status().playing?.paused !== false) {
-      void artDirector.direct({ game: session.game, brief: `Music for a round of ${gameTitle(session.world, session.game)} starting now. Keep the look as it is.` })
+      void artDirector.direct({ game: session.game, brief })
         .then(decision => {
           if (decision?.music.action === 'play') playMusic(decision.music, decision.volume);
           else withMusic(m => m.playKept().then(() => {}));
@@ -642,9 +698,17 @@ export async function startServer({
       case 'music-search': return withMusic(m => m.search(command.query));
       case 'music-keep': music?.keep(command.song); note(describeCommand(command, session, session)!); return pushStatus();
       case 'music-forget': music?.forget(command.uri, command.list); return pushStatus();
-      // Each round starts with music for its game and world, unless a story chapter brings its own.
-      case 'start': if (session.music.auto === 'on' && !storyteller?.ownsMusic()) startMusic(); break;
-      case 'stop': if (session.music.auto === 'on' && session.phase === 'playing') withMusic(m => m.pause()); break;
+      // A start from the waiting screen runs the preflight first; a start during it skips the rest.
+      case 'start':
+        if (session.phase === 'waiting') return beginPreflight();
+        if (session.phase === 'preflight') return endPreflight('skipped');
+        // Each round starts with music for its game and world, unless a story chapter brings its own.
+        if (session.music.auto === 'on' && !storyteller?.ownsMusic()) startMusic();
+        break;
+      case 'stop': if (session.music.auto === 'on' && session.phase !== 'waiting') withMusic(m => m.pause()); break;
+      case 'preflight-ack':
+        if (session.preflight) apply({ type: 'preflight-set', preflight: answer(session.preflight, command.part) });
+        return;
       case 'setup-elevenlabs':
       case 'setup-elevenlabs-forget':
       case 'setup-spotify':
@@ -656,6 +720,7 @@ export async function startServer({
     }
     const next = applyCommand(session, command);
     if (next === session) return;
+    if (next.phase !== 'preflight') clearTimeout(preflightTimer);
     if (next.game !== session.game) view = undefined;
     const said = describeCommand(command, session, next);
     const before = session;
@@ -669,7 +734,7 @@ export async function startServer({
   // The deck turns into the repairer's colour panel when nothing better is here to pick colours with.
   const deckIsColourPanel = () => bindCockpit(store?.get('inventory') ?? STARTING_INVENTORY, connected(), session.plan?.game === 'cockpit' ? session.plan.parameters.faults : undefined)
     .some(item => item.role === 'repairer' && item.capability === 'pick-colour' && item.kind === 'stream-deck');
-  deck = useDeck ? await startDeck({ session: () => session, colourPanel: deckIsColourPanel, apply, onChange: () => void status().then(text => broadcast(text, watchers)) }) : undefined;
+  deck = useDeck ? await startDeck({ session: () => session, colourPanel: deckIsColourPanel, apply, stepMs: () => Date.now() - stepStartedAt, onChange: () => void status().then(text => broadcast(text, watchers)) }) : undefined;
   // Health is read only while someone is watching.
   note({ kind: 'system', message: 'Server started' });
   const watcher = setInterval(() => { noticeChanges(); storyteller?.tick(); }, 5000);

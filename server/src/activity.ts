@@ -10,8 +10,9 @@ const ENGINE_WORDS: Record<EngineState, string> = { ready: 'ready', missing: 'no
 export function describeCommand(command: Command, before: Session, after: Session): Note | undefined {
   switch (command.type) {
     case 'select-game': return after.game !== before.game ? { kind: 'game', message: `Game chosen: ${GAME_TITLES[after.game]}` } : undefined;
-    case 'start': return { kind: 'game', message: `Round ${after.round} started: ${GAME_TITLES[after.game]}` };
-    case 'stop': return before.phase === 'playing' ? { kind: 'game', message: `Round ${before.round} stopped` } : undefined;
+    case 'start':
+    case 'preflight-done': return { kind: 'game', message: `Round ${after.round} started: ${GAME_TITLES[after.game]}` };
+    case 'stop': return before.phase !== 'waiting' ? { kind: 'game', message: `Round ${before.round} stopped` } : undefined;
     case 'rename': return after !== before ? { kind: 'game', message: `Player ${command.slot + 1} renamed` } : undefined;
     case 'voice-narrator': return after !== before ? { kind: 'voice', message: `Narrator ${command.narrator}` } : undefined;
     case 'voice-engine': return after !== before ? { kind: 'voice', message: `Narrator voice: ${command.engine === 'piper' ? 'Piper' : 'ElevenLabs'}` } : undefined;

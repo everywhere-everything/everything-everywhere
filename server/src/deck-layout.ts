@@ -2,12 +2,15 @@ import { FIREFLY_COLOURS, GAMES } from '../../shared/protocol.ts';
 import type { PartColour } from '../../shared/protocol.ts';
 import type { Command, Session } from '../../shared/protocol.ts';
 import type { Icon } from './deck-icons.ts';
+import { currentPart, rgb } from '../../shared/preflight.ts';
 
 export type Key = { icon: Icon; command: Command | undefined };
 
 // The Stream Deck Mini's six keys, left to right then top to bottom. Larger decks leave the rest blank.
 // `colour-panel` turns the cockpit's deck into the repairer's four colour buttons (see shared/binding.ts).
-export function deckLayout(session: Session, mode: 'controls' | 'colour-panel' = 'controls'): Key[] {
+// `stepMs` is how long the preflight's current step has been showing.
+export function deckLayout(session: Session, mode: 'controls' | 'colour-panel' = 'controls', stepMs = 0): Key[] {
+  if (session.phase === 'preflight') return preflightKeys(session, stepMs);
   const playing = session.phase === 'playing';
   const start: Key = { icon: { kind: 'start', again: playing }, command: { type: 'start' } };
   const next = GAMES[(GAMES.indexOf(session.game) + 1) % GAMES.length];
@@ -41,4 +44,22 @@ export function deckLayout(session: Session, mode: 'controls' | 'colour-panel' =
     { icon: { kind: 'only', colour: only }, command: { type: 'firefly-only', colour: nextColour } },
     game,
   ];
+}
+
+// The preflight's spark lights the keys one after another in the world's accent colour, then they glow softly
+// until the finale lights them all. No key does anything meanwhile: the parent skips from the director.
+const PREFLIGHT_KEYS = 6;
+function preflightKeys(session: Session, stepMs: number): Key[] {
+  const preflight = session.preflight!;
+  const colour = rgb(session.world.palette.accent);
+  const part = currentPart(preflight);
+  const reached = preflight.steps.findIndex(step => step.part === 'stream-deck') <= preflight.step;
+  const glow = (level: number): Key => ({ icon: level ? { kind: 'glow', colour, level } : { kind: 'blank' }, command: undefined });
+  if (part === 'finale') return Array.from({ length: PREFLIGHT_KEYS }, () => glow(4));
+  if (part === 'stream-deck') {
+    const step = preflight.steps[preflight.step];
+    const lit = Math.floor((stepMs / step.ms) * (PREFLIGHT_KEYS + 1));
+    return Array.from({ length: PREFLIGHT_KEYS }, (_, i) => glow(i < lit ? 4 : i === lit ? 2 : 0));
+  }
+  return Array.from({ length: PREFLIGHT_KEYS }, () => glow(reached ? 1 : 0));
 }

@@ -23,6 +23,8 @@ export type Icon =
   | { kind: 'rain'; on: boolean }
   | { kind: 'owl'; awake: boolean }
   | { kind: 'only'; colour: FireflyColour | null }
+  // The preflight's light: the world's colour at `level` 1 (soft) to 4 (full).
+  | { kind: 'glow'; colour: Rgb; level: number }
   | { kind: 'blank' };
 
 class Canvas {
@@ -194,6 +196,12 @@ export function drawIcon(icon: Icon, size: number): Uint8Array {
           canvas.circle(x, y, 0.1, FIREFLY_RGB[colour]);
         }
       }
+      return canvas.pixels;
+    }
+    case 'glow': {
+      const canvas = new Canvas(size, [0, 0, 0]);
+      canvas.circle(0.5, 0.5, 0.48, icon.colour, icon.level / 4);
+      canvas.circle(0.5, 0.5, 0.18, [255, 255, 255], icon.level === 4 ? 0.7 : 0);
       return canvas.pixels;
     }
     case 'blank':

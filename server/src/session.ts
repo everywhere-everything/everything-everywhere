@@ -4,6 +4,7 @@ import { CLIENT_ID, DEFAULT_DEVICE } from './spotify.ts';
 import { DEVICE_KINDS, type Inventory } from '../../shared/capabilities.ts';
 import { checkPlan } from '../../shared/plans.ts';
 import { BUILT_IN_WORLDS, DEFAULT_WORLD, checkWorld, type World } from '../../shared/worlds.ts';
+import { PREFLIGHT_PARTS } from '../../shared/preflight.ts';
 
 export const DEFAULT_ELEVENLABS_MODEL = 'eleven_multilingual_v2';
 // Keys and IDs are single words of letters, digits and a few separators.
@@ -19,6 +20,7 @@ export function createSession(): Session {
     look: USUAL_LOOK,
     plan: null,
     world: DEFAULT_WORLD,
+    preflight: null,
   };
 }
 
@@ -43,6 +45,10 @@ export function parseCommand(raw: unknown): Command | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
   const message = raw as Record<string, unknown>;
   if (message.type === 'start' || message.type === 'stop') return { type: message.type };
+  if (message.type === 'preflight-ack') {
+    const part = PREFLIGHT_PARTS.find(item => item === message.part);
+    if (part && part !== 'finale') return { type: 'preflight-ack', part };
+  }
   if (message.type === 'rename' && Number.isInteger(message.slot) && typeof message.name === 'string') {
     const slot = message.slot as number;
     if (slot >= 0 && slot < MAX_PLAYERS) return { type: 'rename', slot, name: cleanName(message.name) };
@@ -261,11 +267,14 @@ function parseTvStatus(raw: unknown): TvStatus | undefined {
 
 export function applyCommand(session: Session, command: Command): Session {
   switch (command.type) {
-    case 'start': {
+    case 'start':
+    case 'preflight-done': {
       const fresh = createSession();
-      return { ...session, phase: 'playing', round: session.round + 1, firefly: fresh.firefly, cockpit: { ...fresh.cockpit, pilot: session.cockpit.pilot } };
+      return { ...session, phase: 'playing', preflight: null, round: session.round + 1, firefly: fresh.firefly, cockpit: { ...fresh.cockpit, pilot: session.cockpit.pilot } };
     }
-    case 'stop': return session.phase === 'waiting' ? session : { ...session, phase: 'waiting' };
+    case 'preflight-set': return { ...session, phase: 'preflight', preflight: command.preflight };
+    case 'preflight-ack': return session;
+    case 'stop': return session.phase === 'waiting' ? session : { ...session, phase: 'waiting', preflight: null };
     case 'tv-status':
     case 'cockpit-repair':
     case 'cockpit-feedback':

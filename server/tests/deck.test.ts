@@ -87,3 +87,16 @@ test('as the repairer\'s colour panel, the cockpit deck tightens parts in four c
   assert.deepEqual(keys.slice(0, 4).map(key => key.command), ['red', 'yellow', 'green', 'blue'].map(colour => ({ type: 'cockpit-repair', action: { kind: 'tighten', colour } })));
   assert.deepEqual(keys.map(key => drawIcon(key.icon, 72).length), keys.map(() => 72 * 72 * 3));
 });
+
+test('during the preflight the keys light one after another in the world colour and do nothing', () => {
+  const steps = [{ part: 'tv' as const, ms: 1000 }, { part: 'stream-deck' as const, ms: 700 }, { part: 'finale' as const, ms: 1000 }];
+  const session = applyCommand(createSession(), { type: 'preflight-set', preflight: { steps, step: 1, results: {} } });
+
+  const halfway = deckLayout(session, 'controls', 350);
+  const finale = deckLayout({ ...session, preflight: { ...session.preflight!, step: 2 } });
+
+  assert.deepEqual(halfway.map(key => (key.icon.kind === 'glow' ? key.icon.level : 0)), [4, 4, 4, 2, 0, 0]);
+  assert.ok(finale.every(key => key.icon.kind === 'glow' && key.icon.level === 4));
+  assert.ok([...halfway, ...finale].every(key => key.command === undefined));
+  assert.equal(drawIcon(halfway[0].icon, 72).length, 72 * 72 * 3);
+});

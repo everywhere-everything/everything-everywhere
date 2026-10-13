@@ -8,6 +8,7 @@ import { DirectorLink } from '../../../shared/director-link.ts';
 import type { Session } from '../../../shared/protocol.ts';
 import { Narrator } from '../../../shared/narrator.ts';
 import { LookLayer } from '../../../shared/look.ts';
+import { PreflightShow } from '../../../shared/preflight-show.ts';
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = get<HTMLCanvasElement>('game');
@@ -30,6 +31,8 @@ let reason = 'Ready when you are.';
 let names: string[] = [];
 let round: number | undefined;
 const director = new DirectorLink('platformer');
+// The platformer reads controllers through the Gamepad API, so the preflight only rumbles them.
+new PreflightShow(director);
 // The platformer has the family's own voice takes; the narrator here only speaks for the storyteller.
 const narrator = new Narrator(() => director.session);
 director.onNarrate = url => narrator.play(url);

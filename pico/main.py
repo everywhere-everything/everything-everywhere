@@ -7,7 +7,7 @@ import network
 
 import config
 import wifi_secrets
-from panel import Debouncer, HELLO, latest_view, lights_for, repair_message
+from panel import Debouncer, HELLO, PREFLIGHT_ACK, latest_preflight, latest_view, lights_for, preflight_lights, repair_message
 from ws import Client, Closed
 
 led = machine.Pin('LED', machine.Pin.OUT)
@@ -53,13 +53,23 @@ def run():
     print('Connected to', config.SERVER_HOST)
     led.on()
     view = None
+    preflight = None
+    preflight_since = 0
     flash = None
     buzz_until = 0
     last_ping = time.ticks_ms()
     while True:
         now = time.ticks_ms()
         before = view
-        view = latest_view(client.receive(), view)
+        messages = client.receive()
+        view = latest_view(messages, view)
+        was = preflight['part'] if preflight else None
+        preflight = latest_preflight(messages, preflight)
+        # The spark reaches the panel: a buzz, the lights fill, and the panel tells the server it answered.
+        if preflight and preflight['part'] == 'pico-panel' and was != 'pico-panel':
+            preflight_since = now
+            buzz_until = now + 300
+            client.send(PREFLIGHT_ACK)
         # A rising malfunction means a wrong repair: buzz in the repairer's hands.
         if motor and view and before and view.get('malfunction', 0) > before.get('malfunction', 0):
             buzz_until = now + 400
@@ -69,7 +79,10 @@ def run():
             if debouncers[colour].update(pin.value() == 0, now):
                 client.send(repair_message(colour))
                 flash = (colour, now + 150)
-        show(lights_for(view, config.NEOPIXEL_COUNT, now, flash))
+        if preflight:
+            show(preflight_lights(preflight, config.NEOPIXEL_COUNT, time.ticks_diff(now, preflight_since)))
+        else:
+            show(lights_for(view, config.NEOPIXEL_COUNT, now, flash))
         # Saying hello again now and then keeps the connection busy, so a dead link is noticed.
         if time.ticks_diff(now, last_ping) > 20000:
             client.send(HELLO)

@@ -101,7 +101,11 @@ test('a director start reaches the TV with the names', async t => {
   const renamed = nextMessage(tv.socket);
   director.socket.send(JSON.stringify({ type: 'rename', slot: 0, name: 'Ada' }));
   await renamed;
-  const started = nextMessage(tv.socket);
+  const preflight = nextMessage(tv.socket);
+  director.socket.send(JSON.stringify({ type: 'start' }));
+  await preflight;
+  // A second start skips the rest of the preflight.
+  const started = nextMessage(tv.socket, 'session', message => message.session.phase === 'playing');
   director.socket.send(JSON.stringify({ type: 'start' }));
   const message = await started;
 
@@ -110,6 +114,45 @@ test('a director start reaches the TV with the names', async t => {
   assert.equal(message.session.phase, 'playing');
   assert.equal(message.session.round, 1);
   assert.deepEqual(message.session.names, ['Ada', '', '', '']);
+  tv.socket.close(); director.socket.close();
+});
+
+test('a start runs the preflight step by step, then the round begins by itself', async t => {
+  const { running, cleanup } = await fixture(undefined, { preflightPace: 0.01 });
+  t.after(cleanup);
+  const tv = await connect(running.port);
+
+  const sessions: any[] = [];
+  tv.socket.on('message', data => { const message = JSON.parse(String(data)); if (message.type === 'session') sessions.push(message.session); });
+  const playing = nextMessage(tv.socket, 'session', message => message.session.phase === 'playing');
+  tv.socket.send(JSON.stringify({ type: 'start' }));
+  const message = await playing;
+
+  const parts = [...new Set(sessions.filter(session => session.phase === 'preflight').map(session => session.preflight.steps[session.preflight.step].part))];
+  assert.deepEqual(parts, ['tv', 'finale']);
+  assert.equal(message.session.round, 1);
+  assert.equal(message.session.preflight, null);
+  tv.socket.close();
+});
+
+test('a device that shows its part answers, and the director sees who did', async t => {
+  const { running, cleanup } = await fixture();
+  t.after(cleanup);
+  const tv = await connect(running.port);
+  const director = await connect(running.port);
+
+  const preflight = nextMessage(tv.socket, 'session', message => message.session.phase === 'preflight');
+  director.socket.send(JSON.stringify({ type: 'start' }));
+  await preflight;
+  const answered = nextMessage(tv.socket, 'session', message => message.session.preflight?.results.tv === 'answered');
+  tv.socket.send(JSON.stringify({ type: 'preflight-ack', part: 'tv' }));
+  await answered;
+  const report = nextMessage(director.socket, 'status', message => message.status.preflight !== null);
+  director.socket.send(JSON.stringify({ type: 'start' }));
+  const { status } = await report;
+
+  assert.equal(status.preflight.ended, 'skipped');
+  assert.deepEqual(status.preflight.results, { tv: 'answered' });
   tv.socket.close(); director.socket.close();
 });
 

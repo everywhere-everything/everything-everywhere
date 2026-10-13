@@ -16,6 +16,7 @@ export class DirectorLink {
   // A storyteller line to play: `url` serves it in the narrator's voice.
   onNarrate: (url: string) => void = () => {};
   private socket: WebSocket | undefined;
+  private watchers: ((session: Session) => void)[] = [];
 
   constructor(game: Game) {
     this.game = game;
@@ -37,12 +38,18 @@ export class DirectorLink {
       this.directorUrls = message.directorUrls;
       this.phoneUrls = message.phoneUrls;
       this.onSession(message.session);
+      for (const watcher of this.watchers) watcher(message.session);
     };
     // Once directed, keep the last session and keep trying; the game carries on meanwhile.
     socket.onclose = () => {
       if (this.mode === 'connecting') this.mode = 'standalone';
       else setTimeout(() => this.connect(), 1500);
     };
+  }
+
+  // For parts shared by every game, such as the preflight, alongside the game's own `onSession`.
+  watch(watcher: (session: Session) => void): void {
+    this.watchers.push(watcher);
   }
 
   // Tells the storyteller about a moment in the game (see GAME_EVENTS).

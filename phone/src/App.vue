@@ -7,6 +7,11 @@ import { WORD_SLOTS } from '../../shared/worlds.ts';
 import MotifSky from '../../shared/MotifSky.vue';
 import PilotScreen from './PilotScreen.vue';
 import RepairScreen from './RepairScreen.vue';
+import PreflightFlash from './PreflightFlash.vue';
+import { readySoundOnTouch } from '../../shared/tune.ts';
+
+// The preflight's tune can only play once the phone has been touched.
+readySoundOnTouch();
 
 // Which seat this phone sits next to is remembered on the phone; it only matters for comfort.
 const SEAT_KEY = 'machine-room-seat';
@@ -53,6 +58,8 @@ onInput(input => {
         {{ item === 'left' ? '◀ Left seat' : 'Right seat ▶' }}
       </button>
     </section>
+
+    <PreflightFlash v-else-if="session?.phase === 'preflight' && session.preflight" :session="session" @send="send" />
 
     <section v-else-if="!inCockpit" class="idle">
       <MotifSky v-if="session" :motif="session.world.motif" :ink="session.world.palette.ink" :accent="session.world.palette.accent" />

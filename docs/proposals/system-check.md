@@ -1,6 +1,6 @@
-# The wake-up: a system check that is also the show
+# Preflight: a system check that is also the show
 
-Status: **proposal, not built**. Raised 2026-10-13.
+Status: **step 1 built** (decision 68), not yet tried on the Pi. Raised 2026-10-13. Decided by the user: it runs at **every** start, it **does not wait** for the children (each device answers by showing its part), and it is called **Preflight**. The microphone step is dropped, since nobody waits to shout.
 
 The user: an exciting system check that runs at game start and uses every device. It changes colour and passes sounds and music from the TV to the speaker, to the phone, to the controller. It doubles as a system check and a demo of everything the room can do.
 

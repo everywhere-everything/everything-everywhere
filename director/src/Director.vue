@@ -19,6 +19,7 @@ watch(session, value => {
 });
 
 const playing = computed(() => session.value?.phase === 'playing');
+const preflight = computed(() => session.value?.phase === 'preflight');
 // The gamekeeper's chat appears once a model is set up on the setup page.
 const chatReady = computed(() => {
   const keeper = report.value?.gamekeeper;
@@ -26,7 +27,7 @@ const chatReady = computed(() => {
 });
 const status = computed(() => {
   if (link.value !== 'connected') return link.value === 'connecting' ? 'Connecting to the TV…' : 'The TV is out of reach. Trying again…';
-  return playing.value ? 'Playing' : 'The TV is waiting for you';
+  return playing.value ? 'Playing' : preflight.value ? 'Preflight: waking every device' : 'The TV is waiting for you';
 });
 
 // A plan switches the TV to its game with its settings; "no plan" keeps the game as it is.
@@ -83,8 +84,8 @@ function start() {
         </fieldset>
 
         <div class="actions">
-          <button type="submit" :disabled="link !== 'connected'">{{ playing ? 'Start again' : 'Start' }}</button>
-          <button type="button" :disabled="link !== 'connected' || !playing" @click="send({ type: 'stop' })">Stop</button>
+          <button type="submit" :disabled="link !== 'connected'">{{ playing ? 'Start again' : preflight ? 'Skip preflight' : 'Start' }}</button>
+          <button type="button" :disabled="link !== 'connected' || !(playing || preflight)" @click="send({ type: 'stop' })">Stop</button>
         </div>
       </form>
       <LivePanel :story-on="chatReady && report?.story.mode !== 'off'" />

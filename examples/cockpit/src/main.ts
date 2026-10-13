@@ -5,6 +5,7 @@ import type { DualSenseState } from '../../../shared/dualsense.ts';
 import { CockpitSound } from './sound.ts';
 import { DirectorLink } from '../../../shared/director-link.ts';
 import { DualSenses } from '../../../shared/dualsense-hid.ts';
+import { PreflightShow } from '../../../shared/preflight-show.ts';
 import { QUIET_OUTPUT } from '../../../shared/dualsense.ts';
 import { Narrator } from '../../../shared/narrator.ts';
 import { PushToTalk } from '../../../shared/push-to-talk.ts';
@@ -21,6 +22,7 @@ const ctx = canvas.getContext('2d')!;
 const sound = new CockpitSound();
 const pads = new DualSenses();
 const director = new DirectorLink('cockpit');
+const preflight = new PreflightShow(director, () => pads.pads);
 const CALM: CockpitDirection = { pilot: 'left', breaks: 0, fixes: 0 };
 const narrator = new Narrator(() => director.session);
 const look = new LookLayer();
@@ -205,6 +207,7 @@ function narrate(event: WorldEvent, time: number) {
 
 function feedback(now: number) {
   jolt = joltFor(world.events, now, jolt);
+  if (preflight.active()) return;
   const pilot = pilotPad();
   for (const pad of pads.pads) {
     const role = pad === pilot ? 'pilot' : pads.pads.length > 1 ? 'repair' : 'resting';

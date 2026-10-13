@@ -26,7 +26,7 @@ const time = (at: string) => new Date(at).toLocaleTimeString([], { hour: '2-digi
 <template>
   <section v-if="session" class="panel live" aria-labelledby="live-heading">
     <h2 id="live-heading">Live: {{ gameTitle(session.world, session.game) }}</h2>
-    <p class="hint">{{ playing ? 'Playing now.' : 'Waiting to start. Press Start under Tonight.' }}</p>
+    <p class="hint">{{ playing ? 'Playing now.' : session.phase === 'preflight' ? 'Preflight: the spark is going round every device. Play starts by itself.' : 'Waiting to start. Press Start under Tonight.' }}</p>
     <CockpitPanel
       v-if="session.game === 'cockpit'"
       :direction="session.cockpit" :names="session.names" :inventory="status?.inventory"

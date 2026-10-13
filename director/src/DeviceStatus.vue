@@ -5,6 +5,7 @@ import { computed, inject, ref, watch } from 'vue';
 import { preferredUrl } from './qr.ts';
 import QrCode from './QrCode.vue';
 import type { Status, ThrottleFlag } from '../../shared/protocol.ts';
+import { PREFLIGHT_LABELS, type CheckedPart } from '../../shared/preflight.ts';
 
 const props = defineProps<{ status: Status | undefined }>();
 // Games go by their names in the family's world.
@@ -27,6 +28,17 @@ function duration(seconds: number): string {
 
 type Level = 'ok' | 'warn' | 'bad' | 'unknown';
 type Row = { label: string; value: string; level: Level };
+
+// The last preflight: which devices showed their part. One that stayed silent is worth a look before playing.
+const preflight = computed(() => {
+  const report = props.status?.preflight;
+  if (!report) return undefined;
+  const rows: Row[] = (Object.entries(report.results) as [CheckedPart, string][]).map(([part, result]) => ({
+    label: PREFLIGHT_LABELS[part], value: result === 'answered' ? 'answered' : 'no answer', level: result === 'answered' ? 'ok' : 'warn',
+  }));
+  const at = new Date(report.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return { rows, when: `${report.ended === 'skipped' ? 'Skipped' : 'Ran'} at ${at}` };
+});
 
 const pi = computed<Row[]>(() => {
   const health = props.status?.health;
@@ -124,6 +136,11 @@ watch(() => props.status?.music.volume, value => { if (value !== null && value !
       <div v-if="others.length">
         <h3>Connected</h3>
         <dl><template v-for="row in others" :key="row.label"><dt>{{ row.label }}</dt><dd :class="row.level">{{ row.value }}</dd></template></dl>
+      </div>
+      <div v-if="preflight">
+        <h3>Preflight</h3>
+        <p class="hint">{{ preflight.when }}</p>
+        <dl><template v-for="row in preflight.rows" :key="row.label"><dt>{{ row.label }}</dt><dd :class="row.level">{{ row.value }}</dd></template></dl>
       </div>
       <div v-if="music">
         <h3>Music</h3>
