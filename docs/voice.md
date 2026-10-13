@@ -11,7 +11,7 @@ The TV games say what happens: the cockpit's countdown, each fault ("Het rode on
 | ElevenLabs | Cloud | Only the fixed sentences in `shared/phrases.ts`: no names, nothing a child said. Each is made once and cached in the Pi's data folder, so after the first time it works offline and costs nothing |
 | Piper (`nl_NL-alex-medium`) | On the Pi | Everything else (sentences with a player's name), and every sentence when ElevenLabs is off, not set up or failing |
 
-The director's **Voice** panel turns the narrator on or off, picks the voice, plays a test sentence on the laptop, and shows whether Piper, ElevenLabs and speech recognition are ready. M on the TV mutes sound and narrator together. At start-up the server makes every fixed sentence ahead of time (ElevenLabs first, then Piper), so narration plays straight away.
+The **Voice** panel on the director's setup page turns the narrator on or off, picks the voice, plays a test sentence on the laptop, and shows whether Piper, ElevenLabs and speech recognition are ready. M on the TV mutes sound and narrator together. At start-up the server makes every fixed sentence ahead of time (ElevenLabs first, then Piper), so narration plays straight away.
 
 Sentences with names are made into a temporary file, read and deleted, so spoken names are not cached. (The names themselves are kept in the Pi's database since decision 54.)
 
@@ -24,7 +24,7 @@ The cache is per voice and model, so a new voice ID gets new recordings; old one
 
 ## Speech recognition (push-to-talk)
 
-Hold a DualSense's **mute button** at the TV (or V on a keyboard) and speak; let go to finish. The mute light glows while listening. The TV records from the controller's own microphone (the input named "DualSense"/"Wireless Controller"; otherwise the default microphone), at most 14 seconds, and posts it to the Pi. whisper.cpp (`ggml-base-q5_1`, Dutch) turns it into text. The text shows on the TV ("Ik hoorde: …") and in the director's Voice panel for a minute, and is then forgotten.
+Hold a DualSense's **mute button** at the TV (or V on a keyboard) and speak; let go to finish. The mute light glows while listening. The TV records from the controller's own microphone (the input named "DualSense"/"Wireless Controller"; otherwise the default microphone), at most 14 seconds, and posts it to the Pi. whisper.cpp (`ggml-base-q5_1`, Dutch) turns it into text. The text shows on the TV ("Ik hoorde: …") and in the Voice panel on the setup page for a minute, and is then forgotten.
 
 Privacy: the recording exists in the TV page's memory and, while whisper reads it, in a temporary file in the container's memory-only `/tmp`. Neither the audio nor the text is stored, logged or sent anywhere else (AGENTS.md rule 7). The kiosk is allowed the microphone by Chromium policy (`AudioCaptureAllowedUrls`, written by `--setup`).
 

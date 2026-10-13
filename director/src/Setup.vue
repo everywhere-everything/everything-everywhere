@@ -2,9 +2,10 @@
 import { inject, ref } from 'vue';
 import type { Connection } from '../../shared/connection.ts';
 import SetupPanel from './SetupPanel.vue';
+import VoicePanel from './VoicePanel.vue';
 
 // The parent's one-off set-up, a page of its own: credentials for ElevenLabs and Spotify.
-const { link, status, phoneUrls, send } = inject<Connection>('connection')!;
+const { link, session, status, phoneUrls, send } = inject<Connection>('connection')!;
 const emit = defineEmits<{ navigate: [page: 'director'] }>();
 
 // After a Spotify login the Pi sends the browser back here with the outcome.
@@ -24,6 +25,7 @@ if (spotifyResult) history.replaceState(null, '', location.pathname);
     </p>
     <p v-if="notice" class="notice" role="status">{{ notice }}</p>
     <div class="layout">
+      <VoicePanel v-if="session" :setting="session.voice" :status="status?.voice" :disabled="link !== 'connected'" @send="send" />
       <SetupPanel :status="status?.setup" :phone-urls="phoneUrls" :disabled="link !== 'connected'" @send="send" />
     </div>
   </main>

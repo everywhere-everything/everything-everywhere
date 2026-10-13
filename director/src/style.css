@@ -5,7 +5,7 @@
   color: var(--ink); background: var(--paper);
 }
 body { margin: 0; }
-main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+main { padding: 24px clamp(16px, 3vw, 40px) 48px; }
 .layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; align-items: start; }
 h2 { font-size: 18px; margin: 0 0 8px; }
 .panel { border: 2.5px solid var(--ink); border-radius: 18px 14px 20px 12px; padding: 14px 16px; background: #fbf7ee; }

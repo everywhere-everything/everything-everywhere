@@ -1,4 +1,4 @@
-# Director
+# Machine room director
 
 Status: **decided for the prototype** (decision 44). The first piece of the parent's director role from the [experience blueprint](experience-blueprint.md): a page on a laptop that starts the game and names the players. Private plot controls, approvals and the AI creativity slider are future work.
 
@@ -37,7 +37,7 @@ The database also keeps the chosen game, the player names and the voice and musi
 
 ## Voice and music
 
-The **Voice** panel switches the [TV narrator](voice.md) on or off, chooses ElevenLabs or Piper, plays a test sentence on the laptop, shows which voice engines are ready and shows the last push-to-talk text for a minute. The **Music** panel controls [Spotify on the WiiM Pro](music.md): play, pause, volume and a playlist for each game that starts with the round.
+The **Voice** panel (on the setup page) switches the [TV narrator](voice.md) on or off, chooses ElevenLabs or Piper, plays a test sentence on the laptop, shows which voice engines are ready and shows the last push-to-talk text for a minute. The **Music** panel controls [Spotify on the WiiM Pro](music.md): play, pause, volume and a playlist for each game that starts with the round.
 
 ## Phones
 
