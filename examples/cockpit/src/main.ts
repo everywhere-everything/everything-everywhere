@@ -167,7 +167,6 @@ function gatherInputs(): Inputs {
     : gamepad ? { x: dead(gamepad.axes[0]), y: dead(gamepad.axes[1]) }
     : phone;
   const axis = (minus: string[], plus: string[]) => (plus.some(k => keys.has(k)) ? 1 : 0) - (minus.some(k => keys.has(k)) ? 1 : 0);
-  for (const each of pads.pads) if (each.state?.buttons.options && waiting()) startFromTv();
   listenWhileMuteHeld();
   const inputs: Inputs = {
     pilot: { x: fromPad.x || axis(['ArrowLeft', 'KeyA'], ['ArrowRight', 'KeyD']), y: fromPad.y || axis(['ArrowUp', 'KeyW'], ['ArrowDown', 'KeyS']) },
@@ -280,6 +279,8 @@ function updateDiagnostics() {
 function frame(time: number) {
   const elapsed = lastTime ? Math.min((time - lastTime) / 1000, 0.1) : 0;
   lastTime = time;
+  // Read every frame: the craft stands still while waiting, so the flight steps below do not run.
+  if (waiting() && pads.pads.some(each => each.state?.buttons.options)) startFromTv();
   const still = waiting() || world.paused || world.landed;
   accumulator = still ? 0 : Math.min(accumulator + elapsed, DT * 12);
   // Repairs made while the craft is not flying do not count.
