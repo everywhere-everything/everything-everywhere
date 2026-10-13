@@ -154,7 +154,7 @@ export function parseCommand(raw: unknown): Command | undefined {
     if (apiKey !== undefined && voiceId) return { type: 'setup-elevenlabs', apiKey, voiceId, model };
   }
   if (message.type === 'setup-spotify' && typeof message.clientId === 'string' && CLIENT_ID.test(message.clientId.trim())) {
-    return { type: 'setup-spotify', clientId: message.clientId.trim(), deviceName: cleanName(message.deviceName) || DEFAULT_DEVICE };
+    return { type: 'setup-spotify', clientId: message.clientId.trim(), deviceName: text(message.deviceName, 60).replace(/\s+/g, ' ').trim() || DEFAULT_DEVICE };
   }
   if (message.type === 'hello' && message.device === 'panel') return { type: 'hello', device: 'panel' };
   if (message.type === 'hello' && message.device === 'phone') {

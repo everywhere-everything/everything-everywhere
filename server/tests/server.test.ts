@@ -392,3 +392,18 @@ test('nobody can set the world directly or overwrite a built-in world', async t 
   assert.equal(store.get('worlds'), undefined);
   director.socket.close();
 });
+
+test('the Spotify speaker can be changed without a new login, and a long speaker name is kept whole', async t => {
+  const store = openStore(':memory:');
+  store.set('spotify', { clientId: '0123456789abcdef0123456789abcdef', refreshToken: 'token', deviceName: 'WiiM' });
+  const { running, cleanup } = await fixture(undefined, { store });
+  t.after(cleanup);
+  const director = await connect(running.port);
+
+  const saved = nextMessage(director.socket, 'status', message => message.status.setup.spotify.deviceName === 'WiiM Pro Living Room Shelf');
+  director.socket.send(JSON.stringify({ type: 'setup-spotify', clientId: '0123456789abcdef0123456789abcdef', deviceName: 'WiiM Pro Living Room Shelf' }));
+  await saved;
+
+  assert.equal(store.get('spotify')?.refreshToken, 'token');
+  director.socket.close();
+});

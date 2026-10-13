@@ -11,14 +11,12 @@ const voiceId = ref('');
 const model = ref('eleven_multilingual_v2');
 const clientId = ref('');
 const deviceName = ref('WiiM');
-// Fill the fields from what the Pi has, once it reports.
-watch(() => props.status, status => {
-  if (!status) return;
-  voiceId.value ||= status.elevenlabs.voiceId ?? '';
-  model.value = status.elevenlabs.model;
-  clientId.value ||= status.spotify.clientId ?? '';
-  deviceName.value = status.spotify.deviceName;
-}, { immediate: true });
+// Fill the fields from what the Pi has saved, only when that changes: status arrives every few seconds
+// and must not overwrite what is being typed.
+watch(() => props.status?.elevenlabs.voiceId, value => { voiceId.value ||= value ?? ''; }, { immediate: true });
+watch(() => props.status?.elevenlabs.model, value => { if (value) model.value = value; }, { immediate: true });
+watch(() => props.status?.spotify.clientId, value => { clientId.value = value ?? ''; }, { immediate: true });
+watch(() => props.status?.spotify.deviceName, value => { if (value) deviceName.value = value; }, { immediate: true });
 
 function saveElevenLabs() {
   emit('send', { type: 'setup-elevenlabs', apiKey: apiKey.value.trim() || null, voiceId: voiceId.value.trim(), model: model.value.trim() });
@@ -69,7 +67,7 @@ const test = () => void new Audio('/voice/phrase/voice-test').play().catch(() =>
       <div class="levers">
         <button type="submit">Save</button>
         <a class="button" :class="{ disabled: !status?.spotify.clientId || !redirectUri }" href="/setup/spotify/login">Link Spotify</a>
-        <button type="button" :disabled="status?.spotify.linked !== 'linked'" @click="emit('send', { type: 'setup-spotify-forget' })">Unlink</button>
+        <button type="button" :disabled="!status?.spotify.clientId" @click="emit('send', { type: 'setup-spotify-forget' })">Forget Spotify</button>
       </div>
     </fieldset>
   </form>
