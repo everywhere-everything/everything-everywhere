@@ -53,13 +53,21 @@ test('the TV opens the chosen game under /tv/games/, and the director lives unde
   const root = await fetch(`http://127.0.0.1:${running.port}/`, { redirect: 'manual' });
   const game = await fetch(`http://127.0.0.1:${running.port}/tv/games/platformer/`);
   const director = await fetch(`http://127.0.0.1:${running.port}/director/`);
-  const old = await fetch(`http://127.0.0.1:${running.port}/index.html`);
 
   assert.equal(tv.headers.get('location'), '/tv/games/platformer/');
   assert.equal(root.headers.get('location'), '/tv/');
   assert.equal(await game.text(), 'game');
   assert.equal(await director.text(), 'director');
-  assert.equal(old.status, 404);
+});
+
+test('kiosks set up before /tv/ still find the game at /index.html', async t => {
+  const { running, cleanup } = await fixture();
+  t.after(cleanup);
+
+  const old = await fetch(`http://127.0.0.1:${running.port}/index.html`);
+
+  assert.equal(old.status, 200);
+  assert.equal(await old.text(), 'game');
 });
 
 test('director routes such as /director/setup get the director app', async t => {

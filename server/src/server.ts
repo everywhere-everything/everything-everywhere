@@ -225,8 +225,10 @@ export async function startServer({
       response.writeHead(200, { ...HEADERS, 'Content-Type': 'application/x-x509-ca-cert' });
       return response.end(request.method === 'HEAD' ? undefined : tls.ca);
     }
-    // The TV's address opens whichever game the director chose; the bare address is the TV too.
-    if (pathname === '/' || pathname === TV_PATH || pathname === `${TV_PATH}/`) return redirect(response, pathname === '/' ? `${TV_PATH}/` : GAME_PATHS[session.game], 'for-now');
+    // The TV's address opens whichever game the director chose; the bare address is the TV too. Kiosks set up
+    // before the TV moved under /tv/ wait for /index.html before opening the browser, so that leads there as well.
+    if (pathname === '/' || pathname === '/index.html') return redirect(response, `${TV_PATH}/`, 'for-now');
+    if (pathname === TV_PATH || pathname === `${TV_PATH}/`) return redirect(response, GAME_PATHS[session.game], 'for-now');
     void serveStatic(dist, request, response);
   };
   const server = createServer(handle);

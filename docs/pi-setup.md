@@ -102,3 +102,5 @@ Update 22:52: release `20261012T204912Z-59181` deployed with the space cockpit a
 
 - `--setup` must run again (Terminal window, for sudo) to install the Pi helper (`machine-room-helper.service`, a user service with lingering) and copy `machine-room-helper.py`; deploy then mounts `~/machine-room/helper/` into the container. Without it the gamekeeper still chats and runs games, but cannot look after the Pi.
 - The gamekeeper's credentials, chat and usage are in the same database as everything else. See [gamekeeper](gamekeeper.md).
+
+Update 18:00, 13 October: after release `20261013T155059Z-24717` the TV browser did not start (9 restarts, no Chromium). The browser script installed by the earlier `--setup` waits for `/index.html` before opening, and that address returned 404 once the TV moved under `/tv/`; the DualSense was on USB but nothing reported it to the director. The server now forwards `/index.html` (and `/`) to `/tv/`, so older kiosk scripts keep working; a fresh `--setup` writes the new addresses.
