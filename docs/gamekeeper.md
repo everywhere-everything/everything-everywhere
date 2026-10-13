@@ -74,7 +74,7 @@ How it runs, in layers:
 - **Ending a chapter:** when the players win, the finale is spoken and the next chapter is written while they celebrate. Fifteen seconds later its game comes up.
 
 The storyteller only knows the game events the TV reports:
-- Cockpit: faults, fixes, wrong repairs, rings, docking.
+- Cockpit: faults, fixes, crashes into asteroids, rings, docking.
 - Firefly Jar: catches, wrong colours, hoots, a full jar.
 - Platformer: diamonds, falls, the flag.
 

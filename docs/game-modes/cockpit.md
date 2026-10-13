@@ -26,14 +26,14 @@ Four parts: red, yellow, green and blue. Something breaks 8 seconds after take-o
 | --- | --- | --- |
 | Loose | The part flashes with ↻ and dots for the turns left | Press that colour's button three times (Pico panel or phone spanner) |
 | Worn out | The part flashes with a crack | Show something of that colour to the phone's camera |
-| Needs swapping | The part flashes with a question mark; the pilot's phone and the narrator say which object to find (a cup, a banana, a teddy bear, and so on) | Find that object and show it to the phone's camera ("Show an object"). A different object from the list counts as a wrong repair |
+| Needs swapping | The part flashes with a question mark; the pilot's phone and the narrator say which object to find (a cup, a banana, a teddy bear, and so on) | Find that object and show it to the phone's camera ("Show an object"). A different object from the list does nothing |
 | Pressure | The part flashes with ⇅; the gauge shows a green zone | Turn the phone's dial until the needle sits in the green zone for a second |
 
-The repairer cannot see which part is broken: the Pico panel only shows that something is (an amber light running round), and the repairer's phone shows nothing about it. The pilot has to say.
+The repairer cannot see which part is broken: the Pico panel only shows that something is (an amber light running round), and the repairer's phone shows only the kind of job (tighten, fit a part, show an object, turn the dial), never which part or object. The pilot has to say.
 
-**Wrong repairs**: pressing or showing a colour that is not the broken part, or turning the dial a long way the wrong way, adds a level of malfunction (up to three). The craft then shakes and rolls more at each level, and while a repair is due it is shoved in a new random direction every second, harder at each level (once the engine is right it flies true again); the warning lights flash, the pilot's controller rumbles and the Pico panel goes red. The right part fixed the wrong way does nothing at all, which is itself a clue. Each fix takes one level away; with nothing left to fix, the shaking eases one level every ten seconds.
+**Left open**: there are no wrong repairs. Pressing or showing the wrong colour or object, fixing the right part the wrong way, or turning the dial the wrong way simply does nothing, and the repairer's phone says so. What costs something is time. From the moment a fault opens the craft is shoved in a new random direction every second, harder the longer the fault stays open (a steady rise, up to five times the first shove), and the stick loses grip as it grows. The craft also shakes and rolls more, a level of malfunction (up to three) is added every six seconds, the warning lights flash, the pilot's controller rumbles and the Pico panel goes red. Fixing the fault calms everything at once.
 
-A broken engine also slows the craft. A flight lasts two minutes (a game plan may change that, 30 to 300 seconds) and the score is the number of rings gathered in that time. The TV keeps the best score of any flight, and the end screen says when it was beaten. There is no crashing and no losing.
+A broken engine also slows the craft. **Asteroids** fly towards the craft like rings do, about one every six seconds, never straight at the next ring. Touching one ends the flight at once: the TV flashes red, the controllers thump, and the screen says "Crashed!" with the rings gathered. The shoving of an open fault is what makes that likely, since the pilot cannot hold a line. A flight lasts two minutes (a game plan may change that, 30 to 300 seconds); the score is the number of rings gathered, and a crashed flight keeps its rings. The TV keeps the best score of any flight, and the end screen says when it was beaten. Decision 75 replaced the earlier rules (wrong repairs, no crashing).
 
 ## Any kit can play
 
@@ -49,19 +49,19 @@ The smallest kit is the TV, the Pi, one keyboard and a parent.
 
 | Device | Use |
 | --- | --- |
-| TV | Space with stars, a ringed planet, a planet below and drifting asteroids; golden rings to fly through; the spacecraft's red nose (sparks while malfunctioning); a metal dashboard (parts, gauge, warning lights, rings count, seconds left, best score, pilot's name); "TOOT!" |
-| DualSense (pilot's) | Stick flies. Light bar green when fine, amber while broken, flashing red while malfunctioning; rumble grumbles with the malfunction and thumps on a wrong repair; R2 shudders while malfunctioning; the mute light pulses while something is broken |
-| DualSense (other seat) | The repair kit: shows the engine on its light bar, buzzes on a wrong repair, L2 has a little resistance as the dial. With one controller, it always flies |
+| TV | Space with stars, a ringed planet and a planet below; golden rings to fly through and asteroids to dodge; a **mission label** across the top of the window while a fault is open (a dot in the part's colour and the job in words: tighten the red part, replace the yellow part and find something yellow, swap the green part and find a teddy bear, tune the pressure of the blue part), so the pilot can read it out; the spacecraft's red nose (sparks while malfunctioning); a metal dashboard (parts, gauge, warning lights, rings count, seconds left, best score, pilot's name); "TOOT!" |
+| DualSense (pilot's) | Stick flies. Light bar green when fine, amber while broken, flashing red while malfunctioning; rumble grumbles harder the longer a fault is left, thumps when it gets worse and on a crash; R2 shudders while malfunctioning; the mute light pulses while something is broken |
+| DualSense (other seat) | The repair kit: shows the engine on its light bar, buzzes when the engine gets worse, L2 has a little resistance as the dial. With one controller, it always flies |
 | Pilot phone | What is broken and what to tell the repairer, a warmer/colder bar for the pressure, Better/Worse buttons, horn |
-| Repairer phone | Four spanners, pressure dial, camera "fit a new part" and "show an object"; Better/Worse pop-ups; the screen shakes while malfunctioning |
-| Pico panel | Coloured buttons (tighten), NeoPixels (waiting, running, something broken, malfunction level, landed), optional vibration motor on a wrong repair |
+| Repairer phone | Four spanners, pressure dial (it follows the engine's dial, so a new flight or seat starts without a jump), camera "fit a new part" and "show an object"; a line saying the kind of job (never which part or object: the pilot says that); a message after every attempt (fixed, one turn done, or that did nothing); the camera screens say whether they look for a colour (four colour dots, the one seen lights up) or an object (the ten objects, the one seen lights up); Better/Worse pop-ups; the screen shakes while malfunctioning |
+| Pico panel | Coloured buttons (tighten), NeoPixels (waiting, running, something broken, malfunction level, landed, crashed), optional vibration motor each time the malfunction gets worse |
 | Stream Deck | Start, swap pilots, horn, switch game |
 
 Player 1's name is the left seat's, player 2's the right's.
 
 ## Rules in code
 
-`examples/cockpit/src/world.ts` is a pure fixed-tick simulation with a seeded generator, tested in `examples/cockpit/tests/`. Phones and the panel send `cockpit-repair`, `cockpit-feedback` and `cockpit-horn` to the server, which passes them on to the TV as `cockpit-input`; the TV sends a `cockpit-view` (fault kind and colour, dial closeness, malfunction, rings) back for the phones and panel. The pressure target is never sent.
+`examples/cockpit/src/world.ts` is a pure fixed-tick simulation with a seeded generator, tested in `examples/cockpit/tests/`. Phones and the panel send `cockpit-repair`, `cockpit-feedback` and `cockpit-horn` to the server, which passes them on to the TV as `cockpit-input`; the TV sends a `cockpit-view` (fault kind and colour, dial closeness, the dial, the outcome of the latest repair attempt, malfunction, rings) back for the phones and panel. The pressure target is never sent.
 
 ## Not yet checked
 
