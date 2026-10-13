@@ -1,18 +1,15 @@
 <script setup lang="ts">
-import { inject, ref, watch } from 'vue';
+import { inject, ref } from 'vue';
 import type { Connection } from '../../shared/connection.ts';
 import SetupPanel from './SetupPanel.vue';
 import VoicePanel from './VoicePanel.vue';
 import PhoneSetupPanel from './PhoneSetupPanel.vue';
-import ActivityPanel from './ActivityPanel.vue';
 import GamekeeperSetupPanel from './GamekeeperSetupPanel.vue';
 import StorySetupPanel from './StorySetupPanel.vue';
 import InventoryPanel from './InventoryPanel.vue';
 
 // The parent's one-off set-up, a page of its own: credentials for ElevenLabs and Spotify.
-const { link, session, status, phoneUrls, activity, send } = inject<Connection>('connection')!;
-// Ask for the log on every (re)connection; new entries then arrive by themselves.
-watch(link, state => { if (state === 'connected') send({ type: 'activity-request' }); }, { immediate: true });
+const { link, session, status, phoneUrls, send } = inject<Connection>('connection')!;
 
 // After a Spotify login the Pi sends the browser back here with the outcome.
 const spotifyResult = new URLSearchParams(location.search).get('spotify');
@@ -33,7 +30,6 @@ if (spotifyResult) history.replaceState(null, '', location.pathname);
       <PhoneSetupPanel :phone-urls="phoneUrls" />
       <GamekeeperSetupPanel :status="status?.gamekeeper" :disabled="link !== 'connected'" @send="send" />
       <StorySetupPanel :story="status?.story" :disabled="link !== 'connected'" @send="send" />
-      <ActivityPanel :entries="activity" />
     </div>
   </div>
 </template>

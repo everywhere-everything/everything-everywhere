@@ -19,7 +19,7 @@ const DOES: Partial<Record<Capability, string>> = {
   'private-screen': 'keep a secret', 'haptic': 'rumble', 'light': 'light up', 'speak': 'talk', 'listen': 'listen', 'music': 'play music',
 };
 // What the house might have, beyond the two things every Machine Room needs.
-const SHOWN: DeviceKind[] = ['dualsense', 'phone', 'stream-deck', 'pico-panel', 'gamepad', 'keyboard', 'wiim', 'walkie-talkie'];
+const SHOWN: DeviceKind[] = ['dualsense', 'phone', 'stream-deck', 'pico-panel', 'gamepad', 'keyboard', 'wiim'];
 const devices = SHOWN.map(kind => ({
   kind, name: MANIFESTS[kind].name,
   does: [...new Set(MANIFESTS[kind].offers.flatMap(offer => DOES[offer.capability] ?? []))],

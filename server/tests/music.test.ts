@@ -140,3 +140,18 @@ test('a login that was never started is refused', async () => {
 
   await assert.rejects(spotify.finishLogin('made-up', 'code'), /expired/);
 });
+
+test('the speaker shows as connected when Spotify lists it, even with nothing playing', async () => {
+  const store = linked();
+  const quiet = (async (url: string) => {
+    if (url.includes('/me/player/devices')) return Response.json({ devices: [{ id: 'wiim', name: 'WiiM Pro-1A2B', is_active: false }] });
+    if (url.includes('/me/player')) return new Response(null, { status: 204 });
+    return Response.json({ access_token: 'access', expires_in: 3600 });
+  }) as unknown as typeof fetch;
+  const music = createMusic({ spotify: createSpotify({ store, fetch: quiet }), store, world: () => 'star-harbour' });
+
+  await music.refresh();
+
+  assert.equal(music.status().device, 'WiiM Pro-1A2B');
+  assert.equal(music.status().playing, null);
+});

@@ -53,7 +53,9 @@ Only the Pi and the TV are required (decision 55). The director page shows only 
 
 ## Setup page
 
-The **Setup** page (`/director/setup`, linked top right; the director stays one single-page app) holds everything that needs configuring: the narrator and [ElevenLabs](voice.md), [Spotify](music.md) and the playlist for each game, the phones' home certificate, and the **activity log**. The log lists, newest first and live, what the Pi noticed: rounds and game changes, setup changes, devices joining and leaving, the TV going quiet, voice engines and Spotify starting to fail. It never holds keys, player names or anything said into a microphone. Everything is saved in the Pi's SQLite database; keys are never sent back to a page, only their last four characters. It has no lock (decision 54).
+The **Setup** page (`/director/setup`, linked top right; the director stays one single-page app) holds everything that needs configuring: the narrator and [ElevenLabs](voice.md), [Spotify](music.md) and the playlist for each game, the phones' home certificate.
+
+The **Activity** page (`/director/activity`) holds the **activity log**. It lists, newest first and live, what the Pi noticed: rounds and game changes, setup changes, devices joining and leaving, the TV going quiet, voice engines and Spotify starting to fail. It never holds keys, player names or anything said into a microphone. Everything is saved in the Pi's SQLite database; keys are never sent back to a page, only their last four characters. It has no lock (decision 54).
 
 The director has four pages in one single-page app, with a navigation bar in the world's header: **Director** (`/director/`), **Worlds** (`/director/worlds`), **Games** (`/director/games`, the game plans) and **Setup** (`/director/setup`).
 

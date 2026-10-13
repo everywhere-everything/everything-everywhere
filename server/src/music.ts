@@ -80,10 +80,10 @@ export function createMusic({ spotify, store, world }: { spotify: Spotify | unde
     }),
     async refresh() {
       if (!spotify) return;
-      await quietly(async () => {
-        player = await spotify.player();
-        device = player?.device ?? device;
-      });
+      const state = await quietly(() => spotify.player());
+      if (state !== undefined) player = state;
+      // The speaker is there if Spotify lists it, whether or not anything is playing.
+      device = (await quietly(() => spotify.device()))?.name ?? null;
     },
     async playSongs(wanted) {
       if (!spotify) return [];
