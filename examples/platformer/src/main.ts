@@ -70,10 +70,9 @@ get('fullscreen').onclick = async () => {
   try { await document.querySelector<HTMLElement>('.stage')?.requestFullscreen(); }
   catch { get('api-status').textContent = 'Full screen is unavailable. The game can still run in this window.'; }
 };
-get('diagnostics-toggle').onclick = () => {
-  const panel = get('diagnostics'); panel.hidden = !panel.hidden;
-  get('diagnostics-toggle').setAttribute('aria-expanded', String(!panel.hidden));
-};
+window.addEventListener('keydown', event => {
+  if (event.code === 'Slash' || event.key === '?') get('diagnostics').hidden = !get('diagnostics').hidden;
+});
 get('rumble').onclick = async () => {
   const first = rawPads.find(p => p?.connected) ?? undefined;
   get('rumble-result').textContent = await testRumble(first);

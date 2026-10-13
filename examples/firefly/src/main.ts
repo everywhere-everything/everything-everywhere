@@ -105,7 +105,6 @@ window.addEventListener('keydown', event => {
 });
 window.addEventListener('keyup', event => { if (event.code === 'KeyV') void talk.stop(); });
 window.addEventListener('wheel', event => { if (event.ctrlKey) event.preventDefault(); }, { passive: false });
-get('diagnostics-toggle').onclick = () => toggleDiagnostics();
 get('continue').onclick = () => { if (canStart()) startFromTv(); else world = pauseWorld(world, false); };
 function toggleDiagnostics() {
   const panel = get('diagnostics');
