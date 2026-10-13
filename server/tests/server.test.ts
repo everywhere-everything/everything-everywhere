@@ -154,7 +154,7 @@ test('a device that shows its part answers, and the director sees who did', asyn
   const { status } = await report;
 
   assert.equal(status.preflight.ended, 'skipped');
-  assert.deepEqual(status.preflight.results, { tv: 'answered' });
+  assert.deepEqual(status.preflight.results, { tv: 'answered', laptop: 'silent' });
   tv.socket.close(); director.socket.close();
 });
 

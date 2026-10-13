@@ -4,6 +4,8 @@ Status: **step 1 built** (decision 68) and on the Pi; changed on 2026-10-13 to r
 
 The user: an exciting system check that runs at game start and uses every device. It changes colour and passes sounds and music from the TV to the speaker, to the phone, to the controller. It doubles as a system check and a demo of everything the room can do.
 
+**Laptop (2026-10-13, decision 73):** the director page takes part too, as "Laptop", whenever a director page is open. At the same moment as the other devices the whole page floods with the world's colour and motif, the tab title changes and the wake-up tune plays (the finale chord at the end). It answers only if its tab is visible. Browsers keep a page silent until someone has touched it, so the tune may be silent if the preflight was started from the Stream Deck or the TV before anyone clicked on the page; the flood still shows.
+
 ## The idea
 
 A spark of the world's accent colour wakes the room. It travels from device to device, and each device has to answer before the spark moves on: a child presses the glowing key, taps the phone, squeezes the trigger. When every device has answered, all of them go off together, the music starts on the speaker and the game begins.

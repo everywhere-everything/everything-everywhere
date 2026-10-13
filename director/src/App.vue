@@ -7,6 +7,8 @@ import Worlds from './Worlds.vue';
 import Games from './Games.vue';
 import Activity from './Activity.vue';
 import Setup from './Setup.vue';
+import LaptopFlash from './LaptopFlash.vue';
+import { readySoundOnTouch } from '../../shared/tune.ts';
 
 // One page, five routes, sharing one socket to the Pi.
 type Page = 'director' | 'worlds' | 'games' | 'activity' | 'setup';
@@ -22,6 +24,7 @@ const pageAt = (): Page => {
   return PAGES.find(item => item.page === last)?.page ?? 'director';
 };
 
+readySoundOnTouch();
 const connection = useConnection();
 provide('connection', connection);
 const { session } = connection;
@@ -49,5 +52,6 @@ window.addEventListener('popstate', () => { page.value = pageAt(); });
     <Games v-else-if="page === 'games'" />
     <Activity v-else-if="page === 'activity'" />
     <Director v-else />
+    <LaptopFlash v-if="session?.phase === 'preflight' && session.preflight" :session="session" @send="connection.send" />
   </main>
 </template>

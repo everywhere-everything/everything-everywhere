@@ -5,7 +5,7 @@
 import type { Connected } from './capabilities.ts';
 
 // The devices that can answer.
-export const CHECKED_PARTS = ['tv', 'stream-deck', 'pico-panel', 'phone', 'controllers', 'speaker'] as const;
+export const CHECKED_PARTS = ['tv', 'stream-deck', 'pico-panel', 'phone', 'laptop', 'controllers', 'speaker'] as const;
 export type CheckedPart = typeof CHECKED_PARTS[number];
 export type PreflightPart = CheckedPart | 'finale';
 export type PreflightResult = 'answered' | 'silent';
@@ -18,7 +18,7 @@ export type Preflight = { parts: CheckedPart[]; steps: PreflightStep[]; step: nu
 export type PreflightReport = { at: string; ended: 'finished' | 'skipped'; results: Partial<Record<CheckedPart, PreflightResult>> };
 
 export const PREFLIGHT_LABELS: Record<PreflightPart, string> = {
-  tv: 'Screen', 'stream-deck': 'Stream Deck', 'pico-panel': 'Button panel', phone: 'Phones',
+  tv: 'Screen', 'stream-deck': 'Stream Deck', 'pico-panel': 'Button panel', phone: 'Phones', laptop: 'Laptop',
   controllers: 'Controllers', speaker: 'Speaker', finale: 'All systems go',
 };
 
@@ -32,7 +32,7 @@ export const MAX_CONTROLLERS = 4;
 export function planPreflight(connected: Connected, speaker: 'ready' | 'absent'): CheckedPart[] {
   const here: Record<CheckedPart, boolean> = {
     tv: true, 'stream-deck': (connected['stream-deck'] ?? 0) > 0, 'pico-panel': (connected['pico-panel'] ?? 0) > 0,
-    phone: (connected.phone ?? 0) > 0, controllers: (connected.dualsense ?? 0) + (connected.gamepad ?? 0) > 0, speaker: speaker === 'ready',
+    phone: (connected.phone ?? 0) > 0, laptop: (connected.parent ?? 0) > 0, controllers: (connected.dualsense ?? 0) + (connected.gamepad ?? 0) > 0, speaker: speaker === 'ready',
   };
   return CHECKED_PARTS.filter(part => here[part]);
 }
