@@ -165,3 +165,16 @@ test('the speaker shows as connected when Spotify lists it, even with nothing pl
   assert.equal(music.status().device, 'WiiM Pro-1A2B');
   assert.equal(music.status().playing, null);
 });
+
+test('a failing search is reported with what Spotify said', async () => {
+  const store = linked();
+  const failing = (async (url: string, init?: RequestInit) => {
+    if (url.includes('/search?')) return Response.json({ error: { message: 'Invalid limit' } }, { status: 400 });
+    return fakeSpotify([], { active: true })(url, init);
+  }) as unknown as typeof fetch;
+  const music = createMusic({ spotify: createSpotify({ store, fetch: failing }), store, world: () => 'star-harbour' });
+
+  await music.playSongs([{ title: 'Rise', artist: 'Hans Zimmer' }]);
+
+  assert.equal(music.problem(), 'the search for "Rise" by Hans Zimmer failed: Spotify: Invalid limit');
+});

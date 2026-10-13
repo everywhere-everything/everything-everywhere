@@ -61,8 +61,13 @@ export function createMusic({ spotify, store, world }: { spotify: Spotify | unde
     const kept = songs().kept.find(song => same(song.title, wanted.title) && (!wanted.artist || same(song.artist, wanted.artist)));
     if (kept) return kept;
     const query = wanted.artist ? `track:${wanted.title} artist:${wanted.artist}` : wanted.title;
-    const tracks = await quietly(() => spotify!.search(query));
-    if (!tracks) { problem = `the search for ${name} failed`; return undefined; }
+    let tracks: Track[];
+    try {
+      tracks = await spotify!.search(query);
+    } catch (error) {
+      problem = `the search for ${name} failed: ${error instanceof Error ? error.message : error}`;
+      return undefined;
+    }
     const track = tracks.find(playable);
     if (!track) problem = tracks.length ? `${name} was found but only as explicit or banned tracks` : `${name} was not found on Spotify`;
     return track && asSong(track);
