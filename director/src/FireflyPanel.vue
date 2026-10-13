@@ -8,8 +8,7 @@ const emit = defineEmits<{ send: [command: Command] }>();
 </script>
 
 <template>
-  <section class="panel" aria-labelledby="firefly-heading">
-    <h2 id="firefly-heading">Firefly Jar</h2>
+  <div class="live-game">
     <div class="levers">
       <button type="button" :disabled="disabled || !playing" @click="emit('send', { type: 'firefly-release' })">Release fireflies</button>
       <button type="button" :aria-pressed="direction.rain" :disabled="disabled" @click="emit('send', { type: 'firefly-rain', on: !direction.rain })">
@@ -31,5 +30,5 @@ const emit = defineEmits<{ send: [command: Command] }>();
       </label>
     </fieldset>
     <p class="hint">While the owl is awake, any swing lets a firefly out of the jar: everyone freezes.</p>
-  </section>
+  </div>
 </template>

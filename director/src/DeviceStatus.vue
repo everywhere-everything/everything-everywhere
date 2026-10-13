@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import type { Connection } from '../../shared/connection.ts';
 import { gameTitle } from '../../shared/worlds.ts';
-import { computed, inject } from 'vue';
+import { computed, inject, ref, watch } from 'vue';
+import { preferredUrl } from './qr.ts';
+import QrCode from './QrCode.vue';
 import type { Status, ThrottleFlag } from '../../shared/protocol.ts';
 
 const props = defineProps<{ status: Status | undefined }>();
 // Games go by their names in the family's world.
-const { session } = inject<Connection>('connection')!;
+const { session, link, phoneUrls, send } = inject<Connection>('connection')!;
 const title = (game: Parameters<typeof gameTitle>[1]) => gameTitle(session.value?.world, game);
 
 const FLAG_LABELS: Record<ThrottleFlag, string> = {
@@ -64,9 +66,6 @@ const pi = computed<Row[]>(() => {
     },
     { label: 'Up for', value: `${duration(health.uptimeSeconds)} (server ${duration(health.serverUptimeSeconds)})`, level: 'ok' },
     { label: 'Release', value: health.release ?? 'development', level: 'ok' },
-    { label: 'Stream Deck', value: props.status?.deck?.model ?? '', level: props.status?.deck ? 'ok' : 'unknown' },
-    { label: 'Phones', value: props.status?.devices.phones.map(seat => `${seat} seat`).join(', ') ?? '', level: props.status?.devices.phones.length ? 'ok' : 'unknown' },
-    { label: 'Pico panel', value: 'connected', level: props.status?.devices.panels ? 'ok' : 'unknown' },
   // Only the Pi and the TV are required: anything absent or unreadable is left out rather than shown as missing.
   ].filter(row => row.level !== 'unknown');
 });
@@ -82,34 +81,70 @@ const tv = computed<Row[]>(() => {
   return [
     { label: 'Game', value: `${title(report.game)}: ${TV_LABELS[report.state]}`, level: report.state === 'paused' ? 'warn' : 'ok' },
     { label: 'Players', value: `${report.players} playing · ${report.score}`, level: 'ok' },
-    ...(report.controllers.length ? [{ label: 'Controllers', value: report.controllers.join(', '), level: 'ok' as const }] : []),
     // Below 55 frames a second the game feels sluggish on the TV.
     { label: 'Smoothness', value: `${report.fps} frames a second`, level: report.fps < 55 ? 'warn' : 'ok' },
     { label: 'Screen', value: report.viewport, level: 'ok' },
     { label: 'Sound', value: report.sound === 'on' ? 'On' : 'Muted', level: report.sound === 'on' ? 'ok' : 'warn' },
   ];
 });
+
+// Everything else that is connected; anything absent is left out.
+const others = computed<Row[]>(() => {
+  const status = props.status;
+  if (!status) return [];
+  return [
+    { label: 'Controllers', value: status.tv?.controllers.join(', ') ?? '', level: status.tv?.controllers.length ? 'ok' : 'unknown' },
+    { label: 'Stream Deck', value: status.deck?.model ?? '', level: status.deck ? 'ok' : 'unknown' },
+    { label: 'Pico panel', value: 'connected', level: status.devices.panels ? 'ok' : 'unknown' },
+  ].filter(row => row.level !== 'unknown') as Row[];
+});
+
+const phonesHere = computed(() => props.status?.devices.phones ?? []);
+const appUrl = computed(() => preferredUrl(phoneUrls.value));
+// Music is chosen by the gamekeeper; here it can only be seen, stopped, resumed or made quieter.
+const music = computed(() => (props.status?.music.spotify === 'ready' || props.status?.music.spotify === 'failing' ? props.status.music : undefined));
+const volume = ref(50);
+watch(() => props.status?.music.volume, value => { if (value !== null && value !== undefined) volume.value = value; }, { immediate: true });
 </script>
 
 <template>
-  <section class="panel" aria-labelledby="tv-heading">
-    <h2 id="tv-heading">TV</h2>
+  <section class="panel devices" aria-labelledby="devices-heading">
+    <h2 id="devices-heading">Device status</h2>
     <p v-if="!status" class="empty">Waiting for the first report…</p>
-    <dl>
-      <template v-for="row in tv" :key="row.label">
-        <dt>{{ row.label }}</dt>
-        <dd :class="row.level">{{ row.value }}</dd>
-      </template>
-    </dl>
-  </section>
-  <section class="panel" aria-labelledby="pi-heading">
-    <h2 id="pi-heading">Raspberry Pi</h2>
-    <p v-if="!status" class="empty">Waiting for the first report…</p>
-    <dl>
-      <template v-for="row in pi" :key="row.label">
-        <dt>{{ row.label }}</dt>
-        <dd :class="row.level">{{ row.value }}</dd>
-      </template>
-    </dl>
+    <div v-else class="device-groups">
+      <div>
+        <h3>TV</h3>
+        <dl><template v-for="row in tv" :key="row.label"><dt>{{ row.label }}</dt><dd :class="row.level">{{ row.value }}</dd></template></dl>
+      </div>
+      <div>
+        <h3>Raspberry Pi</h3>
+        <dl><template v-for="row in pi" :key="row.label"><dt>{{ row.label }}</dt><dd :class="row.level">{{ row.value }}</dd></template></dl>
+      </div>
+      <div v-if="others.length">
+        <h3>Connected</h3>
+        <dl><template v-for="row in others" :key="row.label"><dt>{{ row.label }}</dt><dd :class="row.level">{{ row.value }}</dd></template></dl>
+      </div>
+      <div v-if="music">
+        <h3>Music</h3>
+        <p v-if="music.error" class="hint warn">{{ music.error }}</p>
+        <p>
+          {{ music.playing ? (music.playing.paused ? 'Paused' : 'Playing') : 'Nothing playing' }}<template v-if="music.playing">: {{ music.playing.title }} · {{ music.playing.artist }}</template>
+          <template v-if="music.device"> on {{ music.device }}</template>
+        </p>
+        <div class="levers">
+          <button v-if="music.playing && !music.playing.paused" type="button" class="small" :disabled="link !== 'connected'" @click="send({ type: 'music-pause' })">Stop</button>
+          <button v-else-if="music.playing" type="button" class="small" :disabled="link !== 'connected'" @click="send({ type: 'music-play', uri: null })">Resume</button>
+        </div>
+        <label class="volume"><span>Volume</span>
+          <input v-model.number="volume" type="range" min="0" max="100" step="5" :disabled="link !== 'connected'" @change="send({ type: 'music-volume', percent: volume })">
+        </label>
+      </div>
+      <div v-if="appUrl" class="phones">
+        <h3>Phones</h3>
+        <p v-if="phonesHere.length">{{ phonesHere.map(seat => `${seat} seat`).join(', ') }}</p>
+        <QrCode :text="appUrl" />
+        <p class="hint">Scan to join, then pick a seat. A phone new to the house needs the certificate from the setup page first.</p>
+      </div>
+    </div>
   </section>
 </template>

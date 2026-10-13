@@ -33,8 +33,7 @@ const repair = (kind: 'tighten' | 'part', colour: typeof PART_COLOURS[number]) =
 </script>
 
 <template>
-  <section class="panel" aria-labelledby="cockpit-heading">
-    <h2 id="cockpit-heading">{{ words.title }}</h2>
+  <div class="live-game">
     <p>
       Flying: <strong>{{ (direction.pilot === 'left' ? names[0] : names[1]) || `${direction.pilot} seat` }}</strong>
       (the {{ direction.pilot }} seat). Player 1 sits on the left, player 2 on the right.
@@ -67,5 +66,5 @@ const repair = (kind: 'tighten' | 'part', colour: typeof PART_COLOURS[number]) =
       </div>
     </details>
     <p class="hint">Something also breaks by itself every 15 to 30 seconds. Wrong repairs make the craft shake; fixing calms it. The kit follows the inventory on the setup page and what is connected now.</p>
-  </section>
+  </div>
 </template>

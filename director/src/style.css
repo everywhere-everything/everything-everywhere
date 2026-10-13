@@ -159,3 +159,13 @@ details summary { cursor: pointer; font-weight: bold; margin: 8px 0; }
 .top-nav a:hover { border-color: var(--ink); }
 .top-nav a[aria-current="page"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 @media (max-width: 700px) { .world-band { flex-wrap: wrap; } .top-nav { width: 100%; } }
+.devices { margin-top: 20px; }
+.device-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px 28px; align-items: start; }
+.device-groups h3 { margin: 0 0 8px; font-size: 16px; }
+.device-groups .phones .qr { width: min(180px, 100%); margin: 0; }
+.live .live-game { margin: 8px 0 12px; }
+.live .art { margin: 12px 0 6px; }
+.story-strip { border-bottom: 1.5px solid var(--line); padding-bottom: 6px; }
+.story-strip p { margin: 6px 0; font-size: 14px; }
+.story-strip .levers { margin-bottom: 4px; }
+.chat .proposal { border: 2px solid var(--ink); border-radius: var(--radius-field); padding: 8px 10px; margin-bottom: 8px; background: var(--note); }

@@ -128,6 +128,32 @@ export const TOOLS: ToolDef[] = [
     run: async (input, context) => context.usePlan(String(input.id ?? '')),
   },
   {
+    name: 'story', layer: 1,
+    schema: {
+      type: 'object', additionalProperties: false, required: ['action'],
+      properties: {
+        action: { type: 'string', enum: ['run', 'pause', 'off', 'next', 'steer'], description: 'Run the story, pause it, turn it off, write the next chapter now, or steer it.' },
+        text: { type: 'string', description: 'For steer: what the parent wants from the story, in a sentence ("make it calmer", "a surprise for the pilot").' },
+      },
+    },
+    description: 'The storyteller, who runs a story across the games while they are played: run, pause or turn it off, move on to the next chapter, or pass on how the parent wants it steered.',
+    run: async (input, context) => {
+      switch (input.action) {
+        case 'run': context.apply({ type: 'story-mode', mode: 'on' }); return 'Story: running.';
+        case 'pause': context.apply({ type: 'story-mode', mode: 'paused' }); return 'Story: paused.';
+        case 'off': context.apply({ type: 'story-mode', mode: 'off' }); return 'Story: off.';
+        case 'next': context.apply({ type: 'story-next' }); return 'Story: writing the next chapter.';
+        case 'steer': {
+          const text = String(input.text ?? '').replace(/[\p{Cc}]+/gu, ' ').trim().slice(0, 200);
+          if (!text) return 'Nothing to steer with.';
+          context.apply({ type: 'story-steer', text });
+          return `Story: steered ("${text}").`;
+        }
+        default: return 'Unknown story action.';
+      }
+    },
+  },
+  {
     name: ESCALATE, layer: 1,
     schema: { type: 'object', properties: { reason: { type: 'string', description: 'One short sentence: why this needs the main model.' } }, required: ['reason'], additionalProperties: false },
     description: 'Hand the request to the main gamekeeper model. Use it for anything that needs planning, creative writing beyond a sentence, Pi administration or troubleshooting, or when unsure.',

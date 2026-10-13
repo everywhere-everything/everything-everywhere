@@ -3,14 +3,9 @@ import { computed, inject, ref, watch } from 'vue';
 import { GAMES, MAX_NAME_LENGTH, MAX_PLAYERS } from '../../shared/protocol.ts';
 import { gameTitle } from '../../shared/worlds.ts';
 import type { Connection } from '../../shared/connection.ts';
-import StatusPanel from './StatusPanel.vue';
-import FireflyPanel from './FireflyPanel.vue';
-import CockpitPanel from './CockpitPanel.vue';
-import PhonePanel from './PhonePanel.vue';
+import DeviceStatus from './DeviceStatus.vue';
+import LivePanel from './LivePanel.vue';
 import ChatPanel from './ChatPanel.vue';
-import StoryPanel from './StoryPanel.vue';
-import DesignerPanel from './DesignerPanel.vue';
-import MusicPanel from './MusicPanel.vue';
 
 const { link, session, status: report, phoneUrls, send } = inject<Connection>('connection')!;
 const drafts = ref<string[]>(Array(MAX_PLAYERS).fill(''));
@@ -54,7 +49,8 @@ function start() {
 
     <div class="director" :class="{ 'with-chat': chatReady }">
     <div class="layout">
-      <form class="panel" @submit.prevent="start">
+      <form class="panel tonight" aria-labelledby="tonight-heading" @submit.prevent="start">
+        <h2 id="tonight-heading">Tonight</h2>
         <fieldset class="games" :disabled="link !== 'connected'">
           <legend>Game</legend>
           <label v-for="game in GAMES" :key="game">
@@ -91,30 +87,10 @@ function start() {
           <button type="button" :disabled="link !== 'connected' || !playing" @click="send({ type: 'stop' })">Stop</button>
         </div>
       </form>
-      <FireflyPanel
-        v-if="session?.game === 'firefly'"
-        :direction="session.firefly"
-        :playing="playing"
-        :disabled="link !== 'connected'"
-        @send="send"
-      />
-      <CockpitPanel
-        v-if="session?.game === 'cockpit'"
-        :direction="session.cockpit"
-        :names="session.names"
-        :inventory="report?.inventory"
-        :faults="session.plan?.game === 'cockpit' ? session.plan.parameters.faults : undefined"
-        :playing="playing"
-        :disabled="link !== 'connected'"
-        @send="send"
-      />
-      <DesignerPanel v-if="chatReady && report && session" :designer="report.designer" :plans="report.plans" :active="session.plan" :disabled="link !== 'connected'" @send="send" />
-      <StoryPanel v-if="chatReady && report && session" :story="report.story" :look="session.look" :disabled="link !== 'connected'" @send="send" />
-      <PhonePanel :phone-urls="phoneUrls" />
-      <MusicPanel :status="report?.music" :disabled="link !== 'connected'" @send="send" />
-      <StatusPanel :status="link === 'connected' ? report : undefined" />
+      <LivePanel :story-on="chatReady && report?.story.mode !== 'off'" />
     </div>
     <ChatPanel v-if="chatReady" />
     </div>
+    <DeviceStatus :status="link === 'connected' ? report : undefined" />
   </div>
 </template>

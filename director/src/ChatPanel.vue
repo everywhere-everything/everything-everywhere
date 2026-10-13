@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, ref, watch } from 'vue';
 import type { Connection } from '../../shared/connection.ts';
-import type { CallUsage, ChatEntry } from '../../shared/protocol.ts';
+import type { CallUsage, ChatEntry, StoryMode } from '../../shared/protocol.ts';
+import PlanProposal from './PlanProposal.vue';
 
 // The gamekeeper chat, beside the director. Every answer shows which layer and model handled it and what
 // it cost; the header shows today's spending against the daily cap.
@@ -38,6 +39,10 @@ function ask() {
   question.value = '';
 }
 const answer = (entry: ChatEntry, decision: 'yes' | 'no') => send({ type: 'gamekeeper-confirm', id: entry.id, decision });
+
+// The story the gamekeeper runs while the games are played.
+const story = computed(() => status.value?.story);
+const MODES: { mode: StoryMode; label: string }[] = [{ mode: 'on', label: 'Run' }, { mode: 'paused', label: 'Pause' }, { mode: 'off', label: 'Off' }];
 </script>
 
 <template>
@@ -49,8 +54,20 @@ const answer = (entry: ChatEntry, decision: 'yes' | 'no') => send({ type: 'gamek
         <span class="meter" aria-hidden="true"><span :style="{ width: `${share * 100}%` }" :class="{ high: share > 0.8 }" /></span>
       </p>
     </header>
+    <div v-if="story" class="story-strip">
+      <p>
+        <strong>Story</strong>
+        <template v-if="story.chapter">: chapter {{ story.chapter.number }}, {{ story.chapter.title }}</template>
+        <template v-else-if="story.mode === 'off'">: off. Run it to let the gamekeeper tell a story across the games.</template>
+        <span v-if="story.thinking" class="hint"> (writing…)</span>
+      </p>
+      <div class="levers" role="group" aria-label="Story">
+        <button v-for="item in MODES" :key="item.mode" type="button" class="small" :aria-pressed="story.mode === item.mode" :disabled="link !== 'connected'"
+          @click="send({ type: 'story-mode', mode: item.mode })">{{ item.label }}</button>
+      </div>
+    </div>
     <ol ref="list" class="messages" aria-live="polite">
-      <li v-if="!chat.length" class="hint">Ask about the games, the room or the Pi. Plain commands like "start", "stop" or "cockpit" cost nothing.</li>
+      <li v-if="!chat.length" class="hint">Tell the gamekeeper what tonight should be ("30 minutes, three kids, something calm") and it proposes a game. Ask it to steer the story, change the mood or music, or check the Pi. Plain commands like "start", "stop" or "cockpit" cost nothing.</li>
       <li v-for="entry in chat" :key="entry.id" :class="entry.role">
         <p>{{ entry.text || drafts[entry.id] }}</p>
         <div v-if="entry.confirm?.state === 'waiting'" class="levers">
@@ -63,6 +80,7 @@ const answer = (entry: ChatEntry, decision: 'yes' | 'no') => send({ type: 'gamek
       <li v-for="(text, id) in drafts" :key="id" class="gamekeeper streaming"><p>{{ text }}</p></li>
       <li v-if="thinking && !Object.keys(drafts).length" class="gamekeeper streaming"><p>…</p></li>
     </ol>
+    <PlanProposal />
     <form class="ask" @submit.prevent="ask">
       <textarea v-model="question" rows="2" maxlength="1500" placeholder="Ask the gamekeeper…" :disabled="link !== 'connected'" @keydown.enter.exact.prevent="ask" />
       <div class="levers">
