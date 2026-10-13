@@ -2,7 +2,6 @@
 import { computed, inject, ref, watch } from 'vue';
 import { GAMES, MAX_NAME_LENGTH, MAX_PLAYERS } from '../../shared/protocol.ts';
 import { gameTitle } from '../../shared/worlds.ts';
-import WorldBand from './WorldBand.vue';
 import type { Connection } from '../../shared/connection.ts';
 import StatusPanel from './StatusPanel.vue';
 import FireflyPanel from './FireflyPanel.vue';
@@ -14,7 +13,6 @@ import DesignerPanel from './DesignerPanel.vue';
 import MusicPanel from './MusicPanel.vue';
 
 const { link, session, status: report, phoneUrls, send } = inject<Connection>('connection')!;
-const emit = defineEmits<{ navigate: [page: 'setup'] }>();
 const drafts = ref<string[]>(Array(MAX_PLAYERS).fill(''));
 const editing = ref<number>();
 
@@ -51,10 +49,7 @@ function start() {
 </script>
 
 <template>
-  <main>
-    <WorldBand title="Machine room director" :world="session?.world">
-      <a class="button small" href="/director/setup" @click.prevent="emit('navigate', 'setup')">Setup</a>
-    </WorldBand>
+  <div>
     <p class="status" :class="link" role="status">{{ status }}</p>
 
     <div class="director" :class="{ 'with-chat': chatReady }">
@@ -121,5 +116,5 @@ function start() {
     </div>
     <ChatPanel v-if="chatReady" />
     </div>
-  </main>
+  </div>
 </template>

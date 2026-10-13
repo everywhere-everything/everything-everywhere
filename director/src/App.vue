@@ -1,18 +1,31 @@
 <script setup lang="ts">
 import { provide, ref } from 'vue';
 import { useConnection } from '../../shared/connection.ts';
+import WorldBand from './WorldBand.vue';
 import Director from './Director.vue';
+import Worlds from './Worlds.vue';
+import Games from './Games.vue';
 import Setup from './Setup.vue';
 
-// One page, two routes: /director/ and /director/setup. Both share one socket to the Pi.
-type Page = 'director' | 'setup';
-const PATHS: Record<Page, string> = { director: '/director/', setup: '/director/setup' };
-const pageAt = (): Page => (location.pathname.replace(/\/$/, '').endsWith('/setup') ? 'setup' : 'director');
+// One page, four routes, sharing one socket to the Pi.
+type Page = 'director' | 'worlds' | 'games' | 'setup';
+const PAGES: { page: Page; path: string; label: string }[] = [
+  { page: 'director', path: '/director/', label: 'Director' },
+  { page: 'worlds', path: '/director/worlds', label: 'Worlds' },
+  { page: 'games', path: '/director/games', label: 'Games' },
+  { page: 'setup', path: '/director/setup', label: 'Setup' },
+];
+const pageAt = (): Page => {
+  const last = location.pathname.replace(/\/$/, '').split('/').pop();
+  return PAGES.find(item => item.page === last)?.page ?? 'director';
+};
 
-provide('connection', useConnection());
+const connection = useConnection();
+provide('connection', connection);
+const { session } = connection;
 const page = ref<Page>(pageAt());
 function navigate(next: Page) {
-  history.pushState(null, '', PATHS[next]);
+  history.pushState(null, '', PAGES.find(item => item.page === next)!.path);
   page.value = next;
   window.scrollTo(0, 0);
 }
@@ -20,6 +33,18 @@ window.addEventListener('popstate', () => { page.value = pageAt(); });
 </script>
 
 <template>
-  <Setup v-if="page === 'setup'" @navigate="navigate" />
-  <Director v-else @navigate="navigate" />
+  <main>
+    <WorldBand title="Machine room director" :world="session?.world">
+      <nav class="top-nav" aria-label="Pages">
+        <a
+          v-for="item in PAGES" :key="item.page" :href="item.path" :aria-current="page === item.page ? 'page' : undefined"
+          @click.prevent="navigate(item.page)"
+        >{{ item.label }}</a>
+      </nav>
+    </WorldBand>
+    <Setup v-if="page === 'setup'" />
+    <Worlds v-else-if="page === 'worlds'" />
+    <Games v-else-if="page === 'games'" />
+    <Director v-else />
+  </main>
 </template>

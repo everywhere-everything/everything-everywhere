@@ -51,7 +51,7 @@ const test = () => void new Audio('/voice/phrase/voice-test').play().catch(() =>
   </form>
 
   <form class="panel setup" aria-labelledby="spotify-heading" @submit.prevent="saveSpotify">
-    <h2 id="spotify-heading">Spotify on the WiiM</h2>
+    <h2 id="spotify-heading">Spotify</h2>
     <p class="hint">Status: <strong>{{ status?.spotify.linked === 'linked' ? 'linked' : 'not linked' }}</strong>. Needs Spotify Premium.</p>
     <p v-if="!redirectUri" class="hint warn">Spotify needs the Pi's HTTPS certificate first (scripts/tls/make-certs.sh, then deploy).</p>
     <ol v-else class="hint steps">
@@ -59,11 +59,11 @@ const test = () => void new Audio('/voice/phrase/voice-test').play().catch(() =>
         <code>{{ redirectUri }}</code> <button type="button" class="small" @click="copy(redirectUri)">Copy</button></li>
       <li>Paste its client ID below and save.</li>
       <li>Link Spotify and agree. If the browser warns about the Pi's certificate, continue: it is the home certificate.</li>
-      <li>Play something on the WiiM from the Spotify app once, so Spotify knows it.</li>
+      <li>Play something on your speaker from the Spotify app once, so Spotify knows it.</li>
     </ol>
     <fieldset :disabled="disabled">
       <label><span>Client ID</span><input v-model="clientId" autocomplete="off" required></label>
-      <label><span>Speaker</span><input v-model="deviceName" autocomplete="off" placeholder="WiiM"></label>
+      <label><span>Speaker</span><input v-model="deviceName" autocomplete="off" placeholder="the start of its name in Spotify"></label>
       <div class="levers">
         <button type="submit">Save</button>
         <a class="button" :class="{ disabled: !status?.spotify.clientId || !redirectUri }" href="/setup/spotify/login">Link Spotify</a>

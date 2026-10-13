@@ -103,7 +103,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'music', layer: 1, schema: oneOf('action', ['play', 'pause'] as const, 'Carry on playing, or pause.'),
-    description: 'Play or pause the music on the WiiM, when Spotify is linked.',
+    description: 'Play or pause the music on the Spotify speaker, when Spotify is linked.',
     run: async (input, context) => {
       context.apply(input.action === 'pause' ? { type: 'music-pause' } : { type: 'music-play', uri: null });
       return `Music: ${input.action === 'pause' ? 'paused' : 'playing'}.`;

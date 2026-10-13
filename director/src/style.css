@@ -154,3 +154,8 @@ details summary { cursor: pointer; font-weight: bold; margin: 8px 0; }
 .world-editor { margin-top: 14px; max-width: 720px; }
 .world-editor .colour-pick input { width: 44px; height: 32px; padding: 0; flex: none; }
 .world-editor .emblem-input { max-width: 5em; font-size: 22px; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 6px; }
+.top-nav a { font-weight: bold; color: var(--ink); text-decoration: none; padding: 6px 14px; border: 2.5px solid transparent; border-radius: var(--radius-button); }
+.top-nav a:hover { border-color: var(--ink); }
+.top-nav a[aria-current="page"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+@media (max-width: 700px) { .world-band { flex-wrap: wrap; } .top-nav { width: 100%; } }
