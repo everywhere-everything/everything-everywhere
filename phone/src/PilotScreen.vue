@@ -4,7 +4,7 @@ import { MAX_MALFUNCTION } from '../../shared/protocol.ts';
 import type { CockpitView, Command } from '../../shared/protocol.ts';
 import type { Words } from '../../shared/worlds.ts';
 import { useTranslate } from '../../shared/i18n-vue.ts';
-import { colourName } from '../../shared/i18n.ts';
+import { colourName, objectName } from '../../shared/i18n.ts';
 
 const props = defineProps<{ view: CockpitView | undefined; words: Words['cockpit']; playing: boolean }>();
 const emit = defineEmits<{ send: [command: Command] }>();
@@ -50,6 +50,7 @@ const advice = computed(() => {
   switch (fault.kind) {
     case 'loose': return t('pilot.loose', { colour });
     case 'worn': return t('pilot.worn', { colour });
+    case 'fetch': return t('pilot.fetch', { colour, object: fault.object ? objectName(fault.object) : '' });
     case 'pressure': return t('pilot.pressure');
   }
 });

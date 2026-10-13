@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, stepWorld, restartWorld, closeness, secondsLeft, FLIGHT_SECONDS, DEFAULT_SETTINGS, type Fault, type Inputs, type World } from '../src/world.ts';
+import { FETCH_OBJECTS } from '../../../shared/protocol.ts';
 import type { CockpitDirection, RepairAction } from '../../../shared/protocol.ts';
 
 const CALM: CockpitDirection = { pilot: 'left', breaks: 0, fixes: 0 };
@@ -65,6 +66,44 @@ test('a worn part is fixed by showing a new part of its colour', () => {
   const after = act(world, { kind: 'part', colour: 'yellow' });
 
   assert.equal(after.fault, null);
+});
+
+test('a part that needs swapping is fixed by showing the object asked for', () => {
+  const world = withFault({ kind: 'fetch', colour: 'red', object: 'banana' });
+
+  const after = act(world, { kind: 'object', object: 'banana' });
+
+  assert.equal(after.fault, null);
+  assert.deepEqual(after.events.map(event => event.kind), ['fixed']);
+});
+
+test('showing another object than the one asked for is a wrong repair', () => {
+  const world = withFault({ kind: 'fetch', colour: 'red', object: 'banana' });
+
+  const after = act(world, { kind: 'object', object: 'cup' });
+
+  assert.equal(after.malfunction, 1);
+  assert.deepEqual(after.fault, world.fault);
+});
+
+test('an object shown when nothing needs fetching changes nothing', () => {
+  const world = withFault({ kind: 'worn', colour: 'red' });
+
+  const after = act(world, { kind: 'object', object: 'cup' });
+
+  assert.equal(after.malfunction, 0);
+  assert.deepEqual(after.fault, world.fault);
+});
+
+test('a fetch breakdown names the object in its event', () => {
+  const settings = { ...DEFAULT_SETTINGS, faults: ['fetch' as const], faultGap: { min: 1, max: 1 } };
+  const world = restartWorld(createWorld(8), CALM, settings);
+
+  const later = run(world, 10 * 120);
+
+  const fault = later.fault;
+  assert.equal(fault?.kind, 'fetch');
+  assert.ok(fault?.kind === 'fetch' && FETCH_OBJECTS.includes(fault.object));
 });
 
 test('the wrong colour makes the craft malfunction, up to the limit', () => {

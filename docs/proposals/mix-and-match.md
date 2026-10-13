@@ -12,6 +12,7 @@ A game never asks for "a DualSense". It asks for what a role must do, such as st
 | `pick-colour` | Choose one of four colours | Pico button panel, Stream Deck keys, phone buttons, DualSense face buttons (△○✕□), keyboard 1–4 |
 | `dial` | A level from 0 to 1 | Phone slider, DualSense trigger, keyboard [ ] |
 | `sense-colour` | Recognise a real object's colour | Phone camera, parent confirms on the director |
+| `sense-object` | Recognise which everyday object is shown | Phone camera (recognised on the phone), parent confirms on the director |
 | `private-screen` | Information only one player sees | Phone, the parent's laptop, a "no peeking" rule |
 | `haptic`, `light` | Feedback in the hands or the room | DualSense, phone vibration, Pico motor and NeoPixels, screen shake |
 | `speak`, `listen`, `music` | Voice and sound | Piper / ElevenLabs, whisper.cpp with the DualSense microphone, WiiM via Spotify, TV speakers |

@@ -23,7 +23,7 @@ const roleName = (id: string) => (id === 'pilot' ? words.value.pilot : id === 'r
 
 const WHAT: Partial<Record<Capability, string>> = {
   'steer2d': 'Steers', 'haptic': 'Feels', 'private-screen': 'Reads the engine on', 'pick-colour': 'Tightens with',
-  'dial': 'Sets the pressure with', 'sense-colour': 'Fits new parts with',
+  'dial': 'Sets the pressure with', 'sense-colour': 'Fits new parts with', 'sense-object': 'Finds objects with',
 };
 const kit = computed(() => (props.inventory ? bindCockpit(props.inventory, props.inventory.connected, props.faults) : []));
 const roles = computed(() => cockpitRoles(props.faults).map(role => ({ ...role, bound: kit.value.filter(item => item.role === role.id) })));

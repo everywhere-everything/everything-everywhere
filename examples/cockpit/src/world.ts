@@ -2,8 +2,8 @@
 // possible before the flight ends, while the engine breaks;
 // the repairer in the back fixes it with the Pico panel and a phone. Wrong repairs make the craft
 // shake and drift until the engine is put right. Rendering, sound and controllers read the world only.
-import { MAX_MALFUNCTION, PART_COLOURS } from '../../../shared/protocol.ts';
-import type { CockpitDirection, FaultKind, PartColour, RepairAction } from '../../../shared/protocol.ts';
+import { FETCH_OBJECTS, MAX_MALFUNCTION, PART_COLOURS } from '../../../shared/protocol.ts';
+import type { CockpitDirection, FaultKind, FetchObject, PartColour, RepairAction } from '../../../shared/protocol.ts';
 
 export const WIDTH = 1280;
 export const HEIGHT = 720;
@@ -31,18 +31,20 @@ const CALM_DOWN = 10 * SECOND;
 export type Fault =
   | { kind: 'loose'; colour: PartColour; turnsLeft: number }
   | { kind: 'worn'; colour: PartColour }
+  // The repairer must find this object and show it to the phone's camera; only the pilot is told which.
+  | { kind: 'fetch'; colour: PartColour; object: FetchObject }
   | { kind: 'pressure'; colour: PartColour; target: number; startDistance: number; heldTicks: number; overshot: boolean };
 // What a game plan may change (shared/modules.ts): seconds of flight, seconds between faults, and which
-// kinds of fault happen (a kit without a camera leaves out worn parts, for example).
+// kinds of fault happen (a kit without a camera leaves out worn parts and fetching, for example).
 export type CockpitSettings = { seconds: number; faultGap: { min: number; max: number }; faults: FaultKind[] };
-export const DEFAULT_SETTINGS: CockpitSettings = { seconds: FLIGHT_SECONDS, faultGap: { min: 15, max: 28 }, faults: ['loose', 'worn', 'pressure'] };
+export const DEFAULT_SETTINGS: CockpitSettings = { seconds: FLIGHT_SECONDS, faultGap: { min: 15, max: 28 }, faults: ['loose', 'worn', 'pressure', 'fetch'] };
 
 export type Ring = { id: number; x: number; y: number; z: number };
 export type Craft = { x: number; y: number; vx: number; vy: number; driftX: number; driftY: number };
 export type WorldEvent =
   | { kind: 'ring' }
   | { kind: 'missed' }
-  | { kind: 'fault'; fault: FaultKind; colour: PartColour }
+  | { kind: 'fault'; fault: FaultKind; colour: PartColour; object?: FetchObject }
   | { kind: 'tighten'; colour: PartColour; turnsLeft: number }
   | { kind: 'no-effect'; colour: PartColour }
   | { kind: 'wrong'; malfunction: number }
@@ -105,10 +107,12 @@ function breakSomething(world: World, rng: Rng, events: WorldEvent[]): Fault {
     // The target is always well away from where the dial sits, so there is something to do.
     const target = world.dial < 0.5 ? rng.between(0.65, 0.95) : rng.between(0.05, 0.35);
     fault = { kind, colour, target, startDistance: Math.abs(world.dial - target), heldTicks: 0, overshot: false };
+  } else if (kind === 'fetch') {
+    fault = { kind, colour, object: rng.pick(FETCH_OBJECTS) };
   } else {
     fault = kind === 'loose' ? { kind, colour, turnsLeft: TIGHTEN_TURNS } : { kind, colour };
   }
-  events.push({ kind: 'fault', fault: kind, colour });
+  events.push(fault.kind === 'fetch' ? { kind: 'fault', fault: kind, colour, object: fault.object } : { kind: 'fault', fault: kind, colour });
   return fault;
 }
 
@@ -140,6 +144,13 @@ function repair(engine: Engine, action: RepairAction, tick: number, rng: Rng, ev
     } else if (distance <= fault.startDistance && fault.overshot) {
       engine.fault = { ...fault, overshot: false };
     }
+    return;
+  }
+  if (action.kind === 'object') {
+    // An object shown while nothing needs fetching is not a mistake, only a curious repairer.
+    if (fault?.kind !== 'fetch') return;
+    if (fault.object === action.object) fixed(engine, tick, rng, events);
+    else wrong(engine, tick, events);
     return;
   }
   // The right part, but the wrong way of fixing it: nothing happens, which is a clue in itself.

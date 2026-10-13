@@ -21,6 +21,8 @@ async function fixture(tls?: Tls, extra: Partial<Options> = {}) {
   await writeFile(path.join(dist, 'director/index.html'), 'director');
   await mkdir(path.join(dist, 'phone'));
   await writeFile(path.join(dist, 'phone/index.html'), 'phone');
+  await mkdir(path.join(dist, 'phone/mediapipe'));
+  await writeFile(path.join(dist, 'phone/mediapipe/recogniser.wasm'), 'wasm');
   await writeFile(path.join(dist, 'secret.txt'), 'outside');
   const running = await startServer({ dist, port: 0, host: '127.0.0.1', statusEveryMs: 50, tls, ...extra });
   return { running, cleanup: async () => { await running.close(); await rm(dist, { recursive: true }); } };
@@ -207,6 +209,15 @@ test('repairs from the panel reach the TV, and feedback from the pilot reaches t
   assert.deepEqual((await repair).input, { kind: 'repair', action: { kind: 'tighten', colour: 'blue' } });
   assert.deepEqual((await feedback).input, { kind: 'feedback', feeling: 'better' });
   for (const client of [director, tv, panel, phone]) client.socket.close();
+});
+
+test('the phone recogniser\'s WebAssembly is served as WebAssembly', async t => {
+  const { running, cleanup } = await fixture();
+  t.after(cleanup);
+
+  const wasm = await fetch(`http://127.0.0.1:${running.port}/phone/mediapipe/recogniser.wasm`);
+
+  assert.equal(wasm.headers.get('content-type'), 'application/wasm');
 });
 
 test('the TV view of the engine goes to phones and panels, and directors see who is connected', async t => {

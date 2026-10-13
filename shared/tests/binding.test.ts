@@ -9,7 +9,7 @@ test('the full kit: a DualSense to fly, the Pico panel and a phone to repair', (
 
   assert.deepEqual(kindsFor(bound), {
     'pilot.steer2d': 'dualsense', 'pilot.haptic': 'dualsense', 'pilot.private-screen': 'phone',
-    'repairer.pick-colour': 'pico-panel', 'repairer.dial': 'phone', 'repairer.sense-colour': 'phone',
+    'repairer.pick-colour': 'pico-panel', 'repairer.dial': 'phone', 'repairer.sense-colour': 'phone', 'repairer.sense-object': 'phone',
   });
 });
 
@@ -18,7 +18,7 @@ test('two controllers and a Stream Deck: the second controller becomes the repai
 
   assert.deepEqual(kindsFor(bound), {
     'pilot.steer2d': 'dualsense', 'pilot.haptic': 'dualsense', 'pilot.private-screen': 'tv',
-    'repairer.pick-colour': 'dualsense', 'repairer.dial': 'dualsense', 'repairer.sense-colour': 'dualsense',
+    'repairer.pick-colour': 'dualsense', 'repairer.dial': 'dualsense', 'repairer.sense-colour': 'dualsense', 'repairer.sense-object': 'parent',
   });
 });
 
@@ -36,7 +36,7 @@ test('the smallest kit: a declared keyboard shared by both, and the parent for t
 
   assert.deepEqual(kindsFor(bound), {
     'pilot.steer2d': 'keyboard', 'pilot.haptic': null, 'pilot.private-screen': 'tv',
-    'repairer.pick-colour': 'keyboard', 'repairer.dial': 'keyboard', 'repairer.sense-colour': 'parent',
+    'repairer.pick-colour': 'keyboard', 'repairer.dial': 'keyboard', 'repairer.sense-colour': 'parent', 'repairer.sense-object': 'parent',
   });
 });
 
@@ -45,5 +45,5 @@ test('a plan without worn parts needs no camera, so nobody has to stand in for o
 
   const bound = bindCockpit(inventory, { tv: 1, pi: 1, parent: 1 }, ['loose', 'pressure']);
 
-  assert.equal(bound.some(item => item.capability === 'sense-colour'), false);
+  assert.equal(bound.some(item => item.capability === 'sense-colour' || item.capability === 'sense-object'), false);
 });

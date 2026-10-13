@@ -26,6 +26,7 @@ Four parts: red, yellow, green and blue. Something breaks 8 seconds after take-o
 | --- | --- | --- |
 | Loose | The part flashes with ↻ and dots for the turns left | Press that colour's button three times (Pico panel or phone spanner) |
 | Worn out | The part flashes with a crack | Show something of that colour to the phone's camera |
+| Needs swapping | The part flashes with a question mark; the pilot's phone and the narrator say which object to find (a cup, a banana, a teddy bear, and so on) | Find that object and show it to the phone's camera ("Show an object"). A different object from the list counts as a wrong repair |
 | Pressure | The part flashes with ⇅; the gauge shows a green zone | Turn the phone's dial until the needle sits in the green zone for a second |
 
 The repairer cannot see which part is broken: the Pico panel only shows that something is (an amber light running round), and the repairer's phone shows nothing about it. The pilot has to say.
@@ -52,7 +53,7 @@ The smallest kit is the TV, the Pi, one keyboard and a parent.
 | DualSense (pilot's) | Stick flies. Light bar green when fine, amber while broken, flashing red while malfunctioning; rumble grumbles with the malfunction and thumps on a wrong repair; R2 shudders while malfunctioning; the mute light pulses while something is broken |
 | DualSense (other seat) | The repair kit: shows the engine on its light bar, buzzes on a wrong repair, L2 has a little resistance as the dial. With one controller, it always flies |
 | Pilot phone | What is broken and what to tell the repairer, a warmer/colder bar for the pressure, Better/Worse buttons, horn |
-| Repairer phone | Four spanners, pressure dial, camera "fit a new part"; Better/Worse pop-ups; the screen shakes while malfunctioning |
+| Repairer phone | Four spanners, pressure dial, camera "fit a new part" and "show an object"; Better/Worse pop-ups; the screen shakes while malfunctioning |
 | Pico panel | Coloured buttons (tighten), NeoPixels (waiting, running, something broken, malfunction level, landed), optional vibration motor on a wrong repair |
 | Stream Deck | Start, swap pilots, horn, switch game |
 
@@ -64,4 +65,4 @@ Player 1's name is the left seat's, player 2's the right's.
 
 ## Not yet checked
 
-Everything with hardware: the DualSense feel, the phones' camera colour reading in real light, the Pico panel, and the HTTPS certificate on real phones. See [the runbook](../pi-setup.md).
+Everything with hardware: the DualSense feel, the phones' camera colour and object reading in real light, the Pico panel, and the HTTPS certificate on real phones. See [the runbook](../pi-setup.md).

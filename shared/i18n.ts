@@ -39,6 +39,7 @@ const en = {
   'pilot.fine': 'The engine is fine. Steer through the {rings}!',
   'pilot.loose': 'The {colour} part is loose. Tell them to press {colour} three times.',
   'pilot.worn': 'The {colour} part is worn out. Tell them to find something {colour} and show it to their camera.',
+  'pilot.fetch': 'The {colour} part needs a swap. Tell them to find {object} and show it to their camera.',
   'pilot.pressure': 'The pressure is wrong. Watch the gauge and tell them: more, less, stop!',
   'pilot.better': '👍 Better!',
   'pilot.worse': '👎 Worse!',
@@ -53,6 +54,7 @@ const en = {
   'repair.tighten': 'Tighten {colour}',
   'repair.dial': 'Pressure dial',
   'repair.fitPart': '📷 Fit a new part',
+  'repair.showObject': '🔍 Show an object',
   'repair.needsSecure': 'The camera needs the secure address',
   'repair.needsSecureAt': 'The camera needs the secure address: {url}',
   'repair.needsCertificate': 'The camera needs the secure address. Ask a grown-up to set up the certificate.',
@@ -61,11 +63,16 @@ const en = {
   'camera.looksLike': 'That looks {colour}… hold it still',
   'camera.hold': 'Hold the new part in the square',
   'camera.back': 'Back',
+  'object.loading': 'Getting the camera ready…',
+  'object.looksLike': 'That looks like {object}… hold it still',
+  'object.hold': 'Hold the object in front of the camera',
 
   'colour.red': 'red',
   'colour.yellow': 'yellow',
   'colour.green': 'green',
   'colour.blue': 'blue',
+  'object.cup': 'a cup', 'object.bottle': 'a bottle', 'object.book': 'a book', 'object.teddy-bear': 'a teddy bear', 'object.banana': 'a banana',
+  'object.apple': 'an apple', 'object.spoon': 'a spoon', 'object.bowl': 'a bowl', 'object.backpack': 'a backpack', 'object.clock': 'a clock',
 
   'tv.title.firefly': 'Firefly Jar',
   'tv.title.cockpit': 'Cockpit',
@@ -128,6 +135,7 @@ const nl: Messages = {
   'pilot.malfunction': 'Storing {level} van {max}',
   'pilot.fine': 'De motor is in orde. Vlieg door de {rings}!',
   'pilot.loose': 'Het {colour} onderdeel zit los. Zeg dat ze drie keer op {colour} moeten drukken.',
+  'pilot.fetch': 'Het {colour} onderdeel moet vervangen worden. Zeg dat ze {object} moeten zoeken en aan hun camera moeten laten zien.',
   'pilot.worn': 'Het {colour} onderdeel is versleten. Zeg dat ze iets {colour}s moeten zoeken en aan hun camera moeten laten zien.',
   'pilot.pressure': 'De druk klopt niet. Kijk naar de meter en zeg: meer, minder, stop!',
   'pilot.better': '👍 Beter!',
@@ -143,6 +151,7 @@ const nl: Messages = {
   'repair.tighten': '{colour} vastdraaien',
   'repair.dial': 'Drukknop',
   'repair.fitPart': '📷 Nieuw onderdeel plaatsen',
+  'repair.showObject': '🔍 Laat een voorwerp zien',
   'repair.needsSecure': 'De camera werkt alleen op het beveiligde adres',
   'repair.needsSecureAt': 'De camera werkt alleen op het beveiligde adres: {url}',
   'repair.needsCertificate': 'De camera werkt alleen op het beveiligde adres. Vraag een volwassene het certificaat in te stellen.',
@@ -151,11 +160,16 @@ const nl: Messages = {
   'camera.looksLike': 'Dat lijkt {colour}… houd het stil',
   'camera.hold': 'Houd het nieuwe onderdeel in het vierkant',
   'camera.back': 'Terug',
+  'object.loading': 'De camera wordt klaargemaakt…',
+  'object.looksLike': 'Dat lijkt op {object}… houd het stil',
+  'object.hold': 'Houd het voorwerp voor de camera',
 
   'colour.red': 'rood',
   'colour.yellow': 'geel',
   'colour.green': 'groen',
   'colour.blue': 'blauw',
+  'object.cup': 'een kop', 'object.bottle': 'een fles', 'object.book': 'een boek', 'object.teddy-bear': 'een knuffelbeer', 'object.banana': 'een banaan',
+  'object.apple': 'een appel', 'object.spoon': 'een lepel', 'object.bowl': 'een kom', 'object.backpack': 'een rugzak', 'object.clock': 'een klok',
 
   'tv.title.firefly': 'Vuurvliegjespot',
   'tv.title.cockpit': 'Cockpit',
@@ -205,4 +219,7 @@ export const getLanguage = (): Language => current;
 export const t = (key: MessageKey, params?: Params): string => translate(current, key, params);
 
 // A colour's name in the current language, for sentences on screen.
+// An object's name with its article, in the current language, for sentences on screen.
+export const objectName = (object: string): string => (`object.${object}` in en ? t(`object.${object}` as MessageKey) : object);
+
 export const colourName = (colour: string): string => (`colour.${colour}` in en ? t(`colour.${colour}` as MessageKey) : colour);

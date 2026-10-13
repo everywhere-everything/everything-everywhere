@@ -1,7 +1,7 @@
 // What games need and what devices offer (docs/proposals/mix-and-match.md). A game asks for capabilities;
 // each kind of device declares the ones it can provide and how well, while keeping its own specific features.
 export const CAPABILITIES = [
-  'steer2d', 'press', 'pick-colour', 'dial', 'sense-colour', 'private-screen', 'haptic', 'light', 'speak', 'listen', 'music', 'parent',
+  'steer2d', 'press', 'pick-colour', 'dial', 'sense-colour', 'sense-object', 'private-screen', 'haptic', 'light', 'speak', 'listen', 'music', 'parent',
 ] as const;
 export type Capability = typeof CAPABILITIES[number];
 
@@ -45,6 +45,7 @@ export const MANIFESTS: Record<DeviceKind, Manifest> = {
     offers: [
       { capability: 'private-screen', quality: 3 }, { capability: 'pick-colour', quality: 2, notes: 'big colour buttons' },
       { capability: 'dial', quality: 3, notes: 'slider' }, { capability: 'sense-colour', quality: 3, notes: 'camera, read on the phone' },
+      { capability: 'sense-object', quality: 3, notes: 'camera, recognised on the phone' },
       { capability: 'steer2d', quality: 2, notes: 'tilt the phone' }, { capability: 'haptic', quality: 1, notes: 'vibration, not on iPhone' },
     ],
   },
@@ -52,7 +53,7 @@ export const MANIFESTS: Record<DeviceKind, Manifest> = {
   'stream-deck': { name: 'Stream Deck', detected: 'server', needs: 'USB to the Pi', offers: [{ capability: 'press', quality: 3 }, { capability: 'pick-colour', quality: 2, notes: 'four keys turn into colours' }] },
   wiim: { name: 'Spotify speaker (such as a WiiM)', detected: 'server', needs: 'Spotify linked', offers: [{ capability: 'music', quality: 3 }] },
   webcam: { name: 'Webcam', detected: 'declared', offers: [{ capability: 'sense-colour', quality: 2, notes: 'not wired up yet' }] },
-  parent: { name: 'A parent at the director', detected: 'server', offers: [{ capability: 'parent', quality: 1 }, { capability: 'sense-colour', quality: 1, notes: 'confirms what was shown' }, { capability: 'press', quality: 1 }] },
+  parent: { name: 'A parent at the director', detected: 'server', offers: [{ capability: 'parent', quality: 1 }, { capability: 'sense-colour', quality: 1, notes: 'confirms what was shown' }, { capability: 'sense-object', quality: 1, notes: 'confirms what was shown' }, { capability: 'press', quality: 1 }] },
 };
 
 // What a family has: declared items (with how many) and places in the home, plus what is connected now.

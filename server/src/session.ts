@@ -1,4 +1,4 @@
-import { FIREFLY_COLOURS, GAMES, GAME_EVENTS, LIGHTS, MAX_MALFUNCTION, TIMES_OF_DAY, USUAL_LOOK, WEATHERS, MAX_NAME_LENGTH, MAX_PLAYERS, PART_COLOURS, SEATS, TRACK_URI } from '../../shared/protocol.ts';
+import { FIREFLY_COLOURS, GAMES, GAME_EVENTS, LIGHTS, FETCH_OBJECTS, MAX_MALFUNCTION, TIMES_OF_DAY, USUAL_LOOK, WEATHERS, MAX_NAME_LENGTH, MAX_PLAYERS, PART_COLOURS, SEATS, TRACK_URI } from '../../shared/protocol.ts';
 import type { CockpitView, Command, Look, RepairAction, Session, Song, TvStatus } from '../../shared/protocol.ts';
 import { CLIENT_ID, DEFAULT_DEVICE } from './spotify.ts';
 import { DEVICE_KINDS, type Inventory } from '../../shared/capabilities.ts';
@@ -223,13 +223,15 @@ function parseRepairAction(raw: unknown): RepairAction | undefined {
   if (!action) return undefined;
   const colour = PART_COLOURS.find(item => item === action.colour);
   if ((action.kind === 'tighten' || action.kind === 'part') && colour) return { kind: action.kind, colour };
+  const object = FETCH_OBJECTS.find(item => item === action.object);
+  if (action.kind === 'object' && object) return { kind: 'object', object };
   const level = fraction(action.level);
   if (action.kind === 'dial' && level !== undefined) return { kind: 'dial', level };
   return undefined;
 }
 
 const VIEW_STATES = ['waiting', 'flying', 'landed'] as const;
-const FAULT_KINDS = ['loose', 'worn', 'pressure'] as const;
+const FAULT_KINDS = ['loose', 'worn', 'pressure', 'fetch'] as const;
 
 function parseCockpitView(raw: unknown): CockpitView | undefined {
   const view = record(raw);
@@ -238,9 +240,10 @@ function parseCockpitView(raw: unknown): CockpitView | undefined {
   const fault = record(view.fault);
   const kind = FAULT_KINDS.find(item => item === fault?.kind);
   const colour = PART_COLOURS.find(item => item === fault?.colour);
+  const object = FETCH_OBJECTS.find(item => item === fault?.object);
   return {
     state,
-    fault: kind && colour ? { kind, colour } : null,
+    fault: kind && colour ? (object && kind === 'fetch' ? { kind, colour, object } : { kind, colour }) : null,
     closeness: fraction(view.closeness) ?? null,
     malfunction: count(view.malfunction, MAX_MALFUNCTION),
     rings: count(view.rings, 1000), secondsLeft: count(view.secondsLeft, 3600), best: count(view.best, 1000),

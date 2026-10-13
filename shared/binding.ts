@@ -60,12 +60,13 @@ export const COCKPIT_ROLES: Role[] = [
       { capability: 'pick-colour', required: 'required', why: 'tighten a loose part' },
       { capability: 'dial', required: 'required', why: 'set the pressure' },
       { capability: 'sense-colour', required: 'required', why: 'fit a new part' },
+      { capability: 'sense-object', required: 'required', why: 'show an object to the camera' },
     ],
   },
 ];
 
-// A plan that leaves out a kind of breakdown also drops what it needs: no worn parts, no camera.
-const FAULT_NEEDS: Record<string, Capability> = { loose: 'pick-colour', pressure: 'dial', worn: 'sense-colour' };
+// A plan that leaves out a kind of breakdown also drops what it needs: no worn parts and no objects to fetch, no camera.
+const FAULT_NEEDS: Record<string, Capability> = { loose: 'pick-colour', pressure: 'dial', worn: 'sense-colour', fetch: 'sense-object' };
 export function cockpitRoles(faults?: unknown): Role[] {
   if (!Array.isArray(faults)) return COCKPIT_ROLES;
   const dropped = Object.entries(FAULT_NEEDS).filter(([fault]) => !faults.includes(fault)).map(([, capability]) => capability);

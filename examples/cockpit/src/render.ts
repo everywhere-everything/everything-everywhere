@@ -163,7 +163,7 @@ function drawPart(ctx: CanvasRenderingContext2D, colour: PartColour, x: number, 
   wash(ctx, PAPER, 1, () => { ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fill(); });
   inkPath(ctx, circlePoints(x, y, 12, 12), 210 + x, 2);
   if (!fault) return;
-  // What is wrong, drawn big on the part: a bolt to turn (with turns left), a crack, or a pressure arrow.
+  // What is wrong, drawn big on the part: a bolt to turn (with turns left), a crack, a question mark or a pressure arrow.
   ctx.font = `bold 46px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round'; ctx.lineWidth = 8; ctx.strokeStyle = PAPER; ctx.fillStyle = INK;
   const glyph = (text: string, gx: number, gy: number) => { ctx.strokeText(text, gx, gy); ctx.fillText(text, gx, gy); };
@@ -175,6 +175,8 @@ function drawPart(ctx: CanvasRenderingContext2D, colour: PartColour, x: number, 
     ctx.lineWidth = 10; ctx.strokeStyle = PAPER;
     ctx.beginPath(); ctx.moveTo(x - 30, y - 34); ctx.lineTo(x - 8, y - 10); ctx.lineTo(x - 18, y + 4); ctx.lineTo(x + 6, y + 30); ctx.stroke();
     inkPath(ctx, [[x - 30, y - 34], [x - 8, y - 10], [x - 18, y + 4], [x + 6, y + 30]], 220 + x, 5);
+  } else if (fault.kind === 'fetch') {
+    glyph('?', x, y);
   } else {
     glyph('⇅', x, y);
   }

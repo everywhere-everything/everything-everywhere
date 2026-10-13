@@ -1,19 +1,21 @@
 // The narrator's fixed sentences, in each language. Only these may be sent to ElevenLabs (decision 52): they hold
 // no names and nothing a child said. Sentences with a name are spoken by Piper on the Pi.
-import type { FireflyColour, PartColour } from './protocol.ts';
+import type { FetchObject, FireflyColour, PartColour } from './protocol.ts';
 import type { Language } from './i18n.ts';
 
 type Names<K extends string> = Record<K, string>;
-type Colours = { part: Names<PartColour>; firefly: Names<FireflyColour> };
+type Colours = { part: Names<PartColour>; firefly: Names<FireflyColour>; object: Names<FetchObject> };
 
 const COLOURS: Record<Language, Colours> = {
   nl: {
     part: { red: 'rode', yellow: 'gele', green: 'groene', blue: 'blauwe' },
     firefly: { gold: 'gouden', blue: 'blauwe', pink: 'roze', green: 'groene' },
+    object: { cup: 'een kop', bottle: 'een fles', book: 'een boek', 'teddy-bear': 'een knuffelbeer', banana: 'een banaan', apple: 'een appel', spoon: 'een lepel', bowl: 'een kom', backpack: 'een rugzak', clock: 'een klok' },
   },
   en: {
     part: { red: 'red', yellow: 'yellow', green: 'green', blue: 'blue' },
     firefly: { gold: 'golden', blue: 'blue', pink: 'pink', green: 'green' },
+    object: { cup: 'a cup', bottle: 'a bottle', book: 'a book', 'teddy-bear': 'a teddy bear', banana: 'a banana', apple: 'an apple', spoon: 'a spoon', bowl: 'a bowl', backpack: 'a backpack', clock: 'a clock' },
   },
 };
 
@@ -24,6 +26,7 @@ const nl = (): Record<string, string> => ({
   'cockpit-start': 'Drie, twee, één... lancering!',
   ...perColour('cockpit-loose', COLOURS.nl.part, name => `Het ${name} onderdeel zit los!`),
   ...perColour('cockpit-worn', COLOURS.nl.part, name => `Het ${name} onderdeel is versleten!`),
+  ...perColour('cockpit-fetch', COLOURS.nl.object, name => `Een onderdeel moet vervangen worden! Zoek ${name}.`),
   'cockpit-pressure': 'De druk klopt niet! Draai aan de knop.',
   'cockpit-wrong': 'Oei! Het ruimteschip begint te slingeren!',
   'cockpit-fixed': 'Gerepareerd! Goed gedaan.',
@@ -43,6 +46,7 @@ const en = (): Record<string, string> => ({
   'cockpit-start': 'Three, two, one... lift off!',
   ...perColour('cockpit-loose', COLOURS.en.part, name => `The ${name} part is loose!`),
   ...perColour('cockpit-worn', COLOURS.en.part, name => `The ${name} part is worn out!`),
+  ...perColour('cockpit-fetch', COLOURS.en.object, name => `A part needs swapping! Find ${name}.`),
   'cockpit-pressure': 'The pressure is wrong! Turn the dial.',
   'cockpit-wrong': 'Oops! The spaceship is starting to wobble!',
   'cockpit-fixed': 'Fixed! Well done.',

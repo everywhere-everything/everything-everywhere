@@ -38,7 +38,7 @@ export const MODULES: Record<Game, Module> = {
       { name: 'seconds', label: 'Seconds of flight', kind: 'number', min: 30, max: 300, default: 120 },
       { name: 'faultGapMin', label: 'Fewest seconds between breakdowns', kind: 'number', min: 8, max: 60, default: 15 },
       { name: 'faultGapMax', label: 'Most seconds between breakdowns', kind: 'number', min: 10, max: 90, default: 28 },
-      { name: 'faults', label: 'Kinds of breakdown', kind: 'set', options: ['loose', 'worn', 'pressure'], default: ['loose', 'worn', 'pressure'] },
+      { name: 'faults', label: 'Kinds of breakdown', kind: 'set', options: ['loose', 'worn', 'pressure', 'fetch'], default: ['loose', 'worn', 'pressure', 'fetch'] },
     ],
     levers: ['break', 'fix', 'swap'],
   },

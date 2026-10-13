@@ -25,13 +25,18 @@ export const SEATS = ['left', 'right'] as const;
 export type Seat = typeof SEATS[number];
 export const PART_COLOURS = ['red', 'yellow', 'green', 'blue'] as const;
 export type PartColour = typeof PART_COLOURS[number];
+// Everyday things a repairer can be sent to find and show the phone's camera, named as the phone's
+// object detector (the COCO labels) names them, with the space as a hyphen.
+export const FETCH_OBJECTS = ['cup', 'bottle', 'book', 'teddy-bear', 'banana', 'apple', 'spoon', 'bowl', 'backpack', 'clock'] as const;
+export type FetchObject = typeof FETCH_OBJECTS[number];
 // `breaks` and `fixes` grow each time the director breaks something or fixes everything.
 export type CockpitDirection = { pilot: Seat; breaks: number; fixes: number };
 // What the repairer did: a press of a coloured button (the Pico panel or the phone), a new part
-// shown to the phone's camera, or the phone's pressure dial (0..1).
+// shown to the phone's camera, an object found and shown to it, or the phone's pressure dial (0..1).
 export type RepairAction =
   | { kind: 'tighten'; colour: PartColour }
   | { kind: 'part'; colour: PartColour }
+  | { kind: 'object'; object: FetchObject }
   | { kind: 'dial'; level: number };
 export type Feeling = 'better' | 'worse';
 // Inputs the server passes on from phones and the panel to the TV, and from the pilot to the repairer.
@@ -41,12 +46,13 @@ export type CockpitInput =
   | { kind: 'steer'; x: number; y: number }
   | { kind: 'feedback'; feeling: Feeling }
   | { kind: 'horn' };
-export type FaultKind = 'loose' | 'worn' | 'pressure';
+export type FaultKind = 'loose' | 'worn' | 'pressure' | 'fetch';
 // What the TV tells the phones and the panel about the engine. The pressure target is not shared:
 // the pilot reads it off the gauge and talks the repairer to it.
 export type CockpitView = {
   state: 'waiting' | 'flying' | 'landed';
-  fault: { kind: FaultKind; colour: PartColour } | null;
+  // `object` is set for a fetch fault: the pilot's phone says what to find; the repairer is never told.
+  fault: { kind: FaultKind; colour: PartColour; object?: FetchObject } | null;
   // How close the dial is to the target, 0..1, while a pressure fault is open.
   closeness: number | null;
   malfunction: number;

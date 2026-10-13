@@ -203,7 +203,7 @@ function listenWhileMuteHeld() {
 
 // What the storyteller hears about: faults, repairs and rings, and docking as the win.
 function tellStoryteller(event: WorldEvent) {
-  if (event.kind === 'fault') director.event('fault', `${event.colour} ${event.fault}`);
+  if (event.kind === 'fault') director.event('fault', `${event.colour} ${event.fault}${event.object ? ` ${event.object}` : ''}`);
   if (event.kind === 'fixed') director.event('fixed');
   if (event.kind === 'wrong') director.event('wrong', `malfunction ${event.malfunction}`);
   if (event.kind === 'ring') director.event('ring', `${world.collected}`);
@@ -212,7 +212,7 @@ function tellStoryteller(event: WorldEvent) {
 }
 
 function narrate(event: WorldEvent, time: number) {
-  if (event.kind === 'fault') narrator.say(event.fault === 'pressure' ? 'cockpit-pressure' : `cockpit-${event.fault}-${event.colour}`);
+  if (event.kind === 'fault') narrator.say(event.fault === 'pressure' ? 'cockpit-pressure' : `cockpit-${event.fault}-${event.object ?? event.colour}`);
   if (event.kind === 'fixed') narrator.say('cockpit-fixed');
   if (event.kind === 'landed') narrator.say('cockpit-docked');
   // Several wrong presses in a row get one "oei".
@@ -236,7 +236,7 @@ function shareView(time: number) {
   const close = closeness(world);
   const view: CockpitView = {
     state: waiting() ? 'waiting' : world.landed ? 'landed' : 'flying',
-    fault: world.fault ? { kind: world.fault.kind, colour: world.fault.colour } : null,
+    fault: world.fault ? { kind: world.fault.kind, colour: world.fault.colour, ...(world.fault.kind === 'fetch' ? { object: world.fault.object } : {}) } : null,
     closeness: close === null ? null : Math.round(close * 20) / 20,
     malfunction: world.malfunction, rings: world.collected, secondsLeft: secondsLeft(world), best: Math.max(best, world.collected),
   };

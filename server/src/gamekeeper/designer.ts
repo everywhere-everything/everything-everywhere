@@ -38,7 +38,7 @@ const SCHEMA = {
       description: 'The game\'s settings. Firefly Jar uses goal only; the cockpit uses seconds (the length of the flight), the two gaps and faults; the platformer none (give any values).',
       properties: {
         goal: { type: 'integer' }, seconds: { type: 'integer' }, faultGapMin: { type: 'integer' }, faultGapMax: { type: 'integer' },
-        faults: { type: 'array', items: { type: 'string', enum: ['loose', 'worn', 'pressure'] } },
+        faults: { type: 'array', items: { type: 'string', enum: ['loose', 'worn', 'pressure', 'fetch'] } },
       },
     },
     levers: { type: 'array', items: { type: 'string', enum: LEVERS }, description: 'The storyteller levers allowed in this plan.' },
