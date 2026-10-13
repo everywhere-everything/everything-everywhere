@@ -13,23 +13,14 @@ The TV games say what happens: the cockpit's countdown, each fault ("Het rode on
 
 The director's **Voice** panel turns the narrator on or off, picks the voice, plays a test sentence on the laptop, and shows whether Piper, ElevenLabs and speech recognition are ready. M on the TV mutes sound and narrator together. At start-up the server makes every fixed sentence ahead of time (ElevenLabs first, then Piper), so narration plays straight away.
 
-Sentences with names are made into a temporary file, read and deleted: names are never written to the Pi's disk (decision 44).
+Sentences with names are made into a temporary file, read and deleted, so spoken names are not cached. (The names themselves are kept in the Pi's database since decision 54.)
 
 ### ElevenLabs set-up
 
 1. In ElevenLabs, pick a voice that speaks Dutch well and copy its voice ID; create an API key (a key limited to text to speech is enough).
-2. On the Mac, create `.local/voice.env` (ignored by git) yourself:
+2. In the director, switch on **Setup mode**, paste the key and voice ID under "ElevenLabs voice" and save. The key goes to the Pi's database and is never shown again (only its last four characters); leave the key field empty later to change only the voice. Saving makes every fixed sentence in the new voice straight away.
 
-   ```sh
-   ELEVENLABS_API_KEY=...
-   ELEVENLABS_VOICE_ID=...
-   # optional; the default is eleven_multilingual_v2
-   ELEVENLABS_MODEL=eleven_multilingual_v2
-   ```
-
-3. `yarn deploy` copies it to `~/machine-room/voice.env` on the Pi (mode 600) and passes it to the container. It is never printed or logged. Agents must not ask for or handle the key.
-
-To hear a new ElevenLabs voice, delete `~/machine-room/data/voice/elevenlabs/` on the Pi (or change the voice ID: the cache is per voice and model).
+The cache is per voice and model, so a new voice ID gets new recordings; old ones stay in `~/machine-room/data/voice/elevenlabs/` until deleted. Agents must not ask for or handle the key.
 
 ## Speech recognition (push-to-talk)
 

@@ -2,24 +2,24 @@
 
 Status: **decided for the prototype** (decision 53). The Pi controls Spotify through the Spotify Web API and plays on the WiiM Pro by Spotify Connect. The music itself streams from Spotify to the WiiM; the Pi only says what to play.
 
-## Set-up (once)
+## Set-up (once, in the director's setup mode)
 
 1. You need Spotify Premium: since February 2026 a Spotify developer app only works while its owner has Premium, and serves at most five users.
-2. At <https://developer.spotify.com/dashboard>, create an app ("Machine Room", Web API). Add the redirect URI `http://127.0.0.1:8888/callback` exactly (Spotify allows plain http only for a loopback address, and not the name `localhost`). Copy the client ID; no client secret is needed.
-3. On the Mac: `node scripts/spotify/login.mjs <client id>`. The browser opens Spotify's login; agree, and the script saves `.local/spotify.json` (ignored by git).
-4. `yarn deploy --spotify` copies it to the Pi's data folder. Later deploys leave the Pi's copy alone, because Spotify may replace the token on the Pi.
-5. Make sure the WiiM shows up in Spotify: play something on it from the Spotify app once. The Pi looks for a Spotify Connect device whose name starts with "WiiM" (set `SPOTIFY_DEVICE` to change that).
+2. Switch on **Setup mode** in the director. Under "Spotify on the WiiM" it shows the redirect URI to use, such as `https://192.168.1.50:8443/setup/spotify/callback`: Spotify only allows https (or plain http on the same computer), so the login comes back to the Pi's HTTPS port. It needs the home certificate on the Pi ([phone app](phone.md)).
+3. At <https://developer.spotify.com/dashboard>, create an app ("Machine Room", Web API) with exactly that redirect URI. Copy the client ID; no client secret is needed.
+4. Paste the client ID (and the speaker's name, "WiiM" by default: the first Spotify Connect device whose name starts with it) and save, then **Link Spotify**. Agree at Spotify. If the laptop warns about the Pi's certificate on the way back, continue (or install the home certificate on the laptop too). The director returns saying "Spotify is linked".
+5. Make sure the WiiM shows up in Spotify: play something on it from the Spotify app once.
 
-If Spotify stops accepting the login (reported changes in 2026 limit refresh tokens to six months; unverified), run steps 3 and 4 again.
+The link (a refresh token) is kept in the Pi's database and replaced whenever Spotify hands out a new one. Open the director with the same address you registered (IP or name): the redirect URI must match exactly. If Spotify stops accepting the link (reported changes in 2026 limit refresh tokens to six months; unverified), link it again.
 
 ## The director's Music panel
 
 - What is playing, play (a chosen playlist, or carry on), pause, volume, and reload the playlist list.
-- **A playlist for each game**: chosen from your own and followed playlists; saved on the Pi in `data/music.json`.
+- **A playlist for each game**: chosen from your own and followed playlists; saved in the Pi's database.
 - **Start it with each round**: when on, starting a round plays that game's playlist on the WiiM, and Stop pauses it.
 
 What is playing is asked of Spotify every ten seconds, only while a director page is open.
 
 ## Code
 
-`server/src/spotify.ts` (token refresh, devices, play, pause, volume, playlists), `server/src/music.ts` (assignments and status), `director/src/MusicPanel.vue`, `scripts/spotify/login.mjs`. Tests use a pretend Spotify; nothing has been tried against the real one yet.
+`server/src/spotify.ts` (login, token refresh, devices, play, pause, volume, playlists), `server/src/music.ts` (assignments and status), `director/src/MusicPanel.vue`, `director/src/SetupPanel.vue`; routes `GET /setup/spotify/login` and `/setup/spotify/callback`. Tests use a pretend Spotify; nothing has been tried against the real one yet.

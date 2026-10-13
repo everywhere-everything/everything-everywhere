@@ -49,6 +49,7 @@ Shipped in the server's Docker image (`yarn install --production`):
 | --- | --- | --- |
 | @elgato-stream-deck/node, core, node-lib | 7.8.0 | MIT |
 | node-hid | 3.4.0 | MIT or X11 |
+| better-sqlite3 | 13.0.3 | MIT; bundles SQLite (public domain) |
 | node-addon-api | 8.9.2 | MIT |
 | jpeg-js | 0.4.4 | BSD-3-Clause |
 | eventemitter3 | 5.0.4 | MIT |

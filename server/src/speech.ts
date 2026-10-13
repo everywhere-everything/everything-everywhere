@@ -13,7 +13,8 @@ export type ElevenLabs = { apiKey: string; voiceId: string; model: string };
 export type SpeechOptions = {
   cacheDir: string;
   piper?: { bin: string; voice: string };
-  elevenlabs?: ElevenLabs;
+  // Read on every use, so a key saved in the director's setup mode takes effect straight away.
+  elevenlabs?: () => ElevenLabs | undefined;
   fetch?: typeof fetch;
   // Turns text into a WAV file at `out`; replaced in tests.
   runPiper?: (text: string, out: string) => Promise<void>;
@@ -57,7 +58,15 @@ export function createSpeech({ cacheDir, piper, elevenlabs, fetch: fetcher = fet
   let piperState: EngineState = speak ? 'ready' : 'missing';
   if (piper && !runPiper) void Promise.all([exists(piper.bin), exists(piper.voice)]).then(found => { if (found.includes(false)) piperState = 'missing'; });
   let cloudFailedAt: number | undefined;
-  const cloudState = (): EngineState => (!elevenlabs ? 'not-set-up' : cloudFailedAt !== undefined && Date.now() - cloudFailedAt < RETRY_AFTER_MS ? 'failing' : 'ready');
+  let cloudSettings = '';
+  const cloudState = (): EngineState => {
+    const settings = elevenlabs?.();
+    if (!settings) return 'not-set-up';
+    // New settings deserve a fresh try.
+    const current = JSON.stringify(settings);
+    if (current !== cloudSettings) { cloudSettings = current; cloudFailedAt = undefined; }
+    return cloudFailedAt !== undefined && Date.now() - cloudFailedAt < RETRY_AFTER_MS ? 'failing' : 'ready';
+  };
   // One generation at a time, so a burst of narration cannot swamp the Pi or the cloud quota.
   let queue: Promise<unknown> = Promise.resolve();
   const serial = <T>(work: () => Promise<T>): Promise<T> => {
@@ -92,7 +101,7 @@ export function createSpeech({ cacheDir, piper, elevenlabs, fetch: fetcher = fet
   }
 
   async function cloud(text: string): Promise<Buffer> {
-    const settings = elevenlabs!;
+    const settings = elevenlabs!()!;
     const file = path.join(cacheDir, 'elevenlabs', `${hash(settings.voiceId, settings.model, text)}.mp3`);
     return cached(file, () => serial(async () => {
       const { url, init } = elevenLabsRequest(settings, text);

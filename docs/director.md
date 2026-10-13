@@ -29,6 +29,12 @@ Sensors that cannot be read show as unknown. On a Mac they all are; on the Pi, w
 
 The director picks the game (Platformer, [Firefly Jar](game-modes/firefly-jar.md) or [Cockpit](game-modes/cockpit.md)); the TV opens that game's page and waits at its start screen. In Firefly Jar, a panel offers the same levers as the Stream Deck. A Stream Deck plugged into the Pi shows six keys: Start (Start again while playing), then Stop and Switch game in the platformer, Release, Rain, Owl, Colour and Switch game in Firefly Jar, or Swap pilots, Toot and Switch game in the cockpit. In the cockpit a panel offers Swap pilots, Break something and Fix everything. Key icons are drawn by the server as pixels, bold and wordless so children can read them too.
 
+## Setup mode
+
+**Setup mode** (top right, remembered on that laptop) shows the [ElevenLabs](voice.md) and [Spotify](music.md) set-up. Everything is saved in the Pi's SQLite database; keys are never sent back to a page, only their last four characters. It has no lock (decision 54).
+
+The database also keeps the chosen game, the player names and the voice and music settings, so they come back after a restart (the round itself starts again at the waiting screen).
+
 ## Voice and music
 
 The **Voice** panel switches the [TV narrator](voice.md) on or off, chooses ElevenLabs or Piper, plays a test sentence on the laptop, shows which voice engines are ready and shows the last push-to-talk text for a minute. The **Music** panel controls [Spotify on the WiiM Pro](music.md): play, pause, volume and a playlist for each game that starts with the round.

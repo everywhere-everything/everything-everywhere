@@ -1,6 +1,10 @@
 import { FIREFLY_COLOURS, GAMES, MAX_MALFUNCTION, MAX_NAME_LENGTH, MAX_PLAYERS, PART_COLOURS, SEATS } from '../../shared/protocol.ts';
 import type { CockpitView, Command, RepairAction, Session, TvStatus } from '../../shared/protocol.ts';
-import { PLAYLIST_URI } from './spotify.ts';
+import { CLIENT_ID, DEFAULT_DEVICE, PLAYLIST_URI } from './spotify.ts';
+
+export const DEFAULT_ELEVENLABS_MODEL = 'eleven_multilingual_v2';
+// Keys and IDs are single words of letters, digits and a few separators.
+const secret = (value: unknown) => (typeof value === 'string' && /^[A-Za-z0-9_\-.]{1,200}$/.test(value.trim()) ? value.trim() : undefined);
 
 export function createSession(): Session {
   return {
@@ -75,6 +79,16 @@ export function parseCommand(raw: unknown): Command | undefined {
     if (game && (message.uri === null || (typeof message.uri === 'string' && PLAYLIST_URI.test(message.uri)))) return { type: 'music-assign', game, uri: message.uri };
   }
   if (message.type === 'music-auto' && (message.auto === 'on' || message.auto === 'off')) return { type: 'music-auto', auto: message.auto };
+  if (message.type === 'setup-elevenlabs-forget' || message.type === 'setup-spotify-forget') return { type: message.type };
+  if (message.type === 'setup-elevenlabs') {
+    const apiKey = message.apiKey === null ? null : secret(message.apiKey);
+    const voiceId = secret(message.voiceId);
+    const model = secret(message.model) ?? DEFAULT_ELEVENLABS_MODEL;
+    if (apiKey !== undefined && voiceId) return { type: 'setup-elevenlabs', apiKey, voiceId, model };
+  }
+  if (message.type === 'setup-spotify' && typeof message.clientId === 'string' && CLIENT_ID.test(message.clientId.trim())) {
+    return { type: 'setup-spotify', clientId: message.clientId.trim(), deviceName: cleanName(message.deviceName) || DEFAULT_DEVICE };
+  }
   if (message.type === 'hello' && message.device === 'panel') return { type: 'hello', device: 'panel' };
   if (message.type === 'hello' && message.device === 'phone') {
     const seat = SEATS.find(item => item === message.seat);
@@ -154,6 +168,10 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'music-volume':
     case 'music-assign':
     case 'music-refresh':
+    case 'setup-elevenlabs':
+    case 'setup-elevenlabs-forget':
+    case 'setup-spotify':
+    case 'setup-spotify-forget':
       return session;
     case 'voice-narrator': return session.voice.narrator === command.narrator ? session : { ...session, voice: { ...session.voice, narrator: command.narrator } };
     case 'voice-engine': return session.voice.engine === command.engine ? session : { ...session, voice: { ...session.voice, engine: command.engine } };
@@ -177,4 +195,27 @@ export function applyCommand(session: Session, command: Command): Session {
       return { ...session, names };
     }
   }
+}
+
+// The family's part of the session (game, names, voice and music settings) is kept in the database;
+// a restart begins at the waiting screen with those restored. Anything odd is ignored.
+export function familyOf(session: Session) {
+  return { game: session.game, names: session.names, voice: session.voice, music: session.music };
+}
+
+export function restoreSession(saved: { game: string; names: string[]; voice: unknown; music: unknown } | undefined): Session {
+  const fresh = createSession();
+  if (!saved) return fresh;
+  const game = GAMES.find(item => item === saved.game) ?? fresh.game;
+  const names = Array.from({ length: MAX_PLAYERS }, (_, slot) => cleanName(Array.isArray(saved.names) ? saved.names[slot] : ''));
+  const voice = saved.voice as Record<string, unknown> | null;
+  const music = saved.music as Record<string, unknown> | null;
+  return {
+    ...fresh, game, names,
+    voice: {
+      narrator: voice?.narrator === 'off' ? 'off' : 'on',
+      engine: voice?.engine === 'piper' ? 'piper' : 'elevenlabs',
+    },
+    music: { auto: music?.auto === 'off' ? 'off' : 'on' },
+  };
 }

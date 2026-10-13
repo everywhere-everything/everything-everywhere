@@ -91,6 +91,11 @@ export type Command =
   | { type: 'music-assign'; game: Game; uri: string | null }
   | { type: 'music-auto'; auto: 'on' | 'off' }
   | { type: 'music-refresh' }
+  // Setup mode. A null `apiKey` keeps the saved key; keys are never sent back to any page.
+  | { type: 'setup-elevenlabs'; apiKey: string | null; voiceId: string; model: string }
+  | { type: 'setup-elevenlabs-forget' }
+  | { type: 'setup-spotify'; clientId: string; deviceName: string }
+  | { type: 'setup-spotify-forget' }
   // Phones and the Pico panel say what they are, so the director can see them and they skip the health reports.
   | { type: 'hello'; device: 'phone'; seat: Seat }
   | { type: 'hello'; device: 'panel' };
@@ -119,8 +124,13 @@ export type MusicStatus = {
   playing: { title: string; artist: string; paused: boolean } | null; volume: number | null;
   playlists: Playlist[]; assignments: Partial<Record<Game, string>>;
 };
+// What setup mode may show: whether keys are saved and their last characters, never the keys themselves.
+export type SetupStatus = {
+  elevenlabs: { key: 'saved' | 'missing'; keyEnding: string | null; voiceId: string | null; model: string };
+  spotify: { clientId: string | null; linked: 'linked' | 'not-linked'; deviceName: string };
+};
 export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: number | null; deck: DeckStatus; devices: Devices;
-  voice: VoiceStatus; music: MusicStatus;
+  voice: VoiceStatus; music: MusicStatus; setup: SetupStatus;
 };
 
 // `directorUrls` and `phoneUrls` are the addresses the TV shows, so laptops and phones on the home network

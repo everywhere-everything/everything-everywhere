@@ -52,3 +52,13 @@ button:disabled { opacity: 0.45; cursor: default; }
 .panel .volume input { flex: 1; }
 .panel .assign span { min-width: 9em; }
 .hint.warn { color: #8a5a10; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+button.small, a.button.small { padding: 4px 12px; font-size: 14px; }
+.top button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.notice { margin: 0 0 16px; padding: 8px 12px; border: 2px solid var(--ink); border-radius: 12px; background: #fff3c4; }
+a.button { display: inline-block; font-weight: bold; color: var(--ink); background: var(--paper); border: 2.5px solid var(--ink); border-radius: 16px 12px 18px 10px; padding: 10px 20px; text-decoration: none; }
+a.button.disabled { opacity: 0.45; pointer-events: none; }
+.setup form + form { margin-top: 18px; }
+.setup .steps { padding-left: 20px; }
+.setup .steps li { margin: 4px 0; }
+.setup code { overflow-wrap: anywhere; }

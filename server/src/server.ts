@@ -12,8 +12,10 @@ import { mobileConfig } from './profile.ts';
 import type { Speech, Audio } from './speech.ts';
 import { MAX_RECORDING_BYTES, type Listener } from './listen.ts';
 import type { Music } from './music.ts';
+import { DEFAULT_DEVICE, type Spotify } from './spotify.ts';
+import type { Store } from './store.ts';
 import { startDeck, type Deck } from './deck.ts';
-import { applyCommand, createSession, parseCommand } from './session.ts';
+import { DEFAULT_ELEVENLABS_MODEL, applyCommand, familyOf, parseCommand, restoreSession } from './session.ts';
 
 // `deck` looks for a Stream Deck; tests leave it off so they never touch real USB devices.
 // `tls` adds an HTTPS port for the phones, whose browsers only open the camera on a secure page;
@@ -22,7 +24,9 @@ export type Tls = { key: Buffer; cert: Buffer; ca: Buffer; port: number };
 // `speech`, `listener` and `music` are optional, so the server runs (and tests run) without Piper, whisper or Spotify.
 export type Options = {
   dist: string; port: number; host?: string; statusEveryMs?: number; healthRoot?: string; deck?: boolean; tls?: Tls;
-  speech?: Speech; listener?: Listener; music?: Music; musicEveryMs?: number;
+  speech?: Speech; listener?: Listener; music?: Music; spotify?: Spotify; musicEveryMs?: number;
+  // The Pi's database; without one (in most tests) nothing survives a restart.
+  store?: Store;
 };
 export type Running = { server: Server; port: number; securePort: number | undefined; close: () => Promise<void> };
 
@@ -106,9 +110,9 @@ const TV_STALE_SECONDS = 10;
 const HEARD_SECONDS = 60;
 
 export async function startServer({
-  dist, port, host, statusEveryMs = 2000, healthRoot = '/', deck: useDeck = false, tls, speech, listener, music, musicEveryMs = 10_000,
+  dist, port, host, statusEveryMs = 2000, healthRoot = '/', deck: useDeck = false, tls, speech, listener, music, spotify, musicEveryMs = 10_000, store,
 }: Options): Promise<Running> {
-  let session: Session = createSession();
+  let session: Session = restoreSession(store?.get('family'));
   let tv: { status: TvStatus; at: number } | undefined;
   let view: CockpitView | undefined;
   let deck: Deck | undefined;
@@ -131,9 +135,34 @@ export async function startServer({
       send(response, 503, 'Speech recognition failed');
     }
   }
+  // Spotify's login comes back to the Pi's HTTPS port (Spotify only allows https, or http on the same
+  // computer), at the name the director was opened with; then the browser returns to the director.
+  const hostname = (request: IncomingMessage) => {
+    try { return new URL(`http://${request.headers.host ?? 'localhost'}`).hostname; } catch { return 'localhost'; }
+  };
+  const spotifyRedirect = (request: IncomingMessage) => `https://${hostname(request)}:${securePort}/setup/spotify/callback`;
+  const backToDirector = (request: IncomingMessage, response: ServerResponse, result: string) =>
+    redirect(response, `http://${hostname(request)}:${actualPort}/director/?${new URLSearchParams({ spotify: result })}`);
+  async function spotifyCallback(request: IncomingMessage, response: ServerResponse, url: URL) {
+    const state = url.searchParams.get('state'), code = url.searchParams.get('code');
+    if (!spotify || !state || !code) return backToDirector(request, response, url.searchParams.get('error') ?? 'cancelled');
+    try {
+      await spotify.finishLogin(state, code);
+      backToDirector(request, response, 'linked');
+      void music?.refresh('reload').then(pushStatus);
+    } catch (caught) {
+      backToDirector(request, response, caught instanceof Error ? caught.message : 'failed');
+    }
+  }
   const handle = (request: IncomingMessage, response: ServerResponse) => {
     const url = new URL(request.url ?? '/', 'http://localhost');
     const pathname = url.pathname;
+    if (pathname === '/setup/spotify/login' && request.method === 'GET') {
+      const clientId = store?.get('spotify')?.clientId;
+      if (!spotify || !clientId || securePort === undefined) return backToDirector(request, response, 'Save the client ID first; Spotify also needs the HTTPS certificate.');
+      return redirect(response, spotify.loginUrl(clientId, spotifyRedirect(request)));
+    }
+    if (pathname === '/setup/spotify/callback' && request.method === 'GET') return void spotifyCallback(request, response, url);
     if (request.method === 'POST' && pathname === '/voice/listen') return void listen(request, response);
     if (request.method !== 'GET' && request.method !== 'HEAD') return send(response, 405, 'Method not allowed');
     if (pathname.startsWith('/voice/phrase/')) {
@@ -184,8 +213,41 @@ export async function startServer({
       music: music?.status() ?? {
         spotify: 'not-set-up', device: null, error: null, playing: null, volume: null, playlists: [], assignments: {},
       },
+      setup: setupStatus(),
     };
     return JSON.stringify({ type: 'status', status: current } satisfies ServerMessage);
+  }
+  function setupStatus(): Status['setup'] {
+    const eleven = store?.get('elevenlabs');
+    const spot = store?.get('spotify');
+    return {
+      elevenlabs: { key: eleven ? 'saved' : 'missing', keyEnding: eleven ? eleven.apiKey.slice(-4) : null, voiceId: eleven?.voiceId ?? null, model: eleven?.model ?? DEFAULT_ELEVENLABS_MODEL },
+      spotify: { clientId: spot?.clientId ?? null, linked: spot?.refreshToken ? 'linked' : 'not-linked', deviceName: spot?.deviceName ?? DEFAULT_DEVICE },
+    };
+  }
+  // Setup changes are saved straight away and shown on every director.
+  function setup(command: Extract<Command, { type: `setup-${string}` }>) {
+    if (!store) return;
+    switch (command.type) {
+      case 'setup-elevenlabs': {
+        const apiKey = command.apiKey ?? store.get('elevenlabs')?.apiKey;
+        if (!apiKey) return;
+        store.set('elevenlabs', { apiKey, voiceId: command.voiceId, model: command.model });
+        // Make the new voice's sentences ahead of play.
+        void speech?.warm('elevenlabs').then(pushStatus);
+        break;
+      }
+      case 'setup-elevenlabs-forget': store.delete('elevenlabs'); break;
+      case 'setup-spotify': {
+        const saved = store.get('spotify');
+        // A different app needs a new login.
+        const refreshToken = saved?.clientId === command.clientId ? saved.refreshToken : null;
+        store.set('spotify', { clientId: command.clientId, deviceName: command.deviceName, refreshToken });
+        break;
+      }
+      case 'setup-spotify-forget': if (spotify) spotify.forget(); else store.delete('spotify'); break;
+    }
+    pushStatus();
   }
   function heardRecently() {
     if (!heard) return null;
@@ -219,11 +281,17 @@ export async function startServer({
       case 'music-refresh': return withMusic(m => m.refresh('reload'));
       case 'start': if (session.music.auto === 'on') withMusic(m => m.startRound(session.game)); break;
       case 'stop': if (session.music.auto === 'on' && session.phase === 'playing') withMusic(m => m.pause()); break;
+      case 'setup-elevenlabs':
+      case 'setup-elevenlabs-forget':
+      case 'setup-spotify':
+      case 'setup-spotify-forget':
+        return setup(command);
     }
     const next = applyCommand(session, command);
     if (next === session) return;
     if (next.game !== session.game) view = undefined;
     session = next;
+    store?.set('family', familyOf(session));
     broadcast(message());
     deck?.render();
   }

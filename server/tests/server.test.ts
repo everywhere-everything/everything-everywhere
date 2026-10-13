@@ -10,6 +10,8 @@ import { readFile } from 'node:fs/promises';
 import { startServer, type Options, type Tls } from '../src/server.ts';
 import { createSpeech } from '../src/speech.ts';
 import { createListener } from '../src/listen.ts';
+import { openStore } from '../src/store.ts';
+import { createSpotify } from '../src/spotify.ts';
 
 async function fixture(tls?: Tls, extra: Partial<Options> = {}) {
   const dist = await mkdtemp(path.join(tmpdir(), 'machine-room-'));
@@ -236,4 +238,52 @@ test('a push-to-talk recording comes back as text and the director hears about i
   assert.equal(foreign.status, 403);
   assert.equal(status.status.voice.heard.text, 'Muziek aan.');
   director.socket.close();
+});
+
+test('setup mode saves the ElevenLabs key without ever sending it back', async t => {
+  const store = openStore(':memory:');
+  const { running, cleanup } = await fixture(undefined, { store });
+  t.after(cleanup);
+  const director = await connect(running.port);
+
+  director.socket.send(JSON.stringify({ type: 'setup-elevenlabs', apiKey: 'sk_secret_abcd1234', voiceId: 'voice1', model: 'eleven_multilingual_v2' }));
+  const saved = await nextMessage(director.socket, 'status', message => message.status.setup.elevenlabs.key === 'saved');
+  director.socket.send(JSON.stringify({ type: 'setup-elevenlabs', apiKey: null, voiceId: 'voice2', model: 'eleven_multilingual_v2' }));
+  const changed = await nextMessage(director.socket, 'status', message => message.status.setup.elevenlabs.voiceId === 'voice2');
+
+  assert.deepEqual(saved.status.setup.elevenlabs, { key: 'saved', keyEnding: '1234', voiceId: 'voice1', model: 'eleven_multilingual_v2' });
+  assert.equal(JSON.stringify(changed).includes('sk_secret'), false);
+  assert.equal(store.get('elevenlabs')?.apiKey, 'sk_secret_abcd1234');
+  director.socket.close();
+});
+
+test('names and settings come back after a restart', async t => {
+  const store = openStore(':memory:');
+  const first = await fixture(undefined, { store });
+  const director = await connect(first.running.port);
+  const renamed = nextMessage(director.socket, 'session', message => message.session.names[0] === 'Ada');
+  director.socket.send(JSON.stringify({ type: 'rename', slot: 0, name: 'Ada' }));
+  await renamed;
+  director.socket.close();
+  await first.cleanup();
+
+  const second = await fixture(undefined, { store });
+  t.after(second.cleanup);
+  const tv = await connect(second.running.port);
+
+  assert.deepEqual(tv.first.session.names, ['Ada', '', '', '']);
+  tv.socket.close();
+});
+
+test('linking Spotify starts at the Pi and is sent back to its HTTPS port', async t => {
+  const store = openStore(':memory:');
+  store.set('spotify', { clientId: 'abcdefghijklmnop1234', refreshToken: null, deviceName: 'WiiM' });
+  const { running, cleanup } = await fixture(await testTls(), { store, spotify: createSpotify({ store }) });
+  t.after(cleanup);
+
+  const response = await fetch(`http://127.0.0.1:${running.port}/setup/spotify/login`, { redirect: 'manual' });
+  const location = new URL(response.headers.get('location')!);
+
+  assert.equal(location.origin, 'https://accounts.spotify.com');
+  assert.equal(location.searchParams.get('redirect_uri'), `https://127.0.0.1:${running.securePort}/setup/spotify/callback`);
 });

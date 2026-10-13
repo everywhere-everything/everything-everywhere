@@ -39,19 +39,16 @@ class DeploymentTests(unittest.TestCase):
         self.assertIn(f'--volume {tls}:/tls:ro', with_key)
         self.assertIn('--env TLS_DIR=/tls', with_key)
 
-    def test_the_data_folder_is_writable_and_voice_secrets_are_passed_only_when_present(self):
+    def test_the_data_folder_is_created_and_mounted_writable(self):
         with tempfile.TemporaryDirectory() as folder, fake_docker({'machine-room:current': 'sha256:a', 'machine-room:previous': 'sha256:b'}) as state:
-            data, env = Path(folder, 'data'), Path(folder, 'voice.env')
-            exec(activate_program(data_dir=str(data), voice_env=str(env)), {})
-            without = state()['run']
-            env.write_text('ELEVENLABS_API_KEY=x')
-            exec(activate_program(data_dir=str(data), voice_env=str(env)), {})
-            with_env = state()['run']
+            data = Path(folder, 'data')
+            exec(activate_program(data_dir=str(data)), {})
+            run = state()['run']
+            created = data.is_dir()
 
-        self.assertIn(f'--volume {data}:/data', without)
-        self.assertIn('--tmpfs /tmp:size=64m', without)
-        self.assertNotIn('--env-file', without)
-        self.assertIn(f'--env-file {env}', with_env)
+        self.assertTrue(created)
+        self.assertIn(f'--volume {data}:/data', run)
+        self.assertIn('--tmpfs /tmp:size=64m', run)
 
     def test_rollback_swaps_current_and_previous(self):
         with tempfile.TemporaryDirectory() as data, fake_docker({'machine-room:current': 'sha256:new', 'machine-room:previous': 'sha256:old'}) as state:

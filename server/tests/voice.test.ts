@@ -28,7 +28,7 @@ function fakeElevenLabs(calls: string[], status = 200) {
 test('a fixed sentence comes from ElevenLabs once and from the cache after that', async t => {
   const cacheDir = await folder(t);
   const calls: string[] = [];
-  const speech = createSpeech({ cacheDir, elevenlabs: { apiKey: 'k', voiceId: 'v', model: 'm' }, fetch: fakeElevenLabs(calls), runPiper: fakePiper([]) });
+  const speech = createSpeech({ cacheDir, elevenlabs: () => ({ apiKey: 'k', voiceId: 'v', model: 'm' }), fetch: fakeElevenLabs(calls), runPiper: fakePiper([]) });
 
   const first = await speech.phrase('cockpit-fixed', 'elevenlabs');
   const second = await speech.phrase('cockpit-fixed', 'elevenlabs');
@@ -41,7 +41,7 @@ test('a fixed sentence comes from ElevenLabs once and from the cache after that'
 test('when ElevenLabs fails, Piper speaks and the cloud is marked as failing', async t => {
   const cacheDir = await folder(t);
   const spoken: string[] = [];
-  const speech = createSpeech({ cacheDir, elevenlabs: { apiKey: 'k', voiceId: 'v', model: 'm' }, fetch: fakeElevenLabs([], 401), runPiper: fakePiper(spoken) });
+  const speech = createSpeech({ cacheDir, elevenlabs: () => ({ apiKey: 'k', voiceId: 'v', model: 'm' }), fetch: fakeElevenLabs([], 401), runPiper: fakePiper(spoken) });
 
   const audio = await speech.phrase('cockpit-start', 'elevenlabs');
 
@@ -52,7 +52,7 @@ test('when ElevenLabs fails, Piper speaks and the cloud is marked as failing', a
 
 test('unknown sentences are refused rather than spoken', async t => {
   const calls: string[] = [];
-  const speech = createSpeech({ cacheDir: await folder(t), elevenlabs: { apiKey: 'k', voiceId: 'v', model: 'm' }, fetch: fakeElevenLabs(calls), runPiper: fakePiper([]) });
+  const speech = createSpeech({ cacheDir: await folder(t), elevenlabs: () => ({ apiKey: 'k', voiceId: 'v', model: 'm' }), fetch: fakeElevenLabs(calls), runPiper: fakePiper([]) });
 
   const audio = await speech.phrase('anything I like', 'elevenlabs');
 
@@ -64,7 +64,7 @@ test('a sentence with a name is spoken by Piper only and never written to the ca
   const cacheDir = await folder(t);
   const calls: string[] = [];
   const spoken: string[] = [];
-  const speech = createSpeech({ cacheDir, elevenlabs: { apiKey: 'k', voiceId: 'v', model: 'm' }, fetch: fakeElevenLabs(calls), runPiper: fakePiper(spoken) });
+  const speech = createSpeech({ cacheDir, elevenlabs: () => ({ apiKey: 'k', voiceId: 'v', model: 'm' }), fetch: fakeElevenLabs(calls), runPiper: fakePiper(spoken) });
 
   const audio = await speech.say('Pip bestuurt nu het ruimteschip.\u0007');
 

@@ -1,9 +1,9 @@
-// The music side of the director: which playlist goes with which game (saved in the Pi's data folder),
+// The music side of the director: which playlist goes with which game (saved in the Pi's database),
 // and what the WiiM is playing, refreshed only while a director is watching.
-import { readFile, rename, writeFile } from 'node:fs/promises';
 import { GAMES } from '../../shared/protocol.ts';
 import type { Game, MusicStatus, Playlist } from '../../shared/protocol.ts';
 import { PLAYLIST_URI, type PlayerState, type Spotify } from './spotify.ts';
+import type { Store } from './store.ts';
 
 export type Music = {
   status: () => MusicStatus;
@@ -18,18 +18,13 @@ export type Music = {
 
 type Assignments = Partial<Record<Game, string>>;
 
-async function readAssignments(file: string): Promise<Assignments> {
-  try {
-    const raw = JSON.parse(await readFile(file, 'utf8')) as Record<string, unknown>;
-    return Object.fromEntries(GAMES.flatMap(game => (typeof raw[game] === 'string' && PLAYLIST_URI.test(raw[game] as string) ? [[game, raw[game]]] : [])));
-  } catch {
-    return {};
-  }
+function readAssignments(store: Store): Assignments {
+  const raw = store.get('music.assignments') ?? {};
+  return Object.fromEntries(GAMES.flatMap(game => (typeof raw[game] === 'string' && PLAYLIST_URI.test(raw[game]) ? [[game, raw[game]]] : [])));
 }
 
-export function createMusic({ spotify, file }: { spotify: Spotify | undefined; file: string }): Music {
-  let assignments: Assignments = {};
-  const loading = readAssignments(file).then(found => { assignments = found; });
+export function createMusic({ spotify, store }: { spotify: Spotify | undefined; store: Store }): Music {
+  let assignments = readAssignments(store);
   let playlists: Playlist[] = [];
   let player: PlayerState = null;
   let device: string | null = null;
@@ -54,15 +49,12 @@ export function createMusic({ spotify, file }: { spotify: Spotify | undefined; f
     }),
     refresh,
     async assign(game, uri) {
-      await loading;
       const next = { ...assignments };
       if (uri && PLAYLIST_URI.test(uri)) next[game] = uri; else delete next[game];
       assignments = next;
-      await writeFile(`${file}.part`, JSON.stringify(assignments, null, 2));
-      await rename(`${file}.part`, file);
+      store.set('music.assignments', assignments);
     },
     async startRound(game) {
-      await loading;
       const uri = assignments[game];
       if (spotify && uri) await quietly(() => spotify.play(uri));
     },

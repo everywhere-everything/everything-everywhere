@@ -14,7 +14,7 @@ watch(() => props.status?.volume, value => { if (value !== null && value !== und
   <section class="panel" aria-labelledby="music-heading">
     <h2 id="music-heading">Music on the WiiM</h2>
     <p v-if="!status || status.spotify === 'not-set-up'" class="hint">
-      Spotify is not set up yet. On the Mac, run <code>node scripts/spotify/login.mjs &lt;client id&gt;</code>, then <code>yarn deploy --spotify</code>. See docs/music.md.
+      Spotify is not linked yet: switch on setup mode (top right) and follow the Spotify steps.
     </p>
     <template v-else>
       <p v-if="status.error" class="hint warn">{{ status.error }}</p>

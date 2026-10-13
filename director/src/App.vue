@@ -8,10 +8,22 @@ import CockpitPanel from './CockpitPanel.vue';
 import PhonePanel from './PhonePanel.vue';
 import VoicePanel from './VoicePanel.vue';
 import MusicPanel from './MusicPanel.vue';
+import SetupPanel from './SetupPanel.vue';
 
 const { link, session, status: report, phoneUrls, send } = useConnection();
 const drafts = ref<string[]>(Array(MAX_PLAYERS).fill(''));
 const editing = ref<number>();
+
+// Setup mode shows the credentials panel; the choice is remembered on this laptop only.
+const SETUP_KEY = 'machine-room-setup';
+const setupMode = ref(false);
+try { setupMode.value = localStorage.getItem(SETUP_KEY) === 'on'; } catch { /* private window */ }
+watch(setupMode, on => { try { localStorage.setItem(SETUP_KEY, on ? 'on' : 'off'); } catch { /* private window */ } });
+
+// After a Spotify login the Pi sends the browser back here with the outcome.
+const spotifyResult = new URLSearchParams(location.search).get('spotify');
+const notice = ref(spotifyResult === 'linked' ? 'Spotify is linked.' : spotifyResult ? `Spotify was not linked: ${spotifyResult}` : '');
+if (spotifyResult) { setupMode.value = true; history.replaceState(null, '', location.pathname); }
 
 // Names typed on another director laptop show up here, except in the field being edited.
 watch(session, value => {
@@ -38,10 +50,15 @@ function start() {
 
 <template>
   <main>
-    <h1>Director</h1>
+    <header class="top">
+      <h1>Director</h1>
+      <button type="button" class="small" :aria-pressed="setupMode" @click="setupMode = !setupMode">Setup mode</button>
+    </header>
+    <p v-if="notice" class="notice" role="status">{{ notice }}</p>
     <p class="status" :class="link" role="status">{{ status }}</p>
 
     <div class="layout">
+      <SetupPanel v-if="setupMode" :status="report?.setup" :phone-urls="phoneUrls" :disabled="link !== 'connected'" @send="send" />
       <form class="panel" @submit.prevent="start">
         <fieldset class="games" :disabled="link !== 'connected'">
           <legend>Game</legend>

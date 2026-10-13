@@ -1,10 +1,10 @@
-// Spotify Web API: plays the family's playlists on the WiiM Pro through Spotify Connect. The login token
-// comes from scripts/spotify/login.mjs and lives in the Pi's data folder; Spotify may hand out a new one
-// on any refresh, which is saved straight back.
-import { readFile, rename, writeFile } from 'node:fs/promises';
+// Spotify Web API: plays the family's playlists on the WiiM Pro through Spotify Connect. The parent links
+// Spotify from the director's setup mode (PKCE login, redirected back to the Pi's HTTPS port); the refresh
+// token is kept in the Pi's database, and saved again whenever Spotify hands out a new one.
+import { createHash, randomBytes } from 'node:crypto';
 import type { EngineState, Playlist } from '../../shared/protocol.ts';
+import type { Store } from './store.ts';
 
-export type SpotifyLogin = { clientId: string; refreshToken: string };
 export type PlayerState = { title: string; artist: string; paused: boolean; volume: number | null; device: string | null } | null;
 export type Spotify = {
   status: () => { spotify: EngineState; error: string | null };
@@ -14,47 +14,43 @@ export type Spotify = {
   player: () => Promise<PlayerState>;
   playlists: () => Promise<Playlist[]>;
   device: () => Promise<{ id: string; name: string; active: boolean }>;
+  // The address to send the parent's browser to, and the end of that login when Spotify sends it back.
+  loginUrl: (clientId: string, redirectUri: string) => string;
+  finishLogin: (state: string, code: string) => Promise<void>;
+  forget: () => void;
 };
 
 const API = 'https://api.spotify.com/v1';
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
+const SCOPES = 'user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative';
+const LOGIN_MINUTES = 10;
 export const PLAYLIST_URI = /^spotify:playlist:[A-Za-z0-9]{10,40}$/;
+export const CLIENT_ID = /^[A-Za-z0-9]{16,64}$/;
+export const DEFAULT_DEVICE = 'WiiM';
 
 export class SpotifyError extends Error {}
 
-export async function readLogin(file: string): Promise<SpotifyLogin | undefined> {
-  try {
-    const login = JSON.parse(await readFile(file, 'utf8'));
-    return typeof login.clientId === 'string' && typeof login.refreshToken === 'string' ? login : undefined;
-  } catch {
-    return undefined;
-  }
-}
+const base64url = (buffer: Buffer) => buffer.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-// `deviceName` matches the start of the Spotify Connect name, case-insensitively ("WiiM" matches "WiiM Pro-1A2B").
-export function createSpotify({ file, deviceName = 'WiiM', fetch: fetcher = fetch }: { file: string; deviceName?: string; fetch?: typeof fetch }): Spotify {
-  let login: SpotifyLogin | undefined;
-  const loading = readLogin(file).then(found => { login = found; });
+// `deviceName` (from setup) matches the start of the Spotify Connect name, case-insensitively ("WiiM" matches "WiiM Pro-1A2B").
+export function createSpotify({ store, fetch: fetcher = fetch }: { store: Store; fetch?: typeof fetch }): Spotify {
   let access: { token: string; until: number } | undefined;
   let error: string | null = null;
+  const pending = new Map<string, { verifier: string; clientId: string; redirectUri: string; at: number }>();
 
   async function token(): Promise<string> {
     if (access && Date.now() < access.until) return access.token;
-    await loading;
-    if (!login) throw new SpotifyError('Spotify is not set up: run scripts/spotify/login.mjs on the Mac, then deploy.');
+    const login = store.get('spotify');
+    if (!login?.refreshToken) throw new SpotifyError('Spotify is not linked yet: use setup mode in the director.');
     const response = await fetcher(TOKEN_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: login.refreshToken, client_id: login.clientId }),
     });
-    if (!response.ok) throw new SpotifyError(`Spotify refused the login (${response.status}); run the login script again.`);
+    if (!response.ok) throw new SpotifyError(`Spotify refused the login (${response.status}); link it again in setup mode.`);
     const body = await response.json() as { access_token: string; expires_in: number; refresh_token?: string };
     access = { token: body.access_token, until: Date.now() + (body.expires_in - 60) * 1000 };
-    if (body.refresh_token && body.refresh_token !== login.refreshToken) {
-      login = { ...login, refreshToken: body.refresh_token };
-      await writeFile(`${file}.part`, JSON.stringify(login), { mode: 0o600 });
-      await rename(`${file}.part`, file);
-    }
+    if (body.refresh_token && body.refresh_token !== login.refreshToken) store.set('spotify', { ...login, refreshToken: body.refresh_token });
     return access.token;
   }
 
@@ -87,14 +83,45 @@ export function createSpotify({ file, deviceName = 'WiiM', fetch: fetcher = fetc
   };
 
   const device = tracked(async () => {
+    const deviceName = store.get('spotify')?.deviceName || DEFAULT_DEVICE;
     const result = await api<{ devices: { id: string; name: string; is_active: boolean }[] }>('GET', '/me/player/devices');
     const found = result?.devices.find(item => item.name.toLowerCase().startsWith(deviceName.toLowerCase()));
     if (!found) throw new SpotifyError(`Spotify cannot see the ${deviceName}. Play something on it from the Spotify app once, then try again.`);
     return { id: found.id, name: found.name, active: found.is_active };
   });
 
+  function loginUrl(clientId: string, redirectUri: string): string {
+    for (const [key, value] of pending) if (Date.now() - value.at > LOGIN_MINUTES * 60_000) pending.delete(key);
+    const verifier = base64url(randomBytes(48));
+    const state = base64url(randomBytes(16));
+    pending.set(state, { verifier, clientId, redirectUri, at: Date.now() });
+    return `https://accounts.spotify.com/authorize?${new URLSearchParams({
+      client_id: clientId, response_type: 'code', redirect_uri: redirectUri, scope: SCOPES, state,
+      code_challenge_method: 'S256', code_challenge: base64url(createHash('sha256').update(verifier).digest()),
+    })}`;
+  }
+
+  async function finishLogin(state: string, code: string): Promise<void> {
+    const login = pending.get(state);
+    pending.delete(state);
+    if (!login || Date.now() - login.at > LOGIN_MINUTES * 60_000) throw new SpotifyError('That Spotify login has expired; start again from setup mode.');
+    const response = await fetcher(TOKEN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: login.redirectUri, client_id: login.clientId, code_verifier: login.verifier }),
+    });
+    const body = await response.json().catch(() => ({})) as { refresh_token?: string; error_description?: string };
+    if (!response.ok || !body.refresh_token) throw new SpotifyError(`Spotify did not link: ${body.error_description ?? response.status}`);
+    store.set('spotify', { clientId: login.clientId, refreshToken: body.refresh_token, deviceName: store.get('spotify')?.deviceName || DEFAULT_DEVICE });
+    access = undefined;
+    error = null;
+  }
+
   return {
-    status: () => ({ spotify: !login ? 'not-set-up' : error ? 'failing' : 'ready', error }),
+    status: () => ({ spotify: !store.get('spotify')?.refreshToken ? 'not-set-up' : error ? 'failing' : 'ready', error }),
+    loginUrl,
+    finishLogin,
+    forget: () => { store.delete('spotify'); access = undefined; error = null; },
     device,
     play: tracked(async (uri: string | null) => {
       const target = await device();
