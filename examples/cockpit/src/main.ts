@@ -64,6 +64,7 @@ director.onSession = (session: Session) => {
     narrator.say('cockpit-start');
   }
 };
+director.onNarrate = url => narrator.play(url);
 director.onInput = input => {
   if (input.kind === 'repair') actions.push(input.action);
   if (input.kind === 'horn') horn = true;
@@ -129,6 +130,16 @@ function listenWhileMuteHeld() {
   if (held && !muteHeld) void talk.start();
   if (!held && muteHeld) void talk.stop();
   muteHeld = held;
+}
+
+// What the storyteller hears about: faults, repairs and rings, and docking as the win.
+function tellStoryteller(event: WorldEvent) {
+  if (event.kind === 'fault') director.event('fault', `${event.colour} ${event.fault}`);
+  if (event.kind === 'fixed') director.event('fixed');
+  if (event.kind === 'wrong') director.event('wrong', `malfunction ${event.malfunction}`);
+  if (event.kind === 'ring') director.event('ring', `${world.collected} of ${GOAL}`);
+  if (event.kind === 'missed') director.event('missed');
+  if (event.kind === 'landed') director.event('won', 'docked');
 }
 
 function narrate(event: WorldEvent, time: number) {
@@ -223,6 +234,7 @@ function frame(time: number) {
     for (const event of world.events) {
       sound.play(event);
       narrate(event, time);
+      tellStoryteller(event);
       if (event.kind === 'horn') hornUntil = time + 900;
     }
     feedback(time);

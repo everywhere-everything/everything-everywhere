@@ -1,0 +1,135 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createStoryteller, moveCommand, storySystem, NEW_STORY, BEAT_AFTER_EVENTS_MS } from '../src/gamekeeper/storyteller.ts';
+import { applyCommand, createSession } from '../src/session.ts';
+import { openStore, type Store } from '../src/store.ts';
+import type { JsonRequest, Provider } from '../src/gamekeeper/provider.ts';
+import type { Command, Session } from '../../shared/protocol.ts';
+
+const CHAPTER = {
+  title: 'De Sterrenreis', summary: 'The crew set off.',
+  next: { game: 'cockpit', title: 'Naar de Maan', goal: 'Vlieg door twaalf ringen.', teaser: 'Daar komt het ruimteschip!', opening: 'Motoren aan!', finale: 'Aangemeerd, geweldig!', beats: ['a fault halfway'] },
+};
+
+// A pretend model that answers each JSON request in turn and records what it was asked.
+function scripted(answers: unknown[]): Provider & { asked: JsonRequest[] } {
+  const asked: JsonRequest[] = [];
+  return {
+    asked, state: () => 'ready', turn: async () => { throw new Error('not used'); },
+    json: async request => {
+      asked.push(request);
+      return { value: answers[asked.length - 1], usage: [{ provider: 'claude', model: 'claude-opus-5-5', layer: request.layer, purpose: 'story', inputTokens: 10, outputTokens: 5, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0.001 }] };
+    },
+  };
+}
+const none: Provider = { state: () => 'not-set-up', turn: async () => { throw new Error('none'); }, json: async () => { throw new Error('none'); } };
+const settle = () => new Promise(resolve => setImmediate(resolve));
+
+function setup(store: Store, claude: Provider, game: Session['game'] = 'cockpit') {
+  let session: Session = { ...createSession(), game };
+  let clock = 1_000_000;
+  const spoken: string[] = [];
+  const applied: Command[] = [];
+  const notes: string[] = [];
+  const teller = createStoryteller({
+    store, providers: { claude, openai: none }, session: () => session,
+    apply: command => { applied.push(command); const before = session; session = applyCommand(session, command); teller.sessionChanged(before, session); },
+    speak: text => spoken.push(text), note: message => notes.push(message), changed: () => {}, now: () => clock,
+  });
+  const start = () => { const before = session; session = applyCommand(session, { type: 'start' }); teller.sessionChanged(before, session); };
+  return { teller, spoken, applied, notes, start, advance: (ms: number) => { clock += ms; }, session: () => session };
+}
+
+test('switching the storyteller on writes the first chapter and plays its teaser', async () => {
+  const store = openStore(':memory:');
+  const claude = scripted([CHAPTER]);
+  const { teller, spoken } = setup(store, claude);
+
+  teller.setMode('on');
+  await settle();
+
+  assert.equal(claude.asked[0].layer, 2);
+  assert.equal(claude.asked[0].purpose, 'story');
+  assert.equal(teller.status().chapter?.title, 'Naar de Maan');
+  assert.equal(teller.status().title, 'De Sterrenreis');
+  assert.deepEqual(spoken, ['Daar komt het ruimteschip!']);
+  assert.equal(store.usageByPurpose(new Date(0))[0].purpose, 'story');
+});
+
+test('a round opens the chapter, and after some events the fast model makes a checked move', async () => {
+  const store = openStore(':memory:');
+  const claude = scripted([CHAPTER, { say: 'Oei, er rammelt iets!', move: 'break', why: 'some tension' }]);
+  const { teller, spoken, applied, start, advance } = setup(store, claude);
+  teller.setMode('on');
+  await settle();
+
+  start();
+  teller.event('cockpit', 'ring', '1 of 12');
+  advance(BEAT_AFTER_EVENTS_MS);
+  teller.tick();
+  await settle();
+
+  assert.deepEqual(spoken, ['Daar komt het ruimteschip!', 'Motoren aan!', 'Oei, er rammelt iets!']);
+  assert.deepEqual(applied.at(-1), { type: 'cockpit-break' });
+  assert.equal(claude.asked[1].layer, 1);
+  assert.match(claude.asked[1].prompt, /ring \(1 of 12\)/);
+  assert.equal(teller.status().moves[0].text, 'break: some tension');
+});
+
+test('moves outside the game\'s own levers are refused', () => {
+  assert.equal(moveCommand('cockpit', 'reboot'), undefined);
+  assert.equal(moveCommand('platformer', 'break'), undefined);
+  assert.deepEqual(moveCommand('firefly', 'only-blue'), { type: 'firefly-only', colour: 'blue' });
+});
+
+test('winning plays the finale, writes the next chapter and puts its game on the TV', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const store = openStore(':memory:');
+  const next = { ...CHAPTER, summary: 'They reached the moon.', next: { ...CHAPTER.next, game: 'firefly', title: 'Lichtjes', teaser: 'Naar de tuin!' } };
+  const claude = scripted([CHAPTER, next]);
+  const { teller, spoken, applied, start, session } = setup(store, claude);
+  teller.setMode('on');
+  await settle();
+  start();
+
+  teller.event('cockpit', 'won', 'docked');
+  await settle();
+  t.mock.timers.tick(15_000);
+
+  assert.deepEqual(spoken.slice(-2), ['Aangemeerd, geweldig!', 'Naar de tuin!']);
+  assert.match(claude.asked[1].prompt, /The chapter just finished: 1\. "Naar de Maan"/);
+  assert.deepEqual(applied.at(-1), { type: 'select-game', game: 'firefly' });
+  assert.equal(session().game, 'firefly');
+  assert.equal(teller.status().summary, 'They reached the moon.');
+});
+
+test('the parent\'s steering reaches the next prompt', async () => {
+  const store = openStore(':memory:');
+  const claude = scripted([CHAPTER]);
+  const { teller } = setup(store, claude);
+
+  teller.steer('Make it calm, they are tired');
+  teller.setMode('on');
+  await settle();
+
+  assert.match(claude.asked[0].prompt, /Make it calm, they are tired/);
+});
+
+test('without a key the storyteller pauses and says why', async () => {
+  const store = openStore(':memory:');
+  const { teller, notes } = setup(store, none);
+
+  teller.setMode('on');
+  await settle();
+
+  assert.equal(teller.status().mode, 'paused');
+  assert.ok(notes.includes('Storyteller paused: no AI key on the setup page'));
+});
+
+test('the storyteller is told to speak Dutch, avoid names and invent its own stories', () => {
+  const system = storySystem(NEW_STORY);
+
+  assert.match(system, /Dutch/);
+  assert.match(system, /Never use, guess or ask for anyone's name/);
+  assert.match(system, /never use characters, places or stories from existing books/);
+});

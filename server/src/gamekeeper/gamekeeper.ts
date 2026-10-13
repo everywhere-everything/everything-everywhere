@@ -5,14 +5,15 @@
 // Claude and OpenAI are both reached with API keys; the parent chooses which is asked first.
 import { randomUUID } from 'node:crypto';
 import type { CallUsage, ChatEntry, GamekeeperEvent, GamekeeperProvider, GamekeeperStatus, UsageTotals } from '../../../shared/protocol.ts';
-import type { GamekeeperSettings, Store } from '../store.ts';
+import type { Store } from '../store.ts';
 import type { Helper } from '../helper.ts';
 import { answerLocally } from './local.ts';
 import { daysAgo, startOfDay, CLAUDE_MODELS, OPENAI_MODELS } from './pricing.ts';
+import { DEFAULT_SETTINGS, pickProvider, settingsOf, spentTodayEur as spentEur } from './budget.ts';
+export { DEFAULT_SETTINGS };
 import type { Provider, Turn } from './provider.ts';
 import { toolsFor, type ToolContext } from './tools.ts';
 
-export const DEFAULT_SETTINGS: GamekeeperSettings = { provider: 'claude', dailyCapEur: 2, eurPerUsd: 0.86 };
 const HISTORY = 16;
 const CONFIRM_MS = 2 * 60 * 1000;
 export const MAX_QUESTION = 1500;
@@ -44,14 +45,14 @@ export function createGamekeeper({ store, claude, openai, helper, context, emit 
   context: Omit<ToolContext, 'confirm' | 'helper'>;
   emit: (event: GamekeeperEvent) => void;
 }): Gamekeeper {
-  const settings = () => ({ ...DEFAULT_SETTINGS, ...store.get('gamekeeper') });
+  const settings = () => settingsOf(store);
   const waiting = new Map<string, (decision: boolean) => void>();
   let busy = false;
 
   const publish = (entry: ChatEntry) => { store.saveChat(entry); emit({ kind: 'entry', entry }); };
   const entry = (role: ChatEntry['role'], text: string, extra: Partial<ChatEntry> = {}): ChatEntry =>
     ({ id: randomUUID(), at: new Date().toISOString(), role, text, ...extra });
-  const spentTodayEur = () => store.usageSince(startOfDay()).costUsd * settings().eurPerUsd;
+  const spentTodayEur = () => spentEur(store);
 
   async function confirm(question: string): Promise<boolean> {
     const asked = entry('action', question, { confirm: { state: 'waiting' } });
@@ -64,17 +65,12 @@ export function createGamekeeper({ store, claude, openai, helper, context, emit 
     return decision === true;
   }
 
-  // Which provider answers: the chosen one first, the other when it is not set up or is failing.
-  // Both are paid per use, so today's cap covers both together.
   function chooseProvider(): { name: GamekeeperProvider; provider: Provider } | { refusal: string } {
-    const { provider, dailyCapEur } = settings();
-    const providers = { claude, openai };
-    const order: GamekeeperProvider[] = provider === 'openai' ? ['openai', 'claude'] : ['claude', 'openai'];
-    const usable = order.filter(name => providers[name].state() !== 'not-set-up');
-    if (!usable.length) return { refusal: 'The gamekeeper has no model yet: add a Claude or OpenAI key on the setup page. Plain commands like "start", "stop" or "cockpit" work already.' };
-    if (spentTodayEur() >= dailyCapEur) return { refusal: `Today's AI budget (€${dailyCapEur.toFixed(2)}) is spent. Plain commands like "start", "stop" or "cockpit" still work; the budget resets at midnight.` };
-    const name = usable.find(item => providers[item].state() === 'ready') ?? usable[0];
-    return { name, provider: providers[name] };
+    const pick = pickProvider(store, { claude, openai });
+    if (!('refusal' in pick)) return pick;
+    return pick.refusal === 'budget'
+      ? { refusal: `Today's AI budget (€${settings().dailyCapEur.toFixed(2)}) is spent. Plain commands like "start", "stop" or "cockpit" still work; the budget resets at midnight.` }
+      : { refusal: 'The gamekeeper has no model yet: add a Claude or OpenAI key on the setup page. Plain commands like "start", "stop" or "cockpit" work already.' };
   }
 
   function conversation(): Turn['history'] {

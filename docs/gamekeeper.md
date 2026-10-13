@@ -1,6 +1,9 @@
 # Gamekeeper
 
-Status: **first version, decided for the prototype** (decision 56). The parent's AI partner: a chat beside the director that can look at and run the games, and look after the Pi.
+Status: **first version, decided for the prototype** (decisions 56 to 58). Two AI roles share one set of keys and one budget:
+
+- **The gamekeeper chat**: the parent's partner beside the director. It can look at and run the games, and look after the Pi.
+- **The storyteller**: a game master who runs one campaign across the games, during play, on its own while the parent steers (see below).
 
 ## Keys
 
@@ -47,6 +50,44 @@ The main model may use the **Pi helper** (`scripts/pi/machine-room-helper.py`). 
 | shutdown | `systemctl poweroff` | Yes |
 
 For "Asks first", the chat shows Yes and No buttons. No answer within two minutes counts as no. What was done is written to the activity log. `--setup` installs and enables the helper (`machine-room-helper.service`, with lingering so it runs without a login), and deploy mounts its socket.
+
+## The storyteller
+
+A dungeon master for the whole room. It runs **one campaign across the games**, chapter by chapter, and remembers the story so far between sessions (kept in the Pi's database). The parent sets its character, setting and the children's ages on the setup page (default: Kapitein Kompas, for 4 to 9 year olds). On the director, the parent can:
+
+- **Run**, **Pause** or switch it **Off**.
+- **Steer** it with a short note ("make it calmer", "a surprise for the pilot"). Notes apply to the next moves and chapter, then clear when a chapter is written.
+- Ask it to **write the next chapter now**.
+- See what it **said** and what it **did and why**.
+
+How it runs, in layers:
+
+| When | Who | What |
+| --- | --- | --- |
+| Between chapters | Main model (Opus 5.5 or GPT-6.1 Sol), one JSON answer | Closes the chapter, updates the story so far, and writes the next one: the game, title, goal, a teaser, an opening, a finale and two to five planned moments |
+| During a round | Fast model (Haiku 5.5 or GPT-6 Luna), one small JSON answer | At most every 25 seconds after something happened, or every 50 seconds when quiet. It chooses a line for the TV (or silence) and at most one of the game's own levers |
+| Everything else | No model | Opening and finale lines, staging the next game, collecting game events, the lever checks |
+
+- **Starting a chapter:** when the chapter is written, its game appears on the TV, waiting at the start screen while the teaser plays. When a round starts, the opening is spoken.
+- **Ending a chapter:** when the players win, the finale is spoken and the next chapter is written while they celebrate. Fifteen seconds later its game comes up.
+
+The storyteller only knows the game events the TV reports:
+- Cockpit: faults, fixes, wrong repairs, rings, docking.
+- Firefly Jar: catches, wrong colours, hoots, a full jar.
+- Platformer: diamonds, falls, the flag.
+
+It never receives names, voices or anything a child said. Its moves are the director's own levers, checked the same way: Firefly Jar's release, rain, owl and colour challenge, and Cockpit's break, fix and swap. The Platformer has none.
+
+Its lines (at most 240 characters) play through the TV narrator. They use ElevenLabs when that voice is chosen and the line contains no player's name; otherwise Piper speaks them on the Pi. Its calls count in the usage table as "storyteller", against the same daily cap. When the cap is reached or no key is set, it pauses itself and says so in the activity log.
+
+It is told to:
+- speak short, warm Dutch for young children;
+- celebrate effort, never scold or frighten;
+- never use or ask for names;
+- invent its own characters and places, never borrowing from existing books, films, games or brands ([ethics](ethics.md));
+- pull levers only when it makes the story better.
+
+Code: `server/src/gamekeeper/storyteller.ts`; the TV games report events with `director.event(...)` and play lines from the `narrate` message. Tests use a pretend model (`server/tests/storyteller.test.ts`). Nothing has run against a real model yet.
 
 ## Privacy
 

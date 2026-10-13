@@ -27,6 +27,7 @@ export function describeCommand(command: Command, before: Session, after: Sessio
     case 'setup-openai-forget': return { kind: 'setup', message: 'OpenAI API key forgotten' };
     case 'setup-gamekeeper': return { kind: 'setup', message: `AI: ${command.provider === 'claude' ? 'Claude' : 'OpenAI'} first, daily cap €${command.dailyCapEur.toFixed(2)}` };
     case 'gamekeeper-clear': return { kind: 'gamekeeper', message: 'Gamekeeper chat cleared' };
+    case 'story-setup': return { kind: 'setup', message: `Storyteller: ${command.character}, for ${command.ages}` };
     default: return undefined;
   }
 }

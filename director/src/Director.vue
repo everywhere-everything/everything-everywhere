@@ -8,6 +8,7 @@ import FireflyPanel from './FireflyPanel.vue';
 import CockpitPanel from './CockpitPanel.vue';
 import PhonePanel from './PhonePanel.vue';
 import ChatPanel from './ChatPanel.vue';
+import StoryPanel from './StoryPanel.vue';
 import MusicPanel from './MusicPanel.vue';
 
 const { link, session, status: report, phoneUrls, send } = inject<Connection>('connection')!;
@@ -98,6 +99,7 @@ function start() {
         :disabled="link !== 'connected'"
         @send="send"
       />
+      <StoryPanel v-if="chatReady && report" :story="report.story" :disabled="link !== 'connected'" @send="send" />
       <PhonePanel :phone-urls="phoneUrls" />
       <MusicPanel :status="report?.music" :disabled="link !== 'connected'" @send="send" />
       <StatusPanel :status="link === 'connected' ? report : undefined" />

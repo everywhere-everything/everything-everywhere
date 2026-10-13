@@ -103,6 +103,14 @@ export type Command =
   | { type: 'gamekeeper-confirm'; id: string; decision: 'yes' | 'no' }
   | { type: 'gamekeeper-history' }
   | { type: 'gamekeeper-clear' }
+  // Moments in the TV games, for the storyteller. Only the event names in GAME_EVENTS are accepted.
+  | { type: 'game-event'; game: Game; event: string; detail: string }
+  // The storyteller: run, pause or stop it; steer it with a sentence; set up the campaign.
+  | { type: 'story-mode'; mode: StoryMode }
+  | { type: 'story-steer'; text: string }
+  | { type: 'story-setup'; character: string; setting: string; ages: string }
+  | { type: 'story-new' }
+  | { type: 'story-next' }
   // Gamekeeper setup. A null `apiKey` keeps the saved key.
   | { type: 'setup-gamekeeper'; provider: GamekeeperProvider; dailyCapEur: number; eurPerUsd: number }
   | { type: 'setup-anthropic'; apiKey: string }
@@ -145,6 +153,22 @@ export type SetupStatus = {
 // The activity log kept in the Pi's database. Messages never hold keys, names or what a child said.
 export type ActivityKind = 'system' | 'game' | 'setup' | 'device' | 'voice' | 'music' | 'gamekeeper';
 
+// What the TV games tell the storyteller. `won` ends a chapter.
+export const GAME_EVENTS: Record<Game, readonly string[]> = {
+  platformer: ['diamond', 'fall', 'won'],
+  firefly: ['catch', 'wrong-colour', 'hoot', 'won'],
+  cockpit: ['fault', 'fixed', 'wrong', 'ring', 'missed', 'won'],
+};
+export type StoryMode = 'on' | 'paused' | 'off';
+export type Chapter = { number: number; game: Game; title: string; goal: string; teaser: string; opening: string; finale: string; beats: string[] };
+export type StoryStatus = {
+  mode: StoryMode; character: string; setting: string; ages: string; title: string; summary: string;
+  chapter: Chapter | null; thinking: boolean;
+  // The newest first: what the storyteller said, and what it did and why.
+  lines: { at: string; text: string }[]; moves: { at: string; text: string }[];
+  steering: string[];
+};
+
 // The gamekeeper answers in layers: 0 without a model, 1 with a fast model, 2 with the main model.
 export type GamekeeperProvider = 'claude' | 'openai';
 export type Layer = 0 | 1 | 2;
@@ -177,7 +201,7 @@ export type GamekeeperStatus = {
 };
 export type ActivityEntry = { id: number; at: string; kind: ActivityKind; message: string };
 export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: number | null; deck: DeckStatus; devices: Devices;
-  voice: VoiceStatus; music: MusicStatus; setup: SetupStatus; gamekeeper: GamekeeperStatus;
+  voice: VoiceStatus; music: MusicStatus; setup: SetupStatus; gamekeeper: GamekeeperStatus; story: StoryStatus;
 };
 
 // `directorUrls` and `phoneUrls` are the addresses the TV shows, so laptops and phones on the home network
@@ -190,6 +214,8 @@ export type ServerMessage =
   | { type: 'heard'; text: string }
   | { type: 'activity'; entries: ActivityEntry[]; mode: 'all' | 'new' }
   | { type: 'gamekeeper'; event: GamekeeperEvent }
-  | { type: 'gamekeeper-history'; entries: ChatEntry[] };
+  | { type: 'gamekeeper-history'; entries: ChatEntry[] }
+  // A storyteller line for the TV to play; `url` serves it in the narrator's voice.
+  | { type: 'narrate'; url: string; text: string };
 
 export const SOCKET_PATH = '/socket';

@@ -93,3 +93,13 @@ a.button.disabled { opacity: 0.45; pointer-events: none; }
 .gamekeeper-setup h3 { margin: 16px 0 8px; font-size: 16px; }
 .usage { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .usage th, .usage td { text-align: left; padding: 4px 8px 4px 0; border-bottom: 1px solid #e6dfd2; }
+.story h3, .panel h3 { margin: 12px 0 4px; font-size: 15px; }
+.story .levers button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.steer { display: flex; gap: 8px; margin: 10px 0 4px; }
+.steer input { flex: 1; }
+.notes { margin: 4px 0 8px; padding-left: 18px; }
+.said { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.said li { padding: 2px 0; }
+.said time { color: var(--muted); margin-right: 6px; font-variant-numeric: tabular-nums; }
+label.stacked { flex-direction: column; align-items: stretch; }
+label.stacked textarea { font: inherit; border: 2px solid var(--ink); border-radius: 10px; padding: 8px 10px; background: #fffdf8; }

@@ -105,3 +105,18 @@ test('a recording is handed to whisper as a file that is gone afterwards', async
   assert.equal(text, 'Start het spel.');
   await assert.rejects(readdir(path.dirname(seen[0])));
 });
+
+test('a storyteller line goes to ElevenLabs unless it holds a player name', async t => {
+  const cacheDir = await folder(t);
+  const calls: string[] = [];
+  const spoken: string[] = [];
+  const speech = createSpeech({ cacheDir, elevenlabs: () => ({ apiKey: 'k', voiceId: 'v', model: 'm' }), fetch: fakeElevenLabs(calls), runPiper: fakePiper(spoken) });
+
+  const story = await speech.line('De sterren fonkelen boven het ruimtestation.', 'elevenlabs', ['Pip', 'Anna Maria']);
+  const named = await speech.line('Goed gevlogen, pip!', 'elevenlabs', ['Pip', 'Anna Maria']);
+
+  assert.equal(story?.type, 'audio/mpeg');
+  assert.equal(named?.type, 'audio/wav');
+  assert.deepEqual(calls, ['De sterren fonkelen boven het ruimtestation.']);
+  assert.deepEqual(spoken, ['Goed gevlogen, pip!']);
+});

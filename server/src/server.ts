@@ -18,6 +18,7 @@ import { describeChanges, describeCommand, type Note, type Snapshot } from './ac
 import { createGamekeeper, DEFAULT_SETTINGS, type Gamekeeper } from './gamekeeper/gamekeeper.ts';
 import type { Provider } from './gamekeeper/provider.ts';
 import { createHelper, type Helper } from './helper.ts';
+import { createStoryteller, NEW_STORY, type Storyteller } from './gamekeeper/storyteller.ts';
 import { startDeck, type Deck } from './deck.ts';
 import { DEFAULT_ELEVENLABS_MODEL, applyCommand, familyOf, parseCommand, restoreSession } from './session.ts';
 
@@ -187,6 +188,11 @@ export async function startServer({
       return void (speech?.phrase(pathname.slice('/voice/phrase/'.length), session.voice.engine) ?? Promise.resolve(undefined))
         .then(audio => sendAudio(request, response, audio));
     }
+    if (pathname.startsWith('/voice/line/')) {
+      const line = storyLines.get(pathname.slice('/voice/line/'.length));
+      if (!line) return send(response, 404, 'No such line');
+      return void (speech?.line(line, session.voice.engine, session.names.filter(Boolean)) ?? Promise.resolve(undefined)).then(audio => sendAudio(request, response, audio));
+    }
     if (pathname === '/voice/say') {
       return void (speech?.say(url.searchParams.get('text') ?? '') ?? Promise.resolve(undefined)).then(audio => sendAudio(request, response, audio));
     }
@@ -232,6 +238,10 @@ export async function startServer({
         spotify: 'not-set-up', device: null, error: null, playing: null, volume: null, playlists: [], assignments: {},
       },
       setup: setupStatus(),
+      story: storyteller?.status() ?? {
+        mode: 'off', character: NEW_STORY.character, setting: NEW_STORY.setting, ages: NEW_STORY.ages, title: '', summary: '',
+        chapter: null, thinking: false, lines: [], moves: [], steering: [],
+      },
       gamekeeper: gamekeeper ? await gamekeeper.status() : {
         provider: 'claude', claude: 'not-set-up', openai: 'not-set-up', helper: 'missing', models: { claude: { fast: '', main: '' }, openai: { fast: '', main: '' } },
         dailyCapEur: DEFAULT_SETTINGS.dailyCapEur, eurPerUsd: DEFAULT_SETTINGS.eurPerUsd,
@@ -299,6 +309,21 @@ export async function startServer({
       note: (kind, message) => note({ kind, message }),
     },
     emit: event => broadcast(JSON.stringify({ type: 'gamekeeper', event } satisfies ServerMessage), watchers),
+  }) : undefined;
+  // Storyteller lines are served by id, so the TV fetches each one in the narrator's voice.
+  const storyLines = new Map<string, string>();
+  let nextLine = 0;
+  const storyteller: Storyteller | undefined = store && ai ? createStoryteller({
+    store, providers: { claude: ai.claude, openai: ai.openai }, session: () => session,
+    apply: command => apply(command),
+    speak: text => {
+      const id = String(++nextLine);
+      storyLines.set(id, text);
+      if (storyLines.size > 50) storyLines.delete(storyLines.keys().next().value!);
+      broadcast(JSON.stringify({ type: 'narrate', url: `/voice/line/${id}`, text } satisfies ServerMessage));
+    },
+    note: message => note({ kind: 'gamekeeper', message }),
+    changed: () => pushStatus(),
   }) : undefined;
   function setupGamekeeper(command: Extract<Command, { type: 'setup-gamekeeper' | 'setup-anthropic' | 'setup-anthropic-forget' | 'setup-openai' | 'setup-openai-forget' }>) {
     if (!store) return;
@@ -375,6 +400,12 @@ export async function startServer({
       case 'setup-openai':
       case 'setup-openai-forget':
         return setupGamekeeper(command);
+      case 'game-event': return storyteller?.event(command.game, command.event, command.detail);
+      case 'story-mode': return storyteller?.setMode(command.mode);
+      case 'story-steer': return storyteller?.steer(command.text);
+      case 'story-setup': note(describeCommand(command, session, session)!); return storyteller?.setup(command.character, command.setting, command.ages);
+      case 'story-new': return storyteller?.restart();
+      case 'story-next': return storyteller?.planNext();
       case 'cockpit-repair': return relay({ kind: 'repair', action: command.action });
       case 'cockpit-feedback': return relay({ kind: 'feedback', feeling: command.feeling });
       case 'cockpit-horn': return relay({ kind: 'horn' });
@@ -406,7 +437,9 @@ export async function startServer({
     if (next === session) return;
     if (next.game !== session.game) view = undefined;
     const said = describeCommand(command, session, next);
+    const before = session;
     session = next;
+    storyteller?.sessionChanged(before, next);
     if (said) note(said);
     store?.set('family', familyOf(session));
     broadcast(message());
@@ -415,7 +448,7 @@ export async function startServer({
   deck = useDeck ? await startDeck({ session: () => session, apply, onChange: () => void status().then(text => broadcast(text, watchers)) }) : undefined;
   // Health is read only while someone is watching.
   note({ kind: 'system', message: 'Server started' });
-  const watcher = setInterval(noticeChanges, 5000);
+  const watcher = setInterval(() => { noticeChanges(); storyteller?.tick(); }, 5000);
   const ticker = setInterval(() => { if ([...sockets.clients].some(watchers)) pushStatus(); }, statusEveryMs);
   // What the WiiM is playing, asked of Spotify only while a director is watching.
   const musicTicker = setInterval(() => { if (music && [...sockets.clients].some(watchers)) void music.refresh(); }, musicEveryMs);
@@ -459,6 +492,7 @@ export async function startServer({
       clearInterval(ticker);
       clearInterval(musicTicker);
       clearInterval(watcher);
+      storyteller?.stop();
       void deck?.close();
       for (const client of sockets.clients) client.terminate();
       sockets.close();

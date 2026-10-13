@@ -13,6 +13,8 @@ export class DirectorLink {
   phoneUrls: string[] = [];
   onSession: (session: Session) => void = () => {};
   onInput: (input: CockpitInput) => void = () => {};
+  // A storyteller line to play: `url` serves it in the narrator's voice.
+  onNarrate: (url: string) => void = () => {};
   private socket: WebSocket | undefined;
 
   constructor(game: Game) {
@@ -28,6 +30,7 @@ export class DirectorLink {
     socket.onmessage = event => {
       const message = JSON.parse(event.data) as ServerMessage;
       if (message.type === 'cockpit-input') this.onInput(message.input);
+      if (message.type === 'narrate') this.onNarrate(message.url);
       if (message.type !== 'session') return;
       if (message.session.game !== this.game) { location.assign(GAME_PATHS[message.session.game]); return; }
       this.session = message.session;
@@ -40,6 +43,11 @@ export class DirectorLink {
       if (this.mode === 'connecting') this.mode = 'standalone';
       else setTimeout(() => this.connect(), 1500);
     };
+  }
+
+  // Tells the storyteller about a moment in the game (see GAME_EVENTS).
+  event(event: string, detail = ''): void {
+    this.send({ type: 'game-event', game: this.game, event, detail });
   }
 
   send(command: Command): void {

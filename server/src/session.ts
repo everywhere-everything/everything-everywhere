@@ -1,4 +1,4 @@
-import { FIREFLY_COLOURS, GAMES, MAX_MALFUNCTION, MAX_NAME_LENGTH, MAX_PLAYERS, PART_COLOURS, SEATS } from '../../shared/protocol.ts';
+import { FIREFLY_COLOURS, GAMES, GAME_EVENTS, MAX_MALFUNCTION, MAX_NAME_LENGTH, MAX_PLAYERS, PART_COLOURS, SEATS } from '../../shared/protocol.ts';
 import type { CockpitView, Command, RepairAction, Session, TvStatus } from '../../shared/protocol.ts';
 import { CLIENT_ID, DEFAULT_DEVICE, PLAYLIST_URI } from './spotify.ts';
 
@@ -83,6 +83,19 @@ export function parseCommand(raw: unknown): Command | undefined {
     || message.type === 'gamekeeper-history' || message.type === 'gamekeeper-clear' || message.type === 'setup-anthropic-forget' || message.type === 'setup-openai-forget') {
     return { type: message.type };
   }
+  if (message.type === 'game-event') {
+    const game = GAMES.find(item => item === message.game);
+    if (game && typeof message.event === 'string' && GAME_EVENTS[game].includes(message.event)) {
+      return { type: 'game-event', game, event: message.event, detail: text(message.detail, 40) };
+    }
+  }
+  if (message.type === 'story-mode' && (message.mode === 'on' || message.mode === 'paused' || message.mode === 'off')) return { type: 'story-mode', mode: message.mode };
+  if (message.type === 'story-steer' && typeof message.text === 'string' && message.text.trim()) return { type: 'story-steer', text: text(message.text, 200).trim() };
+  if (message.type === 'story-setup') {
+    const character = text(message.character, 60).trim(), setting = text(message.setting, 600).trim(), ages = text(message.ages, 40).trim();
+    if (character && setting && ages) return { type: 'story-setup', character, setting, ages };
+  }
+  if (message.type === 'story-new' || message.type === 'story-next') return { type: message.type };
   if (message.type === 'gamekeeper-ask' && typeof message.text === 'string' && message.text.trim()) {
     return { type: 'gamekeeper-ask', text: message.text.replace(/[\p{Cc}]+/gu, ' ').slice(0, 1500) };
   }
@@ -202,6 +215,12 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'setup-anthropic-forget':
     case 'setup-openai':
     case 'setup-openai-forget':
+    case 'game-event':
+    case 'story-mode':
+    case 'story-steer':
+    case 'story-setup':
+    case 'story-new':
+    case 'story-next':
       return session;
     case 'voice-narrator': return session.voice.narrator === command.narrator ? session : { ...session, voice: { ...session.voice, narrator: command.narrator } };
     case 'voice-engine': return session.voice.engine === command.engine ? session : { ...session, voice: { ...session.voice, engine: command.engine } };

@@ -56,6 +56,7 @@ director.onSession = (session: Session) => {
     narrator.say('firefly-start');
   }
 };
+director.onNarrate = url => narrator.play(url);
 director.connect();
 const startFromTv = () => {
   if (startRequested) return;
@@ -189,6 +190,10 @@ function frame(time: number) {
     for (const event of world.events) {
       sound.play(event);
       if (event.kind === 'won') narrator.say('firefly-full');
+      if (event.kind === 'catch') director.event('catch', `${event.colour}, jar ${world.jar.length} of ${GOAL}`);
+      if (event.kind === 'wrong-colour') director.event('wrong-colour', event.colour);
+      if (event.kind === 'hoot') director.event('hoot', event.lost ? `lost a ${event.lost} firefly` : '');
+      if (event.kind === 'won') director.event('won', 'jar full');
     }
     feedback(time);
     accumulator -= DT;

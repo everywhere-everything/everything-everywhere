@@ -1,6 +1,7 @@
 // The Pi's own database (SQLite in the data folder): family and game state that should survive a
 // restart, and the credentials set in the director's setup page. Values are JSON under a key.
 import Database from 'better-sqlite3';
+import type { StorySettings } from './gamekeeper/storyteller.ts';
 import type { ActivityEntry, ActivityKind, CallPurpose, CallUsage, ChatEntry, GamekeeperProvider, Layer, UsageTotals } from '../../shared/protocol.ts';
 
 export type ElevenLabsSettings = { apiKey: string; voiceId: string; model: string };
@@ -16,6 +17,7 @@ export type Stored = {
   'gamekeeper': GamekeeperSettings;
   'anthropic': { apiKey: string };
   'openai': { apiKey: string };
+  'story': StorySettings;
 };
 export type Store = {
   get: <K extends keyof Stored>(key: K) => Stored[K] | undefined;

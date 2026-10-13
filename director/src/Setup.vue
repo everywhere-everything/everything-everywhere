@@ -7,6 +7,7 @@ import MusicSetupPanel from './MusicSetupPanel.vue';
 import PhoneSetupPanel from './PhoneSetupPanel.vue';
 import ActivityPanel from './ActivityPanel.vue';
 import GamekeeperSetupPanel from './GamekeeperSetupPanel.vue';
+import StorySetupPanel from './StorySetupPanel.vue';
 
 // The parent's one-off set-up, a page of its own: credentials for ElevenLabs and Spotify.
 const { link, session, status, phoneUrls, activity, send } = inject<Connection>('connection')!;
@@ -36,6 +37,7 @@ if (spotifyResult) history.replaceState(null, '', location.pathname);
       <MusicSetupPanel v-if="session" :setting="session.music" :status="status?.music" :disabled="link !== 'connected'" @send="send" />
       <PhoneSetupPanel :phone-urls="phoneUrls" />
       <GamekeeperSetupPanel :status="status?.gamekeeper" :disabled="link !== 'connected'" @send="send" />
+      <StorySetupPanel :story="status?.story" :disabled="link !== 'connected'" @send="send" />
       <ActivityPanel :entries="activity" />
     </div>
   </main>

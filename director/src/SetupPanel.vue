@@ -38,7 +38,7 @@ const test = () => void new Audio('/voice/phrase/voice-test').play().catch(() =>
     <h2 id="elevenlabs-heading">ElevenLabs voice</h2>
     <p class="hint">
       Key: <strong>{{ status?.elevenlabs.key === 'saved' ? `saved (…${status.elevenlabs.keyEnding})` : 'not saved' }}</strong>.
-      Create a key and choose a voice that speaks Dutch at elevenlabs.io. Only the game's fixed sentences are sent; Piper on the Pi speaks everything else.
+      Create a key and choose a voice that speaks Dutch at elevenlabs.io. Only the game's fixed sentences and the storyteller's own lines are sent, never a line with a player's name; Piper on the Pi speaks everything else.
     </p>
     <fieldset :disabled="disabled">
       <label><span>API key</span><input v-model="apiKey" type="password" autocomplete="off" :placeholder="status?.elevenlabs.key === 'saved' ? 'leave empty to keep the saved key' : ''"></label>

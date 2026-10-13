@@ -6,6 +6,7 @@ import { render } from './render.js';
 import { cues, SoundBoard } from './sound.js';
 import { DirectorLink } from '../../../shared/director-link.ts';
 import type { Session } from '../../../shared/protocol.ts';
+import { Narrator } from '../../../shared/narrator.ts';
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = get<HTMLCanvasElement>('game');
@@ -28,6 +29,9 @@ let reason = 'Ready when you are.';
 let names: string[] = [];
 let round: number | undefined;
 const director = new DirectorLink('platformer');
+// The platformer has the family's own voice takes; the narrator here only speaks for the storyteller.
+const narrator = new Narrator(() => director.session);
+director.onNarrate = url => narrator.play(url);
 let startRequested = false;
 director.onSession = (session: Session) => {
   names = session.names;
@@ -76,7 +80,7 @@ window.addEventListener('keydown', event => {
     if (waiting()) { if (['Enter', 'KeyP', 'Escape'].includes(event.code)) startFromTv(); }
     else if (event.code === 'KeyP' || event.code === 'Escape') setPaused(!world.paused);
     if (event.code === 'KeyR' && !waiting()) restart();
-    if (event.code === 'KeyM') sound.muted = !sound.muted;
+    if (event.code === 'KeyM') narrator.muted = sound.muted = !sound.muted;
     if (event.code === 'Enter' && world.paused && !waiting()) setPaused(false);
   }
   keys.add(event.code);
@@ -189,7 +193,12 @@ function frame(time: number) {
   while (accumulator >= DT) {
     const before = world;
     world = stepWorld(world, input);
-    for (const cue of cues(before, world)) sound.play(cue);
+    for (const cue of cues(before, world)) {
+      sound.play(cue);
+      if (cue === 'diamond') director.event('diamond', `${world.collected.length} collected`);
+      if (cue === 'fall') director.event('fall');
+      if (cue === 'win') director.event('won', 'everyone reached the flag');
+    }
     accumulator -= DT;
   }
   render(ctx!, world, names);
