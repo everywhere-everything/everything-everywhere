@@ -69,10 +69,7 @@ const en = {
 
   'tv.title.firefly': 'Firefly Jar',
   'tv.title.cockpit': 'Cockpit',
-  'tv.waiting.directorStarts': 'The director starts the game at\n{url}\nor press Options or Enter.',
-  'tv.waiting.pressOptions': 'Press Options or Enter to blast off.',
-  'tv.waiting.phones': 'Phones: {url}\n',
-  'tv.waiting.director': 'Director: {url}\n',
+  'tv.waiting.pressStart': 'Press ✕ to blast off.',
   'tv.firefly.won': 'The jar is full!',
   'tv.firefly.wonMessage': '{goal} fireflies light up the garden.',
   'tv.firefly.shh': 'Shh…',
@@ -84,7 +81,6 @@ const en = {
   'tv.connect': 'Connect PS5 controllers',
 
   'tv.platformer.waiting': 'Waiting for the director',
-  'tv.platformer.openOn': 'On a laptop, open\n{url}\nor press ✕ to play.',
   'tv.platformer.pressX': 'Press ✕ to play.',
   'tv.platformer.ready': 'Ready when you are.',
   'tv.platformer.blur': 'The window lost focus. Come back when you’re ready.',
@@ -162,10 +158,7 @@ const nl: Messages = {
 
   'tv.title.firefly': 'Vuurvliegjespot',
   'tv.title.cockpit': 'Cockpit',
-  'tv.waiting.directorStarts': 'De regisseur start het spel op\n{url}\nof druk op Options of Enter.',
-  'tv.waiting.pressOptions': 'Druk op Options of Enter om te lanceren.',
-  'tv.waiting.phones': 'Telefoons: {url}\n',
-  'tv.waiting.director': 'Regisseur: {url}\n',
+  'tv.waiting.pressStart': 'Druk op ✕ om te lanceren.',
   'tv.firefly.won': 'De pot is vol!',
   'tv.firefly.wonMessage': '{goal} vuurvliegjes verlichten de tuin.',
   'tv.firefly.shh': 'Sst…',
@@ -177,7 +170,6 @@ const nl: Messages = {
   'tv.connect': 'PS5-controllers koppelen',
 
   'tv.platformer.waiting': 'Wachten op de regisseur',
-  'tv.platformer.openOn': 'Open op een laptop\n{url}\nof druk op ✕ om te spelen.',
   'tv.platformer.pressX': 'Druk op ✕ om te spelen.',
   'tv.platformer.ready': 'Klaar als jij het bent.',
   'tv.platformer.blur': 'Het venster was niet meer actief. Kom terug als je klaar bent.',

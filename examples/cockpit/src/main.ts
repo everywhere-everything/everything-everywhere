@@ -252,10 +252,8 @@ function updateOverlay() {
   get('overlay').hidden = !show;
   if (!show) return;
   if (waiting()) {
-    const [directorUrl] = director.directorUrls;
-    const [phoneUrl] = director.phoneUrls;
     get('overlay-title').textContent = director.mode === 'connecting' ? '…' : t('tv.title.cockpit');
-    get('overlay-message').textContent = (phoneUrl ? t('tv.waiting.phones', { url: phoneUrl }) : '') + (directorUrl ? t('tv.waiting.director', { url: directorUrl }) : '') + t('tv.waiting.pressOptions');
+    get('overlay-message').textContent = t('tv.waiting.pressStart');
   } else if (world.landed) {
     get('overlay-title').textContent = t('tv.cockpit.won');
     get('overlay-message').textContent = t('tv.cockpit.wonMessage', { goal: world.settings.goal });
@@ -285,7 +283,7 @@ function frame(time: number) {
   const elapsed = lastTime ? Math.min((time - lastTime) / 1000, 0.1) : 0;
   lastTime = time;
   // Read every frame: the craft stands still while waiting, so the flight steps below do not run.
-  if (waiting() && pads.pads.some(each => each.state?.buttons.options)) startFromTv();
+  if (waiting() && pads.pads.some(each => each.state?.buttons.cross || each.state?.buttons.options)) startFromTv();
   const still = waiting() || world.paused || world.landed;
   accumulator = still ? 0 : Math.min(accumulator + elapsed, DT * 12);
   // Repairs made while the craft is not flying do not count.

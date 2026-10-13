@@ -109,7 +109,7 @@ function gatherInputs(seconds: number): Record<string, NetInput> {
     if (!pad.state) continue;
     const { aim, input } = aimFrom(aims.get(pad) ?? centredAim(), pad.state, seconds);
     aims.set(pad, aim);
-    if (pad.state.buttons.options && waiting()) startFromTv();
+    if ((pad.state.buttons.cross || pad.state.buttons.options) && waiting()) startFromTv();
     inputs[`${slot + 1}:ds`] = input;
   }
   if (mouse) {
@@ -157,10 +157,9 @@ function updateOverlay() {
   const show = waiting() || world.paused || world.won;
   get('overlay').hidden = !show;
   if (!show) return;
-  const [url] = director.directorUrls;
   if (waiting()) {
     get('overlay-title').textContent = director.mode === 'connecting' ? '…' : t('tv.title.firefly');
-    get('overlay-message').textContent = url ? t('tv.waiting.directorStarts', { url }) : t('tv.waiting.pressOptions');
+    get('overlay-message').textContent = t('tv.waiting.pressStart');
   } else if (world.won) {
     get('overlay-title').textContent = t('tv.firefly.won');
     get('overlay-message').textContent = t('tv.firefly.wonMessage', { goal: world.settings.goal });

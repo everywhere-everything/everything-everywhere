@@ -156,10 +156,9 @@ function updateUI(time: number) {
   get('pause').textContent = world.paused ? t('tv.platformer.resume') : t('tv.platformer.pause');
   get('overlay').hidden = !world.paused && !world.won && !waiting();
   if (waiting()) {
-    const [url] = director.directorUrls;
     get('overlay-kicker').textContent = '';
     get('overlay-title').textContent = director.mode === 'connecting' ? '…' : t('tv.platformer.waiting');
-    get('overlay-message').textContent = url ? t('tv.platformer.openOn', { url }) : t('tv.platformer.pressX');
+    get('overlay-message').textContent = t('tv.platformer.pressX');
     get('continue').textContent = '▶';
     get('continue').setAttribute('aria-label', t('tv.platformer.continue'));
   } else if (world.paused || world.won) {
