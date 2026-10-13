@@ -1,6 +1,6 @@
 # Phone app
 
-Status: **decided for the prototype** (decision 49). The kids' companion: a web page on any phone on the home Wi-Fi, served by the Pi at `https://<pi>:8443/phone/`. It is an input like the controllers, with a touch screen and a camera. Currently used by the [cockpit](game-modes/cockpit.md); other games show "waiting". The pilot's phone can also steer by tilting, like a yoke ("Steer by tilting", landscape works best; "Level here" sets the neutral position). iPhones ask for motion permission the first time.
+Status: **decided for the prototype** (decision 49). The kids' companion: a web page on any phone on the home Wi-Fi, served by the Pi at `https://<pi>:8443/phone/`. It is an input like the controllers, with a touch screen and a camera. Currently used by the [cockpit](game-modes/cockpit.md); other games show "waiting". The repairer's phone can also set the pressure by tilting ("Tilt to set the pressure": forwards for more, back for less). The pilot's phone can also steer by tilting, like a yoke ("Steer by tilting", landscape works best; "Level here" sets the neutral position). iPhones ask for motion permission the first time.
 
 ## Opening it
 

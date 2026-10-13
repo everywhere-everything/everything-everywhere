@@ -7,6 +7,7 @@ import CameraScan from './CameraScan.vue';
 import ObjectScan from './ObjectScan.vue';
 import { useTranslate } from '../../shared/i18n-vue.ts';
 import { colourName } from '../../shared/i18n.ts';
+import { dialFromTilt, tiltAxes } from './tilt.ts';
 
 const props = defineProps<{ view: CockpitView | undefined; words: Words['cockpit']; playing: boolean; feeling: Feeling | undefined; phoneUrls: string[] }>();
 const emit = defineEmits<{ send: [command: Command] }>();
@@ -17,7 +18,33 @@ const dial = ref(props.view?.dial ?? 0.5);
 // The dial follows the engine's, so a fresh flight or a swapped seat does not start with a jump;
 // while a finger is on it the finger wins.
 let touching = false;
-watch(() => props.view?.dial, level => { if (!touching && level !== undefined) dial.value = level; });
+const tilting = ref(false);
+watch(() => props.view?.dial, level => { if (!touching && !tilting.value && level !== undefined) dial.value = level; });
+
+// The dial can also be set by tilting the phone: forwards for more, back for less, from where it stood.
+const canTilt = window.isSecureContext && typeof DeviceOrientationEvent !== 'undefined';
+let neutral: number | null = null;
+let startLevel = 0.5;
+function onTilt(event: DeviceOrientationEvent) {
+  const { forwards } = tiltAxes(event, screen.orientation?.angle ?? 0);
+  neutral ??= forwards;
+  dial.value = dialFromTilt(forwards, neutral, startLevel);
+  turn();
+}
+async function startTilt() {
+  const permission = (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }).requestPermission;
+  if (permission && (await permission()) !== 'granted') return;
+  neutral = null;
+  startLevel = dial.value;
+  window.addEventListener('deviceorientation', onTilt);
+  tilting.value = true;
+}
+function stopTilt() {
+  window.removeEventListener('deviceorientation', onTilt);
+  if (tilting.value) settle();
+  tilting.value = false;
+}
+onBeforeUnmount(stopTilt);
 const shaking = computed(() => (props.view?.malfunction ?? 0) > 0);
 // Phones only allow the camera on a secure page (the https address).
 const secure = window.isSecureContext;
@@ -81,6 +108,10 @@ const settle = () => emit('send', { type: 'cockpit-repair', action: { kind: 'dia
         <span>{{ t('repair.dial') }}</span>
         <input v-model.number="dial" type="range" min="0" max="1" step="0.01" :disabled="!playing" @pointerdown="touching = true" @pointerup="touching = false" @pointercancel="touching = false" @input="turn" @change="settle">
       </label>
+      <template v-if="canTilt">
+        <button type="button" class="big" :class="{ active: tilting }" :disabled="!playing" @click="tilting ? stopTilt() : startTilt()">{{ tilting ? t('repair.tiltStop') : t('repair.tilt') }}</button>
+        <p v-if="tilting" class="hint">{{ t('repair.tiltHint') }}</p>
+      </template>
       <template v-if="secure">
         <button type="button" class="big" :disabled="!playing" @click="scanning = 'colour'">{{ t('repair.fitPart') }}</button>
         <button type="button" class="big" :disabled="!playing" @click="scanning = 'object'">{{ t('repair.showObject') }}</button>

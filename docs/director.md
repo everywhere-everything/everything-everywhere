@@ -37,7 +37,7 @@ Sensors that cannot be read show as unknown. On a Mac they all are; on the Pi, w
 
 ## Games and the Stream Deck
 
-The director picks the game (Platformer, [Firefly Jar](game-modes/firefly-jar.md) or [Cockpit](game-modes/cockpit.md)); the TV opens that game's page and waits at its start screen. In Firefly Jar, a panel offers the same levers as the Stream Deck. A Stream Deck plugged into the Pi shows six keys: Start (Start again while playing), then Stop and Switch game in the platformer, Release, Rain, Owl, Colour and Switch game in Firefly Jar, or Swap pilots, Toot and Switch game in the cockpit. In the cockpit a panel offers Swap pilots, Break something and Fix everything. Key icons are drawn by the server as pixels, bold and wordless so children can read them too.
+The director picks the game (Platformer, [Firefly Jar](game-modes/firefly-jar.md) or [Cockpit](game-modes/cockpit.md)); the TV opens that game's page and waits at its start screen. In Firefly Jar, a panel offers the same levers as the Stream Deck. A Stream Deck plugged into the Pi shows six keys: Start (Start again while playing), then Stop and Switch game in the platformer, Release, Rain, Owl, Colour and Switch game in Firefly Jar, or Swap seats, Toot and Switch game in the cockpit. In the cockpit a panel offers "Ask them to swap seats", Break something and Fix everything. Key icons are drawn by the server as pixels, bold and wordless so children can read them too.
 
 ## Game plans
 

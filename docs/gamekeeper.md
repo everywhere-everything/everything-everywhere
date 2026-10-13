@@ -20,7 +20,7 @@ Each question goes as far down this list as it needs:
 | Layer | Who answers | Can do | Cost |
 | --- | --- | --- | --- |
 | 0 | No model: plain commands such as "start", "stop", "kies cockpit", "muziek uit", "status" (Dutch or English) | Start, stop, choose a game, music, a status summary | Free, instant, offline |
-| 1 | Fast model: Claude Haiku 5.5 at low effort, or OpenAI GPT-6 Luna | Look (status, activity log) and run the games (levers, swap, music); hands harder questions on with `escalate` | Haiku 5.5 or GPT-6 Luna: $0.10 in / $0.50 out per million tokens |
+| 1 | Fast model: Claude Haiku 5.5 at low effort, or OpenAI GPT-6 Luna | Look (status, activity log) and run the games (levers, asking the players to swap seats, music); hands harder questions on with `escalate` | Haiku 5.5 or GPT-6 Luna: $0.10 in / $0.50 out per million tokens |
 | 2 | Main model: Claude Opus 5.5 at medium effort (with Anthropic's server-side fallback on a refusal), or OpenAI GPT-6.1 Sol | Everything in layer 1, plus the Pi through the helper | Opus 5.5: $4 / $20; GPT-6.1 Sol: $2 / $10 per million tokens |
 
 To keep calls small and cheap:
@@ -53,6 +53,10 @@ The main model may use the **Pi helper** (`scripts/pi/machine-room-helper.py`). 
 
 For "Asks first", the chat shows Yes and No buttons. No answer within two minutes counts as no. What was done is written to the activity log. `--setup` installs and enables the helper (`machine-room-helper.service`, with lingering so it runs without a login), and deploy mounts its socket.
 
+## Is the gamekeeper on?
+
+The director shows it above the panels, next to the big Start and Stop buttons: **Gamekeeper is ON** (a model is set up and the storyteller is running), **OFF** (a model is set up but the storyteller is paused or off, with a button to turn it on) or **has no AI key**. Only when it is ON is anything spoken in the games or moved by itself; the narrator voice has to be on too (Setup). The storyteller starts **off** on a new Pi, so a family that has added a key but never pressed Run hears nothing in the games.
+
 ## The storyteller
 
 A dungeon master for the whole room. It runs **one campaign across the games**, chapter by chapter, and remembers the story so far between sessions (kept in the Pi's database). The parent sets its character, setting and the children's ages on the setup page (default: Kapitein Kompas, for 4 to 9 year olds). On the director, the parent can:
@@ -78,7 +82,7 @@ The storyteller only knows the game events the TV reports:
 - Firefly Jar: catches, wrong colours, hoots, a full jar.
 - Platformer: diamonds, falls, the flag.
 
-It never receives names, voices or anything a child said. Its moves are the director's own levers, checked the same way: Firefly Jar's release, rain, owl and colour challenge, and Cockpit's break, fix and swap. The Platformer has none.
+It never receives names, voices or anything a child said. Its moves are the director's own levers, checked the same way: Firefly Jar's release, rain, owl and colour challenge, and Cockpit's break, fix and asking the players to swap seats. The Platformer has none.
 
 Its lines (at most 240 characters) play through the TV narrator. They use ElevenLabs when that voice is chosen and the line contains no player's name; otherwise Piper speaks them on the Pi. Its calls count in the usage table as "storyteller", against the same daily cap. When the cap is reached or no key is set, it pauses itself and says so in the activity log.
 

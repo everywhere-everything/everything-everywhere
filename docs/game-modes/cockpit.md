@@ -15,8 +15,8 @@ Status: **decided for the prototype** (decision 50). Requested by the user on 20
 
 - **Pilot**: steers the spacecraft through glowing rings with the DualSense (left stick or d-pad; keyboard arrows on the TV), reads the dashboard and the pilot phone, and tells the repairer what to do: "the red one is loose!", "more... more... stop!". The phone has 👍 Better! and 👎 Worse! buttons that pop up big (and buzz, where the phone can) on the repairer's phone.
 - **Repairer**: goes to the back with their phone. Fixes the engine with the Pico panel's coloured buttons, the phone's spanners and pressure dial, and the phone's camera.
-- **Stream Deck** (between the seats): Start, **Swap pilots** (the seat with the steering wheel flies; the phones swap roles), **Toot** (the horn), Switch game.
-- **Director** (laptop): swap pilots, break something now, fix everything, plus the phone QR codes.
+- **Stream Deck** (between the seats): Start, **Swap seats** (nothing changes on the devices: the TV says "Swap places!" aloud and in a banner, and the two players change seats in the room), **Toot** (the horn), Switch game.
+- **Director** (laptop): ask the players to swap seats, break something now, fix everything, plus the phone QR codes.
 
 ## The engine
 
@@ -27,7 +27,7 @@ Four parts: red, yellow, green and blue. Something breaks 8 seconds after take-o
 | Loose | The part flashes with ↻ and dots for the turns left | Press that colour's button three times (Pico panel or phone spanner) |
 | Worn out | The part flashes with a crack | Show something of that colour to the phone's camera |
 | Needs swapping | The part flashes with a question mark; the pilot's phone and the narrator say which object to find (a cup, a banana, a teddy bear, and so on) | Find that object and show it to the phone's camera ("Show an object"). A different object from the list does nothing |
-| Pressure | The part flashes with ⇅; the gauge shows a green zone | Turn the phone's dial until the needle sits in the green zone for a second |
+| Pressure | The part flashes with ⇅; the gauge shows a green zone | Turn the phone's dial, or tilt the phone (forwards for more, back for less, from where the dial stood), until the needle sits in the green zone for a second |
 
 The repairer cannot see which part is broken: the Pico panel only shows that something is (an amber light running round), and the repairer's phone shows only the kind of job (tighten, fit a part, show an object, turn the dial), never which part or object. The pilot has to say.
 
@@ -45,6 +45,10 @@ The cockpit casts its two roles onto whatever is there (`shared/binding.ts`, [mi
 
 The smallest kit is the TV, the Pi, one keyboard and a parent.
 
+## Explaining the point
+
+Each start screen on the TV says what the game is for before anyone presses start, and the phones say each player's job while waiting: the pilot flies and reads the mission off the TV, the repairer listens and fixes. The same goes for Firefly Jar and the platformer.
+
 ## Devices and feedback
 
 | Device | Use |
@@ -53,9 +57,9 @@ The smallest kit is the TV, the Pi, one keyboard and a parent.
 | DualSense (pilot's) | Stick flies. Light bar green when fine, amber while broken, flashing red while malfunctioning; rumble grumbles harder the longer a fault is left, thumps when it gets worse and on a crash; R2 shudders while malfunctioning; the mute light pulses while something is broken |
 | DualSense (other seat) | The repair kit: shows the engine on its light bar, buzzes when the engine gets worse, L2 has a little resistance as the dial. With one controller, it always flies |
 | Pilot phone | What is broken and what to tell the repairer, a warmer/colder bar for the pressure, Better/Worse buttons, horn |
-| Repairer phone | Four spanners, pressure dial (it follows the engine's dial, so a new flight or seat starts without a jump), camera "fit a new part" and "show an object"; a line saying the kind of job (never which part or object: the pilot says that); a message after every attempt (fixed, one turn done, or that did nothing); the camera screens say whether they look for a colour (four colour dots, the one seen lights up) or an object (the ten objects, the one seen lights up); Better/Worse pop-ups; the screen shakes while malfunctioning |
+| Repairer phone | Four spanners, pressure dial and "Tilt to set the pressure" (the dial follows the engine's dial, so a new flight or seat starts without a jump), camera "fit a new part" and "show an object"; a line saying the kind of job (never which part or object: the pilot says that); a message after every attempt (fixed, one turn done, or that did nothing); the camera screens say whether they look for a colour (four colour dots, the one seen lights up) or an object (the ten objects, the one seen lights up); Better/Worse pop-ups; the screen shakes while malfunctioning |
 | Pico panel | Coloured buttons (tighten), NeoPixels (waiting, running, something broken, malfunction level, landed, crashed), optional vibration motor each time the malfunction gets worse |
-| Stream Deck | Start, swap pilots, horn, switch game |
+| Stream Deck | Start, swap seats, horn, switch game |
 
 Player 1's name is the left seat's, player 2's the right's.
 

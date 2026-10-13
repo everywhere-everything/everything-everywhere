@@ -5,6 +5,7 @@ import type { CockpitView, Command } from '../../shared/protocol.ts';
 import type { Words } from '../../shared/worlds.ts';
 import { useTranslate } from '../../shared/i18n-vue.ts';
 import { colourName, objectName } from '../../shared/i18n.ts';
+import { tiltAxes } from './tilt.ts';
 
 const props = defineProps<{ view: CockpitView | undefined; words: Words['cockpit']; playing: boolean }>();
 const emit = defineEmits<{ send: [command: Command] }>();
@@ -20,9 +21,7 @@ let steer = { x: 0, y: 0 };
 let timer: ReturnType<typeof setInterval> | undefined;
 const clamp = (value: number) => Math.max(-1, Math.min(1, value));
 function onTilt(event: DeviceOrientationEvent) {
-  // Sideways and forwards depend on how the phone is turned; landscape is the natural yoke.
-  const angle = screen.orientation?.angle ?? 0;
-  const [sideways, forwards] = angle === 90 ? [event.beta ?? 0, -(event.gamma ?? 0)] : angle === 270 ? [-(event.beta ?? 0), event.gamma ?? 0] : [event.gamma ?? 0, event.beta ?? 0];
+  const { sideways, forwards } = tiltAxes(event, screen.orientation?.angle ?? 0);
   neutral ??= forwards;
   steer = { x: clamp(sideways / 25), y: clamp((forwards - neutral) / 25) };
 }
