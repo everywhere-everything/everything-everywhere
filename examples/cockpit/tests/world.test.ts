@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, stepWorld, restartWorld, closeness, GOAL, DEFAULT_SETTINGS, type Fault, type Inputs, type World } from '../src/world.ts';
+import { createWorld, stepWorld, restartWorld, closeness, secondsLeft, FLIGHT_SECONDS, DEFAULT_SETTINGS, type Fault, type Inputs, type World } from '../src/world.ts';
 import type { CockpitDirection, RepairAction } from '../../../shared/protocol.ts';
 
 const CALM: CockpitDirection = { pilot: 'left', breaks: 0, fixes: 0 };
@@ -130,7 +130,7 @@ test('with nothing left to fix, the shaking eases off one level at a time', () =
   assert.equal(later.malfunction, 0);
 });
 
-test('flying through rings lands the craft', () => {
+test('the flight ends after two minutes with the rings that were gathered', () => {
   // Steer straight at the nearest ring.
   const chase = (world: World): Inputs => {
     const ring = world.rings[0];
@@ -139,9 +139,23 @@ test('flying through rings lands the craft', () => {
     return { ...STILL, pilot: { x: toward(ring.x - world.craft.x), y: toward(ring.y - world.craft.y) } };
   };
 
-  const world = run({ ...createWorld(6), nextFault: Infinity }, 120 * 60, chase);
+  const almost = run({ ...createWorld(6), nextFault: Infinity }, FLIGHT_SECONDS * 120 - 1, chase);
+  const world = stepWorld(almost, chase(almost), CALM);
 
-  assert.equal(world.collected, GOAL);
+  assert.equal(almost.landed, false);
+  assert.equal(secondsLeft(almost), 1);
+  assert.equal(world.landed, true);
+  assert.equal(secondsLeft(world), 0);
+  assert.ok(world.collected > 20);
+  assert.ok(world.events.some(event => event.kind === 'landed'));
+});
+
+test('no ring appears that could not be reached before the flight ends', () => {
+  const settings = { ...DEFAULT_SETTINGS, seconds: 3 };
+
+  const world = run(restartWorld(createWorld(6), CALM, settings), 3 * 120);
+
+  assert.equal(world.rings.length, 0);
   assert.equal(world.landed, true);
 });
 
@@ -155,8 +169,8 @@ test('a restart keeps the director counts so old presses do not fire again', () 
   assert.equal(stepped.collected, 0);
 });
 
-test('a plan can set the goal and which breakdowns happen', () => {
-  const settings = { ...DEFAULT_SETTINGS, goal: 3, faults: ['loose' as const], faultGap: { min: 1, max: 1 } };
+test('a plan can set the length of the flight and which breakdowns happen', () => {
+  const settings = { ...DEFAULT_SETTINGS, seconds: 30, faults: ['loose' as const], faultGap: { min: 1, max: 1 } };
   let world = restartWorld(createWorld(8), { pilot: 'left', breaks: 0, fixes: 0 }, settings);
   const kinds = new Set<string>();
 
@@ -166,5 +180,5 @@ test('a plan can set the goal and which breakdowns happen', () => {
   }
 
   assert.deepEqual([...kinds], ['loose']);
-  assert.equal(world.settings.goal, 3);
+  assert.equal(world.settings.seconds, 30);
 });

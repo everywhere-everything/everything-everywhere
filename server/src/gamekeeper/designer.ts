@@ -34,10 +34,10 @@ const SCHEMA = {
     title: { type: 'string', description: 'A short title for the plan, in English.' },
     summary: { type: 'string', description: 'One or two sentences for the parent, in English.' },
     parameters: {
-      type: 'object', additionalProperties: false, required: ['goal', 'faultGapMin', 'faultGapMax', 'faults'],
-      description: 'The game\'s settings. Firefly Jar uses goal only; the cockpit uses all four; the platformer none (give any values).',
+      type: 'object', additionalProperties: false, required: ['goal', 'seconds', 'faultGapMin', 'faultGapMax', 'faults'],
+      description: 'The game\'s settings. Firefly Jar uses goal only; the cockpit uses seconds (the length of the flight), the two gaps and faults; the platformer none (give any values).',
       properties: {
-        goal: { type: 'integer' }, faultGapMin: { type: 'integer' }, faultGapMax: { type: 'integer' },
+        goal: { type: 'integer' }, seconds: { type: 'integer' }, faultGapMin: { type: 'integer' }, faultGapMax: { type: 'integer' },
         faults: { type: 'array', items: { type: 'string', enum: ['loose', 'worn', 'pressure'] } },
       },
     },

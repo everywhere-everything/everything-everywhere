@@ -35,7 +35,7 @@ export const MODULES: Record<Game, Module> = {
     game: 'cockpit', title: 'Cockpit', summary: 'One player flies a spacecraft through rings while the other repairs the engine from the back of the room; they must talk to succeed.',
     roles: COCKPIT_ROLES,
     parameters: [
-      { name: 'goal', label: 'Rings to the space station', kind: 'number', min: 4, max: 24, default: 12 },
+      { name: 'seconds', label: 'Seconds of flight', kind: 'number', min: 30, max: 300, default: 120 },
       { name: 'faultGapMin', label: 'Fewest seconds between breakdowns', kind: 'number', min: 8, max: 60, default: 15 },
       { name: 'faultGapMax', label: 'Most seconds between breakdowns', kind: 'number', min: 10, max: 90, default: 28 },
       { name: 'faults', label: 'Kinds of breakdown', kind: 'set', options: ['loose', 'worn', 'pressure'], default: ['loose', 'worn', 'pressure'] },
@@ -116,8 +116,8 @@ export const BUILT_IN_PLANS: GamePlan[] = [
   },
   {
     id: 'cockpit-short', title: 'Cockpit: a short hop', game: 'cockpit', by: 'built-in',
-    summary: 'A quick flight for the youngest or for the end of the evening: six rings and gentle breakdowns.',
-    parameters: { ...defaults('cockpit'), goal: 6, faultGapMin: 25, faultGapMax: 40, faults: ['loose'] }, levers: ['fix', 'swap'], story: { premise: '', artBrief: '' },
+    summary: 'A quick flight for the youngest or for the end of the evening: one minute and gentle breakdowns.',
+    parameters: { ...defaults('cockpit'), seconds: 60, faultGapMin: 25, faultGapMax: 40, faults: ['loose'] }, levers: ['fix', 'swap'], story: { premise: '', artBrief: '' },
     checklist: ['Two seats in front of the TV'],
   },
 ];

@@ -1,4 +1,4 @@
-import { createWorld, stepWorld, pauseWorld, restartWorld, closeness, DT, DEFAULT_SETTINGS, type CockpitSettings, type Inputs } from './world.ts';
+import { createWorld, stepWorld, pauseWorld, restartWorld, closeness, secondsLeft, DT, DEFAULT_SETTINGS, type CockpitSettings, type Inputs } from './world.ts';
 import { render } from './render.ts';
 import { joltFor, outputFor, pilotFrom, repairFrom, type Jolt } from './controls.ts';
 import type { DualSenseState } from '../../../shared/dualsense.ts';
@@ -39,6 +39,18 @@ let repairDial: number | null = null;
 const gamepadPrevious: boolean[] = [];
 let lastWrongSaid = 0;
 
+// The best number of rings in one flight, kept on this TV.
+const BEST_KEY = 'machine-room.cockpit.best';
+function loadBest(): number {
+  try { return Math.max(0, Math.floor(Number(localStorage.getItem(BEST_KEY)) || 0)); } catch { return 0; }
+}
+function saveBest(rings: number) {
+  try { localStorage.setItem(BEST_KEY, String(rings)); } catch { /* private mode */ }
+}
+let best = loadBest();
+// Set when the flight just ended with more rings than any before it.
+let beatBest = false;
+
 let world = createWorld(Date.now() >>> 0);
 let names: string[] = [];
 let round: number | undefined;
@@ -60,13 +72,13 @@ const direction = (): CockpitDirection => director.session?.cockpit ?? CALM;
 const waiting = () => director.mode !== 'standalone' && director.session?.phase !== 'playing';
 const pilotSeat = () => direction().pilot;
 
-// A game plan may set the goal, the time between breakdowns and which kinds happen (shared/plans.ts).
+// A game plan may set the length of the flight, the time between breakdowns and which kinds happen (shared/plans.ts).
 function settingsFrom(session: Session): CockpitSettings {
   const parameters = session.plan?.game === 'cockpit' ? session.plan.parameters : {};
   const number = (name: string, fallback: number) => (typeof parameters[name] === 'number' ? parameters[name] as number : fallback);
   const faults = Array.isArray(parameters.faults) ? parameters.faults as CockpitSettings['faults'] : DEFAULT_SETTINGS.faults;
   return {
-    goal: number('goal', DEFAULT_SETTINGS.goal), faults,
+    seconds: number('seconds', DEFAULT_SETTINGS.seconds), faults,
     faultGap: { min: number('faultGapMin', DEFAULT_SETTINGS.faultGap.min), max: number('faultGapMax', DEFAULT_SETTINGS.faultGap.max) },
   };
 }
@@ -84,6 +96,7 @@ director.onSession = (session: Session) => {
     round = session.round;
     world = restartWorld(world, session.cockpit, settingsFrom(session));
     accumulator = 0;
+    beatBest = false;
     sound.start();
     narrator.say('cockpit-start');
     look.roundStarted(performance.now());
@@ -193,9 +206,9 @@ function tellStoryteller(event: WorldEvent) {
   if (event.kind === 'fault') director.event('fault', `${event.colour} ${event.fault}`);
   if (event.kind === 'fixed') director.event('fixed');
   if (event.kind === 'wrong') director.event('wrong', `malfunction ${event.malfunction}`);
-  if (event.kind === 'ring') director.event('ring', `${world.collected} of ${world.settings.goal}`);
+  if (event.kind === 'ring') director.event('ring', `${world.collected}`);
   if (event.kind === 'missed') director.event('missed');
-  if (event.kind === 'landed') director.event('won', 'docked');
+  if (event.kind === 'landed') director.event('won', `${world.collected} rings in ${world.settings.seconds} seconds`);
 }
 
 function narrate(event: WorldEvent, time: number) {
@@ -225,7 +238,7 @@ function shareView(time: number) {
     state: waiting() ? 'waiting' : world.landed ? 'landed' : 'flying',
     fault: world.fault ? { kind: world.fault.kind, colour: world.fault.colour } : null,
     closeness: close === null ? null : Math.round(close * 20) / 20,
-    malfunction: world.malfunction, rings: world.collected, goal: world.settings.goal,
+    malfunction: world.malfunction, rings: world.collected, secondsLeft: secondsLeft(world), best: Math.max(best, world.collected),
   };
   const text = JSON.stringify(view);
   if (text === lastView || time - lastViewAt < 100) return;
@@ -241,7 +254,7 @@ function report(time: number) {
   const pixels = (n: number) => Math.round(n * devicePixelRatio);
   director.send({ type: 'tv-status', status: {
     game: 'cockpit', state: waiting() ? 'waiting' : world.landed ? 'won' : world.paused ? 'paused' : 'playing',
-    players: 2, score: `Rings ${world.collected} / ${world.settings.goal}, malfunction ${world.malfunction}`,
+    players: 2, score: `Rings ${world.collected}, best ${best}, ${secondsLeft(world)} s left, malfunction ${world.malfunction}`,
     controllers: pads.pads.map(pad => `${pad.name} (${pad.transport}${pad.state ? `, battery ${pad.state.battery.percent}%` : ''})`),
     fps, viewport: `${pixels(screen.width)}×${pixels(screen.height)}`, sound: sound.muted ? 'muted' : 'on',
   } });
@@ -256,7 +269,7 @@ function updateOverlay() {
     get('overlay-message').textContent = t('tv.waiting.pressStart');
   } else if (world.landed) {
     get('overlay-title').textContent = t('tv.cockpit.won');
-    get('overlay-message').textContent = t('tv.cockpit.wonMessage', { goal: world.settings.goal });
+    get('overlay-message').textContent = t(beatBest ? 'tv.cockpit.newBest' : 'tv.cockpit.wonMessage', { rings: world.collected, best });
   } else {
     get('overlay-title').textContent = 'Ⅱ';
     get('overlay-message').textContent = '';
@@ -295,13 +308,14 @@ function frame(time: number) {
       narrate(event, time);
       tellStoryteller(event);
       if (event.kind === 'horn') hornUntil = time + 900;
+      if (event.kind === 'landed' && world.collected > best) { best = world.collected; beatBest = true; saveBest(best); }
     }
     feedback(time);
     accumulator -= DT;
   }
   feedback(time);
   const seat = SEATS.indexOf(pilotSeat());
-  render(ctx, world, { pilotName: names[seat] || `${pilotSeat()} seat`, hornUntil, now: time });
+  render(ctx, world, { pilotName: names[seat] || `${pilotSeat()} seat`, hornUntil, now: time, best });
   look.draw(ctx, director.session?.look, time);
   shareView(time);
   updateOverlay();

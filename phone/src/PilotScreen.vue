@@ -78,6 +78,6 @@ const advice = computed(() => {
       </template>
     </div>
     <button type="button" class="horn" :disabled="!playing" @click="emit('send', { type: 'cockpit-horn' })">{{ t('pilot.toot') }}</button>
-    <p class="score">◯ {{ view?.rings ?? 0 }} / {{ view?.goal ?? '…' }}</p>
+    <p class="score">◯ {{ view?.rings ?? 0 }} · ⏱ {{ view?.secondsLeft ?? '…' }} · {{ t('pilot.best', { best: view?.best ?? 0 }) }}</p>
   </section>
 </template>

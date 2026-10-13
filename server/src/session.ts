@@ -243,7 +243,7 @@ function parseCockpitView(raw: unknown): CockpitView | undefined {
     fault: kind && colour ? { kind, colour } : null,
     closeness: fraction(view.closeness) ?? null,
     malfunction: count(view.malfunction, MAX_MALFUNCTION),
-    rings: count(view.rings, 1000), goal: count(view.goal, 1000),
+    rings: count(view.rings, 1000), secondsLeft: count(view.secondsLeft, 3600), best: count(view.best, 1000),
   };
 }
 

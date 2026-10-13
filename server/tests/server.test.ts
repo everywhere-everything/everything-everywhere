@@ -216,7 +216,7 @@ test('the TV view of the engine goes to phones and panels, and directors see who
   const tv = await connect(running.port);
   const panel = await connect(running.port);
   const phone = await connect(running.port);
-  const view = { state: 'flying', fault: { kind: 'loose', colour: 'red' }, closeness: null, malfunction: 1, rings: 3, goal: 12 };
+  const view = { state: 'flying', fault: { kind: 'loose', colour: 'red' }, closeness: null, malfunction: 1, rings: 3, secondsLeft: 70, best: 9 };
 
   panel.socket.send(JSON.stringify({ type: 'hello', device: 'panel' }));
   phone.socket.send(JSON.stringify({ type: 'hello', device: 'phone', seat: 'right' }));
@@ -400,13 +400,13 @@ test('using a plan switches the TV to its game and carries its parameters; the f
   director.socket.send(JSON.stringify({ type: 'plan-activate', id: 'cockpit-short' }));
   const session = (await switched).session;
   const saved = nextMessage(director.socket, 'status', message => message.status.plans.some((plan: { id: string }) => plan.id === 'our-moon-trip'));
-  director.socket.send(JSON.stringify({ type: 'plan-save', plan: { id: 'our-moon-trip', game: 'cockpit', title: 'Moon trip', parameters: { goal: 8 } } }));
+  director.socket.send(JSON.stringify({ type: 'plan-save', plan: { id: 'our-moon-trip', game: 'cockpit', title: 'Moon trip', parameters: { seconds: 90 } } }));
   const plans = (await saved).status.plans;
 
   assert.equal(session.game, 'cockpit');
-  assert.equal(session.plan.parameters.goal, 6);
+  assert.equal(session.plan.parameters.seconds, 60);
   assert.deepEqual(session.plan.levers, ['fix', 'swap']);
-  assert.equal(plans.find((plan: { id: string }) => plan.id === 'our-moon-trip').parameters.goal, 8);
+  assert.equal(plans.find((plan: { id: string }) => plan.id === 'our-moon-trip').parameters.seconds, 90);
   assert.equal(store.get('plans')?.[0].by, 'parent');
   director.socket.close();
 });

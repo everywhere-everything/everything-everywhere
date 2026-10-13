@@ -23,7 +23,7 @@ const HOME = {
 };
 const ANSWER = {
   game: 'cockpit', title: 'Rescue on the Moon', summary: 'A calm flight to a lost moon.',
-  parameters: { goal: 99, faultGapMin: 20, faultGapMax: 35, faults: ['loose', 'pressure'] },
+  parameters: { goal: 99, seconds: 900, faultGapMin: 20, faultGapMax: 35, faults: ['loose', 'pressure'] },
   levers: ['break', 'fix', 'owl-on'], premise: 'A tiny moon called for help.', artBrief: 'Night, stars, soft music.',
   checklist: ['The pilot sits on the left seat', 'The repairer goes behind the sofa'], why: 'Two players, two controllers, no camera needed.',
 };
@@ -49,7 +49,7 @@ test('a designed plan is checked against its game and waits as a designer plan',
   const { plan, why } = await designer.design('Something calm, 20 minutes');
 
   assert.equal(plan.by, 'designer');
-  assert.equal(plan.parameters.goal, 24);
+  assert.equal(plan.parameters.seconds, 300);
   assert.deepEqual(plan.levers, ['break', 'fix']);
   assert.equal(plan.story.premise, 'A tiny moon called for help.');
   assert.equal(why, 'Two players, two controllers, no camera needed.');

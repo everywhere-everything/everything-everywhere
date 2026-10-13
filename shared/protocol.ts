@@ -50,7 +50,9 @@ export type CockpitView = {
   // How close the dial is to the target, 0..1, while a pressure fault is open.
   closeness: number | null;
   malfunction: number;
-  rings: number; goal: number;
+  rings: number;
+  // Seconds of the flight left, and the best number of rings in any flight so far on this TV.
+  secondsLeft: number; best: number;
 };
 export const MAX_MALFUNCTION = 3;
 

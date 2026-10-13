@@ -11,13 +11,13 @@ test('every built-in plan passes its own check unchanged', () => {
 test('a plan cannot ask a game for more than its module allows', () => {
   const raw = {
     id: 'too-much', game: 'cockpit', title: 'Turbo', by: 'designer',
-    parameters: { goal: 400, faultGapMin: 30, faultGapMax: 5, faults: ['loose', 'explode'], gravity: 9 },
+    parameters: { seconds: 4000, faultGapMin: 30, faultGapMax: 5, faults: ['loose', 'explode'], gravity: 9 },
     levers: ['break', 'reboot-the-pi'], checklist: ['Hide the cushions'], story: { premise: 'A storm', artBrief: 'dark' },
   };
 
   const plan = checkPlan(raw);
 
-  assert.deepEqual(plan?.parameters, { goal: 24, faultGapMin: 30, faultGapMax: 30, faults: ['loose'] });
+  assert.deepEqual(plan?.parameters, { seconds: 300, faultGapMin: 30, faultGapMax: 30, faults: ['loose'] });
   assert.deepEqual(plan?.levers, ['break']);
   assert.equal(plan?.by, 'designer');
 });

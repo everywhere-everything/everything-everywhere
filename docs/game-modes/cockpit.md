@@ -32,7 +32,7 @@ The repairer cannot see which part is broken: the Pico panel only shows that som
 
 **Wrong repairs**: pressing or showing a colour that is not the broken part, or turning the dial a long way the wrong way, adds a level of malfunction (up to three). The craft then shakes and rolls more at each level, and while a repair is due it is shoved in a new random direction every second, harder at each level (once the engine is right it flies true again); the warning lights flash, the pilot's controller rumbles and the Pico panel goes red. The right part fixed the wrong way does nothing at all, which is itself a clue. Each fix takes one level away; with nothing left to fix, the shaking eases one level every ten seconds.
 
-A broken engine also slows the craft. Twelve rings bring it to the space station, where it docks. There is no crashing, no timer and no losing.
+A broken engine also slows the craft. A flight lasts two minutes (a game plan may change that, 30 to 300 seconds) and the score is the number of rings gathered in that time. The TV keeps the best score of any flight, and the end screen says when it was beaten. There is no crashing and no losing.
 
 ## Any kit can play
 
@@ -48,7 +48,7 @@ The smallest kit is the TV, the Pi, one keyboard and a parent.
 
 | Device | Use |
 | --- | --- |
-| TV | Space with stars, a ringed planet, a planet below and drifting asteroids; golden rings to fly through; the spacecraft's red nose (sparks while malfunctioning); a metal dashboard (parts, gauge, warning lights, rings count, pilot's name); "TOOT!" |
+| TV | Space with stars, a ringed planet, a planet below and drifting asteroids; golden rings to fly through; the spacecraft's red nose (sparks while malfunctioning); a metal dashboard (parts, gauge, warning lights, rings count, seconds left, best score, pilot's name); "TOOT!" |
 | DualSense (pilot's) | Stick flies. Light bar green when fine, amber while broken, flashing red while malfunctioning; rumble grumbles with the malfunction and thumps on a wrong repair; R2 shudders while malfunctioning; the mute light pulses while something is broken |
 | DualSense (other seat) | The repair kit: shows the engine on its light bar, buzzes on a wrong repair, L2 has a little resistance as the dial. With one controller, it always flies |
 | Pilot phone | What is broken and what to tell the repairer, a warmer/colder bar for the pressure, Better/Worse buttons, horn |

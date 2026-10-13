@@ -1,5 +1,5 @@
-// Cockpit rules: a pure fixed-tick simulation. The pilot steers the spacecraft through rings to a space
-// station while the engine breaks;
+// Cockpit rules: a pure fixed-tick simulation. The pilot steers the spacecraft through as many rings as
+// possible before the flight ends, while the engine breaks;
 // the repairer in the back fixes it with the Pico panel and a phone. Wrong repairs make the craft
 // shake and drift until the engine is put right. Rendering, sound and controllers read the world only.
 import { MAX_MALFUNCTION, PART_COLOURS } from '../../../shared/protocol.ts';
@@ -8,8 +8,8 @@ import type { CockpitDirection, FaultKind, PartColour, RepairAction } from '../.
 export const WIDTH = 1280;
 export const HEIGHT = 720;
 export const DT = 1 / 120;
-// The default goal; a game plan may set another (see CockpitSettings).
-export const GOAL = 12;
+// The default flight length; a game plan may set another (see CockpitSettings).
+export const FLIGHT_SECONDS = 120;
 const SECOND = 120; // ticks
 // The craft and rings live in a view box from -1 to 1 each way; rings travel from z 1 (far) to 0.
 export const RING_RADIUS = 0.3;
@@ -32,10 +32,10 @@ export type Fault =
   | { kind: 'loose'; colour: PartColour; turnsLeft: number }
   | { kind: 'worn'; colour: PartColour }
   | { kind: 'pressure'; colour: PartColour; target: number; startDistance: number; heldTicks: number; overshot: boolean };
-// What a game plan may change (shared/modules.ts): rings to dock, seconds between faults, and which
+// What a game plan may change (shared/modules.ts): seconds of flight, seconds between faults, and which
 // kinds of fault happen (a kit without a camera leaves out worn parts, for example).
-export type CockpitSettings = { goal: number; faultGap: { min: number; max: number }; faults: FaultKind[] };
-export const DEFAULT_SETTINGS: CockpitSettings = { goal: GOAL, faultGap: { min: 15, max: 28 }, faults: ['loose', 'worn', 'pressure'] };
+export type CockpitSettings = { seconds: number; faultGap: { min: number; max: number }; faults: FaultKind[] };
+export const DEFAULT_SETTINGS: CockpitSettings = { seconds: FLIGHT_SECONDS, faultGap: { min: 15, max: 28 }, faults: ['loose', 'worn', 'pressure'] };
 
 export type Ring = { id: number; x: number; y: number; z: number };
 export type Craft = { x: number; y: number; vx: number; vy: number; driftX: number; driftY: number };
@@ -49,7 +49,7 @@ export type WorldEvent =
   | { kind: 'fixed'; malfunction: number }
   | { kind: 'calmer'; malfunction: number }
   | { kind: 'horn' }
-  // Through the last ring and docked at the space station.
+  // The flight is over and the craft docks at the space station.
   | { kind: 'landed' };
 // `pilot` is the stick, -1..1 each way; `actions` are repairs that arrived since the last tick.
 export type Inputs = { pilot: { x: number; y: number }; actions: RepairAction[]; horn: boolean };
@@ -220,20 +220,27 @@ export function stepWorld(world: World, inputs: Inputs, direction: CockpitDirect
     if (through) collected += 1;
     events.push({ kind: through ? 'ring' : 'missed' });
   }
-  if (tick >= nextRing && collected + rings.length < world.settings.goal) {
+  const flightTicks = world.settings.seconds * SECOND;
+  // A ring only appears if it can still reach the craft before the flight ends.
+  const reachTicks = Math.ceil(SECOND / (RING_SPEED * speed));
+  if (tick >= nextRing && tick + reachTicks <= flightTicks) {
     // Each ring sits near the last, so the path reads as a gentle trail across the sky.
     const last = rings.at(-1) ?? { x: craft.x, y: craft.y };
     const wander = (from: number) => Math.max(-0.75, Math.min(0.75, from + rng.between(-0.6, 0.6)));
     rings.push({ id: nextId++, x: wander(last.x), y: wander(last.y), z: 1 });
     nextRing = tick + Math.round(RING_EVERY / speed);
   }
-  const landed = collected >= world.settings.goal;
+  const landed = tick >= flightTicks;
   if (landed) events.push({ kind: 'landed' });
 
   return {
     ...world, fault: engine.fault, dial: engine.dial, malfunction: engine.malfunction, nextFault: engine.nextFault, calmAt: engine.calmAt, tick, rng: rng.state, nextId, craft, rings, collected, nextRing, landed,
     breaks: direction.breaks, fixes: direction.fixes, events,
   };
+}
+
+export function secondsLeft(world: World): number {
+  return Math.max(0, Math.ceil((world.settings.seconds * SECOND - world.tick) / SECOND));
 }
 
 // How close the dial is to the pressure target, for the gauges and the pilot's phone.

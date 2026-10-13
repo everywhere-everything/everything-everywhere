@@ -131,11 +131,11 @@ test('phones say which seat they are in; the panel needs no seat', () => {
 });
 
 test('the TV view of the engine is clamped and an unknown fault is dropped', () => {
-  const raw = { type: 'cockpit-view', view: { state: 'flying', fault: { kind: 'melted', colour: 'red' }, closeness: 3, malfunction: 9, rings: 2, goal: 12 } };
+  const raw = { type: 'cockpit-view', view: { state: 'flying', fault: { kind: 'melted', colour: 'red' }, closeness: 3, malfunction: 9, rings: 2, secondsLeft: 70, best: 9 } };
 
   const parsed = parseCommand(raw);
 
-  assert.deepEqual(parsed, { type: 'cockpit-view', view: { state: 'flying', fault: null, closeness: 1, malfunction: 3, rings: 2, goal: 12 } });
+  assert.deepEqual(parsed, { type: 'cockpit-view', view: { state: 'flying', fault: null, closeness: 1, malfunction: 3, rings: 2, secondsLeft: 70, best: 9 } });
 });
 
 test('voice and music settings survive a change of game', () => {
