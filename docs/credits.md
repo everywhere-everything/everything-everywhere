@@ -57,7 +57,7 @@ Shipped in the server's Docker image (`yarn install --production`):
 | p-queue, p-timeout, p-finally | 6.6.2, 3.2.0, 1.0.0 | MIT |
 | pkg-prebuilds | 1.1.0 | MIT |
 
-Bundled into the built pages or server: Vue 3.5.43 (MIT), ws 8.22.0 (MIT), qrcode-generator 2.0.4 (MIT, by Kazuhiko Arase; "QR Code" is a registered trademark of DENSO WAVE). Build tools: Vite 8.3.4 and @vitejs/plugin-vue 6.0.10 (MIT), Node.js.
+Bundled into the built pages or server: Vue 3.5.43 (MIT), ws 8.22.0 (MIT), @anthropic-ai/sdk 0.129.0 (MIT), openai 7.25.0 (Apache-2.0), qrcode-generator 2.0.4 (MIT, by Kazuhiko Arase; "QR Code" is a registered trademark of DENSO WAVE). Build tools: Vite 8.3.4 and @vitejs/plugin-vue 6.0.10 (MIT), Node.js.
 
 Built into the Docker image for voice (downloads pinned and checked in `docker/Dockerfile`):
 
@@ -68,7 +68,7 @@ Built into the Docker image for voice (downloads pinned and checked in `docker/D
 | whisper.cpp (ggml-org), speech recognition | v1.9.4 | MIT |
 | Whisper `ggml-base-q5_1` model (OpenAI Whisper, converted by ggerganov) | whisper.cpp models `5359861` | MIT |
 
-Services, not distributed: ElevenLabs (text to speech, fixed sentences only), Spotify Web API (music on the WiiM Pro).
+Services, not distributed: ElevenLabs (text to speech, fixed sentences only), Spotify Web API (music on the WiiM Pro), the Anthropic API (Claude) and OpenAI's Sign in with ChatGPT (the gamekeeper).
 
 Runtime platform, not distributed by this repository: MicroPython on the Pico (MIT), OpenSSL for the home certificate, the `node:26.11.1-trixie-slim` image (Node.js, MIT; Debian packages under their own licences), Raspberry Pi OS, Chromium, labwc, kanshi, Docker (`docker.io`).
 

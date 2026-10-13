@@ -97,3 +97,8 @@ Update 22:52: release `20261012T204912Z-59181` deployed with the space cockpit a
 - `--setup` must run again (from a Terminal window, for sudo) so the kiosk may use the controller microphones: it adds `AudioCaptureAllowedUrls` to the Chromium policy.
 - The container now gets a memory-only `/tmp` (64 MB) and the writable `~/machine-room/data` as `/data`: the SQLite database (`machine-room.db`: credentials from setup page, names, settings, playlists) and the voice cache. Deploys and rollbacks leave it alone. Back it up by copying the folder while the container is stopped. See [voice](voice.md) and [music](music.md).
 - Each deploy ships the whole image (about 235 MB) over SSH, so deploys take longer than before.
+
+### Gamekeeper
+
+- `--setup` must run again (Terminal window, for sudo) to install the Pi helper (`machine-room-helper.service`, a user service with lingering) and copy `machine-room-helper.py`; deploy then mounts `~/machine-room/helper/` into the container. Without it the gamekeeper still chats and runs games, but cannot look after the Pi.
+- The gamekeeper's credentials, chat and usage are in the same database as everything else. See [gamekeeper](gamekeeper.md).

@@ -1,16 +1,25 @@
 // The Pi's own database (SQLite in the data folder): family and game state that should survive a
 // restart, and the credentials set in the director's setup page. Values are JSON under a key.
 import Database from 'better-sqlite3';
-import type { ActivityEntry, ActivityKind } from '../../shared/protocol.ts';
+import type { ActivityEntry, ActivityKind, CallUsage, ChatEntry, GamekeeperProvider, Layer, UsageTotals } from '../../shared/protocol.ts';
 
 export type ElevenLabsSettings = { apiKey: string; voiceId: string; model: string };
 export type SpotifySettings = { clientId: string; refreshToken: string | null; deviceName: string };
+export type GamekeeperSettings = { provider: GamekeeperProvider; dailyCapEur: number; eurPerUsd: number };
+// The ChatGPT plan link. `clientId` is issued on the first sign-in; `hostId` names this Pi to OpenAI.
+export type ChatgptSettings = {
+  hostId: string; clientId: string | null; refreshToken: string | null; accessToken: string | null; expiresAt: number;
+  models: string[]; fast: string; main: string;
+};
 // What each key holds. Adding a key here is the whole schema change.
 export type Stored = {
   'family': { game: string; names: string[]; voice: unknown; music: unknown };
   'elevenlabs': ElevenLabsSettings;
   'spotify': SpotifySettings;
   'music.assignments': Record<string, string>;
+  'gamekeeper': GamekeeperSettings;
+  'anthropic': { apiKey: string };
+  'chatgpt': ChatgptSettings;
 };
 export type Store = {
   get: <K extends keyof Stored>(key: K) => Stored[K] | undefined;
@@ -19,6 +28,14 @@ export type Store = {
   // The activity log: what happened, newest first, trimmed to the last KEEP_ACTIVITY entries.
   log: (kind: ActivityKind, message: string) => ActivityEntry;
   activity: (limit: number) => ActivityEntry[];
+  // Every gamekeeper model call, for the usage and cost shown on the setup page and the daily cap.
+  recordUsage: (usage: CallUsage) => void;
+  usageSince: (since: Date) => UsageTotals;
+  usageByModel: (since: Date) => { model: string; calls: number; costUsd: number }[];
+  // The gamekeeper chat, so it survives a reload and a restart.
+  saveChat: (entry: ChatEntry) => void;
+  chat: (limit: number) => ChatEntry[];
+  clearChat: () => void;
   close: () => void;
 };
 
@@ -30,12 +47,26 @@ export function openStore(file: string): Store {
   db.pragma('journal_mode = WAL');
   db.exec('CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)');
   db.exec('CREATE TABLE IF NOT EXISTS activity (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, kind TEXT NOT NULL, message TEXT NOT NULL)');
+  db.exec(`CREATE TABLE IF NOT EXISTS ai_usage (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, provider TEXT NOT NULL, model TEXT NOT NULL,
+    layer INTEGER NOT NULL, input_tokens INTEGER NOT NULL, output_tokens INTEGER NOT NULL, cache_read_tokens INTEGER NOT NULL,
+    cache_write_tokens INTEGER NOT NULL, cost_usd REAL NOT NULL)`);
+  db.exec('CREATE TABLE IF NOT EXISTS chat (n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, at TEXT NOT NULL, entry TEXT NOT NULL)');
   const read = db.prepare<[string], { value: string }>('SELECT value FROM state WHERE key = ?');
   const write = db.prepare('INSERT INTO state (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at');
   const remove = db.prepare('DELETE FROM state WHERE key = ?');
   const append = db.prepare<[string, string, string]>('INSERT INTO activity (at, kind, message) VALUES (?, ?, ?)');
   const trim = db.prepare<[number]>('DELETE FROM activity WHERE id <= ?');
   const recent = db.prepare<[number], ActivityEntry>('SELECT id, at, kind, message FROM activity ORDER BY id DESC LIMIT ?');
+  const addUsage = db.prepare(`INSERT INTO ai_usage (at, provider, model, layer, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, cost_usd)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  type Totals = { calls: number; cost: number; input: number; output: number; cached: number };
+  const totals = db.prepare<[string], Totals>(`SELECT COUNT(*) calls, COALESCE(SUM(cost_usd), 0) cost, COALESCE(SUM(input_tokens), 0) input,
+    COALESCE(SUM(output_tokens), 0) output, COALESCE(SUM(cache_read_tokens), 0) cached FROM ai_usage WHERE at >= ?`);
+  const layers = db.prepare<[string], { layer: Layer; calls: number }>('SELECT layer, COUNT(*) calls FROM ai_usage WHERE at >= ? GROUP BY layer');
+  const models = db.prepare<[string], { model: string; calls: number; costUsd: number }>(
+    'SELECT model, COUNT(*) calls, SUM(cost_usd) costUsd FROM ai_usage WHERE at >= ? GROUP BY model ORDER BY costUsd DESC, calls DESC');
+  const putChat = db.prepare('INSERT INTO chat (id, at, entry) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET entry = excluded.entry');
+  const readChat = db.prepare<[number], { entry: string }>('SELECT entry FROM (SELECT n, entry FROM chat ORDER BY n DESC LIMIT ?) ORDER BY n');
   return {
     get: key => {
       const row = read.get(key);
@@ -51,6 +82,20 @@ export function openStore(file: string): Store {
       return { id, at, kind, message };
     },
     activity: limit => recent.all(limit),
+    recordUsage: usage => {
+      addUsage.run(new Date().toISOString(), usage.provider, usage.model, usage.layer, usage.inputTokens, usage.outputTokens,
+        usage.cacheReadTokens, usage.cacheWriteTokens, usage.costUsd);
+    },
+    usageSince: since => {
+      const row = totals.get(since.toISOString())!;
+      const byLayer: Record<Layer, number> = { 0: 0, 1: 0, 2: 0 };
+      for (const { layer, calls } of layers.all(since.toISOString())) byLayer[layer] = calls;
+      return { calls: row.calls, costUsd: row.cost, inputTokens: row.input, outputTokens: row.output, cacheReadTokens: row.cached, byLayer };
+    },
+    usageByModel: since => models.all(since.toISOString()),
+    saveChat: entry => { putChat.run(entry.id, entry.at, JSON.stringify(entry)); },
+    chat: limit => readChat.all(limit).map(row => JSON.parse(row.entry) as ChatEntry),
+    clearChat: () => { db.exec('DELETE FROM chat'); },
     close: () => db.close(),
   };
 }

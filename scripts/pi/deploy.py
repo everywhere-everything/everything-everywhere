@@ -62,6 +62,10 @@ def data_access():
     # Piper and whisper write short-lived files to /tmp, which is memory only; /data survives updates.
     os.makedirs(data_dir, mode=0o700, exist_ok=True)
     return ['--tmpfs', '/tmp:size=64m', '--volume', f'{{data_dir}}:/data', '--env', 'DATA_DIR=/data']
+def helper_access():
+    # The Pi helper's socket folder, when the helper is installed (by --setup).
+    folder = os.path.join(os.path.dirname(data_dir), 'helper')
+    return ['--volume', f'{{folder}}:/helper', '--env', 'HELPER_SOCKET=/helper/helper.sock'] if os.path.isdir(folder) else []
 def docker(*args, check=True):
     return subprocess.run(['docker', *args], check=check, capture_output=True, text=True)
 def image_id(tag):
@@ -79,7 +83,7 @@ if release:
 docker('rm', '--force', container, check=False)
 docker('run', '--detach', '--name', container, '--restart', 'unless-stopped', '--network', 'host',
        '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--log-driver', 'none',
-       '--env', 'PORT=8080', *stream_deck_access(), *tls_access(), *data_access(), f'{{image}}:current')
+       '--env', 'PORT=8080', *stream_deck_access(), *tls_access(), *data_access(), *helper_access(), f'{{image}}:current')
 docker('image', 'prune', '--force')
 print('Active image:', target[:19])
 '''
@@ -117,7 +121,7 @@ def main():
     # Read-only identity check happens before any remote mutation.
     remote('python3 -c ' + shlex.quote("from pathlib import Path; assert Path('/proc/device-tree/model').read_bytes().startswith(b'Raspberry Pi 5'), 'Expected a Raspberry Pi 5'"))
     if args.setup and not args.rollback:
-        for filename in ['install-kiosk.sh', 'display.py']:
+        for filename in ['install-kiosk.sh', 'display.py', 'machine-room-helper.py']:
             subprocess.run(['scp', *options, str(ROOT / 'scripts/pi' / filename), f'{target}:machine-room/{filename}'], check=True)
         remote('bash machine-room/install-kiosk.sh', interactive=True)
     remote('command -v docker >/dev/null && docker info >/dev/null 2>&1 || { echo "Docker is not usable on the Pi; run this deploy once with --setup." >&2; exit 1; }')

@@ -18,7 +18,7 @@ yarn dev
 
 Open <http://localhost:8080> for the TV and <http://localhost:8080/director/> to name the players and start. Arrows move, Space jumps, Shift runs. USB DualSense: stick/D-pad moves, ✕ jumps, R2/□ runs, Options pauses, △ restarts. Press `?` for diagnostics. The children's drawings and voices, kept out of git, give it its look and sound.
 
-See the [platformer spec](docs/game-modes/platformer.md), [Firefly Jar](docs/game-modes/firefly-jar.md), [cockpit](docs/game-modes/cockpit.md), [director](docs/director.md), [phone app](docs/phone.md), [voice](docs/voice.md), [music](docs/music.md), [Pico panel](pico/README.md), [Pi setup and deployment runbook](docs/pi-setup.md), and [project Pi skill](.agents/skills/machine-room-pi/SKILL.md). SSH keys stay ignored and uncommitted.
+See the [platformer spec](docs/game-modes/platformer.md), [Firefly Jar](docs/game-modes/firefly-jar.md), [cockpit](docs/game-modes/cockpit.md), [director](docs/director.md), [phone app](docs/phone.md), [voice](docs/voice.md), [music](docs/music.md), [gamekeeper](docs/gamekeeper.md), [Pico panel](pico/README.md), [Pi setup and deployment runbook](docs/pi-setup.md), and [project Pi skill](.agents/skills/machine-room-pi/SKILL.md). SSH keys stay ignored and uncommitted.
 
 ## Start here
 

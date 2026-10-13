@@ -39,6 +39,22 @@ StandardError=null
 NoNewPrivileges=true
 UNIT
 
+# The Pi helper: allowlisted administration for the server and its gamekeeper, over a socket mounted into the container.
+cat > "$HOME/.config/systemd/user/machine-room-helper.service" <<'UNIT'
+[Unit]
+Description=Machine Room Pi helper
+
+[Service]
+ExecStart=/usr/bin/python3 %h/machine-room/machine-room-helper.py
+Restart=always
+RestartSec=3
+StandardOutput=null
+StandardError=null
+
+[Install]
+WantedBy=default.target
+UNIT
+
 cat > "$HOME/.local/bin/machine-room-browser" <<'BROWSER'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -153,5 +169,8 @@ sudo chmod 644 /etc/polkit-1/rules.d/50-machine-room-power.rules
 sudo raspi-config nonint do_boot_behaviour B4
 sudo raspi-config nonint do_blanking 1
 systemctl --user daemon-reload
+systemctl --user enable --now machine-room-helper.service
+# User services (the helper) keep running while nobody is logged in.
+sudo loginctl enable-linger "$USER"
 echo 'Installed Docker and TV auto-start. Reboot when ready.'
 echo 'Recovery: systemctl --user stop machine-room-tv.service'

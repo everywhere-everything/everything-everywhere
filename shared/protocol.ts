@@ -98,6 +98,18 @@ export type Command =
   | { type: 'setup-spotify-forget' }
   // The setup page asks for the recent activity log; new entries then arrive as they happen.
   | { type: 'activity-request' }
+  // The gamekeeper chat. Disruptive actions wait for the parent's yes or no.
+  | { type: 'gamekeeper-ask'; text: string }
+  | { type: 'gamekeeper-confirm'; id: string; decision: 'yes' | 'no' }
+  | { type: 'gamekeeper-history' }
+  | { type: 'gamekeeper-clear' }
+  // Gamekeeper setup. A null `apiKey` keeps the saved key.
+  | { type: 'setup-gamekeeper'; provider: GamekeeperProvider; dailyCapEur: number; eurPerUsd: number }
+  | { type: 'setup-anthropic'; apiKey: string }
+  | { type: 'setup-anthropic-forget' }
+  | { type: 'setup-chatgpt-finish'; url: string }
+  | { type: 'setup-chatgpt-models'; fast: string; main: string }
+  | { type: 'setup-chatgpt-forget' }
   // Phones and the Pico panel say what they are, so the director can see them and they skip the health reports.
   | { type: 'hello'; device: 'phone'; seat: Seat }
   | { type: 'hello'; device: 'panel' };
@@ -132,10 +144,38 @@ export type SetupStatus = {
   spotify: { clientId: string | null; linked: 'linked' | 'not-linked'; deviceName: string };
 };
 // The activity log kept in the Pi's database. Messages never hold keys, names or what a child said.
-export type ActivityKind = 'system' | 'game' | 'setup' | 'device' | 'voice' | 'music';
+export type ActivityKind = 'system' | 'game' | 'setup' | 'device' | 'voice' | 'music' | 'gamekeeper';
+
+// The gamekeeper answers in layers: 0 without a model, 1 with a fast model, 2 with the main model.
+export type GamekeeperProvider = 'claude' | 'chatgpt';
+export type Layer = 0 | 1 | 2;
+export type CallUsage = {
+  provider: GamekeeperProvider | 'local'; model: string; layer: Layer;
+  inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number;
+  // What the call cost in US dollars; zero for the ChatGPT plan and for layer 0.
+  costUsd: number;
+};
+export type ChatEntry = {
+  id: string; at: string; role: 'parent' | 'gamekeeper' | 'action' | 'notice'; text: string;
+  usage?: CallUsage[];
+  confirm?: { state: 'waiting' | 'yes' | 'no' | 'expired' };
+};
+export type GamekeeperEvent =
+  | { kind: 'entry'; entry: ChatEntry }
+  | { kind: 'delta'; id: string; text: string }
+  | { kind: 'busy'; busy: boolean };
+export type UsageTotals = { calls: number; costUsd: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; byLayer: Record<Layer, number> };
+export type GamekeeperStatus = {
+  provider: GamekeeperProvider; claude: EngineState; chatgpt: EngineState; helper: 'ready' | 'missing';
+  chatgptModels: string[]; models: { fast: string; main: string };
+  dailyCapEur: number; eurPerUsd: number;
+  today: UsageTotals; week: UsageTotals; month: UsageTotals;
+  byModel: { model: string; calls: number; costUsd: number }[];
+  keyEnding: string | null; chatgptLoginUrl: string;
+};
 export type ActivityEntry = { id: number; at: string; kind: ActivityKind; message: string };
 export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: number | null; deck: DeckStatus; devices: Devices;
-  voice: VoiceStatus; music: MusicStatus; setup: SetupStatus;
+  voice: VoiceStatus; music: MusicStatus; setup: SetupStatus; gamekeeper: GamekeeperStatus;
 };
 
 // `directorUrls` and `phoneUrls` are the addresses the TV shows, so laptops and phones on the home network
@@ -146,6 +186,8 @@ export type ServerMessage =
   | { type: 'cockpit-input'; input: CockpitInput }
   | { type: 'cockpit-view'; view: CockpitView }
   | { type: 'heard'; text: string }
-  | { type: 'activity'; entries: ActivityEntry[]; mode: 'all' | 'new' };
+  | { type: 'activity'; entries: ActivityEntry[]; mode: 'all' | 'new' }
+  | { type: 'gamekeeper'; event: GamekeeperEvent }
+  | { type: 'gamekeeper-history'; entries: ChatEntry[] };
 
 export const SOCKET_PATH = '/socket';

@@ -15,6 +15,10 @@ import type { Music } from './music.ts';
 import { DEFAULT_DEVICE, type Spotify } from './spotify.ts';
 import type { Store } from './store.ts';
 import { describeChanges, describeCommand, type Note, type Snapshot } from './activity.ts';
+import { createGamekeeper, DEFAULT_SETTINGS, type Gamekeeper } from './gamekeeper/gamekeeper.ts';
+import type { Provider } from './gamekeeper/provider.ts';
+import type { Chatgpt } from './gamekeeper/chatgpt.ts';
+import { createHelper, type Helper } from './helper.ts';
 import { startDeck, type Deck } from './deck.ts';
 import { DEFAULT_ELEVENLABS_MODEL, applyCommand, familyOf, parseCommand, restoreSession } from './session.ts';
 
@@ -28,6 +32,8 @@ export type Options = {
   speech?: Speech; listener?: Listener; music?: Music; spotify?: Spotify; musicEveryMs?: number;
   // The Pi's database; without one (in most tests) nothing survives a restart.
   store?: Store;
+  // The gamekeeper's model providers and the Pi helper; the gamekeeper needs the database too.
+  ai?: { claude: Provider; chatgpt: Chatgpt; helper?: Helper };
 };
 export type Running = { server: Server; port: number; securePort: number | undefined; close: () => Promise<void> };
 
@@ -116,9 +122,10 @@ const TV_STALE_SECONDS = 10;
 
 // What was last recognised stays this long for the director's microphone check, then is forgotten.
 const HEARD_SECONDS = 60;
+const noUsage = () => ({ calls: 0, costUsd: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, byLayer: { 0: 0, 1: 0, 2: 0 } });
 
 export async function startServer({
-  dist, port, host, statusEveryMs = 2000, healthRoot = '/', deck: useDeck = false, tls, speech, listener, music, spotify, musicEveryMs = 10_000, store,
+  dist, port, host, statusEveryMs = 2000, healthRoot = '/', deck: useDeck = false, tls, speech, listener, music, spotify, musicEveryMs = 10_000, store, ai,
 }: Options): Promise<Running> {
   let session: Session = restoreSession(store?.get('family'));
   let tv: { status: TvStatus; at: number } | undefined;
@@ -175,6 +182,10 @@ export async function startServer({
       return redirect(response, spotify.loginUrl(clientId, spotifyRedirect(request)));
     }
     if (pathname === '/setup/spotify/callback' && request.method === 'GET') return void spotifyCallback(request, response, url);
+    if (pathname === '/setup/chatgpt/login' && request.method === 'GET') {
+      if (!ai) return send(response, 404, 'The gamekeeper is not available');
+      return redirect(response, ai.chatgpt.loginUrl());
+    }
     if (request.method === 'POST' && pathname === '/voice/listen') return void listen(request, response);
     if (request.method !== 'GET' && request.method !== 'HEAD') return send(response, 405, 'Method not allowed');
     if (pathname.startsWith('/voice/phrase/')) {
@@ -226,6 +237,11 @@ export async function startServer({
         spotify: 'not-set-up', device: null, error: null, playing: null, volume: null, playlists: [], assignments: {},
       },
       setup: setupStatus(),
+      gamekeeper: gamekeeper ? await gamekeeper.status() : {
+        provider: 'claude', claude: 'not-set-up', chatgpt: 'not-set-up', helper: 'missing', chatgptModels: [], models: { fast: '', main: '' },
+        dailyCapEur: DEFAULT_SETTINGS.dailyCapEur, eurPerUsd: DEFAULT_SETTINGS.eurPerUsd,
+        today: noUsage(), week: noUsage(), month: noUsage(), byModel: [], keyEnding: null, chatgptLoginUrl: '',
+      },
     };
     return JSON.stringify({ type: 'status', status: current } satisfies ServerMessage);
   }
@@ -259,6 +275,46 @@ export async function startServer({
       }
       case 'setup-spotify-forget': if (spotify) spotify.forget(); else store.delete('spotify'); break;
     }
+    pushStatus();
+  }
+  // What the gamekeeper is told about the house: no player names, only counts and states.
+  async function describe(): Promise<string> {
+    const health = await readHealth(healthRoot);
+    const age = tv ? (Date.now() - tv.at) / 1000 : Infinity;
+    const named = session.names.filter(Boolean).length;
+    const phones = [...devices.values()].flatMap(item => (item.device === 'phone' ? [`${item.seat} seat`] : []));
+    const lines = [
+      `Game: ${session.game}, round ${session.round}, ${session.phase}. Players with a name: ${named} of ${session.names.length}.`,
+      tv && age < TV_STALE_SECONDS
+        ? `TV: ${tv.status.game}, ${tv.status.state}, ${tv.status.players} playing, ${tv.status.score}, ${tv.status.fps} fps, ${tv.status.controllers.length} controller(s), sound ${tv.status.sound}.`
+        : 'TV: not responding.',
+      `Devices: ${[deck?.status()?.model, phones.length ? `phones (${phones.join(', ')})` : '', [...devices.values()].some(item => item.device === 'panel') ? 'Pico panel' : ''].filter(Boolean).join(', ') || 'none besides the TV'}.`,
+      `Voice: narrator ${session.voice.narrator} (${session.voice.engine}). Music: ${music?.status().spotify ?? 'not set up'}.`,
+      `Pi: ${health.temperatureC === null ? 'temperature unknown' : `${health.temperatureC.toFixed(0)} °C`}, load ${health.load.map(value => value.toFixed(2)).join(' ')}, `
+        + `${Math.round((1 - health.memory.availableBytes / health.memory.totalBytes) * 100)}% memory used`
+        + `${health.disk ? `, ${(health.disk.freeBytes / 1e9).toFixed(1)} GB disk free` : ''}`
+        + `${health.throttle ? `, power warnings now: ${health.throttle.now.join(', ') || 'none'}, since boot: ${health.throttle.sinceBoot.join(', ') || 'none'}` : ''}, release ${health.release ?? 'development'}.`,
+    ];
+    return lines.join('\n');
+  }
+  const gamekeeper: Gamekeeper | undefined = store && ai ? createGamekeeper({
+    store, claude: ai.claude, chatgpt: ai.chatgpt, helper: ai.helper ?? createHelper(undefined),
+    context: {
+      apply: command => apply(command), describe, activity: limit => store.activity(limit),
+      note: (kind, message) => note({ kind, message }),
+    },
+    emit: event => broadcast(JSON.stringify({ type: 'gamekeeper', event } satisfies ServerMessage), watchers),
+  }) : undefined;
+  function setupGamekeeper(command: Extract<Command, { type: 'setup-gamekeeper' | 'setup-anthropic' | 'setup-anthropic-forget' | 'setup-chatgpt-models' | 'setup-chatgpt-forget' }>) {
+    if (!store) return;
+    switch (command.type) {
+      case 'setup-gamekeeper': store.set('gamekeeper', { provider: command.provider, dailyCapEur: command.dailyCapEur, eurPerUsd: command.eurPerUsd }); break;
+      case 'setup-anthropic': store.set('anthropic', { apiKey: command.apiKey }); break;
+      case 'setup-anthropic-forget': store.delete('anthropic'); break;
+      case 'setup-chatgpt-models': { const saved = store.get('chatgpt'); if (saved) store.set('chatgpt', { ...saved, fast: command.fast, main: command.main }); break; }
+      case 'setup-chatgpt-forget': ai?.chatgpt.forget(); break;
+    }
+    note(describeCommand(command, session, session)!);
     pushStatus();
   }
   function heardRecently() {
@@ -307,6 +363,29 @@ export async function startServer({
         return;
       case 'activity-request':
         if (from && store) from.send(JSON.stringify({ type: 'activity', entries: store.activity(200), mode: 'all' } satisfies ServerMessage));
+        return;
+      case 'gamekeeper-ask': return gamekeeper?.ask(command.text);
+      case 'gamekeeper-confirm': return gamekeeper?.confirm(command.id, command.decision);
+      case 'gamekeeper-history':
+        if (from && gamekeeper) from.send(JSON.stringify({ type: 'gamekeeper-history', entries: gamekeeper.history() } satisfies ServerMessage));
+        return;
+      case 'gamekeeper-clear':
+        gamekeeper?.clear();
+        note(describeCommand(command, session, session)!);
+        broadcast(JSON.stringify({ type: 'gamekeeper-history', entries: [] } satisfies ServerMessage), watchers);
+        return;
+      case 'setup-gamekeeper':
+      case 'setup-anthropic':
+      case 'setup-anthropic-forget':
+      case 'setup-chatgpt-models':
+      case 'setup-chatgpt-forget':
+        return setupGamekeeper(command);
+      case 'setup-chatgpt-finish':
+        if (ai) {
+          void ai.chatgpt.finishLogin(command.url)
+            .then(() => note({ kind: 'setup', message: 'ChatGPT signed in' }), error => note({ kind: 'setup', message: `ChatGPT sign-in failed: ${error instanceof Error ? error.message : error}` }))
+            .then(pushStatus);
+        }
         return;
       case 'cockpit-repair': return relay({ kind: 'repair', action: command.action });
       case 'cockpit-feedback': return relay({ kind: 'feedback', feeling: command.feeling });

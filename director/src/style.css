@@ -67,3 +67,29 @@ a.button.disabled { opacity: 0.45; pointer-events: none; }
 .log .kind { font-size: 13px; font-weight: bold; color: var(--muted); }
 .log .kind.setup { color: #8a5a10; } .log .kind.device { color: #2f6a8a; } .log .kind.game { color: #4e7d3a; }
 .phones .qr + .url { margin-top: 6px; }
+.director.with-chat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .director.with-chat { grid-template-columns: 1fr; } }
+.chat { position: sticky; top: 16px; display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
+.chat header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; }
+.chat .spend { margin: 0; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.chat .meter { display: inline-block; width: 70px; height: 8px; border: 1.5px solid var(--ink); border-radius: 6px; overflow: hidden; }
+.chat .meter span { display: block; height: 100%; background: #4e7d3a; }
+.chat .meter span.high { background: var(--red); }
+.messages { list-style: none; margin: 10px 0; padding: 0; overflow: auto; flex: 1; min-height: 200px; display: flex; flex-direction: column; gap: 8px; }
+.messages li { padding: 8px 10px; border-radius: 12px; max-width: 92%; }
+.messages li p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.messages li small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
+.messages .parent { align-self: flex-end; background: var(--ink); color: var(--paper); }
+.messages .gamekeeper { align-self: flex-start; background: #fff; border: 1.5px solid #e1d8c8; }
+.messages .action { align-self: flex-start; background: #fff3c4; border: 2px solid var(--ink); }
+.messages .notice { align-self: center; background: transparent; color: var(--muted); font-size: 14px; text-align: center; }
+.messages .streaming { opacity: 0.8; }
+.messages .hint { align-self: center; }
+.ask textarea { width: 100%; font: inherit; border: 2px solid var(--ink); border-radius: 12px; padding: 8px 10px; resize: vertical; background: #fffdf8; }
+.ask .levers { margin: 8px 0 0; }
+.gamekeeper-setup { grid-column: span 2; }
+@media (max-width: 900px) { .gamekeeper-setup { grid-column: auto; } }
+.gamekeeper-setup form + form { margin-top: 14px; }
+.gamekeeper-setup h3 { margin: 16px 0 8px; font-size: 16px; }
+.usage { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.usage th, .usage td { text-align: left; padding: 4px 8px 4px 0; border-bottom: 1px solid #e6dfd2; }

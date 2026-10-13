@@ -7,6 +7,7 @@ import StatusPanel from './StatusPanel.vue';
 import FireflyPanel from './FireflyPanel.vue';
 import CockpitPanel from './CockpitPanel.vue';
 import PhonePanel from './PhonePanel.vue';
+import ChatPanel from './ChatPanel.vue';
 import MusicPanel from './MusicPanel.vue';
 
 const { link, session, status: report, phoneUrls, send } = inject<Connection>('connection')!;
@@ -22,6 +23,11 @@ watch(session, value => {
 });
 
 const playing = computed(() => session.value?.phase === 'playing');
+// The gamekeeper's chat appears once a model is set up on the setup page.
+const chatReady = computed(() => {
+  const keeper = report.value?.gamekeeper;
+  return Boolean(keeper && (keeper.claude !== 'not-set-up' || keeper.chatgpt !== 'not-set-up'));
+});
 const status = computed(() => {
   if (link.value !== 'connected') return link.value === 'connecting' ? 'Connecting to the TV…' : 'The TV is out of reach. Trying again…';
   return playing.value ? 'Playing' : 'The TV is waiting for you';
@@ -46,6 +52,7 @@ function start() {
     </header>
     <p class="status" :class="link" role="status">{{ status }}</p>
 
+    <div class="director" :class="{ 'with-chat': chatReady }">
     <div class="layout">
       <form class="panel" @submit.prevent="start">
         <fieldset class="games" :disabled="link !== 'connected'">
@@ -94,6 +101,8 @@ function start() {
       <PhonePanel :phone-urls="phoneUrls" />
       <MusicPanel :status="report?.music" :disabled="link !== 'connected'" @send="send" />
       <StatusPanel :status="link === 'connected' ? report : undefined" />
+    </div>
+    <ChatPanel v-if="chatReady" />
     </div>
   </main>
 </template>

@@ -29,6 +29,10 @@ Sensors that cannot be read show as unknown. On a Mac they all are; on the Pi, w
 
 The director picks the game (Platformer, [Firefly Jar](game-modes/firefly-jar.md) or [Cockpit](game-modes/cockpit.md)); the TV opens that game's page and waits at its start screen. In Firefly Jar, a panel offers the same levers as the Stream Deck. A Stream Deck plugged into the Pi shows six keys: Start (Start again while playing), then Stop and Switch game in the platformer, Release, Rain, Owl, Colour and Switch game in Firefly Jar, or Swap pilots, Toot and Switch game in the cockpit. In the cockpit a panel offers Swap pilots, Break something and Fix everything. Key icons are drawn by the server as pixels, bold and wordless so children can read them too.
 
+## Gamekeeper
+
+Once a model is set up, the [gamekeeper](gamekeeper.md)'s chat sits beside the director (below it on narrow screens). It shows today's spending against the daily cap, and under each answer the layer, model, tokens and cost. Disruptive Pi actions appear as Yes / No questions in the chat.
+
 ## What the director shows
 
 Only the Pi and the TV are required (decision 55). The director page shows only what is there: the Phones panel once the Pi has its HTTPS certificate, Music once Spotify is linked, and in the Raspberry Pi panel only the sensors and devices that answer (Stream Deck, phones, Pico panel). The TV is always shown, because it is required.

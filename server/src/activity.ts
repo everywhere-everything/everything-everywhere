@@ -21,6 +21,12 @@ export function describeCommand(command: Command, before: Session, after: Sessio
     case 'setup-elevenlabs-forget': return { kind: 'setup', message: 'ElevenLabs key forgotten' };
     case 'setup-spotify': return { kind: 'setup', message: `Spotify app saved (client ID …${command.clientId.slice(-4)}), speaker "${command.deviceName}"` };
     case 'setup-spotify-forget': return { kind: 'setup', message: 'Spotify unlinked' };
+    case 'setup-anthropic': return { kind: 'setup', message: `Claude API key saved (…${command.apiKey.slice(-4)})` };
+    case 'setup-anthropic-forget': return { kind: 'setup', message: 'Claude API key forgotten' };
+    case 'setup-chatgpt-forget': return { kind: 'setup', message: 'ChatGPT signed out' };
+    case 'setup-chatgpt-models': return { kind: 'setup', message: `ChatGPT models: ${command.fast} (fast), ${command.main} (main)` };
+    case 'setup-gamekeeper': return { kind: 'setup', message: `Gamekeeper: ${command.provider === 'claude' ? 'Claude' : 'ChatGPT'} first, daily cap €${command.dailyCapEur.toFixed(2)}` };
+    case 'gamekeeper-clear': return { kind: 'gamekeeper', message: 'Gamekeeper chat cleared' };
     default: return undefined;
   }
 }
