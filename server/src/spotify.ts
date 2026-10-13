@@ -135,7 +135,7 @@ export function createSpotify({ store, fetch: fetcher = fetch }: { store: Store;
     }),
     search: tracked(async (query: string) => {
       type Found = { uri: string; name: string; explicit: boolean; artists?: { name: string }[] };
-      const result = await api<{ tracks?: { items: Found[] } }>('GET', `/search?${new URLSearchParams({ q: query, type: 'track', limit: '10', market: 'from_token' })}`);
+      const result = await api<{ tracks?: { items: Found[] } }>('GET', `/search?${new URLSearchParams({ q: query, type: 'track', limit: '10' })}`);
       return (result?.tracks?.items ?? []).filter(item => TRACK_URI.test(item.uri)).map(item => ({
         uri: item.uri, title: item.name, artist: item.artists?.map(artist => artist.name).join(', ') ?? '', explicit: item.explicit,
       }));
