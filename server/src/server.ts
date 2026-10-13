@@ -26,7 +26,7 @@ import { createWorldBuilder, type WorldBuilder } from './gamekeeper/builder.ts';
 import type { Connected, Inventory } from '../../shared/capabilities.ts';
 import { bindCockpit } from '../../shared/binding.ts';
 import { BUILT_IN_PLANS, checkPlan, type GamePlan } from '../../shared/plans.ts';
-import { BUILT_IN_WORLDS, checkWorld, gameTitle, summary, type World } from '../../shared/worlds.ts';
+import { BUILT_IN_WORLDS, checkWorld, gameTitle, localised, summary, type World } from '../../shared/worlds.ts';
 import { startDeck, type Deck } from './deck.ts';
 import { answer, currentPart, planPreflight, startPreflight, type PreflightReport } from '../../shared/preflight.ts';
 import { DEFAULT_ELEVENLABS_MODEL, applyCommand, familyOf, parseCommand, restoreSession } from './session.ts';
@@ -240,7 +240,7 @@ export async function startServer({
   const secure = tls ? createSecureServer({ key: tls.key, cert: tls.cert }, handle) : undefined;
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 4096 });
   const message = (): string => JSON.stringify({
-    type: 'session', session, directorUrls: directorUrls(actualPort), phoneUrls: phoneUrls(securePort),
+    type: 'session', session: { ...session, world: localised(session.world, session.language) }, directorUrls: directorUrls(actualPort), phoneUrls: phoneUrls(securePort),
   } satisfies ServerMessage);
   const broadcast = (text: string, to: (client: WebSocket) => boolean = () => true) => {
     for (const client of sockets.clients) if (client.readyState === client.OPEN && to(client)) client.send(text);
@@ -292,7 +292,7 @@ export async function startServer({
       setup: setupStatus(),
       inventory: { ...(store?.get('inventory') ?? STARTING_INVENTORY), connected: connected() },
       plans: allPlans(),
-      worlds: allWorlds().map(summary),
+      worlds: allWorlds().map(world => summary(localised(world, session.language))),
       preflight: preflightReport,
       designer: designerState,
       builder: builderState,

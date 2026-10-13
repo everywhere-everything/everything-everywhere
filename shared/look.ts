@@ -17,6 +17,8 @@ const LIGHTS: Record<Look['light'], string | null> = { neutral: null, warm: 'rgb
 
 export class LookLayer {
   private titleFrom = -Infinity;
+  // The title last seen, so a card that arrives (or changes) mid-round shows when it arrives, not only at a round's start.
+  private lastTitle: string | null = null;
 
   // Called when a round starts, so the chapter's title card shows.
   roundStarted(time: number): void {
@@ -25,6 +27,10 @@ export class LookLayer {
 
   draw(ctx: CanvasRenderingContext2D, look: Look | undefined, time: number): void {
     if (!look) return;
+    if (look.title !== this.lastTitle) {
+      this.lastTitle = look.title;
+      if (look.title) this.titleFrom = time;
+    }
     const { width, height } = ctx.canvas;
     ctx.save();
     for (const wash of [TIMES[look.timeOfDay], LIGHTS[look.light] ? { colour: LIGHTS[look.light]!, mode: 'source-over' as const } : null]) {

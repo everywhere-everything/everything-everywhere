@@ -442,7 +442,7 @@ test('a world saved by the family becomes the active world everywhere and is sti
 
   assert.equal(session.world.name, 'Our Garden');
   assert.equal(session.world.by, 'parent');
-  assert.equal(session.world.words.cockpit.title, 'Cockpit');
+  assert.equal(session.world.words.cockpit.craft, 'spacecraft');
   assert.equal(tv.first.session.world.id, 'our-garden');
   tv.socket.close();
 });

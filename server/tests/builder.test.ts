@@ -29,9 +29,9 @@ const BAKERY = {
   name: 'Crumb Reef', theme: 'an underwater bakery town', lore: 'Fish run a bakery under the sea. Jellyfish are the lamps.',
   motif: 'bubbles', palette: { paper: '#e8f4f2', ink: '#e9f5f3', accent: '#1f6f78', sky: '#a8dcd9' }, type: 'rounded', shape: 'round',
   words: {
-    cockpit: { title: 'Submarine', craft: 'submarine', pilot: 'Captain', repairer: 'Engineer', rings: 'hoops of coral', station: 'the bakery' },
-    firefly: { title: 'Glow Jar', critters: 'glow fish', jar: 'jar' },
-    platformer: { title: 'Reef Run', gems: 'pearls', flag: 'shell' },
+    cockpit: { craft: 'submarine', pilot: 'Captain', repairer: 'Engineer', rings: 'hoops of coral', station: 'the bakery' },
+    firefly: { critters: 'glow fish', jar: 'jar' },
+    platformer: { gems: 'pearls', flag: 'shell' },
   },
   places: [{ place: 'Behind the sofa', as: 'the oven cave' }, { place: 'The attic', as: 'nowhere' }],
   why: 'Calm blues for a sea, bubbles in the sky.',
@@ -45,7 +45,7 @@ test('a built world is checked, saved on the shelf as the builder\'s, and keeps 
 
   assert.equal(world.by, 'builder');
   assert.match(world.id, /^crumb-reef-/);
-  assert.equal(world.words.cockpit.title, 'Submarine');
+  assert.equal(world.words.cockpit.craft, 'submarine');
   assert.deepEqual(world.places, [{ place: 'Behind the sofa', as: 'the oven cave' }]);
   // Light ink on light paper is unreadable, so the pair falls back.
   assert.ok(contrast(world.palette.paper, world.palette.ink) >= MIN_CONTRAST);

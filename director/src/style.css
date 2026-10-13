@@ -199,3 +199,18 @@ details summary { cursor: pointer; font-weight: bold; margin: 8px 0; }
 .markdown a { color: inherit; }
 .builder { grid-column: 1 / -1; }
 .builder textarea { width: 100%; }
+
+/* Start and Stop sit above the panels, big enough to hit from across the room; the gamekeeper's state sits beside them. */
+.control-bar { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px; margin: 0 0 20px; }
+.control-bar > button { font-size: 28px; font-weight: bold; min-height: 76px; padding: 0 36px; }
+.start-big { background: var(--accent); color: var(--paper); }
+.stop-big { min-width: 160px; }
+.gamekeeper-bar { flex: 1 1 320px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 10px 16px; border: 2px solid var(--line); border-radius: var(--radius-panel); }
+.gamekeeper-bar p { margin: 0; }
+.gamekeeper-bar .state { display: flex; align-items: center; gap: 8px; font-size: 20px; }
+.gamekeeper-bar .dot { width: 16px; height: 16px; border-radius: 50%; background: var(--muted); }
+.gamekeeper-bar.on { border-color: var(--ok); }
+.gamekeeper-bar.on .dot { background: var(--ok); }
+.gamekeeper-bar.ready { border-color: var(--warn); }
+.gamekeeper-bar.ready .dot { background: var(--warn); }
+.gamekeeper-bar.off .dot { background: var(--bad); }

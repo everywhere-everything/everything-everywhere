@@ -23,7 +23,8 @@ hot-air balloon, fireflies can become bubbles).
 - A new name in this world for each of the family's places, if there are any.
 - A motif: what drifts through its sky on every screen (stars, leaves, bubbles, embers, confetti or snow).
 Invent your own; never use characters, places, names or brands from existing books, films, games or toys. Never use anyone's name. \
-Write in English. Explain your choices to the parent in one or two sentences.`;
+Write in English, and also give the world's name, kind and the names of the games' things in Dutch, which is the family's language \
+at home. Explain your choices to the parent in one or two sentences.`;
 
 const words = Object.fromEntries(Object.entries(WORD_SLOTS).map(([game, slots]) => [game, {
   type: 'object', additionalProperties: false, required: Object.keys(slots),
@@ -32,7 +33,7 @@ const words = Object.fromEntries(Object.entries(WORD_SLOTS).map(([game, slots]) 
 const COLOUR = { type: 'string', description: 'A colour as #rrggbb.' };
 const SCHEMA = {
   type: 'object', additionalProperties: false,
-  required: ['name', 'theme', 'lore', 'motif', 'palette', 'type', 'shape', 'words', 'places', 'why'],
+  required: ['name', 'theme', 'lore', 'motif', 'palette', 'type', 'shape', 'words', 'places', 'translations', 'why'],
   properties: {
     name: { type: 'string' }, theme: { type: 'string' }, lore: { type: 'string' }, motif: { type: 'string', enum: [...MOTIFS] },
     palette: { type: 'object', additionalProperties: false, required: ['paper', 'ink', 'accent', 'sky'], properties: { paper: COLOUR, ink: COLOUR, accent: COLOUR, sky: COLOUR } },
@@ -42,6 +43,15 @@ const SCHEMA = {
     places: {
       type: 'array', description: 'One entry per place in the home that was given; empty when none were.',
       items: { type: 'object', additionalProperties: false, required: ['place', 'as'], properties: { place: { type: 'string' }, as: { type: 'string' } } },
+    },
+    translations: {
+      type: 'object', additionalProperties: false, required: ['nl'],
+      properties: {
+        nl: {
+          type: 'object', additionalProperties: false, required: ['name', 'theme', 'words'],
+          properties: { name: { type: 'string' }, theme: { type: 'string' }, words: { type: 'object', additionalProperties: false, required: Object.keys(WORD_SLOTS), properties: words } },
+        },
+      },
     },
     why: { type: 'string' },
   },

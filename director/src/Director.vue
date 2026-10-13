@@ -6,6 +6,7 @@ import type { Connection } from '../../shared/connection.ts';
 import DeviceStatus from './DeviceStatus.vue';
 import LivePanel from './LivePanel.vue';
 import ChatPanel from './ChatPanel.vue';
+import GamekeeperBar from './GamekeeperBar.vue';
 
 const { link, session, status: report, phoneUrls, send } = inject<Connection>('connection')!;
 const drafts = ref<string[]>(Array(MAX_PLAYERS).fill(''));
@@ -48,6 +49,12 @@ function start() {
   <div>
     <p class="status" :class="link" role="status">{{ status }}</p>
 
+    <div class="control-bar">
+      <button type="button" class="start-big" :disabled="link !== 'connected'" @click="start">{{ playing ? 'Start again' : preflight ? 'Skip preflight' : 'Start' }}</button>
+      <button type="button" class="stop-big" :disabled="link !== 'connected' || !(playing || preflight)" @click="send({ type: 'stop' })">Stop</button>
+      <GamekeeperBar />
+    </div>
+
     <div class="director" :class="{ 'with-chat': chatReady }">
     <div class="layout">
       <form class="panel tonight" aria-labelledby="tonight-heading" @submit.prevent="start">
@@ -82,11 +89,6 @@ function start() {
           </label>
           <p class="hint">Controllers take the player numbers in the order they connect. Empty names show the number.</p>
         </fieldset>
-
-        <div class="actions">
-          <button type="submit" :disabled="link !== 'connected'">{{ playing ? 'Start again' : preflight ? 'Skip preflight' : 'Start' }}</button>
-          <button type="button" :disabled="link !== 'connected' || !(playing || preflight)" @click="send({ type: 'stop' })">Stop</button>
-        </div>
       </form>
       <LivePanel />
     </div>

@@ -5,6 +5,7 @@
 // they match real buttons, lights and objects, so they stay the same everywhere.
 import type { Game } from './protocol.ts';
 import { MOTIFS, type Motif } from './motif.ts';
+import { GAME_TITLES, type Language } from './i18n.ts';
 
 export const TYPES = ['rounded', 'storybook', 'sturdy', 'typewriter'] as const;
 export type Type = typeof TYPES[number];
@@ -27,14 +28,23 @@ export const RADII: Record<Shape, { panel: string; button: string; field: string
 
 export type Palette = { paper: string; ink: string; accent: string; sky: string };
 
-// What things are called in this world, per game. Shown to children and the parent, in English.
+// What things are called in this world, per game. The games themselves keep one name everywhere (`gameTitle`);
+// only their things change. Shown to children and the parent, in the family's language where the world has one.
 export const WORD_SLOTS = {
-  cockpit: { title: 'Cockpit', craft: 'spacecraft', pilot: 'Pilot', repairer: 'Repairer', rings: 'rings', station: 'space station' },
-  firefly: { title: 'Firefly Jar', critters: 'fireflies', jar: 'jar' },
-  platformer: { title: 'Platformer', gems: 'diamonds', flag: 'flag' },
+  cockpit: { craft: 'spacecraft', pilot: 'Pilot', repairer: 'Repairer', rings: 'rings', station: 'space station' },
+  firefly: { critters: 'fireflies', jar: 'jar' },
+  platformer: { gems: 'diamonds', flag: 'flag' },
 } as const satisfies Record<Game, Record<string, string>>;
+// The same, in Dutch, for worlds that give no words of their own.
+export const WORD_SLOTS_NL: Words = {
+  cockpit: { craft: 'ruimteschip', pilot: 'Piloot', repairer: 'Monteur', rings: 'ringen', station: 'ruimtestation' },
+  firefly: { critters: 'vuurvliegjes', jar: 'pot' },
+  platformer: { gems: 'diamanten', flag: 'vlag' },
+};
 export type Words = { [G in Game]: { [K in keyof typeof WORD_SLOTS[G]]: string } };
 
+// A world's name, kind and words in another language. The English ones are the world's own fields.
+export type Translation = { name: string; theme: string; words: Words };
 export type World = {
   id: string; name: string;
   // A few words for the kind of world: "space", "a mossy wood", "a candy-coloured town".
@@ -48,6 +58,8 @@ export type World = {
   // The family's real places as they are known in this world: the sofa is the Bridge.
   places: { place: string; as: string }[];
   by: 'built-in' | 'parent' | 'builder';
+  // What the world is called and what its things are called in other languages, where it has them.
+  translations?: Partial<Record<Language, Translation>>;
 };
 export type WorldSummary = Pick<World, 'id' | 'name' | 'theme' | 'motif' | 'by'>;
 
@@ -96,7 +108,7 @@ export function checkWorld(raw: unknown, base: World = BUILT_IN_WORLDS[0]): Worl
     return place && as ? [{ place, as }] : [];
   }) : [];
   return {
-    id, name,
+    id, name, ...checkTranslations(world.translations),
     theme: text(world.theme, 60) || base.theme,
     lore: text(world.lore, 600),
     motif: MOTIFS.find(item => item === world.motif) ?? base.motif,
@@ -108,14 +120,40 @@ export function checkWorld(raw: unknown, base: World = BUILT_IN_WORLDS[0]): Worl
   };
 }
 
-// A game's name in this world, such as "Balloon" for the cockpit in a wood.
-export const gameTitle = (world: World | undefined, game: Game): string => world?.words[game].title ?? WORD_SLOTS[game].title;
+// Translations from anywhere, kept to the languages and slots that exist; a translation without a name is dropped.
+function checkTranslations(raw: unknown): { translations?: World['translations'] } {
+  if (typeof raw !== 'object' || raw === null) return {};
+  const found: NonNullable<World['translations']> = {};
+  for (const language of Object.keys(WORD_SLOTS_BY_LANGUAGE) as Language[]) {
+    const entry = (raw as Record<string, unknown>)[language];
+    if (typeof entry !== 'object' || entry === null) continue;
+    const given = entry as Record<string, unknown>;
+    const name = text(given.name, 60);
+    if (!name) continue;
+    const wordsGiven = typeof given.words === 'object' && given.words !== null ? given.words as Record<string, Record<string, unknown>> : {};
+    const usual = WORD_SLOTS_BY_LANGUAGE[language];
+    const words = Object.fromEntries(Object.entries(usual).map(([game, slots]) => [game, Object.fromEntries(Object.entries(slots).map(([slot, fallback]) => [slot, text(wordsGiven[game]?.[slot], 30) || fallback]))])) as Words;
+    found[language] = { name, theme: text(given.theme, 60), words };
+  }
+  return Object.keys(found).length ? { translations: found } : {};
+}
+const WORD_SLOTS_BY_LANGUAGE: Record<Language, Words> = { en: WORD_SLOTS as unknown as Words, nl: WORD_SLOTS_NL };
+
+// A game's name. It is the same in every world, so children learn it: only the game's things change with the world.
+export const gameTitle = (_world: World | undefined, game: Game, language: Language = 'en'): string => GAME_TITLES[language][game];
+
+// The world as a family in this language sees it: its name, kind and words in that language, where it has them.
+export function localised(world: World, language: Language): World {
+  const translation = world.translations?.[language];
+  if (!translation) return world;
+  return { ...world, name: translation.name, theme: translation.theme || world.theme, words: translation.words };
+}
 
 // The world as the storyteller, designer and art director are told it. No names: lore and places are the family's
 // own words, and the setup page asks them to leave names out.
 export function describeWorld(world: World): string {
-  const words = Object.entries(world.words).map(([game, slots]) => `${game} is called "${slots.title}" here (${
-    Object.entries(slots).filter(([slot]) => slot !== 'title').map(([slot, word]) => `${slot}: ${word}`).join(', ')})`).join('; ');
+  const words = Object.entries(world.words).map(([game, slots]) => `in ${gameTitle(world, game as Game)} (${
+    Object.entries(slots).map(([slot, word]) => `${slot}: ${word}`).join(', ')})`).join('; ');
   const places = world.places.map(item => `the family's "${item.place}" is ${item.as}`).join('; ');
   return `The world: ${world.name}, ${world.theme}. ${world.lore}
 What things are called in this world: ${words}.${places ? `\nPlaces in the home, in this world: ${places}.` : ''}`;
@@ -144,6 +182,7 @@ export function paintPage(world: World, root: HTMLElement = document.documentEle
 }
 
 const usualWords = (): Words => structuredClone(WORD_SLOTS) as Words;
+const usualWordsNl = (): Words => structuredClone(WORD_SLOTS_NL);
 
 // Worlds that ship with the platform, for families without an AI key and as starting points to copy.
 export const BUILT_IN_WORLDS: World[] = [
@@ -153,9 +192,10 @@ export const BUILT_IN_WORLDS: World[] = [
     palette: { paper: '#141a33', ink: '#f4efe1', accent: '#f2b33d', sky: '#0b1026' }, type: 'rounded', shape: 'round',
     words: {
       ...usualWords(),
-      firefly: { title: 'Star Jar', critters: 'shooting stars', jar: 'jar' },
-      platformer: { title: 'Moon Hop', gems: 'crystals', flag: 'beacon' },
+      firefly: { critters: 'shooting stars', jar: 'jar' },
+      platformer: { gems: 'crystals', flag: 'beacon' },
     },
+    translations: { nl: { name: 'De Sterrenhaven', theme: 'ruimte', words: { ...usualWordsNl(), firefly: { critters: 'vallende sterren', jar: 'pot' }, platformer: { gems: 'kristallen', flag: 'baken' } } } },
     places: [],
   },
   {
@@ -163,10 +203,15 @@ export const BUILT_IN_WORLDS: World[] = [
     lore: 'An old wood with a hill in the middle, a stream, mossy stones and a treehouse village. Animals help out, the weather changes quickly, and fireflies come out at dusk.',
     palette: { paper: '#eef1df', ink: '#22301f', accent: '#3d6f38', sky: '#a9cfe0' }, type: 'rounded', shape: 'wobbly',
     words: {
-      cockpit: { title: 'Balloon', craft: 'hot-air balloon', pilot: 'Pilot', repairer: 'Burner keeper', rings: 'clouds', station: 'treehouse' },
-      firefly: { title: 'Firefly Jar', critters: 'fireflies', jar: 'jar' },
-      platformer: { title: 'Treetops', gems: 'acorns', flag: 'nest' },
+      cockpit: { craft: 'hot-air balloon', pilot: 'Pilot', repairer: 'Burner keeper', rings: 'clouds', station: 'treehouse' },
+      firefly: { critters: 'fireflies', jar: 'jar' },
+      platformer: { gems: 'acorns', flag: 'nest' },
     },
+    translations: { nl: { name: 'Mosbaardbos', theme: 'natuur', words: {
+      cockpit: { craft: 'luchtballon', pilot: 'Piloot', repairer: 'Brandermeester', rings: 'wolken', station: 'boomhut' },
+      firefly: { critters: 'vuurvliegjes', jar: 'pot' },
+      platformer: { gems: 'eikels', flag: 'nest' },
+    } } },
     places: [],
   },
   {
@@ -174,10 +219,15 @@ export const BUILT_IN_WORLDS: World[] = [
     lore: 'A town where everything is freshly painted: candy-striped houses, rainbow bridges and puddles of colour. The townsfolk love a parade and something is always being repainted.',
     palette: { paper: '#fff8ec', ink: '#2a1f3d', accent: '#c42f69', sky: '#ffd75e' }, type: 'rounded', shape: 'round',
     words: {
-      cockpit: { title: 'Paint Plane', craft: 'paint plane', pilot: 'Pilot', repairer: 'Mechanic', rings: 'rainbows', station: 'Paint Palace' },
-      firefly: { title: 'Bubble Jar', critters: 'bubbles', jar: 'jar' },
-      platformer: { title: 'Crayon Climb', gems: 'stars', flag: 'flag' },
+      cockpit: { craft: 'paint plane', pilot: 'Pilot', repairer: 'Mechanic', rings: 'rainbows', station: 'Paint Palace' },
+      firefly: { critters: 'bubbles', jar: 'jar' },
+      platformer: { gems: 'stars', flag: 'flag' },
     },
+    translations: { nl: { name: 'Verfdoosstad', theme: 'vrolijk en kleurrijk', words: {
+      cockpit: { craft: 'verfvliegtuig', pilot: 'Piloot', repairer: 'Monteur', rings: 'regenbogen', station: 'Verfpaleis' },
+      firefly: { critters: 'bellen', jar: 'pot' },
+      platformer: { gems: 'sterren', flag: 'vlag' },
+    } } },
     places: [],
   },
   {
@@ -185,10 +235,15 @@ export const BUILT_IN_WORLDS: World[] = [
     lore: 'A warm island around a grumbling volcano. Lava glows in the cracks, steam hisses, and brave explorers hop over hot stones. Exciting, never frightening: the volcano is grumpy, not cruel.',
     palette: { paper: '#2b1d18', ink: '#f6e7d3', accent: '#ff8a3d', sky: '#4a1e12' }, type: 'sturdy', shape: 'square',
     words: {
-      cockpit: { title: 'Volcano Glider', craft: 'glider', pilot: 'Pilot', repairer: 'Engineer', rings: 'smoke rings', station: 'the far harbour' },
-      firefly: { title: 'Spark Jar', critters: 'sparks', jar: 'jar' },
-      platformer: { title: 'Lava Steps', gems: 'crystals', flag: 'flag' },
+      cockpit: { craft: 'glider', pilot: 'Pilot', repairer: 'Engineer', rings: 'smoke rings', station: 'the far harbour' },
+      firefly: { critters: 'sparks', jar: 'jar' },
+      platformer: { gems: 'crystals', flag: 'flag' },
     },
+    translations: { nl: { name: 'Vuureiland', theme: 'gevaar: een vulkaaneiland', words: {
+      cockpit: { craft: 'zweefvliegtuig', pilot: 'Piloot', repairer: 'Ingenieur', rings: 'rookringen', station: 'de verre haven' },
+      firefly: { critters: 'vonken', jar: 'pot' },
+      platformer: { gems: 'kristallen', flag: 'vlag' },
+    } } },
     places: [],
   },
 ];

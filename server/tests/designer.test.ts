@@ -37,7 +37,7 @@ test('the designer is told about devices, places, ages and the casting, but neve
   assert.match(home, /the children are 5 and 8/);
   assert.match(home, /repairer pick-colour: dualsense/);
   assert.match(home, /The world: Mossbeard Wood/);
-  assert.match(home, /cockpit is called "Balloon" here/);
+  assert.match(home, /Cockpit \(craft: hot-air balloon/);
   assert.match(DESIGNER_SYSTEM, /never use names/);
 });
 

@@ -4,6 +4,12 @@
 // Spoken sentences are in shared/phrases.ts. Words the family chose for a world (its name, its craft) are
 // theirs and are shown as written.
 
+// The games' names, the same in every world.
+export const GAME_TITLES = {
+  en: { cockpit: 'Cockpit', firefly: 'Firefly Jar', platformer: 'Platformer' },
+  nl: { cockpit: 'Cockpit', firefly: 'Vuurvliegjespot', platformer: 'Platformspel' },
+} as const;
+
 export const LANGUAGES = ['en', 'nl'] as const;
 export type Language = typeof LANGUAGES[number];
 export const DEFAULT_LANGUAGE: Language = 'nl';
@@ -99,6 +105,7 @@ const en = {
 
   'tv.title.firefly': 'Firefly Jar',
   'tv.title.cockpit': 'Cockpit',
+  'tv.title.platformer': 'Platformer',
   'tv.waiting.pressStart': 'Press ✕ to blast off.',
   'tv.firefly.won': 'The jar is full!',
   'tv.firefly.wonMessage': '{goal} fireflies light up the garden.',
@@ -219,6 +226,7 @@ const nl: Messages = {
 
   'tv.title.firefly': 'Vuurvliegjespot',
   'tv.title.cockpit': 'Cockpit',
+  'tv.title.platformer': 'Platformspel',
   'tv.waiting.pressStart': 'Druk op ✕ om te lanceren.',
   'tv.firefly.won': 'De pot is vol!',
   'tv.firefly.wonMessage': '{goal} vuurvliegjes verlichten de tuin.',

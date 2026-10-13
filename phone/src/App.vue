@@ -10,6 +10,7 @@ import RepairScreen from './RepairScreen.vue';
 import PreflightFlash from './PreflightFlash.vue';
 import { readySoundOnTouch } from '../../shared/tune.ts';
 import { provideTranslate } from '../../shared/i18n-vue.ts';
+import { GAME_TITLES } from '../../shared/i18n.ts';
 
 // The preflight's tune can only play once the phone has been touched.
 readySoundOnTouch();
@@ -68,7 +69,7 @@ onInput(input => {
     <section v-else-if="!inCockpit" class="idle">
       <MotifSky v-if="session" :motif="session.world.motif" :ink="session.world.palette.ink" :accent="session.world.palette.accent" />
       <h1 v-if="session" class="world-name">{{ session.world.name }}</h1>
-      <p>{{ t('phone.waiting', { title: words.title }) }}</p>
+      <p>{{ t('phone.waiting', { title: GAME_TITLES[session?.language ?? 'nl'][session?.game ?? 'cockpit'] }) }}</p>
     </section>
 
     <PilotScreen v-else-if="role === 'pilot'" :view="view" :words="words" :playing="session?.phase === 'playing'" @send="send" />

@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import type { Command } from '../../shared/protocol.ts';
 import type { Place } from '../../shared/capabilities.ts';
 import { MOTIFS } from '../../shared/motif.ts';
-import { FONT_STACKS, MIN_CONTRAST, SHAPES, TYPES, WORD_SLOTS, contrast, paintPage, type World, type WorldSummary } from '../../shared/worlds.ts';
+import { FONT_STACKS, MIN_CONTRAST, SHAPES, TYPES, WORD_SLOTS, contrast, gameTitle, paintPage, type World, type WorldSummary } from '../../shared/worlds.ts';
 
 // The shelf of worlds and the active one. Every game and screen wears the active world; changing it here
 // shows on this page straight away, and everywhere else once saved. Built-in worlds are copied, not changed.
@@ -14,12 +14,14 @@ const editing = ref<World>();
 const BY = { 'built-in': 'built in', parent: 'yours', builder: 'from the world builder' };
 const PALETTE_LABELS = { paper: 'Paper', ink: 'Ink', accent: 'Accent', sky: 'Sky' };
 const SLOT_LABELS: Record<string, string> = {
-  title: 'Game name', craft: 'Craft', pilot: 'Pilot', repairer: 'Repairer', rings: 'Rings', station: 'Destination',
+  craft: 'Craft', pilot: 'Pilot', repairer: 'Repairer', rings: 'Rings', station: 'Destination',
   critters: 'Things to catch', jar: 'Jar', gems: 'Things to collect', flag: 'Finish',
 };
 
 function edit() {
   const world = structuredClone(props.active);
+  // A copy the parent edits is theirs, in the words they write; the built-in translations would hide their changes.
+  delete world.translations;
   if (world.by === 'built-in') {
     const slug = world.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'world';
     Object.assign(world, { id: `${slug}-${Date.now().toString(36)}`, name: `${world.name} (ours)`, by: 'parent' });
@@ -95,7 +97,7 @@ const warnings = computed(() => {
         </div>
       </fieldset>
       <fieldset v-for="(slots, game) in WORD_SLOTS" :key="game">
-        <legend>Words: {{ slots.title }}</legend>
+        <legend>Words: {{ gameTitle(undefined, game) }}</legend>
         <label v-for="(usual, slot) in slots" :key="slot">
           <span>{{ SLOT_LABELS[slot] }}</span>
           <input v-model="(editing.words[game] as Record<string, string>)[slot]" maxlength="30" :placeholder="usual">

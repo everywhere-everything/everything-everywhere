@@ -2,18 +2,17 @@
 import { ref, watch } from 'vue';
 import { DEVICE_KINDS, MANIFESTS } from '../../shared/capabilities.ts';
 import type { Connected, DeviceKind, Inventory, Place } from '../../shared/capabilities.ts';
-import type { Command } from '../../shared/protocol.ts';
+import type { Command, Status } from '../../shared/protocol.ts';
 
 // What the family has and where they play. Games and the coming game designer choose from this list,
 // so every kit is playable; only the Pi and the TV are required.
-const props = defineProps<{ inventory: (Inventory & { connected: Connected }) | undefined; disabled: boolean }>();
+const props = defineProps<{ inventory: (Inventory & { connected: Connected }) | undefined; status: Status | undefined; disabled: boolean }>();
 const emit = defineEmits<{ send: [command: Command] }>();
 
 const LISTED = DEVICE_KINDS.filter(kind => kind !== 'parent');
 // Devices the platform cannot see are ticked by the parent; the rest show what is connected.
 const declared = (kind: DeviceKind) => MANIFESTS[kind].detected === 'declared';
 const have = ref<Record<string, boolean>>({});
-const notes = ref<Record<string, string>>({});
 const places = ref<Place[]>([]);
 let loaded = false;
 // Fill the form once from the Pi; afterwards the form is the parent's until they save.
@@ -23,7 +22,6 @@ watch(() => props.inventory, inventory => {
   for (const kind of LISTED) {
     const item = inventory.items.find(entry => entry.kind === kind);
     have.value[kind] = (item?.count ?? 0) > 0;
-    notes.value[kind] = item?.note ?? '';
   }
   places.value = inventory.places.map(place => ({ ...place }));
 }, { immediate: true });
@@ -34,11 +32,32 @@ function save() {
     inventory: {
       items: LISTED.flatMap(kind => {
         const count = declared(kind) && have.value[kind] ? 1 : 0;
-        return count || notes.value[kind] ? [{ kind, count, note: notes.value[kind] ?? '' }] : [];
+        return count ? [{ kind, count, note: '' }] : [];
       }),
       places: places.value.filter(place => place.name.trim()),
     },
   });
+}
+// The technical details of a device that is connected now, as the Pi and the TV page report them.
+function details(kind: DeviceKind): string[] {
+  const status = props.status;
+  if (!status || !(props.inventory?.connected[kind] ?? 0)) return [];
+  const controllers = status.tv?.controllers ?? [];
+  const isDualSense = (line: string) => /dualsense|wireless controller/i.test(line);
+  switch (kind) {
+    case 'dualsense': return controllers.filter(isDualSense);
+    case 'gamepad': return controllers.filter(line => !isDualSense(line));
+    case 'phone': return status.devices.phones.map(seat => `${seat} seat`);
+    case 'pico-panel': return [`${status.devices.panels} connected`];
+    case 'stream-deck': return status.deck ? [status.deck.model] : [];
+    case 'wiim': return [status.music.device ?? 'Spotify device', status.music.volume === null ? '' : `volume ${status.music.volume}%`].filter(Boolean);
+    case 'tv': return status.tv ? [status.tv.viewport, `${status.tv.fps} fps`, `sound ${status.tv.sound}`] : [];
+    case 'pi': {
+      const health = status.health;
+      return [health.temperatureC === null ? '' : `${health.temperatureC.toFixed(0)} °C`, `${health.cpus} cores`, health.wifi ? `Wi-Fi ${health.wifi.signalDbm} dBm` : ''].filter(Boolean);
+    }
+    default: return [];
+  }
 }
 const capabilityList = (kind: DeviceKind) => MANIFESTS[kind].offers.filter(offer => offer.capability !== 'parent').map(offer => offer.capability).join(', ');
 </script>
@@ -50,14 +69,16 @@ const capabilityList = (kind: DeviceKind) => MANIFESTS[kind].offers.filter(offer
     <form @submit.prevent="save">
       <fieldset :disabled="disabled">
         <table class="kit">
-          <thead><tr><th>Device</th><th>Here now</th><th>Can do</th><th>Note</th></tr></thead>
+          <thead><tr><th>Device</th><th>Here now</th><th>Can do</th></tr></thead>
           <tbody>
             <tr v-for="kind in LISTED" :key="kind">
               <th>{{ MANIFESTS[kind].name }}<small v-if="MANIFESTS[kind].needs" class="hint"><br>{{ MANIFESTS[kind].needs }}</small></th>
               <td v-if="declared(kind)"><label class="have"><input v-model="have[kind]" type="checkbox"> We have this</label></td>
-              <td v-else :class="(inventory?.connected[kind] ?? 0) > 0 ? 'here' : 'away'">{{ inventory?.connected[kind] ?? 0 }}</td>
+              <td v-else :class="(inventory?.connected[kind] ?? 0) > 0 ? 'here' : 'away'">
+                {{ inventory?.connected[kind] ?? 0 }}
+                <small v-for="line in details(kind)" :key="line" class="hint detail"><br>{{ line }}</small>
+              </td>
               <td class="hint">{{ capabilityList(kind) }}</td>
-              <td><input v-model="notes[kind]" maxlength="80" :aria-label="`${MANIFESTS[kind].name} note`"></td>
             </tr>
           </tbody>
         </table>
