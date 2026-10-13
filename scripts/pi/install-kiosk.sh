@@ -76,6 +76,7 @@ PY
 exec chromium --kiosk --no-first-run --no-default-browser-check \
   --disable-background-networking --disable-sync --password-store=basic \
   --autoplay-policy=no-user-gesture-required --disable-pinch \
+  --disable-features=Translate,TranslateUI \
   --user-data-dir="$HOME/.local/state/machine-room/chromium" http://127.0.0.1:8080/tv/
 BROWSER
 
@@ -144,7 +145,8 @@ sudo tee /etc/chromium/policies/managed/machine-room.json >/dev/null <<'POLICY'
   "WebHidAllowDevicesForUrls": [
     { "devices": [ { "vendor_id": 1356, "product_id": 3302 }, { "vendor_id": 1356, "product_id": 3570 } ], "urls": [ "http://127.0.0.1:8080" ] }
   ],
-  "AudioCaptureAllowedUrls": [ "http://127.0.0.1:8080" ]
+  "AudioCaptureAllowedUrls": [ "http://127.0.0.1:8080" ],
+  "TranslateEnabled": false
 }
 POLICY
 # hidraw access: DualSense for the desktop user's browser, Stream Deck (Elgato 0fd9) for the server container,
