@@ -1,4 +1,5 @@
 import test from 'node:test';
+import Database from 'better-sqlite3';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -45,4 +46,22 @@ test('anything odd in the saved family state is ignored', () => {
   assert.equal(restored.game, 'platformer');
   assert.deepEqual(restored.names, ['A da', '', '', '']);
   assert.deepEqual(restored.voice, { narrator: 'on', engine: 'elevenlabs' });
+});
+
+test('a chat row that cannot be read is skipped, and the rest of the chat comes back', async t => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'machine-room-db-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'machine-room.db');
+  const first = openStore(file);
+  first.saveChat({ id: 'a', at: '2026-10-13T16:00:00Z', role: 'parent', text: 'hello' });
+  first.close();
+  const raw = new Database(file);
+  raw.prepare('INSERT INTO chat (id, at, entry) VALUES (?, ?, ?)').run('broken', '2026-10-13T16:00:01Z', '{"text":"cut off');
+  raw.close();
+
+  const second = openStore(file);
+  const entries = second.chat(10);
+
+  assert.deepEqual(entries.map(entry => entry.id), ['a']);
+  second.close();
 });

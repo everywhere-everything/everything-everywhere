@@ -4,6 +4,7 @@ import type { Connection } from '../../shared/connection.ts';
 import type { CallUsage, ChatEntry, StoryMode } from '../../shared/protocol.ts';
 import PlanProposal from './PlanProposal.vue';
 import Dots from './Dots.vue';
+import Markdown from './Markdown.vue';
 
 // The gamekeeper chat, beside the director. Every answer shows which layer and model handled it and what
 // it cost; the header shows today's spending against the daily cap.
@@ -70,7 +71,8 @@ const MODES: { mode: StoryMode; label: string }[] = [{ mode: 'on', label: 'Run' 
     <ol ref="list" class="messages" aria-live="polite">
       <li v-if="!chat.length" class="hint">Tell the gamekeeper what tonight should be ("30 minutes, three kids, something calm") and it proposes a game. Ask it to steer the story, change the mood or music, or check the Pi. Plain commands like "start", "stop" or "cockpit" cost nothing.</li>
       <li v-for="entry in chat" :key="entry.id" :class="entry.role">
-        <p>{{ entry.text || drafts[entry.id] }}</p>
+        <Markdown v-if="entry.role === 'gamekeeper'" :text="entry.text || drafts[entry.id] || ''" />
+        <p v-else>{{ entry.text || drafts[entry.id] }}</p>
         <div v-if="entry.confirm?.state === 'waiting'" class="levers">
           <button type="button" @click="answer(entry, 'yes')">Yes</button>
           <button type="button" @click="answer(entry, 'no')">No</button>
@@ -78,7 +80,7 @@ const MODES: { mode: StoryMode; label: string }[] = [{ mode: 'on', label: 'Run' 
         <small v-else-if="entry.confirm">{{ { yes: 'You said yes.', no: 'You said no.', expired: 'No answer: not done.', waiting: '' }[entry.confirm.state] }}</small>
         <small v-if="entry.usage">{{ footnote(entry.usage) }}</small>
       </li>
-      <li v-for="(text, id) in drafts" :key="id" class="gamekeeper streaming"><p>{{ text }}</p></li>
+      <li v-for="(text, id) in drafts" :key="id" class="gamekeeper streaming"><Markdown :text="text" /></li>
       <li v-if="thinking && !Object.keys(drafts).length" class="gamekeeper streaming"><Dots label="The gamekeeper is thinking" /></li>
     </ol>
     <PlanProposal />

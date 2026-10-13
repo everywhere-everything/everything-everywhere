@@ -109,7 +109,8 @@ export function openStore(file: string): Store {
     usageByModel: since => models.all(since.toISOString()),
     usageByPurpose: since => purposes.all(since.toISOString()),
     saveChat: entry => { putChat.run(entry.id, entry.at, JSON.stringify(entry)); },
-    chat: limit => readChat.all(limit).map(row => JSON.parse(row.entry) as ChatEntry),
+    // A row that cannot be read is left out rather than taking the server down.
+    chat: limit => readChat.all(limit).flatMap(row => { try { return [JSON.parse(row.entry) as ChatEntry]; } catch { return []; } }),
     clearChat: () => { db.exec('DELETE FROM chat'); },
     close: () => db.close(),
   };
