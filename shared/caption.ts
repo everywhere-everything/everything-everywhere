@@ -1,4 +1,5 @@
 // A small caption at the bottom of the TV for push-to-talk: listening, thinking, and what was heard.
+import { t } from './i18n.ts';
 import type { Hearing } from './push-to-talk.ts';
 
 const SHOW_HEARD_MS = 4000;
@@ -17,10 +18,10 @@ export function showHearing(): (state: Hearing, text?: string) => void {
   return (state, text) => {
     clearTimeout(hide);
     caption.hidden = false;
-    if (state === 'listening') caption.textContent = '🎤 Ik luister…';
+    if (state === 'listening') caption.textContent = t('hearing.listening');
     else if (state === 'thinking') caption.textContent = '🎤 …';
     else {
-      caption.textContent = text ? `Ik hoorde: “${text}”` : 'Ik hoorde niets.';
+      caption.textContent = text ? t('hearing.heard', { text }) : t('hearing.nothing');
       hide = setTimeout(() => { caption.hidden = true; }, SHOW_HEARD_MS);
     }
   };

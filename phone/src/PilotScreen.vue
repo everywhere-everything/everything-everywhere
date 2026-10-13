@@ -3,9 +3,13 @@ import { computed, onBeforeUnmount, ref } from 'vue';
 import { MAX_MALFUNCTION } from '../../shared/protocol.ts';
 import type { CockpitView, Command } from '../../shared/protocol.ts';
 import type { Words } from '../../shared/worlds.ts';
+import { useTranslate } from '../../shared/i18n-vue.ts';
+import { colourName } from '../../shared/i18n.ts';
 
 const props = defineProps<{ view: CockpitView | undefined; words: Words['cockpit']; playing: boolean }>();
 const emit = defineEmits<{ send: [command: Command] }>();
+
+const t = useTranslate();
 
 // Steering by tilting the phone like a yoke, for families without a controller. Sent about fifteen times a
 // second while on; the TV uses it when no controller or keyboard is steering.
@@ -41,19 +45,20 @@ onBeforeUnmount(stopTilt);
 // What the pilot should tell the repairer; the TV shows the same on the dashboard.
 const advice = computed(() => {
   const fault = props.view?.fault;
-  if (!fault) return `The engine is fine. Steer through the ${props.words.rings}!`;
+  if (!fault) return t('pilot.fine', { rings: props.words.rings });
+  const colour = colourName(fault.colour);
   switch (fault.kind) {
-    case 'loose': return `The ${fault.colour} part is loose. Tell them to press ${fault.colour} three times.`;
-    case 'worn': return `The ${fault.colour} part is worn out. Tell them to find something ${fault.colour} and show it to their camera.`;
-    case 'pressure': return 'The pressure is wrong. Watch the gauge and tell them: more, less, stop!';
+    case 'loose': return t('pilot.loose', { colour });
+    case 'worn': return t('pilot.worn', { colour });
+    case 'pressure': return t('pilot.pressure');
   }
 });
 </script>
 
 <template>
   <section class="pilot">
-    <h1>You fly!</h1>
-    <div class="lights" :aria-label="`Malfunction ${view?.malfunction ?? 0} of ${MAX_MALFUNCTION}`">
+    <h1>{{ t('pilot.title') }}</h1>
+    <div class="lights" :aria-label="t('pilot.malfunction', { level: view?.malfunction ?? 0, max: MAX_MALFUNCTION })">
       <span v-for="i in MAX_MALFUNCTION" :key="i" class="light" :class="{ on: (view?.malfunction ?? 0) >= i }" />
     </div>
     <div class="fault" :class="view?.fault?.colour ?? 'fine'">
@@ -62,17 +67,17 @@ const advice = computed(() => {
       <meter v-if="view?.closeness !== null && view?.closeness !== undefined" min="0" max="1" low="0.6" high="0.9" optimum="1" :value="view.closeness" />
     </div>
     <div class="feedback">
-      <button type="button" class="big better" :disabled="!playing" @click="emit('send', { type: 'cockpit-feedback', feeling: 'better' })">👍 Better!</button>
-      <button type="button" class="big worse" :disabled="!playing" @click="emit('send', { type: 'cockpit-feedback', feeling: 'worse' })">👎 Worse!</button>
+      <button type="button" class="big better" :disabled="!playing" @click="emit('send', { type: 'cockpit-feedback', feeling: 'better' })">{{ t('pilot.better') }}</button>
+      <button type="button" class="big worse" :disabled="!playing" @click="emit('send', { type: 'cockpit-feedback', feeling: 'worse' })">{{ t('pilot.worse') }}</button>
     </div>
     <div v-if="secure" class="feedback">
-      <button v-if="!tilting" type="button" class="big" :disabled="!playing" @click="startTilt">🛞 Steer by tilting</button>
+      <button v-if="!tilting" type="button" class="big" :disabled="!playing" @click="startTilt">{{ t('pilot.tilt') }}</button>
       <template v-else>
-        <button type="button" class="big" @click="stopTilt">Stop tilting</button>
-        <button type="button" class="big" @click="relevel">Level here</button>
+        <button type="button" class="big" @click="stopTilt">{{ t('pilot.tiltStop') }}</button>
+        <button type="button" class="big" @click="relevel">{{ t('pilot.tiltLevel') }}</button>
       </template>
     </div>
-    <button type="button" class="horn" :disabled="!playing" @click="emit('send', { type: 'cockpit-horn' })">📯 Toot</button>
+    <button type="button" class="horn" :disabled="!playing" @click="emit('send', { type: 'cockpit-horn' })">{{ t('pilot.toot') }}</button>
     <p class="score">◯ {{ view?.rings ?? 0 }} / {{ view?.goal ?? '…' }}</p>
   </section>
 </template>

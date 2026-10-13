@@ -8,6 +8,8 @@ import { DirectorLink } from '../../../shared/director-link.ts';
 import type { Session } from '../../../shared/protocol.ts';
 import { Narrator } from '../../../shared/narrator.ts';
 import { LookLayer } from '../../../shared/look.ts';
+import { t } from '../../../shared/i18n.ts';
+import type { MessageKey } from '../../../shared/i18n.ts';
 import { PreflightShow } from '../../../shared/preflight-show.ts';
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -27,7 +29,7 @@ let lastTime = 0;
 let lastDiagnostics = 0;
 let lastReport = 0;
 let framesSinceReport = 0;
-let reason = 'Ready when you are.';
+let reason: MessageKey = 'tv.platformer.ready';
 let names: string[] = [];
 let round: number | undefined;
 const director = new DirectorLink('platformer');
@@ -57,7 +59,7 @@ let apiStatus = typeof navigator.getGamepads === 'function'
   ? 'Gamepad API available. Hardware compatibility is pending a real USB test.'
   : 'Gamepad API unavailable. Keyboard fallback is active.';
 
-function setPaused(value: boolean, message = 'Ready when you are.') {
+function setPaused(value: boolean, message: MessageKey = 'tv.platformer.ready') {
   world = pauseWorld(world, value); reason = message; accumulator = 0; keys.clear();
 }
 function restart() { world = restartWorld(world); accumulator = 0; keys.clear(); }
@@ -93,10 +95,10 @@ window.addEventListener('keydown', event => {
 window.addEventListener('keyup', event => keys.delete(event.code));
 // DualSense touchpads register as laptop touchpads; a pinch must not zoom the TV.
 window.addEventListener('wheel', event => { if (event.ctrlKey) event.preventDefault(); }, { passive: false });
-window.addEventListener('blur', () => { setPaused(true, 'The window lost focus. Come back when you’re ready.'); tracker.clear(); });
+window.addEventListener('blur', () => { setPaused(true, 'tv.platformer.blur'); tracker.clear(); });
 document.addEventListener('visibilitychange', () => {
   lastTime = 0; accumulator = 0;
-  if (document.hidden) { setPaused(true, 'The adventure waited while you were away.'); tracker.clear(); }
+  if (document.hidden) { setPaused(true, 'tv.platformer.away'); tracker.clear(); }
 });
 
 function poll() {
@@ -104,7 +106,7 @@ function poll() {
   catch { rawPads = []; apiStatus = 'Gamepad access is blocked. Open the page at http://localhost:8080 on the machine with the USB cable.'; }
   snapshots = tracker.update(rawPads);
   const present = new Set(snapshots.filter(p => p.playable).slice(0, 4).map(p => p.index));
-  if ([...previousIndexes].some(index => !present.has(index))) setPaused(true, 'A controller disconnected. Reconnect it, or continue with the keyboard.');
+  if ([...previousIndexes].some(index => !present.has(index))) setPaused(true, 'tv.platformer.disconnected');
   previousIndexes = present;
   if (waiting()) { if (snapshots.some(p => p.pausePressed || p.buttons.cross.pressed)) startFromTv(); return; }
   if (snapshots.some(p => p.pausePressed)) setPaused(!world.paused);
@@ -151,21 +153,21 @@ function updateUI(time: number) {
   const count = world.active.length;
   get('players').textContent = count ? `${count} × □${pads ? '' : ' · USB: ✕'}` : '□ ? · USB: ✕';
   get('stars').textContent = `◇ ${world.collected.length} / 4`;
-  get('pause').textContent = world.paused ? 'Resume' : 'Pause';
+  get('pause').textContent = world.paused ? t('tv.platformer.resume') : t('tv.platformer.pause');
   get('overlay').hidden = !world.paused && !world.won && !waiting();
   if (waiting()) {
     const [url] = director.directorUrls;
     get('overlay-kicker').textContent = '';
-    get('overlay-title').textContent = director.mode === 'connecting' ? '…' : 'Waiting for the director';
-    get('overlay-message').textContent = url ? `On a laptop, open\n${url}\nor press ✕ to play.` : 'Press ✕ to play.';
+    get('overlay-title').textContent = director.mode === 'connecting' ? '…' : t('tv.platformer.waiting');
+    get('overlay-message').textContent = url ? t('tv.platformer.openOn', { url }) : t('tv.platformer.pressX');
     get('continue').textContent = '▶';
-    get('continue').setAttribute('aria-label', 'Start');
+    get('continue').setAttribute('aria-label', t('tv.platformer.continue'));
   } else if (world.paused || world.won) {
     get('overlay-kicker').textContent = '';
     get('overlay-title').textContent = world.won ? '✓' : 'Ⅱ';
-    get('overlay-message').textContent = world.won ? `◇ ${world.collected.length} / 4` : reason;
+    get('overlay-message').textContent = world.won ? `◇ ${world.collected.length} / 4` : t(reason);
     get('continue').textContent = world.won ? '↻' : '▶';
-    get('continue').setAttribute('aria-label', world.won ? 'Play again' : 'Continue');
+    get('continue').setAttribute('aria-label', world.won ? t('tv.platformer.playAgain') : t('tv.platformer.continue'));
   }
   if (!get('diagnostics').hidden && time - lastDiagnostics > 150) {
     lastDiagnostics = time;

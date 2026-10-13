@@ -225,3 +225,12 @@ test('a plan the parent chose becomes the next chapter, with its own art brief',
   assert.match(claude.asked[1].prompt, /The next chapter must use the game: cockpit/);
   assert.equal(briefs.at(-1), 'Night, stars, soft music.');
 });
+
+test('the storyteller speaks the family\'s language', () => {
+  const dutch = storySystem(NEW_STORY, undefined, 'nl');
+  const english = storySystem(NEW_STORY, undefined, 'en');
+
+  assert.match(dutch, /read aloud on the TV in Dutch/);
+  assert.match(english, /read aloud on the TV in English/);
+  assert.doesNotMatch(english, /jullie/);
+});

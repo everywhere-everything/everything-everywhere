@@ -3,6 +3,7 @@
 import { WIDTH, HEIGHT, RING_RADIUS, DIAL_TOLERANCE } from './world.ts';
 import type { World, Ring } from './world.ts';
 import { MAX_MALFUNCTION, PART_COLOURS } from '../../../shared/protocol.ts';
+import { t } from '../../../shared/i18n.ts';
 import type { PartColour } from '../../../shared/protocol.ts';
 import { INK, PAPER, FONT, noise, inkPath, circlePoints, wash } from '../../../shared/ink.ts';
 
@@ -218,13 +219,13 @@ function drawDashboard(ctx: CanvasRenderingContext2D, world: World, overlay: Ove
   ctx.fillStyle = PAPER; ctx.font = `bold 34px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillText(`◯ ${world.collected} / ${world.settings.goal}`, 840, top + 150);
   ctx.font = `bold 24px ${FONT}`;
-  ctx.fillText(`Pilot: ${overlay.pilotName}`, 840, top + 192);
+  ctx.fillText(t('tv.cockpit.pilot', { name: overlay.pilotName }), 840, top + 192);
   if (overlay.now < overlay.hornUntil) {
     ctx.save(); ctx.translate(1000, 120); ctx.rotate(-0.08);
     wash(ctx, PAPER, 0.95, () => { ctx.beginPath(); ctx.ellipse(0, 0, 150, 60, 0, 0, Math.PI * 2); ctx.fill(); });
     inkPath(ctx, circlePoints(0, 0, 1, 24).map(([px, py]) => [px * 150, py * 60]), 430, 3);
     ctx.fillStyle = INK; ctx.font = `bold 52px ${FONT}`; ctx.textAlign = 'center';
-    ctx.fillText('TOOT!', 0, 4);
+    ctx.fillText(t('tv.cockpit.toot'), 0, 4);
     ctx.restore();
   }
 }

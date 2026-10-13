@@ -2,6 +2,7 @@
 import { WIDTH, HEIGHT, JAR, CATCH_RADIUS } from './world.ts';
 import type { World, Firefly } from './world.ts';
 import type { FireflyColour, FireflyDirection } from '../../../shared/protocol.ts';
+import { t } from '../../../shared/i18n.ts';
 import { INK, PAPER, FONT, noise, inkPath, circlePoints, wash } from '../../../shared/ink.ts';
 
 export const FIREFLY_COLOURS_CSS: Record<FireflyColour, string> = {
@@ -107,7 +108,7 @@ function drawOwl(ctx: CanvasRenderingContext2D, awake: boolean, tick: number) {
     ctx.font = `bold 26px ${FONT}`;
     ctx.fillStyle = PAPER;
     ctx.textAlign = 'center';
-    ctx.fillText('Shh…', x + 90, y - 40);
+    ctx.fillText(t('tv.firefly.shh'), x + 90, y - 40);
   }
 }
 
@@ -183,7 +184,7 @@ export function render(ctx: CanvasRenderingContext2D, world: World, direction: F
     ctx.font = `bold 20px ${FONT}`;
     ctx.fillStyle = PAPER;
     ctx.textAlign = 'center';
-    ctx.fillText('only', WIDTH - 70, HEIGHT - 130);
+    ctx.fillText(t('tv.firefly.only'), WIDTH - 70, HEIGHT - 130);
   }
   ctx.textAlign = 'left';
 }

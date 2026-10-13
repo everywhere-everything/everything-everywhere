@@ -9,6 +9,7 @@ import { pickProvider } from './budget.ts';
 import type { Provider } from './provider.ts';
 import type { ArtDirector } from './art.ts';
 import { DEFAULT_WORLD, describeWorld, type World } from '../../../shared/worlds.ts';
+import { DEFAULT_LANGUAGE, type Language } from '../../../shared/i18n.ts';
 
 export type StorySettings = {
   mode: StoryMode; character: string; setting: string; ages: string;
@@ -54,54 +55,61 @@ const GAME_RULES = `The games on the TV:
 - cockpit: a spacecraft. One player flies through glowing rings (12 to dock at the space station) while the other repairs the engine in the back; wrong repairs make the craft shake.
   Levers: break an engine part, fix everything, swap pilots.`;
 
+// The language the storyteller speaks, named for the model, and how it addresses players without names.
+export const SPOKEN: Record<Language, { name: string; everyone: string }> = {
+  nl: { name: 'Dutch', everyone: '"piloten", "vangers", "spelers" or "jullie"' },
+  en: { name: 'English', everyone: '"pilots", "catchers", "players" or "you all"' },
+};
+
 // Fixed for a campaign (it changes only when the parent edits the character, setting or ages), so it caches.
-export function storySystem(story: Pick<StorySettings, 'character' | 'setting' | 'ages'>, world: World = DEFAULT_WORLD): string {
+export function storySystem(story: Pick<StorySettings, 'character' | 'setting' | 'ages'>, world: World = DEFAULT_WORLD, language: Language = DEFAULT_LANGUAGE): string {
+  const spoken = SPOKEN[language];
   return `You are ${story.character}, the storyteller and game master of the Machine Room: a family game room where \
 children play games on the TV together, with a parent nearby. You run one long campaign that ties the games into a story, \
 chapter by chapter. Every game takes place in the family's world, so the whole story does too.
 ${describeWorld(world)}
-Use the world's names for things (in Dutch when you speak), and its places in the home where they fit.
+Use the world's names for things (in ${spoken.name} when you speak), and its places in the home where they fit.
 The parent's notes on the campaign: ${story.setting} The children are ${story.ages}.
 
 ${GAME_RULES}
 
 How you speak and act:
-- Everything you say is read aloud on the TV in Dutch: short, warm, playful sentences (at most 25 words), easy for young children.
+- Everything you say is read aloud on the TV in ${spoken.name}: short, warm, playful sentences (at most 25 words), easy for young children.
 - Celebrate effort and teamwork; never scold, never frighten, no violence. Tension is fine when it is gentle and soon resolved.
-- Never use, guess or ask for anyone's name; say "piloten", "vangers", "spelers" or "jullie". Never ask for personal details.
+- Never use, guess or ask for anyone's name; say ${spoken.everyone}. Never ask for personal details.
 - Invent your own characters, places and plots; never use characters, places or stories from existing books, films, games or brands.
 - Act only through the moves you are offered. Pull a lever when it makes the story better, not all the time; often the best move is none.
 - The parent may steer you with short notes. Follow them.`;
 }
 
-const CHAPTER_SCHEMA = {
+const chapterSchema = (spoken: string) => ({
   type: 'object', additionalProperties: false,
   required: ['title', 'summary', 'next'],
   properties: {
-    title: { type: 'string', description: 'The campaign\'s title, in Dutch (keep the existing one unless there is none).' },
+    title: { type: 'string', description: `The campaign's title, in ${spoken} (keep the existing one unless there is none).` },
     summary: { type: 'string', description: 'The story so far, in English, at most 150 words, including the chapter just finished.' },
     next: {
       type: 'object', additionalProperties: false,
       required: ['game', 'title', 'goal', 'teaser', 'opening', 'finale', 'beats', 'artBrief'],
       properties: {
         game: { type: 'string', enum: [...GAMES] },
-        title: { type: 'string', description: 'Chapter title, in Dutch.' },
-        goal: { type: 'string', description: 'What the players must do, in story terms, in Dutch, one sentence.' },
-        teaser: { type: 'string', description: 'Said on the TV before the chapter starts: what is coming, in Dutch.' },
-        opening: { type: 'string', description: 'Said when the round starts, in Dutch.' },
-        finale: { type: 'string', description: 'Said when the players win the round, in Dutch.' },
+        title: { type: 'string', description: `Chapter title, in ${spoken}.` },
+        goal: { type: 'string', description: `What the players must do, in story terms, in ${spoken}, one sentence.` },
+        teaser: { type: 'string', description: `Said on the TV before the chapter starts: what is coming, in ${spoken}.` },
+        opening: { type: 'string', description: `Said when the round starts, in ${spoken}.` },
+        finale: { type: 'string', description: `Said when the players win the round, in ${spoken}.` },
         beats: { type: 'array', items: { type: 'string' }, description: 'Two to five story moments you plan for the round, in English, for yourself.' },
         artBrief: { type: 'string', description: 'For the art director, in English, one or two sentences: the mood, time of day, weather and the feel of the music.' },
       },
     },
   },
-};
+});
 
-function beatSchema(moves: readonly string[]) {
+function beatSchema(moves: readonly string[], spoken: string) {
   return {
     type: 'object', additionalProperties: false, required: ['say', 'move', 'why'],
     properties: {
-      say: { type: 'string', description: 'A line for the TV in Dutch, or "" to stay quiet.' },
+      say: { type: 'string', description: `A line for the TV in ${spoken}, or "" to stay quiet.` },
       move: { type: 'string', enum: [...moves] },
       why: { type: 'string', description: 'For the parent, in English, a few words: why this move or line.' },
     },
@@ -170,7 +178,7 @@ export function createStoryteller({ store, providers, session, apply, speak, not
       }
       return undefined;
     }
-    const result = await pick.provider.json({ layer, system: storySystem(read(), session().world), prompt, schema, name, purpose: 'story' });
+    const result = await pick.provider.json({ layer, system: storySystem(read(), session().world, session().language), prompt, schema, name, purpose: 'story' });
     for (const call of result.usage) store.recordUsage(call);
     return result.value;
   }
@@ -190,7 +198,7 @@ ${story.chapter ? `The chapter just finished: ${story.chapter.number}. "${story.
 ${forGame ? `The next chapter must use the game: ${forGame}.` : 'Choose the game for the next chapter; vary the games over the campaign.'}${
   from?.premise ? `\nThe parent chose tonight's plan "${from.title}". Start the chapter from its premise: ${from.premise}` : ''}${steeringText(story)}
 Write the updated summary and the next chapter.`;
-      const value = await ask(2, prompt, CHAPTER_SCHEMA, 'chapter') as { title: string; summary: string; next: Omit<Chapter, 'number' | 'art'> } | undefined;
+      const value = await ask(2, prompt, chapterSchema(SPOKEN[session().language].name), 'chapter') as { title: string; summary: string; next: Omit<Chapter, 'number' | 'art'> } | undefined;
       if (!value?.next || !GAMES.includes(value.next.game)) return;
       const chapter: Chapter = {
         number: story.chapters + 1, game: forGame ?? value.next.game, title: value.next.title.slice(0, 80), goal: value.next.goal.slice(0, 200),
@@ -252,7 +260,7 @@ Choose a short line (or "") and at most one move.`;
       // The plan in play may allow fewer levers than the game has.
       const plan = current.plan?.game === chapter.game ? current.plan : null;
       const moves = MOVES[chapter.game].filter(move => move === 'none' || !plan || plan.levers.includes(move));
-      const value = await ask(1, prompt, beatSchema(moves), `beat-${chapter.game}-${moves.length}`) as { say: string; move: string; why: string } | undefined;
+      const value = await ask(1, prompt, beatSchema(moves, SPOKEN[session().language].name), `beat-${chapter.game}-${moves.length}`) as { say: string; move: string; why: string } | undefined;
       if (!value || session().phase !== 'playing') return;
       const command = moves.includes(value.move) ? moveCommand(chapter.game, value.move) : undefined;
       if (command) apply(command);

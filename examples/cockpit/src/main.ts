@@ -10,6 +10,7 @@ import { QUIET_OUTPUT } from '../../../shared/dualsense.ts';
 import { Narrator } from '../../../shared/narrator.ts';
 import { PushToTalk } from '../../../shared/push-to-talk.ts';
 import { showHearing } from '../../../shared/caption.ts';
+import { t, getLanguage } from '../../../shared/i18n.ts';
 import { pilotSentence } from '../../../shared/phrases.ts';
 import { LookLayer } from '../../../shared/look.ts';
 import type { WorldEvent } from './world.ts';
@@ -75,7 +76,7 @@ director.onSession = (session: Session) => {
   const before = director.session;
   if (before && session.phase === 'playing' && session.round === round && before.cockpit.pilot !== session.cockpit.pilot) {
     const name = session.names[SEATS.indexOf(session.cockpit.pilot)];
-    if (name) narrator.sayText(pilotSentence(name)); else narrator.say('cockpit-swap');
+    if (name) narrator.sayText(pilotSentence(getLanguage(), name)); else narrator.say('cockpit-swap');
   }
   names = session.names;
   if (session.phase === 'waiting') startRequested = false;
@@ -253,15 +254,16 @@ function updateOverlay() {
   if (waiting()) {
     const [directorUrl] = director.directorUrls;
     const [phoneUrl] = director.phoneUrls;
-    get('overlay-title').textContent = director.mode === 'connecting' ? '…' : 'Cockpit';
-    get('overlay-message').textContent = (phoneUrl ? `Phones: ${phoneUrl}\n` : '') + (directorUrl ? `Director: ${directorUrl}\n` : '') + 'Press Options or Enter to blast off.';
+    get('overlay-title').textContent = director.mode === 'connecting' ? '…' : t('tv.title.cockpit');
+    get('overlay-message').textContent = (phoneUrl ? t('tv.waiting.phones', { url: phoneUrl }) : '') + (directorUrl ? t('tv.waiting.director', { url: directorUrl }) : '') + t('tv.waiting.pressOptions');
   } else if (world.landed) {
-    get('overlay-title').textContent = 'Docked!';
-    get('overlay-message').textContent = `Through all ${world.settings.goal} rings to the space station, engine and all.`;
+    get('overlay-title').textContent = t('tv.cockpit.won');
+    get('overlay-message').textContent = t('tv.cockpit.wonMessage', { goal: world.settings.goal });
   } else {
     get('overlay-title').textContent = 'Ⅱ';
     get('overlay-message').textContent = '';
   }
+  get('connect').textContent = t('tv.connect');
   get('connect').hidden = !pads.available || pads.pads.length > 0;
 }
 

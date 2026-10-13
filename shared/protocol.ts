@@ -2,6 +2,7 @@ import type { Connected, Inventory } from './capabilities.ts';
 import type { GamePlan, Parameters } from './plans.ts';
 import type { World, WorldSummary } from './worlds.ts';
 import type { CheckedPart, Preflight, PreflightReport } from './preflight.ts';
+import type { Language } from './i18n.ts';
 
 // Messages between the Pi's session server, the TV, the director, the kids' phones and the Pico panel.
 export const MAX_PLAYERS = 4;
@@ -53,7 +54,7 @@ export type CockpitView = {
 };
 export const MAX_MALFUNCTION = 3;
 
-// The TV narrator speaks Dutch. ElevenLabs only ever receives the fixed sentences in shared/phrases.ts.
+// The TV narrator speaks the family's language. ElevenLabs only ever receives the fixed sentences in shared/phrases.ts.
 export type VoiceEngine = 'elevenlabs' | 'piper';
 export type VoiceSetting = { narrator: 'on' | 'off'; engine: VoiceEngine };
 // Whether the gamekeeper starts music when a round starts and stops it when the round stops.
@@ -83,6 +84,8 @@ export type Phase = 'waiting' | 'preflight' | 'playing';
 // `round` grows on every start, so the TV can tell a fresh start from a repeated state message.
 export type Session = { game: Game; phase: Phase; round: number; names: string[]; firefly: FireflyDirection; cockpit: CockpitDirection;
   voice: VoiceSetting; music: MusicSetting; look: Look; plan: ActivePlan | null;
+  // The language of the phones and the TV, and of the narrator's fixed sentences.
+  language: Language;
   // The family's active world: every game and screen takes on its look and words.
   world: World;
   // Set while the phase is `preflight`.
@@ -117,6 +120,7 @@ export type Command =
   | { type: 'cockpit-view'; view: CockpitView }
   | { type: 'voice-narrator'; narrator: 'on' | 'off' }
   | { type: 'voice-engine'; engine: VoiceEngine }
+  | { type: 'set-language'; language: Language }
   // Music is chosen by the gamekeeper; the parent can resume, stop, change the volume, and shape each world's songs.
   | { type: 'music-resume' }
   | { type: 'music-pause' }

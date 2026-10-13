@@ -32,11 +32,11 @@ const dataDir = process.env.DATA_DIR ?? '.local/data';
 await mkdir(dataDir, { recursive: true });
 const store = openStore(path.join(dataDir, 'machine-room.db'));
 const env = (name: string) => process.env[name] || undefined;
-const piperBin = env('PIPER_BIN'), piperVoice = env('PIPER_VOICE');
+const piperBin = env('PIPER_BIN'), piperVoice = env('PIPER_VOICE'), piperVoiceEnglish = env('PIPER_VOICE_EN');
 const whisperBin = env('WHISPER_BIN'), whisperModel = env('WHISPER_MODEL');
 const speech = createSpeech({
   cacheDir: path.join(dataDir, 'voice'),
-  piper: piperBin && piperVoice ? { bin: piperBin, voice: piperVoice } : undefined,
+  piper: piperBin && piperVoice ? { bin: piperBin, voices: { nl: piperVoice, en: piperVoiceEnglish ?? piperVoice } } : undefined,
   elevenlabs: () => store.get('elevenlabs'),
 });
 const listener = createListener({ whisper: whisperBin && whisperModel ? { bin: whisperBin, model: whisperModel } : undefined });

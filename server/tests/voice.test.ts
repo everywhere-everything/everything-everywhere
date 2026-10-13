@@ -35,7 +35,7 @@ test('a fixed sentence comes from ElevenLabs once and from the cache after that'
 
   assert.equal(first?.type, 'audio/mpeg');
   assert.equal(second?.body.toString(), 'mp3');
-  assert.deepEqual(calls, [PHRASES['cockpit-fixed']]);
+  assert.deepEqual(calls, [PHRASES.nl['cockpit-fixed']]);
 });
 
 test('when ElevenLabs fails, Piper speaks and the cloud is marked as failing', async t => {
@@ -46,7 +46,7 @@ test('when ElevenLabs fails, Piper speaks and the cloud is marked as failing', a
   const audio = await speech.phrase('cockpit-start', 'elevenlabs');
 
   assert.equal(audio?.type, 'audio/wav');
-  assert.deepEqual(spoken, [PHRASES['cockpit-start']]);
+  assert.deepEqual(spoken, [PHRASES.nl['cockpit-start']]);
   assert.equal(speech.status().elevenlabs, 'failing');
 });
 
@@ -119,4 +119,27 @@ test('a storyteller line goes to ElevenLabs unless it holds a player name', asyn
   assert.equal(named?.type, 'audio/wav');
   assert.deepEqual(calls, ['De sterren fonkelen boven het ruimtestation.']);
   assert.deepEqual(spoken, ['Goed gevlogen, pip!']);
+});
+
+test('each language is spoken by its own Piper voice and its own sentences', async t => {
+  const cacheDir = await folder(t);
+  const used: string[] = [];
+  const runPiper = async (text: string, out: string, language: string) => { used.push(`${language}:${text}`); await writeFile(out, 'wav'); };
+  const speech = createSpeech({ cacheDir, runPiper });
+
+  await speech.phrase('cockpit-fixed', 'piper', 'en');
+  await speech.phrase('cockpit-fixed', 'piper', 'nl');
+  await speech.say('Pip is now flying the spaceship.', 'en');
+
+  assert.deepEqual(used, ['en:Fixed! Well done.', 'nl:Gerepareerd! Goed gedaan.', 'en:Pip is now flying the spaceship.']);
+});
+
+test('speech recognition is told the language to listen for', async t => {
+  const heard: string[] = [];
+  const listener = createListener({ runWhisper: async (_file, language) => { heard.push(language); return 'hello'; } });
+
+  await listener.transcribe(Buffer.from('wav'), 'en');
+  await listener.transcribe(Buffer.from('wav'));
+
+  assert.deepEqual(heard, ['en', 'nl']);
 });

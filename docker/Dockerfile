@@ -6,7 +6,7 @@ COPY package.json yarn.lock ./
 # Only runtime dependencies: the Stream Deck library and its native HID addon, which ships prebuilt for linux-arm64.
 RUN npx --yes yarn@1.22.22 install --production --frozen-lockfile --ignore-scripts --non-interactive && rm -rf /root/.npm /usr/local/share/.cache
 
-# Speech: Piper speaks Dutch offline, whisper.cpp recognises it. Every download is pinned and checked.
+# Speech: Piper speaks Dutch and English offline, whisper.cpp recognises both. Every download is pinned and checked.
 FROM debian:trixie-slim AS voice
 RUN apt-get update && apt-get install --yes --no-install-recommends ca-certificates curl git cmake make g++ && rm -rf /var/lib/apt/lists/*
 WORKDIR /opt
@@ -19,6 +19,12 @@ RUN mkdir -p /opt/piper-voices && cd /opt/piper-voices \
  && curl -fsSL -o nl_NL-alex-medium.onnx.json "$VOICES/nl_NL-alex-medium.onnx.json" \
  && printf '%s\n' "22f0497c4d895a09fbc6a469459aa8954ea0955d3c6e19dbcc2e23acbb93e30b  nl_NL-alex-medium.onnx" \
     "9ea643871742c038511b6aaf20e6fc098a78a11968122d2f6ca3e50403423f95  nl_NL-alex-medium.onnx.json" | sha256sum -c -
+ARG VOICES_EN=https://huggingface.co/rhasspy/piper-voices/resolve/c10ece1aade47bb51c153c893d14e5bf8e5b7117/en/en_GB/alba/medium
+RUN cd /opt/piper-voices \
+ && curl -fsSL -o en_GB-alba-medium.onnx "$VOICES_EN/en_GB-alba-medium.onnx" \
+ && curl -fsSL -o en_GB-alba-medium.onnx.json "$VOICES_EN/en_GB-alba-medium.onnx.json" \
+ && printf '%s\n' "401369c4a81d09fdd86c32c5c864440811dbdcc66466cde2d64f7133a66ad03b  en_GB-alba-medium.onnx" \
+    "aa965a2f02ecced632c2694e1fc72bbff6d65f265fab567ca945918c73dd89f4  en_GB-alba-medium.onnx.json" | sha256sum -c -
 # Built for the Pi 5's Cortex-A76 rather than the Mac's own CPU, whose extra instructions the Pi lacks.
 RUN git clone --depth 1 --branch v1.9.4 https://github.com/ggml-org/whisper.cpp /opt/whisper.cpp-src \
  && cmake -S /opt/whisper.cpp-src -B /opt/whisper.cpp-src/build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
@@ -40,7 +46,7 @@ COPY package.json ./
 COPY dist ./dist
 ARG RELEASE
 ENV PORT=8080 NODE_ENV=production RELEASE=${RELEASE} \
-    PIPER_BIN=/opt/piper/piper PIPER_VOICE=/opt/piper-voices/nl_NL-alex-medium.onnx \
+    PIPER_BIN=/opt/piper/piper PIPER_VOICE=/opt/piper-voices/nl_NL-alex-medium.onnx PIPER_VOICE_EN=/opt/piper-voices/en_GB-alba-medium.onnx \
     WHISPER_BIN=/opt/whisper/whisper-cli WHISPER_MODEL=/opt/whisper/ggml-base-q5_1.bin
 USER node
 EXPOSE 8080 8443

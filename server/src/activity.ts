@@ -1,6 +1,7 @@
 // What goes into the activity log, in plain words. Entries never hold keys, player names or anything a
 // child said: a rename says which player, not the new name.
 import { GAME_TITLES } from '../../shared/protocol.ts';
+import { LANGUAGE_NAMES } from '../../shared/i18n.ts';
 import type { ActivityKind, Command, EngineState, Game, Session } from '../../shared/protocol.ts';
 
 export type Note = { kind: ActivityKind; message: string };
@@ -16,6 +17,7 @@ export function describeCommand(command: Command, before: Session, after: Sessio
     case 'rename': return after !== before ? { kind: 'game', message: `Player ${command.slot + 1} renamed` } : undefined;
     case 'voice-narrator': return after !== before ? { kind: 'voice', message: `Narrator ${command.narrator}` } : undefined;
     case 'voice-engine': return after !== before ? { kind: 'voice', message: `Narrator voice: ${command.engine === 'piper' ? 'Piper' : 'ElevenLabs'}` } : undefined;
+    case 'set-language': return after !== before ? { kind: 'setup', message: `Language: ${LANGUAGE_NAMES[command.language]}` } : undefined;
     case 'music-auto': return after !== before ? { kind: 'music', message: `Music with each round: ${command.auto}` } : undefined;
     case 'music-keep': return { kind: 'music', message: `Song kept for this world: ${command.song.title}` };
     case 'setup-elevenlabs': return { kind: 'setup', message: command.apiKey ? `ElevenLabs key saved (…${command.apiKey.slice(-4)}), voice ${command.voiceId}` : `ElevenLabs voice set to ${command.voiceId}` };

@@ -5,25 +5,26 @@ import { spawn } from 'node:child_process';
 import { access, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { PHRASES } from '../../shared/phrases.ts';
+import { PHRASES, phraseText } from '../../shared/phrases.ts';
+import { DEFAULT_LANGUAGE, LANGUAGES, type Language } from '../../shared/i18n.ts';
 import type { EngineState, VoiceEngine } from '../../shared/protocol.ts';
 
 export type Audio = { body: Buffer; type: 'audio/mpeg' | 'audio/wav' };
 export type ElevenLabs = { apiKey: string; voiceId: string; model: string };
 export type SpeechOptions = {
   cacheDir: string;
-  piper?: { bin: string; voice: string };
+  piper?: { bin: string; voices: Record<Language, string> };
   // Read on every use, so a key saved in the director's setup page takes effect straight away.
   elevenlabs?: () => ElevenLabs | undefined;
   fetch?: typeof fetch;
   // Turns text into a WAV file at `out`; replaced in tests.
-  runPiper?: (text: string, out: string) => Promise<void>;
+  runPiper?: (text: string, out: string, language: Language) => Promise<void>;
 };
 export type Speech = {
-  phrase: (id: string, engine: VoiceEngine) => Promise<Audio | undefined>;
-  say: (text: string) => Promise<Audio | undefined>;
+  phrase: (id: string, engine: VoiceEngine, language?: Language) => Promise<Audio | undefined>;
+  say: (text: string, language?: Language) => Promise<Audio | undefined>;
   // A storyteller line: ElevenLabs when chosen and the line holds none of `names`, otherwise Piper.
-  line: (text: string, engine: VoiceEngine, names: string[]) => Promise<Audio | undefined>;
+  line: (text: string, engine: VoiceEngine, names: string[], language?: Language) => Promise<Audio | undefined>;
   warm: (engine: VoiceEngine) => Promise<void>;
   status: () => { piper: EngineState; elevenlabs: EngineState };
 };
@@ -56,9 +57,9 @@ export function elevenLabsRequest(settings: ElevenLabs, text: string): { url: st
   };
 }
 
-function piperRunner(bin: string, voice: string) {
-  return (text: string, out: string) => new Promise<void>((resolve, reject) => {
-    const child = spawn(bin, ['--model', voice, '--output_file', out], { stdio: ['pipe', 'ignore', 'ignore'] });
+function piperRunner(bin: string, voices: Record<Language, string>) {
+  return (text: string, out: string, language: Language) => new Promise<void>((resolve, reject) => {
+    const child = spawn(bin, ['--model', voices[language], '--output_file', out], { stdio: ['pipe', 'ignore', 'ignore'] });
     child.on('error', reject);
     child.on('exit', code => (code === 0 ? resolve() : reject(new Error(`piper exited with ${code}`))));
     child.stdin.end(text);
@@ -66,9 +67,16 @@ function piperRunner(bin: string, voice: string) {
 }
 
 export function createSpeech({ cacheDir, piper, elevenlabs, fetch: fetcher = fetch, runPiper }: SpeechOptions): Speech {
-  const speak = runPiper ?? (piper ? piperRunner(piper.bin, piper.voice) : undefined);
+  const speak = runPiper ?? (piper ? piperRunner(piper.bin, piper.voices) : undefined);
   let piperState: EngineState = speak ? 'ready' : 'missing';
-  if (piper && !runPiper) void Promise.all([exists(piper.bin), exists(piper.voice)]).then(found => { if (found.includes(false)) piperState = 'missing'; });
+  // Piper is ready when its program and the default language's voice are there; a missing voice for another
+  // language only silences that language.
+  const voiceFound = new Map<Language, boolean>(LANGUAGES.map(language => [language, true]));
+  if (piper && !runPiper) {
+    void exists(piper.bin).then(found => { if (!found) piperState = 'missing'; });
+    for (const language of LANGUAGES) void exists(piper.voices[language]).then(found => { voiceFound.set(language, found); });
+  }
+  const piperReady = (language: Language) => piperState === 'ready' && voiceFound.get(language) !== false;
   let cloudFailedAt: number | undefined;
   let cloudSettings = '';
   const cloudState = (): EngineState => {
@@ -87,12 +95,12 @@ export function createSpeech({ cacheDir, piper, elevenlabs, fetch: fetcher = fet
     return next;
   };
 
-  async function piperAudio(text: string): Promise<Buffer> {
-    if (!speak || piperState === 'missing') throw new Error('Piper is not available');
+  async function piperAudio(text: string, language: Language): Promise<Buffer> {
+    if (!speak || !piperReady(language)) throw new Error('Piper is not available');
     const dir = await mkdtemp(path.join(tmpdir(), 'machine-room-piper-'));
     try {
       const out = path.join(dir, 'speech.wav');
-      await serial(() => speak(text, out));
+      await serial(() => speak(text, out, language));
       return await readFile(out);
     } finally {
       await rm(dir, { recursive: true, force: true });
@@ -123,9 +131,9 @@ export function createSpeech({ cacheDir, piper, elevenlabs, fetch: fetcher = fet
     }));
   }
 
-  async function phrase(id: string, engine: VoiceEngine): Promise<Audio | undefined> {
-    if (!Object.hasOwn(PHRASES, id)) return undefined;
-    const text = PHRASES[id];
+  async function phrase(id: string, engine: VoiceEngine, language: Language = DEFAULT_LANGUAGE): Promise<Audio | undefined> {
+    const text = phraseText(language, id);
+    if (text === undefined) return undefined;
     if (engine === 'elevenlabs' && cloudState() === 'ready') {
       try {
         const body = await cloud(text);
@@ -135,21 +143,21 @@ export function createSpeech({ cacheDir, piper, elevenlabs, fetch: fetcher = fet
         cloudFailedAt = Date.now();
       }
     }
-    if (piperState !== 'ready') return undefined;
-    const file = path.join(cacheDir, 'piper', `${hash(piper?.voice ?? 'test', text)}.wav`);
-    try { return { body: await cached(file, () => piperAudio(text)), type: 'audio/wav' }; } catch { return undefined; }
+    if (!piperReady(language)) return undefined;
+    const file = path.join(cacheDir, 'piper', `${hash(piper?.voices[language] ?? `test-${language}`, text)}.wav`);
+    try { return { body: await cached(file, () => piperAudio(text, language)), type: 'audio/wav' }; } catch { return undefined; }
   }
 
   // Names are only ever in memory: generated into a temporary folder that is removed straight away.
-  async function say(text: string): Promise<Audio | undefined> {
+  async function say(text: string, language: Language = DEFAULT_LANGUAGE): Promise<Audio | undefined> {
     const clean = text.replace(/[\p{C}]+/gu, ' ').trim().slice(0, MAX_SAY_LENGTH);
-    if (!clean || piperState !== 'ready') return undefined;
-    try { return { body: await piperAudio(clean), type: 'audio/wav' }; } catch { return undefined; }
+    if (!clean || !piperReady(language)) return undefined;
+    try { return { body: await piperAudio(clean, language), type: 'audio/wav' }; } catch { return undefined; }
   }
 
   // Storyteller lines may go to ElevenLabs (decision 58) but never with a player's name in them; those
   // are spoken by Piper and, like `say`, never written to disk.
-  async function line(text: string, engine: VoiceEngine, names: string[]): Promise<Audio | undefined> {
+  async function line(text: string, engine: VoiceEngine, names: string[], language: Language = DEFAULT_LANGUAGE): Promise<Audio | undefined> {
     const clean = text.replace(/[\p{C}]+/gu, ' ').trim().slice(0, MAX_LINE_LENGTH);
     if (!clean) return undefined;
     if (engine === 'elevenlabs' && cloudState() === 'ready' && !mentions(clean, names)) {
@@ -161,13 +169,13 @@ export function createSpeech({ cacheDir, piper, elevenlabs, fetch: fetcher = fet
         cloudFailedAt = Date.now();
       }
     }
-    if (piperState !== 'ready') return undefined;
-    try { return { body: await piperAudio(clean), type: 'audio/wav' }; } catch { return undefined; }
+    if (!piperReady(language)) return undefined;
+    try { return { body: await piperAudio(clean, language), type: 'audio/wav' }; } catch { return undefined; }
   }
 
   // Makes every fixed sentence ahead of time, so narration is instant during play.
   async function warm(engine: VoiceEngine): Promise<void> {
-    for (const id of Object.keys(PHRASES)) await phrase(id, engine);
+    for (const language of LANGUAGES) for (const id of Object.keys(PHRASES[language])) await phrase(id, engine, language);
   }
 
   return { phrase, say, line, warm, status: () => ({ piper: piperState, elevenlabs: cloudState() }) };

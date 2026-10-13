@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyCommand, cleanName, createSession, parseCommand } from '../src/session.ts';
+import { applyCommand, cleanName, createSession, familyOf, parseCommand, restoreSession } from '../src/session.ts';
 
 test('a new session waits for the director with unnamed players', () => {
   const session = createSession();
@@ -206,4 +206,19 @@ test('a stop during the preflight goes back to waiting', () => {
   assert.equal(preflight.phase, 'preflight');
   assert.equal(stopped.phase, 'waiting');
   assert.equal(stopped.preflight, null);
+});
+
+test('the language is chosen by the director, survives a change of game and a restart, and refuses unknown languages', () => {
+  const english = parseCommand({ type: 'set-language', language: 'en' });
+  const unknown = parseCommand({ type: 'set-language', language: 'klingon' });
+
+  const chosen = applyCommand(createSession(), english!);
+  const switched = applyCommand(chosen, { type: 'select-game', game: 'cockpit' });
+  const restored = restoreSession(familyOf(switched));
+
+  assert.equal(createSession().language, 'nl');
+  assert.equal(unknown, undefined);
+  assert.equal(switched.language, 'en');
+  assert.equal(restored.language, 'en');
+  assert.equal(restoreSession({ game: 'platformer', names: [], voice: null, music: null, language: 'xx' }).language, 'nl');
 });

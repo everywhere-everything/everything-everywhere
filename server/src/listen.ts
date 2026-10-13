@@ -5,13 +5,14 @@ import { access, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { EngineState } from '../../shared/protocol.ts';
+import { DEFAULT_LANGUAGE, type Language } from '../../shared/i18n.ts';
 
 export type ListenOptions = {
   whisper?: { bin: string; model: string };
   // Turns a WAV file into whisper's printed output; replaced in tests.
-  runWhisper?: (file: string) => Promise<string>;
+  runWhisper?: (file: string, language: Language) => Promise<string>;
 };
-export type Listener = { transcribe: (wav: Buffer) => Promise<string>; status: () => EngineState };
+export type Listener = { transcribe: (wav: Buffer, language?: Language) => Promise<string>; status: () => EngineState };
 
 export const MAX_RECORDING_BYTES = 16000 * 2 * 15 + 44; // fifteen seconds of 16 kHz, 16-bit mono WAV
 
@@ -24,8 +25,8 @@ export function parseWhisper(output: string): string {
 }
 
 function whisperRunner(bin: string, model: string) {
-  return (file: string) => new Promise<string>((resolve, reject) => {
-    execFile(bin, ['-m', model, '-l', 'nl', '-nt', '-np', '-t', '4', '-f', file], { timeout: 30_000, maxBuffer: 1 << 20 },
+  return (file: string, language: Language) => new Promise<string>((resolve, reject) => {
+    execFile(bin, ['-m', model, '-l', language, '-nt', '-np', '-t', '4', '-f', file], { timeout: 30_000, maxBuffer: 1 << 20 },
       (error, stdout) => (error ? reject(error) : resolve(stdout)));
   });
 }
@@ -37,14 +38,14 @@ export function createListener({ whisper, runWhisper }: ListenOptions): Listener
   // One recording at a time: whisper uses every core of the Pi while it works.
   let queue: Promise<unknown> = Promise.resolve();
 
-  async function transcribe(wav: Buffer): Promise<string> {
+  async function transcribe(wav: Buffer, language: Language = DEFAULT_LANGUAGE): Promise<string> {
     if (!run || state === 'missing') throw new Error('Speech recognition is not available');
     const work = async () => {
       const dir = await mkdtemp(path.join(tmpdir(), 'machine-room-listen-'));
       try {
         const file = path.join(dir, 'speech.wav');
         await writeFile(file, wav);
-        return parseWhisper(await run(file));
+        return parseWhisper(await run(file, language));
       } finally {
         await rm(dir, { recursive: true, force: true });
       }

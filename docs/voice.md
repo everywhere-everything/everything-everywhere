@@ -1,6 +1,6 @@
 # Voice
 
-Status: **decided for the prototype** (decision 52). Dutch throughout. The first version is a **TV narrator**; speech recognition is wired up as a microphone check and does nothing else yet.
+Status: **decided for the prototype** (decision 52). Dutch or English, one language for the whole room (decision 69), chosen on the setup page; Dutch is the default. The first version is a **TV narrator**; speech recognition is wired up as a microphone check and does nothing else yet.
 
 ## Narrator
 
@@ -9,7 +9,7 @@ The TV games say what happens: the cockpit's countdown, each fault ("Het rode on
 | Voice | Where | Used for |
 | --- | --- | --- |
 | ElevenLabs | Cloud | The fixed sentences in `shared/phrases.ts` (made once and cached in the Pi's data folder, so after the first time they work offline and cost nothing), and the [storyteller](gamekeeper.md)'s own lines (decision 58). Never a line with a player's name, nothing a child said |
-| Piper (`nl_NL-alex-medium`) | On the Pi | Everything else (sentences with a player's name), and every sentence when ElevenLabs is off, not set up or failing |
+| Piper (`nl_NL-alex-medium` for Dutch, `en_GB-alba-medium` for English) | On the Pi | Everything else (sentences with a player's name), and every sentence when ElevenLabs is off, not set up or failing |
 
 The **Voice** panel on the director's setup page turns the narrator on or off, picks the voice, plays a test sentence on the laptop, and shows whether Piper, ElevenLabs and speech recognition are ready. M on the TV mutes sound and narrator together. At start-up the server makes every fixed sentence ahead of time (ElevenLabs first, then Piper), so narration plays straight away.
 
@@ -24,11 +24,15 @@ The cache is per voice and model, so a new voice ID gets new recordings; old one
 
 ## Speech recognition (push-to-talk)
 
-Hold a DualSense's **mute button** at the TV (or V on a keyboard) and speak; let go to finish. The mute light glows while listening. The TV records from the controller's own microphone (the input named "DualSense"/"Wireless Controller"; otherwise the default microphone), at most 14 seconds, and posts it to the Pi. whisper.cpp (`ggml-base-q5_1`, Dutch) turns it into text. The text shows on the TV ("Ik hoorde: …") and in the Voice panel on the setup page for a minute, and is then forgotten.
+Hold a DualSense's **mute button** at the TV (or V on a keyboard) and speak; let go to finish. The mute light glows while listening. The TV records from the controller's own microphone (the input named "DualSense"/"Wireless Controller"; otherwise the default microphone), at most 14 seconds, and posts it to the Pi. whisper.cpp (`ggml-base-q5_1`, told the room's language) turns it into text. The text shows on the TV ("Ik hoorde: …") and in the Voice panel on the setup page for a minute, and is then forgotten.
 
 Privacy: the recording exists in the TV page's memory and, while whisper reads it, in a temporary file in the container's memory-only `/tmp`. Neither the audio nor the text is stored, logged or sent anywhere else (AGENTS.md rule 7). The kiosk is allowed the microphone by Chromium policy (`AudioCaptureAllowedUrls`, written by `--setup`).
 
 Recognised speech does not control anything yet. Next steps the user can choose: a voice menu ("start", "volgende spel", "muziek aan"), or words as game input.
+
+## Language
+
+The Voice panel's language choice (`Session.language`) picks the sentences in `shared/phrases.ts`, the Piper voice, the language whisper listens for, and the language the storyteller and art director are told to write in. ElevenLabs caches each sentence by its text, so English sentences are made once on the first use (or when the key is saved). The one ElevenLabs voice ID covers both languages only if that voice speaks English well with the multilingual model; otherwise choose Piper for English until a second voice ID is added. Not yet tested on the Pi: the English voice, English recognition, the image size (about 65 MB more).
 
 ## Code
 

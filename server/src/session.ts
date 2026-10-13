@@ -5,6 +5,7 @@ import { DEVICE_KINDS, type Inventory } from '../../shared/capabilities.ts';
 import { checkPlan } from '../../shared/plans.ts';
 import { BUILT_IN_WORLDS, DEFAULT_WORLD, checkWorld, type World } from '../../shared/worlds.ts';
 import { PREFLIGHT_PARTS } from '../../shared/preflight.ts';
+import { DEFAULT_LANGUAGE, isLanguage } from '../../shared/i18n.ts';
 
 export const DEFAULT_ELEVENLABS_MODEL = 'eleven_multilingual_v2';
 // Keys and IDs are single words of letters, digits and a few separators.
@@ -16,6 +17,7 @@ export function createSession(): Session {
     firefly: { rain: false, owl: false, only: null, releases: 0 },
     cockpit: { pilot: 'left', breaks: 0, fixes: 0 },
     voice: { narrator: 'on', engine: 'elevenlabs' },
+    language: DEFAULT_LANGUAGE,
     music: { auto: 'on' },
     look: USUAL_LOOK,
     plan: null,
@@ -93,6 +95,7 @@ export function parseCommand(raw: unknown): Command | undefined {
   if (message.type === 'voice-engine' && (message.engine === 'elevenlabs' || message.engine === 'piper')) {
     return { type: 'voice-engine', engine: message.engine };
   }
+  if (message.type === 'set-language' && isLanguage(message.language)) return { type: 'set-language', language: message.language };
   if (message.type === 'music-resume' || message.type === 'music-pause' || message.type === 'music-ban-current') return { type: message.type };
   if (message.type === 'music-volume' && Number.isFinite(message.percent)) {
     return { type: 'music-volume', percent: Math.round(Math.max(0, Math.min(100, message.percent as number))) };
@@ -329,6 +332,7 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'art-reset': return session.look === USUAL_LOOK ? session : { ...session, look: USUAL_LOOK };
     case 'voice-narrator': return session.voice.narrator === command.narrator ? session : { ...session, voice: { ...session.voice, narrator: command.narrator } };
     case 'voice-engine': return session.voice.engine === command.engine ? session : { ...session, voice: { ...session.voice, engine: command.engine } };
+    case 'set-language': return session.language === command.language ? session : { ...session, language: command.language };
     case 'music-auto': return session.music.auto === command.auto ? session : { ...session, music: { auto: command.auto } };
     case 'cockpit-swap': return { ...session, cockpit: { ...session.cockpit, pilot: session.cockpit.pilot === 'left' ? 'right' : 'left' } };
     case 'cockpit-break': return { ...session, cockpit: { ...session.cockpit, breaks: session.cockpit.breaks + 1 } };
@@ -336,8 +340,8 @@ export function applyCommand(session: Session, command: Command): Session {
     // A new game starts at its own waiting screen, with the director's levers reset; names and settings stay.
     case 'select-game': {
       if (session.game === command.game) return session;
-      const { names, round, voice, music, world } = session;
-      return { ...createSession(), game: command.game, names, round, voice, music, world };
+      const { names, round, voice, music, world, language } = session;
+      return { ...createSession(), game: command.game, names, round, voice, music, world, language };
     }
     case 'firefly-release': return { ...session, firefly: { ...session.firefly, releases: session.firefly.releases + 1 } };
     case 'firefly-rain': return session.firefly.rain === command.on ? session : { ...session, firefly: { ...session.firefly, rain: command.on } };
@@ -354,11 +358,11 @@ export function applyCommand(session: Session, command: Command): Session {
 // The family's part of the session (game, names, voice and music settings) is kept in the database;
 // a restart begins at the waiting screen with those restored. Anything odd is ignored.
 export function familyOf(session: Session) {
-  return { game: session.game, names: session.names, voice: session.voice, music: session.music, plan: session.plan, world: session.world.id };
+  return { game: session.game, names: session.names, language: session.language, voice: session.voice, music: session.music, plan: session.plan, world: session.world.id };
 }
 
 // `worlds` is the shelf the saved world id is looked up on.
-export function restoreSession(saved: { game: string; names: string[]; voice: unknown; music: unknown; plan?: unknown; world?: unknown } | undefined, worlds: World[] = BUILT_IN_WORLDS): Session {
+export function restoreSession(saved: { game: string; names: string[]; language?: unknown; voice: unknown; music: unknown; plan?: unknown; world?: unknown } | undefined, worlds: World[] = BUILT_IN_WORLDS): Session {
   const fresh = createSession();
   if (!saved) return fresh;
   const game = GAMES.find(item => item === saved.game) ?? fresh.game;
@@ -367,6 +371,7 @@ export function restoreSession(saved: { game: string; names: string[]; voice: un
   const music = saved.music as Record<string, unknown> | null;
   return {
     ...fresh, game, names,
+    language: isLanguage(saved.language) ? saved.language : fresh.language,
     voice: {
       narrator: voice?.narrator === 'off' ? 'off' : 'on',
       engine: voice?.engine === 'piper' ? 'piper' : 'elevenlabs',

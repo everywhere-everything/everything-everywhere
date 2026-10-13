@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watchEffect } from 'vue';
 import { SEATS } from '../../shared/protocol.ts';
 import type { Feeling, Seat } from '../../shared/protocol.ts';
 import { useConnection } from '../../shared/connection.ts';
@@ -9,6 +9,7 @@ import PilotScreen from './PilotScreen.vue';
 import RepairScreen from './RepairScreen.vue';
 import PreflightFlash from './PreflightFlash.vue';
 import { readySoundOnTouch } from '../../shared/tune.ts';
+import { provideTranslate } from '../../shared/i18n-vue.ts';
 
 // The preflight's tune can only play once the phone has been touched.
 readySoundOnTouch();
@@ -28,6 +29,9 @@ function choose(value: Seat | undefined) {
   try { if (value) localStorage.setItem(SEAT_KEY, value); else localStorage.removeItem(SEAT_KEY); } catch { /* private mode */ }
   if (value) send({ type: 'hello', device: 'phone', seat: value });
 }
+
+const t = provideTranslate(() => session.value?.language);
+watchEffect(() => { document.documentElement.lang = session.value?.language ?? 'nl'; });
 
 const role = computed(() => (session.value?.cockpit.pilot === seat.value ? 'pilot' : 'repair'));
 const inCockpit = computed(() => session.value?.game === 'cockpit');
@@ -49,13 +53,13 @@ onInput(input => {
 <template>
   <main :class="role">
     <p v-if="link !== 'connected'" class="banner" role="status">
-      {{ link === 'connecting' ? 'Finding the Machine Room…' : 'Lost the Machine Room. Trying again…' }}
+      {{ link === 'connecting' ? t('link.connecting') : t('link.lost') }}
     </p>
 
     <section v-if="!seat" class="seats">
-      <h1>Which seat are you in?</h1>
+      <h1>{{ t('seat.which') }}</h1>
       <button v-for="item in SEATS" :key="item" class="big" type="button" @click="choose(item)">
-        {{ item === 'left' ? '◀ Left seat' : 'Right seat ▶' }}
+        {{ item === 'left' ? t('seat.left') : t('seat.right') }}
       </button>
     </section>
 
@@ -64,15 +68,15 @@ onInput(input => {
     <section v-else-if="!inCockpit" class="idle">
       <MotifSky v-if="session" :motif="session.world.motif" :ink="session.world.palette.ink" :accent="session.world.palette.accent" />
       <h1 v-if="session" class="world-name">{{ session.world.name }}</h1>
-      <p>Waiting for the {{ words.title }} game…</p>
+      <p>{{ t('phone.waiting', { title: words.title }) }}</p>
     </section>
 
     <PilotScreen v-else-if="role === 'pilot'" :view="view" :words="words" :playing="session?.phase === 'playing'" @send="send" />
     <RepairScreen v-else :view="view" :words="words" :playing="session?.phase === 'playing'" :feeling="feeling" :phone-urls="phoneUrls" @send="send" />
 
     <footer v-if="seat">
-      {{ seat === 'left' ? 'Left seat' : 'Right seat' }}<template v-if="inCockpit"> · {{ (role === 'pilot' ? words.pilot : words.repairer).toLowerCase() }}</template>
-      · <button type="button" class="link" @click="choose(undefined)">change seat</button>
+      {{ seat === 'left' ? t('seat.leftShort') : t('seat.rightShort') }}<template v-if="inCockpit"> · {{ (role === 'pilot' ? words.pilot : words.repairer).toLowerCase() }}</template>
+      · <button type="button" class="link" @click="choose(undefined)">{{ t('seat.change') }}</button>
     </footer>
   </main>
 </template>

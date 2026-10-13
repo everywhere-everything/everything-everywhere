@@ -6,6 +6,7 @@ import { DirectorLink } from '../../../shared/director-link.ts';
 import { DualSenses, type DualSense } from '../../../shared/dualsense-hid.ts';
 import { PreflightShow } from '../../../shared/preflight-show.ts';
 import { QUIET_OUTPUT } from '../../../shared/dualsense.ts';
+import { t } from '../../../shared/i18n.ts';
 import { Narrator } from '../../../shared/narrator.ts';
 import { PushToTalk } from '../../../shared/push-to-talk.ts';
 import { showHearing } from '../../../shared/caption.ts';
@@ -158,15 +159,16 @@ function updateOverlay() {
   if (!show) return;
   const [url] = director.directorUrls;
   if (waiting()) {
-    get('overlay-title').textContent = director.mode === 'connecting' ? '…' : 'Firefly Jar';
-    get('overlay-message').textContent = (url ? `The director starts the game at\n${url}\n` : '') + 'or press Options or Enter.';
+    get('overlay-title').textContent = director.mode === 'connecting' ? '…' : t('tv.title.firefly');
+    get('overlay-message').textContent = url ? t('tv.waiting.directorStarts', { url }) : t('tv.waiting.pressOptions');
   } else if (world.won) {
-    get('overlay-title').textContent = 'The jar is full!';
-    get('overlay-message').textContent = `${world.settings.goal} fireflies light up the garden.`;
+    get('overlay-title').textContent = t('tv.firefly.won');
+    get('overlay-message').textContent = t('tv.firefly.wonMessage', { goal: world.settings.goal });
   } else {
     get('overlay-title').textContent = 'Ⅱ';
     get('overlay-message').textContent = '';
   }
+  get('connect').textContent = t('tv.connect');
   get('connect').hidden = !pads.available || pads.pads.length > 0;
 }
 

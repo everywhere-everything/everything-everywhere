@@ -83,7 +83,7 @@ It never receives names, voices or anything a child said. Its moves are the dire
 Its lines (at most 240 characters) play through the TV narrator. They use ElevenLabs when that voice is chosen and the line contains no player's name; otherwise Piper speaks them on the Pi. Its calls count in the usage table as "storyteller", against the same daily cap. When the cap is reached or no key is set, it pauses itself and says so in the activity log.
 
 It is told to:
-- speak short, warm Dutch for young children;
+- speak short, warm sentences for young children, in the room's language (Dutch or English);
 - celebrate effort, never scold or frighten;
 - never use or ask for names;
 - invent its own characters and places, never borrowing from existing books, films, games or brands ([ethics](ethics.md));
@@ -123,7 +123,7 @@ The art director is responsible for how the games look and sound. It takes a sho
   - time of day: usual, day, dusk, night or dawn;
   - weather: clear, mist, snow, stars or drizzle (Firefly Jar has no drizzle, because its rain is a game lever);
   - light: neutral, warm or cool;
-  - a Dutch chapter title card, shown for six seconds when the round starts.
+  - a chapter title card in the room's language, shown for six seconds when the round starts.
 - **The music**: carry on, stop, or one to five specific songs that fit the world and mood, and a gentle volume. The Pi finds them on Spotify, never plays explicit or banned songs, and prefers the family's kept songs for the world ([music](music.md)).
 
 Who directs it:

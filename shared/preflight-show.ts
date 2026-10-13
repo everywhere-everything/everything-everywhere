@@ -6,7 +6,9 @@ import type { DualSense } from './dualsense-hid.ts';
 import { QUIET_OUTPUT, type DualSenseOutput } from './dualsense.ts';
 import { drawMotif } from './motif.ts';
 import { Narrator } from './narrator.ts';
-import { CONTROLLER_TURN_MS, MAX_CONTROLLER_TURNS, PREFLIGHT_LABELS, currentPart, rgb, type Preflight, type PreflightPart } from './preflight.ts';
+import { t } from './i18n.ts';
+import { finaleSentence, wakeSentence } from './phrases.ts';
+import { CONTROLLER_TURN_MS, MAX_CONTROLLER_TURNS, currentPart, rgb, type Preflight, type PreflightPart } from './preflight.ts';
 import type { Session } from './protocol.ts';
 import { playTune } from './tune.ts';
 import { FONT_STACKS } from './worlds.ts';
@@ -75,7 +77,7 @@ export class PreflightShow {
     const pads = this.dualsenses().length + this.gamepads().length;
     switch (part) {
       case 'tv':
-        this.narrator.sayText(`${session.world.name}, wake up!`);
+        this.narrator.sayText(wakeSentence(session.language, session.world.name));
         setTimeout(() => playTune(), 1400);
         this.link.send({ type: 'preflight-ack', part: 'tv' });
         break;
@@ -84,7 +86,7 @@ export class PreflightShow {
         break;
       case 'finale':
         playTune('finale');
-        this.narrator.sayText('All systems go!');
+        this.narrator.sayText(finaleSentence(session.language));
         for (const pad of this.gamepads()) void pad.vibrationActuator?.playEffect('dual-rumble', { duration: 600, strongMagnitude: 0.7, weakMagnitude: 0.7 }).catch(() => {});
         break;
     }
@@ -162,7 +164,7 @@ export class PreflightShow {
     ctx.textAlign = 'center';
     ctx.fillStyle = palette.ink;
     ctx.font = `700 ${Math.round(height * 0.05)}px ${font}`;
-    ctx.fillText('Preflight', width / 2, height * 0.14);
+    ctx.fillText(t('preflight.label'), width / 2, height * 0.14);
     ctx.font = `700 ${Math.round(height * 0.09)}px ${font}`;
     ctx.fillText(caption(part, name), width / 2, height * 0.3);
 
@@ -181,7 +183,7 @@ export class PreflightShow {
       if (result === 'answered') tick(ctx, x, y, radius, palette.paper);
       else if (past) { ctx.fillStyle = palette.ink; ctx.fillText('–', x, y + radius * 0.35); }
       ctx.fillStyle = palette.ink;
-      ctx.fillText(PREFLIGHT_LABELS[stationPart], x, y + radius * 2.1);
+      ctx.fillText(t(`preflight.part.${stationPart}`), x, y + radius * 2.1);
       ctx.globalAlpha = 1;
     });
 
@@ -209,9 +211,9 @@ export class PreflightShow {
 }
 
 function caption(part: PreflightPart, world: string): string {
-  if (part === 'tv') return `${world}, wake up!`;
-  if (part === 'finale') return 'All systems go!';
-  return PREFLIGHT_LABELS[part];
+  if (part === 'tv') return t('preflight.tv', { world });
+  if (part === 'finale') return t('preflight.finale');
+  return t(`preflight.part.${part}`);
 }
 
 function stationsOf(preflight: Preflight, width: number, height: number) {

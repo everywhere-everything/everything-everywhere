@@ -40,7 +40,7 @@ None ship yet. Images found with the [NASA public-domain skill](../.agents/skill
 - Game scenery, characters other than the family's, the owl, fireflies and the jar are drawn with Canvas in each game's `render.ts`.
 - The art director's looks (time-of-day washes, mist, snow, stars, drizzle, title cards) are drawn in code in `shared/look.ts`; the art director only picks among them, and never makes images.
 - Sound effects and tunes are synthesised with Web Audio in each game's `sound.ts`; nothing is sampled.
-- The narrator's Dutch sentences (`shared/phrases.ts`) are written for Machine Room and spoken by ElevenLabs or Piper.
+- The narrator's Dutch and English sentences (`shared/phrases.ts`) and the on-screen texts in both languages (`shared/i18n.ts`) are written for Machine Room (the model wrote the English and Dutch wording, not a named source); the sentences are spoken by ElevenLabs or Piper.
 - Text uses URW Gothic as installed on the Pi (Debian's URW base35 fonts), with system fallbacks. No font files are bundled.
 
 ## Technical references
@@ -73,6 +73,7 @@ Built into the Docker image for voice (downloads pinned and checked in `docker/D
 | --- | --- | --- |
 | Piper (rhasspy/piper), speech | 2023.11.14-2, linux-aarch64 | MIT; bundles espeak-ng (GPL-3.0) and ONNX Runtime (MIT) |
 | Piper voice `nl_NL-alex-medium` | rhasspy/piper-voices `c10ece1` | CC0 (dataset), per its model card |
+| Piper voice `en_GB-alba-medium` (the English narrator; chosen by the agent, decision 69) | rhasspy/piper-voices `c10ece1` | CC BY 4.0 (dataset: University of Edinburgh, Centre for Speech Technology Research, "Alba"), per its model card; credit required |
 | whisper.cpp (ggml-org), speech recognition | v1.9.4 | MIT |
 | Whisper `ggml-base-q5_1` model (OpenAI Whisper, converted by ggerganov) | whisper.cpp models `5359861` | MIT |
 

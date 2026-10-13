@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import type { PartColour } from '../../shared/protocol.ts';
+import { useTranslate } from '../../shared/i18n-vue.ts';
+import { colourName } from '../../shared/i18n.ts';
 import { averageColour, classifyColour, steady } from './colour.ts';
 
 // Looks at the middle of the camera picture until one part colour holds steady. Frames are read
 // on the phone and thrown away: nothing is recorded, stored or sent, only the colour's name.
 const emit = defineEmits<{ part: [colour: PartColour]; close: [] }>();
+const t = useTranslate();
 const video = ref<HTMLVideoElement>();
 const seen = ref<PartColour | null>(null);
-const problem = ref<string>();
+const problem = ref(false);
 let stream: MediaStream | undefined;
 let timer: ReturnType<typeof setInterval> | undefined;
 const history: (PartColour | null)[] = [];
@@ -44,7 +47,7 @@ onMounted(async () => {
     await video.value!.play();
     timer = setInterval(look, 100);
   } catch {
-    problem.value = 'The camera did not open. A grown-up can allow it in the browser settings.';
+    problem.value = true;
   }
 });
 onBeforeUnmount(() => {
@@ -55,12 +58,12 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="camera">
-    <p v-if="problem" class="hint">{{ problem }}</p>
+    <p v-if="problem" class="hint">{{ t('camera.failed') }}</p>
     <div v-else class="viewfinder" :class="seen ?? 'none'">
       <video ref="video" muted playsinline />
       <span class="target" aria-hidden="true" />
     </div>
-    <p class="hint">{{ seen ? `That looks ${seen}… hold it still` : 'Hold the new part in the square' }}</p>
-    <button type="button" class="big" @click="emit('close')">Back</button>
+    <p class="hint">{{ seen ? t('camera.looksLike', { colour: colourName(seen) }) : t('camera.hold') }}</p>
+    <button type="button" class="big" @click="emit('close')">{{ t('camera.back') }}</button>
   </div>
 </template>

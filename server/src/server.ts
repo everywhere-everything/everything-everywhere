@@ -166,7 +166,7 @@ export async function startServer({
     const wav = await readBody(request, MAX_RECORDING_BYTES);
     if (!wav) return send(response, 413, 'Recording too long');
     try {
-      const text = await listener.transcribe(wav);
+      const text = await listener.transcribe(wav, session.language);
       heard = { text, at: Date.now() };
       note({ kind: 'voice', message: 'Push-to-talk: speech recognised' });
       broadcast(JSON.stringify({ type: 'heard', text } satisfies ServerMessage));
@@ -209,16 +209,16 @@ export async function startServer({
     if (request.method === 'POST' && pathname === '/voice/listen') return void listen(request, response);
     if (request.method !== 'GET' && request.method !== 'HEAD') return send(response, 405, 'Method not allowed');
     if (pathname.startsWith('/voice/phrase/')) {
-      return void (speech?.phrase(pathname.slice('/voice/phrase/'.length), session.voice.engine) ?? Promise.resolve(undefined))
+      return void (speech?.phrase(pathname.slice('/voice/phrase/'.length), session.voice.engine, session.language) ?? Promise.resolve(undefined))
         .then(audio => sendAudio(request, response, audio));
     }
     if (pathname.startsWith('/voice/line/')) {
       const line = storyLines.get(pathname.slice('/voice/line/'.length));
       if (!line) return send(response, 404, 'No such line');
-      return void (speech?.line(line, session.voice.engine, session.names.filter(Boolean)) ?? Promise.resolve(undefined)).then(audio => sendAudio(request, response, audio));
+      return void (speech?.line(line, session.voice.engine, session.names.filter(Boolean), session.language) ?? Promise.resolve(undefined)).then(audio => sendAudio(request, response, audio));
     }
     if (pathname === '/voice/say') {
-      return void (speech?.say(url.searchParams.get('text') ?? '') ?? Promise.resolve(undefined)).then(audio => sendAudio(request, response, audio));
+      return void (speech?.say(url.searchParams.get('text') ?? '', session.language) ?? Promise.resolve(undefined)).then(audio => sendAudio(request, response, audio));
     }
     if (profile && pathname === '/ca.mobileconfig') {
       response.writeHead(200, { ...HEADERS, 'Content-Type': 'application/x-apple-aspen-config' });
@@ -362,7 +362,7 @@ export async function startServer({
   }
   const artDirector: ArtDirector | undefined = store && ai ? createArtDirector({
     store, providers: { claude: ai.claude, openai: ai.openai },
-    world: () => session.world, songs: () => music?.songs() ?? { kept: [], banned: [] },
+    world: () => session.world, songs: () => music?.songs() ?? { kept: [], banned: [] }, language: () => session.language,
     music: () => music?.status().spotify === 'ready' || music?.status().spotify === 'failing',
     note: message => note({ kind: 'gamekeeper', message }),
   }) : undefined;
