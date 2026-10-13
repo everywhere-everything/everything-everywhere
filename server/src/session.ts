@@ -108,6 +108,7 @@ export function parseCommand(raw: unknown): Command | undefined {
     return { type: message.type, id: message.id };
   }
   if (message.type === 'plan-clear') return { type: 'plan-clear' };
+  if (message.type === 'design-request' && typeof message.brief === 'string') return { type: 'design-request', brief: text(message.brief, 600).trim() };
   if (message.type === 'plan-save') {
     const plan = checkPlan(message.plan);
     if (plan && plan.by !== 'built-in') return { type: 'plan-save', plan };
@@ -275,6 +276,7 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'story-next':
       return session;
     case 'inventory-set':
+    case 'design-request':
     case 'plan-activate':
     case 'plan-save':
     case 'plan-delete':

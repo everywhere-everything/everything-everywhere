@@ -128,3 +128,4 @@ details summary { cursor: pointer; font-weight: bold; margin: 8px 0; }
 .plan-editor { margin-top: 14px; }
 .plan-editor .choices { margin: 8px 0; align-items: center; }
 .plan-pick select { flex: 1; }
+.proposal { border-top: 1.5px solid #e1d8c8; margin-top: 10px; padding-top: 8px; } .proposal h3 small { color: var(--muted); font-weight: normal; }

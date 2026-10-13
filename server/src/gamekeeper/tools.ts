@@ -16,6 +16,9 @@ export type ToolContext = {
   note: (kind: ActivityKind, message: string) => void;
   // Asks the art director for a look and music from a brief; returns what it chose.
   art: (brief: string) => Promise<string>;
+  // Asks the game designer for a plan; returns its proposal. Using a plan switches the TV to it.
+  design: (brief: string) => Promise<string>;
+  usePlan: (id: string) => string;
 };
 
 type Schema = { type: 'object'; properties: Record<string, unknown>; required: string[]; additionalProperties: false };
@@ -111,6 +114,18 @@ export const TOOLS: ToolDef[] = [
     schema: { type: 'object', properties: { brief: { type: 'string', description: 'The mood, time of day, weather or music the parent asked for, in a sentence.' } }, required: ['brief'], additionalProperties: false },
     description: 'Ask the art director to change the look on the TV (time of day, weather, light, a title card) and the music, from a short brief. Use "usual" in the brief to go back to the normal look.',
     run: async (input, context) => context.art(String(input.brief ?? '').slice(0, 400)),
+  },
+  {
+    name: 'design_game', layer: 1,
+    schema: { type: 'object', properties: { brief: { type: 'string', description: 'What the parent wants tonight: time, mood, how many play, anything special.' } }, required: ['brief'], additionalProperties: false },
+    description: 'Ask the game designer to compose a game plan for tonight from what the family has. It proposes; the parent decides whether to use it.',
+    run: async (input, context) => context.design(String(input.brief ?? '').slice(0, 600)),
+  },
+  {
+    name: 'use_plan', layer: 1,
+    schema: { type: 'object', properties: { id: { type: 'string', description: 'The plan id, as the designer or the plan list gave it.' } }, required: ['id'], additionalProperties: false },
+    description: 'Use a game plan: the TV switches to its game and settings, and the storyteller and art director take it from there. Only when the parent has said to use it.',
+    run: async (input, context) => context.usePlan(String(input.id ?? '')),
   },
   {
     name: ESCALATE, layer: 1,

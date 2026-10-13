@@ -1,10 +1,11 @@
 # Gamekeeper
 
-Status: **first version, decided for the prototype** (decisions 56 to 59). Three AI roles share one set of keys and one budget:
+Status: **first version, decided for the prototype** (decisions 56 to 63). Four AI roles share one set of keys and one budget:
 
 - **The gamekeeper chat**: the parent's partner beside the director. It can look at and run the games, and look after the Pi.
 - **The storyteller**: a game master who runs one campaign across the games, during play, on its own while the parent steers (see below).
 - **The art director**: dresses each scene, directed by the storyteller or by the parent through the chat (see below).
+- **The game designer**: before play, composes tonight's plan from what the family has (see below).
 
 ## Keys
 
@@ -89,6 +90,24 @@ It is told to:
 - pull levers only when it makes the story better.
 
 Code: `server/src/gamekeeper/storyteller.ts`; the TV games report events with `director.event(...)` and play lines from the `narrate` message. Tests use a pretend model (`server/tests/storyteller.test.ts`). Nothing has run against a real model yet.
+
+## The game designer
+
+Asked from the director's **Game designer** panel ("30 minutes, three kids, something calm") or in the chat, the main model (Opus 5.5 or GPT-6.1 Sol) composes one [game plan](proposals/mix-and-match.md) for tonight. It reads:
+- the inventory: devices owned and connected, with notes;
+- the family's named places;
+- the children's ages, and how many players are named (never the names);
+- how the cockpit would cast with what is here;
+- every game's settings and levers;
+- the story so far.
+
+It picks a game and settings the kit can play, uses your places in the setup checklist ("the repairer goes behind the sofa"), and writes a story premise and an art brief. The plan is checked against its game like any other, appears as "from the game designer" with its reasoning, and changes nothing until you press **Use this plan**, or tell the chat to use it.
+
+Using it is the handoff:
+- **With the storyteller running:** its next chapter starts from the plan's premise, and the art director dresses it from the plan's art brief.
+- **Without the storyteller:** the art director dresses the plan directly.
+
+The designer composes from the existing games only and never writes code. Its calls show as "game designer" in the usage table.
 
 ## The art director
 

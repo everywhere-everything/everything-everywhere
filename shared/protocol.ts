@@ -139,6 +139,8 @@ export type Command =
   // The art director's look for the TV (validated like any command), or back to the game's usual look.
   | { type: 'art-look'; look: Look }
   | { type: 'art-reset' }
+  // Ask the game designer for a plan for tonight.
+  | { type: 'design-request'; brief: string }
   // Game plans: use one (switching the TV to its game), save one written by the parent, or delete one.
   | { type: 'plan-activate'; id: string }
   | { type: 'plan-save'; plan: GamePlan }
@@ -216,7 +218,7 @@ export type StoryStatus = {
 export type GamekeeperProvider = 'claude' | 'openai';
 export type Layer = 0 | 1 | 2;
 // `chat` is the parent's conversation; `story` the storyteller running the campaign.
-export type CallPurpose = 'chat' | 'story';
+export type CallPurpose = 'chat' | 'story' | 'design';
 export type CallUsage = {
   provider: GamekeeperProvider | 'local'; model: string; layer: Layer; purpose: CallPurpose;
   inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number;
@@ -247,6 +249,7 @@ export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: nu
   voice: VoiceStatus; music: MusicStatus; setup: SetupStatus; gamekeeper: GamekeeperStatus; story: StoryStatus;
   inventory: Inventory & { connected: Connected };
   plans: GamePlan[];
+  designer: { thinking: boolean; last: { planId: string; title: string; why: string; at: string } | null; error: string | null };
 };
 
 // `directorUrls` and `phoneUrls` are the addresses the TV shows, so laptops and phones on the home network

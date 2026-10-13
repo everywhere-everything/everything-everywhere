@@ -86,7 +86,7 @@ const cachedShare = (totals: UsageTotals) => {
       </tbody>
     </table>
     <p v-if="status?.byPurpose.length" class="hint">
-      Last 30 days: {{ status.byPurpose.map(item => `${item.purpose === 'chat' ? 'chat' : 'storyteller'} ${item.calls}× €${eur(item.costUsd).toFixed(2)}`).join(' · ') }}
+      Last 30 days: {{ status.byPurpose.map(item => `${{ chat: 'chat', story: 'storyteller', design: 'game designer' }[item.purpose]} ${item.calls}× €${eur(item.costUsd).toFixed(2)}`).join(' · ') }}
     </p>
     <p v-if="status?.byModel.length" class="hint">
       Last 30 days by model: {{ status.byModel.map(item => `${item.model} ${item.calls}× €${eur(item.costUsd).toFixed(2)}`).join(' · ') }}

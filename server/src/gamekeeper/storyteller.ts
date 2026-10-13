@@ -115,6 +115,8 @@ export type Storyteller = {
   setup: (character: string, setting: string, ages: string) => void;
   restart: () => void;
   planNext: () => void;
+  // A plan the parent chose (often from the game designer): the next chapter starts from its premise.
+  adoptPlan: (plan: { game: Game; title: string; premise: string; artBrief: string }) => void;
   tick: () => void;
   stop: () => void;
 };
@@ -172,7 +174,7 @@ export function createStoryteller({ store, providers, session, apply, speak, not
   const steeringText = (story: StorySettings) => (story.steering.length ? `\nThe parent's notes (follow them):\n- ${story.steering.join('\n- ')}` : '');
 
   // The main model closes the chapter (if any) and writes the next one.
-  async function writeChapter(forGame?: Game) {
+  async function writeChapter(forGame?: Game, from?: { premise: string; artBrief: string; title: string }) {
     if (thinking) return;
     thinking = true;
     changed();
@@ -181,7 +183,8 @@ export function createStoryteller({ store, providers, session, apply, speak, not
       const prompt = `Campaign: ${story.title || '(no title yet: invent one)'}
 The story so far: ${story.summary || '(the campaign is just starting)'}
 ${story.chapter ? `The chapter just finished: ${story.chapter.number}. "${story.chapter.title}" in ${story.chapter.game}: ${story.chapter.goal}` : 'There is no chapter yet.'}
-${forGame ? `The next chapter must use the game: ${forGame}.` : 'Choose the game for the next chapter; vary the games over the campaign.'}${steeringText(story)}
+${forGame ? `The next chapter must use the game: ${forGame}.` : 'Choose the game for the next chapter; vary the games over the campaign.'}${
+  from?.premise ? `\nThe parent chose tonight's plan "${from.title}". Start the chapter from its premise: ${from.premise}` : ''}${steeringText(story)}
 Write the updated summary and the next chapter.`;
       const value = await ask(2, prompt, CHAPTER_SCHEMA, 'chapter') as { title: string; summary: string; next: Omit<Chapter, 'number' | 'art'> } | undefined;
       if (!value?.next || !GAMES.includes(value.next.game)) return;
@@ -189,7 +192,8 @@ Write the updated summary and the next chapter.`;
         number: story.chapters + 1, game: forGame ?? value.next.game, title: value.next.title.slice(0, 80), goal: value.next.goal.slice(0, 200),
         teaser: value.next.teaser.slice(0, MAX_LINE), opening: value.next.opening.slice(0, MAX_LINE), finale: value.next.finale.slice(0, MAX_LINE),
         beats: value.next.beats.slice(0, 5).map(beat => beat.slice(0, 200)),
-        artBrief: String(value.next.artBrief ?? '').slice(0, 400), art: null,
+        // The plan's own art brief wins: it was written for tonight.
+        artBrief: (from?.artBrief || String(value.next.artBrief ?? '')).slice(0, 400), art: null,
       };
       // The art director dresses the chapter before it reaches the TV.
       if (art) chapter.art = (await art.direct({ game: chapter.game, brief: chapter.artBrief, title: chapter.title })) ?? null;
@@ -313,6 +317,12 @@ Choose a short line (or "") and at most one move.`;
       note('Storyteller: a new campaign begins');
     },
     planNext() { void writeChapter().then(() => stageNext()); },
+    adoptPlan(plan) {
+      if (read().mode !== 'on') return;
+      // Whatever was planned before gives way to the chosen plan.
+      update(() => ({ next: null }));
+      void writeChapter(plan.game, plan).then(() => stageNext());
+    },
     // Called every few seconds: a move is due after some events, or after a quiet spell.
     tick() {
       if (read().mode !== 'on' || session().phase !== 'playing' || thinking) return;

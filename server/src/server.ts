@@ -20,6 +20,7 @@ import type { Provider } from './gamekeeper/provider.ts';
 import { createHelper, type Helper } from './helper.ts';
 import { createStoryteller, NEW_STORY, type Storyteller } from './gamekeeper/storyteller.ts';
 import { createArtDirector, type ArtDirector } from './gamekeeper/art.ts';
+import { createDesigner, type Designer } from './gamekeeper/designer.ts';
 import type { Connected, Inventory } from '../../shared/capabilities.ts';
 import { bindCockpit } from '../../shared/binding.ts';
 import { BUILT_IN_PLANS, checkPlan, type GamePlan } from '../../shared/plans.ts';
@@ -269,6 +270,7 @@ export async function startServer({
       setup: setupStatus(),
       inventory: { ...(store?.get('inventory') ?? STARTING_INVENTORY), connected: connected() },
       plans: allPlans(),
+      designer: designerState,
       story: storyteller?.status() ?? {
         mode: 'off', character: NEW_STORY.character, setting: NEW_STORY.setting, ages: NEW_STORY.ages, title: '', summary: '',
         chapter: null, thinking: false, lines: [], moves: [], steering: [],
@@ -347,10 +349,45 @@ export async function startServer({
     const { timeOfDay, weather, light, title } = decision.look;
     return `Look: ${timeOfDay}, ${weather}, ${light}${title ? `, title "${title}"` : ''}. Music: ${decision.playlist?.name ?? 'unchanged'}. Why: ${decision.why}`;
   }
+  const designer: Designer | undefined = store && ai ? createDesigner({
+    store, providers: { claude: ai.claude, openai: ai.openai },
+    home: () => ({
+      inventory: store.get('inventory') ?? STARTING_INVENTORY, connected: connected(),
+      players: session.names.filter(Boolean).length,
+      ages: storyteller?.status().ages ?? NEW_STORY.ages, summary: storyteller?.status().summary ?? '',
+    }),
+    note: message => note({ kind: 'gamekeeper', message }),
+  }) : undefined;
+  let designerState: Status['designer'] = { thinking: false, last: null, error: null };
+  async function requestDesign(brief: string): Promise<string> {
+    if (!designer) return 'The game designer needs an AI key on the setup page.';
+    if (designerState.thinking) return 'The game designer is already working on a plan.';
+    designerState = { ...designerState, thinking: true, error: null };
+    pushStatus();
+    try {
+      const { plan, why } = await designer.design(brief);
+      designerState = { thinking: false, last: { planId: plan.id, title: plan.title, why, at: new Date().toISOString() }, error: null };
+      return `Proposed plan "${plan.title}" (id ${plan.id}, ${plan.game}): ${plan.summary} Why: ${why} The parent can use it from the director, or ask you to use it.`;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      designerState = { ...designerState, thinking: false, error: message };
+      note({ kind: 'gamekeeper', message: `Game designer could not make a plan: ${message}` });
+      return `The game designer could not make a plan: ${message}`;
+    } finally {
+      pushStatus();
+    }
+  }
   const gamekeeper: Gamekeeper | undefined = store && ai ? createGamekeeper({
     store, claude: ai.claude, openai: ai.openai, helper: ai.helper ?? createHelper(undefined),
     context: {
       apply: command => apply(command), describe, activity: limit => store.activity(limit), art: directArt,
+      design: requestDesign,
+      usePlan: id => {
+        const plan = allPlans().find(item => item.id === id);
+        if (!plan) return `There is no plan with id ${id}.`;
+        apply({ type: 'plan-activate', id });
+        return `Now using "${plan.title}" (${plan.game}). Checklist: ${plan.checklist.join('; ') || 'none'}.`;
+      },
       note: (kind, message) => note({ kind, message }),
     },
     emit: event => broadcast(JSON.stringify({ type: 'gamekeeper', event } satisfies ServerMessage), watchers),
@@ -427,8 +464,14 @@ export async function startServer({
         if (!plan) return;
         if (session.game !== plan.game) apply({ type: 'select-game', game: plan.game });
         const { id, title, game, parameters, levers, checklist } = plan;
-        return apply({ type: 'plan-set', plan: { id, title, game, parameters, levers, checklist } });
+        apply({ type: 'plan-set', plan: { id, title, game, parameters, levers, checklist } });
+        // The handoff: a running storyteller writes its next chapter from the plan's premise (and the art
+        // director dresses it); without the storyteller, the art director dresses the plan directly.
+        if (storyteller?.status().mode === 'on') storyteller.adoptPlan({ game, title, premise: plan.story.premise, artBrief: plan.story.artBrief });
+        else if (plan.story.artBrief) void directArt(plan.story.artBrief);
+        return;
       }
+      case 'design-request': return void requestDesign(command.brief);
       case 'plan-save': {
         if (!store) return;
         const others = (store.get('plans') ?? []).filter(item => item.id !== command.plan.id);

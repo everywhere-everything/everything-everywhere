@@ -9,6 +9,7 @@ import CockpitPanel from './CockpitPanel.vue';
 import PhonePanel from './PhonePanel.vue';
 import ChatPanel from './ChatPanel.vue';
 import StoryPanel from './StoryPanel.vue';
+import DesignerPanel from './DesignerPanel.vue';
 import MusicPanel from './MusicPanel.vue';
 
 const { link, session, status: report, phoneUrls, send } = inject<Connection>('connection')!;
@@ -112,6 +113,7 @@ function start() {
         :disabled="link !== 'connected'"
         @send="send"
       />
+      <DesignerPanel v-if="chatReady && report && session" :designer="report.designer" :plans="report.plans" :active="session.plan" :disabled="link !== 'connected'" @send="send" />
       <StoryPanel v-if="chatReady && report && session" :story="report.story" :look="session.look" :disabled="link !== 'connected'" @send="send" />
       <PhonePanel :phone-urls="phoneUrls" />
       <MusicPanel :status="report?.music" :disabled="link !== 'connected'" @send="send" />

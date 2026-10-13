@@ -189,3 +189,20 @@ test('a plan limits the levers the storyteller may pull', async () => {
   assert.deepEqual(schema.properties.move.enum, ['none', 'fix', 'swap']);
   assert.equal(applied.some(command => command.type === 'cockpit-break'), false);
 });
+
+test('a plan the parent chose becomes the next chapter, with its own art brief', async () => {
+  const store = openStore(':memory:');
+  const briefs: string[] = [];
+  const art: ArtDirector = { direct: async brief => { briefs.push(brief.brief); return null as never; } };
+  const claude = scripted([CHAPTER, CHAPTER]);
+  const { teller } = setup(store, claude, 'cockpit', art);
+  teller.setMode('on');
+  await settle();
+
+  teller.adoptPlan({ game: 'cockpit', title: 'Rescue on the Moon', premise: 'A tiny moon called for help.', artBrief: 'Night, stars, soft music.' });
+  await settle();
+
+  assert.match(claude.asked[1].prompt, /Start the chapter from its premise: A tiny moon called for help\./);
+  assert.match(claude.asked[1].prompt, /The next chapter must use the game: cockpit/);
+  assert.equal(briefs.at(-1), 'Night, stars, soft music.');
+});
