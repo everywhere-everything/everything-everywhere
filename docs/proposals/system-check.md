@@ -24,7 +24,7 @@ Each step names what it shows and what proves it works. A missing device is skip
 | 4 | Phones | Each screen floods with the accent colour and shows "Tap to catch the spark". The tap plays the tune on the phone and vibrates it (Android; iPhones do not vibrate from a web page). | The tap. The tap is also what lets the phone play sound at all. |
 | 5 | Controllers | The spark arrives in each controller in turn: the light bar fills with colour, the rumble rolls from left motor to right, the player lights show its number, the trigger clicks. If the controller's own speaker works (see below), the tune plays from it. "Squeeze the trigger." | The squeeze, per controller. It also tells each child which player they are. |
 | 6 | Microphone | "Hold the mute button and shout <a world word>!" What the Pi heard appears on the TV in big letters. | whisper recognised something. The voice is processed live and never kept (rule 7). |
-| 7 | Speaker | The spark jumps into the speaker: the TV shows it leaving the screen, and the world's song starts on the speaker, quiet and rising. | Spotify reports the song playing on the speaker. |
+| 7 | Speaker | The spark jumps into the speaker: the TV shows it leaving the screen, and the wake-up song, already playing quietly since step 1, rises. | Spotify reports the song playing on the speaker. |
 | 8 | Everything | Finale: every light in the accent colour, all controllers rumble together, phones flash, the Stream Deck and panel light up, the motif bursts on the TV, the music swells. "All systems go!" The game starts. | The director shows the results; anything unproven (TV sound) has a tick for the parent. |
 
 The **wake-up tune** is one short original phrase, the same on every device, so the children hear the sound *travel*. The speaker is the exception. A Spotify speaker can only play Spotify tracks, not our own sounds, so the tune hands over to the world's song there.
@@ -47,7 +47,7 @@ The **wake-up tune** is one short original phrase, the same on every device, so 
 ## Unknowns to test before relying on them
 
 - **The controller's speaker.** Over USB the DualSense shows up as a sound device on the Pi (seen twice in `wpctl status`). Chromium may be able to play the tune on it by choosing that device for one sound (`AudioContext.setSinkId`). That is untested on the Pi and may need a browser setting. Without it, step 5 works with light, rumble and trigger alone.
-- **Spotify start-up time.** A song can take a few seconds to start on the speaker. The server asks for it at the start of step 6, so it is ready by step 7.
+- **Spotify start-up time.** Assume it is slow (decided 2026-10-13). The server asks for the wake-up song at step 1, quietly, and it becomes the game's background music, continuing into the world's kept songs, rather than starting fresh when play begins. Steps 1 to 6 have their own sounds on the TV, so it does not matter when within them the song arrives; step 7 makes it louder.
 - **Phone sound before a tap.** iPhones play no sound until the page is touched, which is why step 4 asks for a tap first.
 
 ## Steps to build
