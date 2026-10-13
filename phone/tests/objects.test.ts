@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bestObject, fetchObjectFor, steadyObject, STEADY_OBJECT_READINGS } from '../src/objects.ts';
+import { bestObject, fetchObjectFor, steadyObject, topLabel, STEADY_OBJECT_READINGS } from '../src/objects.ts';
 
 test('detector labels become the objects the game asks for', () => {
   assert.equal(fetchObjectFor('cup'), 'cup');
@@ -22,4 +22,11 @@ test('an object counts only once it holds steady', () => {
   assert.equal(steadyObject(same), 'cup');
   assert.equal(steadyObject([...same.slice(1), 'book']), null);
   assert.equal(steadyObject([null, null, null, null]), null);
+});
+
+test('the phone names the most confident thing it sees, even one the game does not ask for', () => {
+  const label = topLabel([{ label: 'Cup', score: 0.45 }, { label: 'Person', score: 0.8 }]);
+
+  assert.equal(label, 'person');
+  assert.equal(topLabel([]), null);
 });

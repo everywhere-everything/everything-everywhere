@@ -3,7 +3,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue';
 import type { FetchObject } from '../../shared/protocol.ts';
 import { useTranslate } from '../../shared/i18n-vue.ts';
 import { objectName } from '../../shared/i18n.ts';
-import { bestObject, steadyObject } from './objects.ts';
+import { bestObject, fetchObjectFor, steadyObject, topLabel } from './objects.ts';
 
 // Looks at the camera picture until one known object holds steady. Frames are read by a model on the phone
 // and thrown away: nothing is recorded, stored or sent, only the object's name.
@@ -11,6 +11,7 @@ const emit = defineEmits<{ object: [object: FetchObject]; close: [] }>();
 const t = useTranslate();
 const video = ref<HTMLVideoElement>();
 const seen = ref<FetchObject | null>(null);
+const sees = ref<string | null>(null);
 const state = ref<'loading' | 'looking' | 'failed'>('loading');
 let stream: MediaStream | undefined;
 let timer: ReturnType<typeof setInterval> | undefined;
@@ -46,7 +47,9 @@ onMounted(async () => {
       const v = video.value;
       if (!v || !v.videoWidth) return;
       const result = detector.detectForVideo(v, performance.now());
-      seen.value = bestObject(result.detections.map(item => ({ label: item.categories[0]?.categoryName ?? '', score: item.categories[0]?.score ?? 0 })));
+      const detections = result.detections.map(item => ({ label: item.categories[0]?.categoryName ?? '', score: item.categories[0]?.score ?? 0 }));
+      seen.value = bestObject(detections);
+      sees.value = topLabel(detections);
       history.push(seen.value);
       const found = steadyObject(history);
       if (found) emit('object', found);
@@ -69,6 +72,7 @@ onBeforeUnmount(() => {
       <video ref="video" muted playsinline />
     </div>
     <p v-if="state === 'looking'" class="hint">{{ seen ? t('object.looksLike', { object: objectName(seen) }) : t('object.hold') }}</p>
+    <p v-if="state === 'looking' && !seen && sees" class="hint">{{ t('object.sees', { label: objectName(fetchObjectFor(sees) ?? sees) }) }}</p>
     <button type="button" class="big" @click="emit('close')">{{ t('camera.back') }}</button>
   </div>
 </template>

@@ -67,6 +67,7 @@ const en = {
   'object.loading': 'Getting the camera ready…',
   'object.looksLike': 'That looks like {object}… hold it still',
   'object.hold': 'Hold the object in front of the camera',
+  'object.sees': 'The camera sees: {label}',
 
   'colour.red': 'red',
   'colour.yellow': 'yellow',
@@ -165,6 +166,7 @@ const nl: Messages = {
   'object.loading': 'De camera wordt klaargemaakt…',
   'object.looksLike': 'Dat lijkt op {object}… houd het stil',
   'object.hold': 'Houd het voorwerp voor de camera',
+  'object.sees': 'De camera ziet: {label}',
 
   'colour.red': 'rood',
   'colour.yellow': 'geel',

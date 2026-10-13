@@ -24,6 +24,13 @@ export function bestObject(detections: Detection[]): FetchObject | null {
   return best;
 }
 
+// The most confident thing in a frame, whether or not the game knows it, so the phone can say what it sees.
+export function topLabel(detections: Detection[]): string | null {
+  let best: Detection | undefined;
+  for (const detection of detections) if (detection.label.trim() && (!best || detection.score > best.score)) best = detection;
+  return best ? best.label.trim().toLowerCase() : null;
+}
+
 // An object counts once it has been the same for this many readings in a row, so one passed by does not.
 export const STEADY_OBJECT_READINGS = 4;
 export function steadyObject(history: (FetchObject | null)[]): FetchObject | null {
