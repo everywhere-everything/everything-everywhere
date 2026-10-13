@@ -56,7 +56,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'get_activity', layer: 1,
-    schema: { type: 'object', properties: { limit: { type: 'integer', minimum: 1, maximum: 50, description: 'How many recent entries, newest first.' } }, required: ['limit'], additionalProperties: false },
+    schema: { type: 'object', properties: { limit: { type: 'integer', description: 'How many recent entries, newest first: 1 to 50.' } }, required: ['limit'], additionalProperties: false },
     description: 'The Pi\'s recent activity log: rounds, game changes, setup changes, devices joining and leaving, voice and music problems.',
     run: async (input, context) => {
       const limit = Math.max(1, Math.min(50, Number(input.limit) || 10));

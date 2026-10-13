@@ -4,7 +4,7 @@ import { createGamekeeper, SYSTEM } from '../src/gamekeeper/gamekeeper.ts';
 import { answerLocally } from '../src/gamekeeper/local.ts';
 import { modelCost } from '../src/gamekeeper/pricing.ts';
 import { createClaude } from '../src/gamekeeper/claude.ts';
-import { toolsFor } from '../src/gamekeeper/tools.ts';
+import { TOOLS, toolsFor } from '../src/gamekeeper/tools.ts';
 import { openStore, type Store } from '../src/store.ts';
 import type { Provider, Turn, TurnResult } from '../src/gamekeeper/provider.ts';
 import type { Helper, HelperAction } from '../src/helper.ts';
@@ -194,4 +194,21 @@ test('GPT-6 Luna is priced like Haiku 5.5, and an unknown model is priced as Opu
 
   assert.equal(modelCost('gpt-6-luna', tokens), 0.1);
   assert.equal(modelCost('some-new-model', tokens), 4);
+});
+
+// Strict tool schemas on the Claude API refuse numeric and length limits; the tools check ranges themselves.
+test('tool schemas use only keywords the model APIs accept', () => {
+  const refused = ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf', 'minLength', 'maxLength', 'minItems', 'maxItems'];
+  const found: string[] = [];
+  const walk = (value: unknown, at: string) => {
+    if (typeof value !== 'object' || value === null) return;
+    for (const [key, child] of Object.entries(value)) {
+      if (refused.includes(key) && at.split('.').at(-1) !== 'properties') found.push(`${at}.${key}`);
+      walk(child, `${at}.${key}`);
+    }
+  };
+
+  for (const tool of TOOLS) walk(tool.schema, tool.name);
+
+  assert.deepEqual(found, []);
 });
