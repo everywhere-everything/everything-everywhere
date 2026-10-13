@@ -4,6 +4,7 @@ import Database from 'better-sqlite3';
 import type { StorySettings } from './gamekeeper/storyteller.ts';
 import type { Inventory } from '../../shared/capabilities.ts';
 import type { GamePlan } from '../../shared/plans.ts';
+import type { World } from '../../shared/worlds.ts';
 import type { ActivityEntry, ActivityKind, CallPurpose, CallUsage, ChatEntry, GamekeeperProvider, Layer, UsageTotals } from '../../shared/protocol.ts';
 
 export type ElevenLabsSettings = { apiKey: string; voiceId: string; model: string };
@@ -12,7 +13,7 @@ export type GamekeeperSettings = { provider: GamekeeperProvider; dailyCapEur: nu
 
 // What each key holds. Adding a key here is the whole schema change.
 export type Stored = {
-  'family': { game: string; names: string[]; voice: unknown; music: unknown };
+  'family': { game: string; names: string[]; voice: unknown; music: unknown; plan?: unknown; world?: unknown };
   'elevenlabs': ElevenLabsSettings;
   'spotify': SpotifySettings;
   'music.assignments': Record<string, string>;
@@ -23,6 +24,8 @@ export type Stored = {
   'inventory': Inventory;
   // Plans written by the parent or the game designer; the built-in ones live in shared/plans.ts.
   'plans': GamePlan[];
+  // Worlds made or changed by the family or the world builder; the built-in ones live in shared/worlds.ts.
+  'worlds': World[];
 };
 export type Store = {
   get: <K extends keyof Stored>(key: K) => Stored[K] | undefined;

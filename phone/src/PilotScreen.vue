@@ -2,8 +2,9 @@
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { MAX_MALFUNCTION } from '../../shared/protocol.ts';
 import type { CockpitView, Command } from '../../shared/protocol.ts';
+import type { Words } from '../../shared/worlds.ts';
 
-const props = defineProps<{ view: CockpitView | undefined; playing: boolean }>();
+const props = defineProps<{ view: CockpitView | undefined; words: Words['cockpit']; playing: boolean }>();
 const emit = defineEmits<{ send: [command: Command] }>();
 
 // Steering by tilting the phone like a yoke, for families without a controller. Sent about fifteen times a
@@ -40,7 +41,7 @@ onBeforeUnmount(stopTilt);
 // What the pilot should tell the repairer; the TV shows the same on the dashboard.
 const advice = computed(() => {
   const fault = props.view?.fault;
-  if (!fault) return 'The engine is fine. Steer through the rings!';
+  if (!fault) return `The engine is fine. Steer through the ${props.words.rings}!`;
   switch (fault.kind) {
     case 'loose': return `The ${fault.colour} part is loose. Tell them to press ${fault.colour} three times.`;
     case 'worn': return `The ${fault.colour} part is worn out. Tell them to find something ${fault.colour} and show it to their camera.`;

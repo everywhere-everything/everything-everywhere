@@ -1,5 +1,6 @@
 import type { Connected, Inventory } from './capabilities.ts';
 import type { GamePlan, Parameters } from './plans.ts';
+import type { World, WorldSummary } from './worlds.ts';
 
 // Messages between the Pi's session server, the TV, the director, the kids' phones and the Pico panel.
 export const MAX_PLAYERS = 4;
@@ -79,6 +80,8 @@ export type Phase = 'waiting' | 'playing';
 // `round` grows on every start, so the TV can tell a fresh start from a repeated state message.
 export type Session = { game: Game; phase: Phase; round: number; names: string[]; firefly: FireflyDirection; cockpit: CockpitDirection;
   voice: VoiceSetting; music: MusicSetting; look: Look; plan: ActivePlan | null;
+  // The family's active world: every game and screen takes on its look and words.
+  world: World;
 };
 
 // What the TV reports about itself, so the director can see the game without looking at the screen.
@@ -150,6 +153,12 @@ export type Command =
   | { type: 'plan-set'; plan: ActivePlan | null }
   // What the family owns and where they play (setup page).
   | { type: 'inventory-set'; inventory: Inventory }
+  // The shelf of worlds: make one the active world, save one made or changed by the parent, or delete one.
+  | { type: 'world-activate'; id: string }
+  | { type: 'world-save'; world: World }
+  | { type: 'world-delete'; id: string }
+  // Set by the server after resolving a world by id; never accepted from a client.
+  | { type: 'world-set'; world: World }
   // Gamekeeper setup. A null `apiKey` keeps the saved key.
   | { type: 'setup-gamekeeper'; provider: GamekeeperProvider; dailyCapEur: number; eurPerUsd: number }
   | { type: 'setup-anthropic'; apiKey: string }
@@ -249,6 +258,7 @@ export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: nu
   voice: VoiceStatus; music: MusicStatus; setup: SetupStatus; gamekeeper: GamekeeperStatus; story: StoryStatus;
   inventory: Inventory & { connected: Connected };
   plans: GamePlan[];
+  worlds: WorldSummary[];
   designer: { thinking: boolean; last: { planId: string; title: string; why: string; at: string } | null; error: string | null };
 };
 

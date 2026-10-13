@@ -1,5 +1,6 @@
 import { ref, shallowRef } from 'vue';
 import { SOCKET_PATH } from './protocol.ts';
+import { paintPage } from './worlds.ts';
 import type { ActivityEntry, ChatEntry, CockpitInput, CockpitView, Command, ServerMessage, Session, Status } from './protocol.ts';
 
 const KEEP_ACTIVITY = 200;
@@ -33,7 +34,10 @@ export function useConnection(hello: () => Command | undefined = () => undefined
     };
     socket.onmessage = event => {
       const message = JSON.parse(event.data) as ServerMessage;
-      if (message.type === 'session') { session.value = message.session; phoneUrls.value = message.phoneUrls; }
+      if (message.type === 'session') {
+        paintPage(message.session.world);
+        session.value = message.session; phoneUrls.value = message.phoneUrls;
+      }
       if (message.type === 'status') status.value = message.status;
       if (message.type === 'cockpit-view') view.value = message.view;
       if (message.type === 'cockpit-input') inputs.listener(message.input);

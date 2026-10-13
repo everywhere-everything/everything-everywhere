@@ -23,7 +23,7 @@ Machine Room is an open-source platform for **physical-first family adventures**
 - Unexpected inventions should be embraced and given consistent, meaningful rules.
 - Challenge adapts to players and parental direction.
 - Adventures can be standalone or persistent.
-- Distinct anthology worlds, not one shared lore or visual style.
+- A shelf of distinct worlds, one active at a time; within the active world every game and screen shares its setting and look (decision 64).
 
 ## Parent involvement
 

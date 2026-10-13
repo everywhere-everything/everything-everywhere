@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { SEATS } from '../../shared/protocol.ts';
 import type { Feeling, Seat } from '../../shared/protocol.ts';
 import { useConnection } from '../../shared/connection.ts';
+import { WORD_SLOTS } from '../../shared/worlds.ts';
 import PilotScreen from './PilotScreen.vue';
 import RepairScreen from './RepairScreen.vue';
 
@@ -24,6 +25,8 @@ function choose(value: Seat | undefined) {
 
 const role = computed(() => (session.value?.cockpit.pilot === seat.value ? 'pilot' : 'repair'));
 const inCockpit = computed(() => session.value?.game === 'cockpit');
+// The craft and its crew go by their names in the family's world.
+const words = computed(() => session.value?.world.words.cockpit ?? WORD_SLOTS.cockpit);
 
 // The pilot's "better" and "worse" pop up big on the repairer's phone, with a buzz where phones can.
 const feeling = ref<Feeling>();
@@ -51,15 +54,16 @@ onInput(input => {
     </section>
 
     <section v-else-if="!inCockpit" class="idle">
-      <h1>🚀</h1>
-      <p>Waiting for the cockpit game…</p>
+      <h1>{{ session?.world.emblem ?? '🚀' }}</h1>
+      <p v-if="session">{{ session.world.name }}</p>
+      <p>Waiting for the {{ words.title }} game…</p>
     </section>
 
-    <PilotScreen v-else-if="role === 'pilot'" :view="view" :playing="session?.phase === 'playing'" @send="send" />
-    <RepairScreen v-else :view="view" :playing="session?.phase === 'playing'" :feeling="feeling" :phone-urls="phoneUrls" @send="send" />
+    <PilotScreen v-else-if="role === 'pilot'" :view="view" :words="words" :playing="session?.phase === 'playing'" @send="send" />
+    <RepairScreen v-else :view="view" :words="words" :playing="session?.phase === 'playing'" :feeling="feeling" :phone-urls="phoneUrls" @send="send" />
 
     <footer v-if="seat">
-      {{ seat === 'left' ? 'Left seat' : 'Right seat' }}<template v-if="inCockpit"> · {{ role === 'pilot' ? 'pilot' : 'repairs' }}</template>
+      {{ seat === 'left' ? 'Left seat' : 'Right seat' }}<template v-if="inCockpit"> · {{ (role === 'pilot' ? words.pilot : words.repairer).toLowerCase() }}</template>
       · <button type="button" class="link" @click="choose(undefined)">change seat</button>
     </footer>
   </main>

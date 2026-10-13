@@ -24,6 +24,7 @@ import { createDesigner, type Designer } from './gamekeeper/designer.ts';
 import type { Connected, Inventory } from '../../shared/capabilities.ts';
 import { bindCockpit } from '../../shared/binding.ts';
 import { BUILT_IN_PLANS, checkPlan, type GamePlan } from '../../shared/plans.ts';
+import { BUILT_IN_WORLDS, checkWorld, summary, type World } from '../../shared/worlds.ts';
 import { startDeck, type Deck } from './deck.ts';
 import { DEFAULT_ELEVENLABS_MODEL, applyCommand, familyOf, parseCommand, restoreSession } from './session.ts';
 
@@ -134,7 +135,12 @@ const noUsage = () => ({ calls: 0, costUsd: 0, inputTokens: 0, outputTokens: 0, 
 export async function startServer({
   dist, port, host, statusEveryMs = 2000, healthRoot = '/', deck: useDeck = false, tls, speech, listener, music, spotify, musicEveryMs = 10_000, store, ai,
 }: Options): Promise<Running> {
-  let session: Session = restoreSession(store?.get('family'));
+  // Built-in worlds first, then the family's own (checked again, as anything read back from storage is).
+  function allWorlds(): World[] {
+    const saved = (store?.get('worlds') ?? []).flatMap(item => { const world = checkWorld(item); return world ? [world] : []; });
+    return [...BUILT_IN_WORLDS, ...saved.filter(world => !BUILT_IN_WORLDS.some(builtIn => builtIn.id === world.id))];
+  }
+  let session: Session = restoreSession(store?.get('family'), allWorlds());
   let tv: { status: TvStatus; at: number } | undefined;
   let view: CockpitView | undefined;
   let deck: Deck | undefined;
@@ -270,6 +276,7 @@ export async function startServer({
       setup: setupStatus(),
       inventory: { ...(store?.get('inventory') ?? STARTING_INVENTORY), connected: connected() },
       plans: allPlans(),
+      worlds: allWorlds().map(summary),
       designer: designerState,
       story: storyteller?.status() ?? {
         mode: 'off', character: NEW_STORY.character, setting: NEW_STORY.setting, ages: NEW_STORY.ages, title: '', summary: '',
@@ -483,6 +490,27 @@ export async function startServer({
         if (!store) return;
         store.set('plans', (store.get('plans') ?? []).filter(item => item.id !== command.id));
         if (session.plan?.id === command.id) apply({ type: 'plan-clear' });
+        note(describeCommand(command, session, session)!);
+        return pushStatus();
+      }
+      case 'world-activate': {
+        const world = allWorlds().find(item => item.id === command.id);
+        if (world) apply({ type: 'world-set', world });
+        return;
+      }
+      case 'world-save': {
+        if (!store) return;
+        const others = (store.get('worlds') ?? []).filter(item => item.id !== command.world.id);
+        store.set('worlds', [...others, command.world].slice(-30));
+        note(describeCommand(command, session, session)!);
+        // Changing the active world shows straight away.
+        if (session.world.id === command.world.id) apply({ type: 'world-set', world: command.world });
+        return pushStatus();
+      }
+      case 'world-delete': {
+        if (!store) return;
+        store.set('worlds', (store.get('worlds') ?? []).filter(item => item.id !== command.id));
+        if (session.world.id === command.id) apply({ type: 'world-set', world: BUILT_IN_WORLDS[0] });
         note(describeCommand(command, session, session)!);
         return pushStatus();
       }

@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { GAME_TITLES } from '../../shared/protocol.ts';
+import type { Connection } from '../../shared/connection.ts';
+import { gameTitle } from '../../shared/worlds.ts';
+import { computed, inject, ref } from 'vue';
 import type { ActivePlan, Command, Status } from '../../shared/protocol.ts';
 import { MODULES } from '../../shared/plans.ts';
 
 // Ask the game designer for tonight's game; it proposes a plan from what the family has, and you decide.
 const props = defineProps<{ designer: Status['designer']; plans: Status['plans']; active: ActivePlan | null; disabled: boolean }>();
+// Games go by their names in the family's world.
+const { session } = inject<Connection>('connection')!;
+const title = (game: Parameters<typeof gameTitle>[1]) => gameTitle(session.value?.world, game);
 const emit = defineEmits<{ send: [command: Command] }>();
 const brief = ref('');
 const proposal = computed(() => props.plans.find(plan => plan.id === props.designer.last?.planId));
@@ -22,7 +26,7 @@ const ask = () => emit('send', { type: 'design-request', brief: brief.value.trim
     <p class="hint">It looks at the inventory, your places, the children's ages and the story so far, and proposes a plan from the games we have. Nothing changes until you use it.</p>
     <p v-if="designer.error" class="hint warn">{{ designer.error }}</p>
     <article v-if="proposal && designer.last" class="proposal">
-      <h3>{{ proposal.title }} <small>· {{ GAME_TITLES[proposal.game] }}</small></h3>
+      <h3>{{ proposal.title }} <small>· {{ title(proposal.game) }}</small></h3>
       <p>{{ designer.last.why }}</p>
       <p class="hint">{{ proposal.summary }}</p>
       <p v-if="proposal.story.premise" class="hint"><strong>Story:</strong> {{ proposal.story.premise }}</p>

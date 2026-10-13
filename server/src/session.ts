@@ -3,6 +3,7 @@ import type { CockpitView, Command, Look, RepairAction, Session, TvStatus } from
 import { CLIENT_ID, DEFAULT_DEVICE, PLAYLIST_URI } from './spotify.ts';
 import { DEVICE_KINDS, type Inventory } from '../../shared/capabilities.ts';
 import { checkPlan } from '../../shared/plans.ts';
+import { BUILT_IN_WORLDS, DEFAULT_WORLD, checkWorld, type World } from '../../shared/worlds.ts';
 
 export const DEFAULT_ELEVENLABS_MODEL = 'eleven_multilingual_v2';
 // Keys and IDs are single words of letters, digits and a few separators.
@@ -17,6 +18,7 @@ export function createSession(): Session {
     music: { auto: 'on' },
     look: USUAL_LOOK,
     plan: null,
+    world: DEFAULT_WORLD,
   };
 }
 
@@ -112,6 +114,13 @@ export function parseCommand(raw: unknown): Command | undefined {
   if (message.type === 'plan-save') {
     const plan = checkPlan(message.plan);
     if (plan && plan.by !== 'built-in') return { type: 'plan-save', plan };
+  }
+  if ((message.type === 'world-activate' || message.type === 'world-delete') && typeof message.id === 'string' && /^[a-z0-9-]{1,60}$/.test(message.id)) {
+    return { type: message.type, id: message.id };
+  }
+  if (message.type === 'world-save') {
+    const world = checkWorld(message.world);
+    if (world && world.by !== 'built-in') return { type: 'world-save', world };
   }
   if (message.type === 'inventory-set') {
     const inventory = parseInventory(message.inventory);
@@ -283,6 +292,11 @@ export function applyCommand(session: Session, command: Command): Session {
       return session;
     case 'plan-clear': return session.plan ? { ...session, plan: null } : session;
     case 'plan-set': return { ...session, plan: command.plan };
+    case 'world-activate':
+    case 'world-save':
+    case 'world-delete':
+      return session;
+    case 'world-set': return { ...session, world: command.world };
     case 'art-look': return { ...session, look: command.look };
     case 'art-reset': return session.look === USUAL_LOOK ? session : { ...session, look: USUAL_LOOK };
     case 'voice-narrator': return session.voice.narrator === command.narrator ? session : { ...session, voice: { ...session.voice, narrator: command.narrator } };
@@ -294,8 +308,8 @@ export function applyCommand(session: Session, command: Command): Session {
     // A new game starts at its own waiting screen, with the director's levers reset; names and settings stay.
     case 'select-game': {
       if (session.game === command.game) return session;
-      const { names, round, voice, music } = session;
-      return { ...createSession(), game: command.game, names, round, voice, music };
+      const { names, round, voice, music, world } = session;
+      return { ...createSession(), game: command.game, names, round, voice, music, world };
     }
     case 'firefly-release': return { ...session, firefly: { ...session.firefly, releases: session.firefly.releases + 1 } };
     case 'firefly-rain': return session.firefly.rain === command.on ? session : { ...session, firefly: { ...session.firefly, rain: command.on } };
@@ -312,10 +326,11 @@ export function applyCommand(session: Session, command: Command): Session {
 // The family's part of the session (game, names, voice and music settings) is kept in the database;
 // a restart begins at the waiting screen with those restored. Anything odd is ignored.
 export function familyOf(session: Session) {
-  return { game: session.game, names: session.names, voice: session.voice, music: session.music, plan: session.plan };
+  return { game: session.game, names: session.names, voice: session.voice, music: session.music, plan: session.plan, world: session.world.id };
 }
 
-export function restoreSession(saved: { game: string; names: string[]; voice: unknown; music: unknown; plan?: unknown } | undefined): Session {
+// `worlds` is the shelf the saved world id is looked up on.
+export function restoreSession(saved: { game: string; names: string[]; voice: unknown; music: unknown; plan?: unknown; world?: unknown } | undefined, worlds: World[] = BUILT_IN_WORLDS): Session {
   const fresh = createSession();
   if (!saved) return fresh;
   const game = GAMES.find(item => item === saved.game) ?? fresh.game;
@@ -330,6 +345,7 @@ export function restoreSession(saved: { game: string; names: string[]; voice: un
     },
     music: { auto: music?.auto === 'off' ? 'off' : 'on' },
     plan: restorePlan(saved.plan, game),
+    world: worlds.find(world => world.id === saved.world) ?? fresh.world,
   };
 }
 

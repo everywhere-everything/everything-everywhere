@@ -2,9 +2,10 @@
 import { computed, ref } from 'vue';
 import { PART_COLOURS } from '../../shared/protocol.ts';
 import type { CockpitView, Command, Feeling, PartColour } from '../../shared/protocol.ts';
+import type { Words } from '../../shared/worlds.ts';
 import CameraScan from './CameraScan.vue';
 
-const props = defineProps<{ view: CockpitView | undefined; playing: boolean; feeling: Feeling | undefined; phoneUrls: string[] }>();
+const props = defineProps<{ view: CockpitView | undefined; words: Words['cockpit']; playing: boolean; feeling: Feeling | undefined; phoneUrls: string[] }>();
 const emit = defineEmits<{ send: [command: Command] }>();
 
 const scanning = ref(false);
@@ -33,7 +34,7 @@ const settle = () => emit('send', { type: 'cockpit-repair', action: { kind: 'dia
   <section class="repair" :class="{ shaking }">
     <h1>You fix the engine!</h1>
     <p v-if="feeling" class="said" :class="feeling" role="alert">{{ feeling === 'better' ? '👍 Better!' : '👎 Worse!' }}</p>
-    <p v-else class="hint">Listen to the pilot. Press, turn or show a part.</p>
+    <p v-else class="hint">Listen to the {{ words.pilot.toLowerCase() }}. Press, turn or show a part.</p>
 
     <CameraScan v-if="scanning" @part="fitPart" @close="scanning = false" />
     <template v-else>

@@ -45,7 +45,9 @@ Only the Pi and the TV are required (decision 55). The director page shows only 
 
 The **Setup** page (`/director/setup`, linked top right; the director stays one single-page app) holds everything that needs configuring: the narrator and [ElevenLabs](voice.md), [Spotify](music.md) and the playlist for each game, the phones' home certificate, and the **activity log**. The log lists, newest first and live, what the Pi noticed: rounds and game changes, setup changes, devices joining and leaving, the TV going quiet, voice engines and Spotify starting to fail. It never holds keys, player names or anything said into a microphone. Everything is saved in the Pi's SQLite database; keys are never sent back to a page, only their last four characters. It has no lock (decision 54).
 
-The database also keeps the chosen game, the player names and the voice and music settings, so they come back after a restart (the round itself starts again at the waiting screen).
+**Worlds** come first on the setup page: the shelf of the family's worlds, the active one marked, and an editor for its name, kind, emblem, what is true there, four colours (checked for readability), letters, corners, the words each game uses and what the home's places are called there. Changes preview on the page while editing; built-in worlds are copied rather than changed. Every page wears the active world (decision 64).
+
+The database also keeps the chosen game, the active world, the player names and the voice and music settings, so they come back after a restart (the round itself starts again at the waiting screen).
 
 ## Voice and music
 

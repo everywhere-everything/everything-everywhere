@@ -35,6 +35,9 @@ export function describeCommand(command: Command, before: Session, after: Sessio
     case 'plan-set': return command.plan ? { kind: 'game', message: `Plan: ${command.plan.title}` } : undefined;
     case 'plan-save': return { kind: 'setup', message: `Plan saved: ${command.plan.title}` };
     case 'plan-delete': return { kind: 'setup', message: `Plan deleted: ${command.id}` };
+    case 'world-set': return { kind: 'game', message: `World: ${command.world.name}` };
+    case 'world-save': return { kind: 'setup', message: `World saved: ${command.world.name}` };
+    case 'world-delete': return { kind: 'setup', message: `World deleted: ${command.id}` };
     case 'inventory-set': return { kind: 'setup', message: `Inventory: ${command.inventory.items.filter(item => item.count > 0).length} kinds of device, ${command.inventory.places.length} places` };
     case 'story-setup': return { kind: 'setup', message: `Storyteller: ${command.character}, for ${command.ages}` };
     default: return undefined;

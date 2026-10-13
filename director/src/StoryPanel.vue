@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { GAME_TITLES } from '../../shared/protocol.ts';
+import { computed, inject, ref } from 'vue';
+import type { Connection } from '../../shared/connection.ts';
+import { gameTitle } from '../../shared/worlds.ts';
 import type { Command, Look, StoryMode, StoryStatus } from '../../shared/protocol.ts';
 
 // The storyteller during play: run or pause it, see what it said and did, and steer it with a sentence.
 const props = defineProps<{ story: StoryStatus; look: Look; disabled: boolean }>();
+const { session } = inject<Connection>('connection')!;
 const emit = defineEmits<{ send: [command: Command] }>();
 const steer = ref('');
 const MODES: { mode: StoryMode; label: string }[] = [{ mode: 'on', label: 'Run' }, { mode: 'paused', label: 'Pause' }, { mode: 'off', label: 'Off' }];
@@ -25,7 +27,7 @@ const time = (at: string) => new Date(at).toLocaleTimeString([], { hour: '2-digi
         @click="emit('send', { type: 'story-mode', mode: item.mode })">{{ item.label }}</button>
     </div>
     <p v-if="story.chapter">
-      <strong>Chapter {{ story.chapter.number }}: {{ story.chapter.title }}</strong> ({{ GAME_TITLES[story.chapter.game] }})<br>
+      <strong>Chapter {{ story.chapter.number }}: {{ story.chapter.title }}</strong> ({{ gameTitle(session?.world, story.chapter.game) }})<br>
       {{ story.chapter.goal }}
     </p>
     <p v-else class="hint">{{ story.mode === 'on' ? 'Writing the first chapter…' : `${story.character} runs a campaign across the games. Press Run to begin.` }}</p>

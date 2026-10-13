@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WorldBand from './WorldBand.vue';
 import { inject, ref, watch } from 'vue';
 import type { Connection } from '../../shared/connection.ts';
 import SetupPanel from './SetupPanel.vue';
@@ -10,6 +11,7 @@ import GamekeeperSetupPanel from './GamekeeperSetupPanel.vue';
 import StorySetupPanel from './StorySetupPanel.vue';
 import InventoryPanel from './InventoryPanel.vue';
 import PlansPanel from './PlansPanel.vue';
+import WorldPanel from './WorldPanel.vue';
 
 // The parent's one-off set-up, a page of its own: credentials for ElevenLabs and Spotify.
 const { link, session, status, phoneUrls, activity, send } = inject<Connection>('connection')!;
@@ -25,15 +27,15 @@ if (spotifyResult) history.replaceState(null, '', location.pathname);
 
 <template>
   <main>
-    <header class="top">
-      <h1>Setup</h1>
+    <WorldBand title="Setup" :world="session?.world">
       <a class="button small" href="/director/" @click.prevent="emit('navigate', 'director')">Back to the director</a>
-    </header>
+    </WorldBand>
     <p class="status" :class="link" role="status">
       {{ link === 'connected' ? 'Saved in the Pi\'s database. Keys are never shown again, only their last four characters.' : 'Connecting to the Pi…' }}
     </p>
     <p v-if="notice" class="notice" role="status">{{ notice }}</p>
     <div class="layout">
+      <WorldPanel v-if="status && session" :worlds="status.worlds" :active="session.world" :places="status.inventory.places" :disabled="link !== 'connected'" @send="send" />
       <PlansPanel v-if="status && session" :plans="status.plans" :active="session.plan" :disabled="link !== 'connected'" @send="send" />
       <InventoryPanel :inventory="status?.inventory" :disabled="link !== 'connected'" @send="send" />
       <VoicePanel v-if="session" :setting="session.voice" :status="status?.voice" :disabled="link !== 'connected'" @send="send" />

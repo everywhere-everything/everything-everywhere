@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { GAME_TITLES } from '../../shared/protocol.ts';
+import type { Connection } from '../../shared/connection.ts';
+import { gameTitle } from '../../shared/worlds.ts';
+import { computed, inject } from 'vue';
 import type { Status, ThrottleFlag } from '../../shared/protocol.ts';
 
 const props = defineProps<{ status: Status | undefined }>();
+// Games go by their names in the family's world.
+const { session } = inject<Connection>('connection')!;
+const title = (game: Parameters<typeof gameTitle>[1]) => gameTitle(session.value?.world, game);
 
 const FLAG_LABELS: Record<ThrottleFlag, string> = {
   'under-voltage': 'under-voltage', 'frequency-capped': 'frequency capped',
@@ -76,7 +80,7 @@ const tv = computed<Row[]>(() => {
     return [{ label: 'Screen', value: `Not responding (${seen})`, level: 'bad' }];
   }
   return [
-    { label: 'Game', value: `${GAME_TITLES[report.game]}: ${TV_LABELS[report.state]}`, level: report.state === 'paused' ? 'warn' : 'ok' },
+    { label: 'Game', value: `${title(report.game)}: ${TV_LABELS[report.state]}`, level: report.state === 'paused' ? 'warn' : 'ok' },
     { label: 'Players', value: `${report.players} playing · ${report.score}`, level: 'ok' },
     ...(report.controllers.length ? [{ label: 'Controllers', value: report.controllers.join(', '), level: 'ok' as const }] : []),
     // Below 55 frames a second the game feels sluggish on the TV.

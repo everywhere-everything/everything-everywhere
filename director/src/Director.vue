@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import { GAMES, GAME_TITLES, MAX_NAME_LENGTH, MAX_PLAYERS } from '../../shared/protocol.ts';
-import { inject } from 'vue';
+import { computed, inject, ref, watch } from 'vue';
+import { GAMES, MAX_NAME_LENGTH, MAX_PLAYERS } from '../../shared/protocol.ts';
+import { gameTitle } from '../../shared/worlds.ts';
+import WorldBand from './WorldBand.vue';
 import type { Connection } from '../../shared/connection.ts';
 import StatusPanel from './StatusPanel.vue';
 import FireflyPanel from './FireflyPanel.vue';
@@ -51,10 +52,9 @@ function start() {
 
 <template>
   <main>
-    <header class="top">
-      <h1>Machine room director</h1>
+    <WorldBand title="Machine room director" :world="session?.world">
       <a class="button small" href="/director/setup" @click.prevent="emit('navigate', 'setup')">Setup</a>
-    </header>
+    </WorldBand>
     <p class="status" :class="link" role="status">{{ status }}</p>
 
     <div class="director" :class="{ 'with-chat': chatReady }">
@@ -64,7 +64,7 @@ function start() {
           <legend>Game</legend>
           <label v-for="game in GAMES" :key="game">
             <input type="radio" name="game" :checked="session?.game === game" @change="send({ type: 'select-game', game })">
-            {{ GAME_TITLES[game] }}
+            {{ gameTitle(session?.world, game) }}
           </label>
         </fieldset>
         <label v-if="report?.plans.length" class="plan-pick">

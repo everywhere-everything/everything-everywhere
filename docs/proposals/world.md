@@ -1,6 +1,6 @@
 # The family's world
 
-Status: **proposal, waiting for the user's choices**. Raised 2026-10-13.
+Status: **step 1 built** (decision 64). Raised 2026-10-13.
 
 The user: every game is set in a world, partly built by the family, and all games take place in that world, consistent with its theme (bright and colourful, nature, space or danger are examples, not a fixed list). The world works through into the UI of everything, including the director.
 
@@ -33,16 +33,16 @@ A **theme kit** is hand-made, in code, and fixed: what each game draws in that t
 - **Agents**: the storyteller, designer and art director get the world (theme, vocabulary, lore, places) as a fixed part of their cached prompt, so every chapter, plan and look fits it.
 - **Setup**: a World page where the family names the world, picks the theme, names places and adds characters.
 
-## Open choices for the user
+## Choices (answered 2026-10-13)
 
-1. **One world or a shelf of worlds**, one active at a time? (Recommendation: a shelf, so decision 19 survives.)
-2. **How far the games change per theme**: palette and words only, or real per-theme scenes (a balloon in the nature world)? (Recommendation: real scenes, built theme by theme, starting with one.)
-3. **How far the director changes**: palette and header only, or the full world look? (Recommendation: full look on the director page, plain setup page.)
+1. **A shelf of worlds**, one active at a time. Chosen.
+2. **Real scenes**, and families design infinite worlds, so the **world builder is an AI agent**. Chosen. Since no model-written code runs during play, games draw a world from data: a fixed kit of drawable parts (craft bodies, skies, far layers, particles, targets, destinations, things to catch) that the builder composes and the game draws.
+3. **The full look everywhere**, the setup page included. Chosen.
 4. **"Danger"** for young children: exciting peril (storms, lava, a sleeping dragon) rather than frightening. The storyteller keeps "never scary".
-5. **Which themes first**, and whether the current space cockpit becomes the space kit.
+5. **Space first**: the current space cockpit is where the parts kit starts.
 
-## Steps, once agreed
+## Steps
 
-1. World data in the database, a World page in setup, the palette and words on the director, phone, Stream Deck and Pico.
-2. Agents get the world in their prompts; plans and chapters are checked against its vocabulary.
-3. Theme kits for the games, one theme at a time, starting with the one the family picks.
+1. **Built.** World data and the shelf in the database, a Worlds panel on the setup page, the world's colours, letters, corners, emblem and words on the director, setup page and phone.
+2. The world builder agent (a brief from the family, out comes a checked world), and the world in the storyteller's, designer's and art director's prompts.
+3. Scenes from data: a parts kit the games draw, starting with the space cockpit, then Firefly Jar and the platformer; the builder composes scenes from it. The Stream Deck and the Pico's idle lights take the world's colours.

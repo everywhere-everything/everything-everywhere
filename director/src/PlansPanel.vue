@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { GAME_TITLES } from '../../shared/protocol.ts';
+import { inject, ref } from 'vue';
+import type { Connection } from '../../shared/connection.ts';
+import { gameTitle } from '../../shared/worlds.ts';
 import type { ActivePlan, Command } from '../../shared/protocol.ts';
 import { MODULES, type GamePlan, type ParameterSpec } from '../../shared/plans.ts';
 
@@ -8,6 +9,9 @@ import { MODULES, type GamePlan, type ParameterSpec } from '../../shared/plans.t
 // will add its own here later. Built-in plans can be copied but not changed.
 const props = defineProps<{ plans: GamePlan[]; active: ActivePlan | null; disabled: boolean }>();
 const emit = defineEmits<{ send: [command: Command] }>();
+// Games go by their names in the family's world.
+const { session } = inject<Connection>('connection')!;
+const title = (game: GamePlan['game']) => gameTitle(session.value?.world, game);
 const editing = ref<GamePlan>();
 const checklistText = ref('');
 
@@ -41,7 +45,7 @@ function save() {
     <p class="hint">A plan is a game with its settings, the storyteller's levers and a setup checklist. Using one switches the TV to its game.</p>
     <ul class="plan-list">
       <li v-for="plan in plans" :key="plan.id" :class="{ active: active?.id === plan.id }">
-        <h3>{{ plan.title }} <small>· {{ GAME_TITLES[plan.game] }} · {{ BY[plan.by] }}</small></h3>
+        <h3>{{ plan.title }} <small>· {{ title(plan.game) }} · {{ BY[plan.by] }}</small></h3>
         <p class="hint">{{ plan.summary }}</p>
         <p class="hint">
           <template v-for="spec in MODULES[plan.game].parameters" :key="spec.name">{{ describe(spec, plan.parameters[spec.name]) }} · </template>
@@ -61,7 +65,7 @@ function save() {
 
     <form v-if="editing" class="plan-editor" @submit.prevent="save">
       <fieldset :disabled="disabled">
-        <legend>{{ editing.title }} ({{ GAME_TITLES[editing.game] }})</legend>
+        <legend>{{ editing.title }} ({{ title(editing.game) }})</legend>
         <label><span>Title</span><input v-model="editing.title" maxlength="80" required></label>
         <label class="stacked"><span>Summary</span><textarea v-model="editing.summary" rows="2" maxlength="300" /></label>
         <template v-for="spec in MODULES[editing.game].parameters" :key="spec.name">

@@ -353,3 +353,42 @@ test('using a plan switches the TV to its game and carries its parameters; the f
   assert.equal(store.get('plans')?.[0].by, 'parent');
   director.socket.close();
 });
+
+test('a world saved by the family becomes the active world everywhere and is still there after a restart', async t => {
+  const store = openStore(':memory:');
+  const first = await fixture(undefined, { store });
+  const director = await connect(first.running.port);
+  const world = { id: 'our-garden', name: 'Our Garden', theme: 'a garden', palette: { paper: '#ffffff', ink: '#000000', accent: '#225522', sky: '#cceeff' } };
+
+  const moved = nextMessage(director.socket, 'session', message => message.session.world.id === 'our-garden');
+  director.socket.send(JSON.stringify({ type: 'world-save', world }));
+  director.socket.send(JSON.stringify({ type: 'world-activate', id: 'our-garden' }));
+  const session = (await moved).session;
+  director.socket.close();
+  await first.cleanup();
+  const second = await fixture(undefined, { store });
+  t.after(second.cleanup);
+  const tv = await connect(second.running.port);
+
+  assert.equal(session.world.name, 'Our Garden');
+  assert.equal(session.world.by, 'parent');
+  assert.equal(session.world.words.cockpit.title, 'Cockpit');
+  assert.equal(tv.first.session.world.id, 'our-garden');
+  tv.socket.close();
+});
+
+test('nobody can set the world directly or overwrite a built-in world', async t => {
+  const store = openStore(':memory:');
+  const { running, cleanup } = await fixture(undefined, { store });
+  t.after(cleanup);
+  const director = await connect(running.port);
+
+  director.socket.send(JSON.stringify({ type: 'world-set', world: { id: 'x', name: 'X' } }));
+  director.socket.send(JSON.stringify({ type: 'world-save', world: { id: 'star-harbour', name: 'Ours', by: 'built-in' } }));
+  const moved = nextMessage(director.socket, 'session', message => message.session.world.id === 'mossbeard-wood');
+  director.socket.send(JSON.stringify({ type: 'world-activate', id: 'mossbeard-wood' }));
+  await moved;
+
+  assert.equal(store.get('worlds'), undefined);
+  director.socket.close();
+});
