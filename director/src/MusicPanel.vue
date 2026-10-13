@@ -14,7 +14,7 @@ watch(() => props.status?.volume, value => { if (value !== null && value !== und
   <section class="panel" aria-labelledby="music-heading">
     <h2 id="music-heading">Music on the WiiM</h2>
     <p v-if="!status || status.spotify === 'not-set-up'" class="hint">
-      Spotify is not linked yet: switch on setup mode (top right) and follow the Spotify steps.
+      Spotify is not linked yet: open Setup (top right) and follow the Spotify steps.
     </p>
     <template v-else>
       <p v-if="status.error" class="hint warn">{{ status.error }}</p>

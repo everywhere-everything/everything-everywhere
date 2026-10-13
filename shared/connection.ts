@@ -44,3 +44,4 @@ export function useConnection(hello: () => Command | undefined = () => undefined
   const onInput = (listener: (input: CockpitInput) => void) => { inputs.listener = listener; };
   return { link, session, status, view, phoneUrls, send, onInput };
 }
+export type Connection = ReturnType<typeof useConnection>;

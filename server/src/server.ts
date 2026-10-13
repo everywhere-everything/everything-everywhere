@@ -48,14 +48,21 @@ async function serveStatic(dist: string, request: IncomingMessage, response: Ser
   try { relative = decodeURIComponent(url.pathname.slice(prefix.length)); } catch { return send(response, 400, 'Bad request'); }
   const file = path.resolve(root, relative.endsWith('/') || relative === '' ? `${relative}index.html` : relative);
   if (!file.startsWith(root + path.sep)) return send(response, 404, 'Not found');
+  // The director is a single-page app: its routes (such as /director/setup) get its index page.
+  const route = folder === 'director' && path.extname(file) === '' ? path.join(root, 'index.html') : undefined;
   try {
+    if (route && !(await stat(file).then(found => found.isFile(), () => false))) return sendFile(request, response, route);
     if (!(await stat(file)).isFile()) return send(response, 404, 'Not found');
-    const body = await readFile(file);
-    response.writeHead(200, { ...HEADERS, 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
-    response.end(request.method === 'HEAD' ? undefined : body);
+    await sendFile(request, response, file);
   } catch {
     send(response, 404, 'Not found');
   }
+}
+
+async function sendFile(request: IncomingMessage, response: ServerResponse, file: string) {
+  const body = await readFile(file);
+  response.writeHead(200, { ...HEADERS, 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
+  response.end(request.method === 'HEAD' ? undefined : body);
 }
 
 const HEADERS = { 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "frame-ancestors 'none'" };
@@ -136,22 +143,22 @@ export async function startServer({
     }
   }
   // Spotify's login comes back to the Pi's HTTPS port (Spotify only allows https, or http on the same
-  // computer), at the name the director was opened with; then the browser returns to the director.
+  // computer), at the name the director was opened with; then the browser returns to the setup page.
   const hostname = (request: IncomingMessage) => {
     try { return new URL(`http://${request.headers.host ?? 'localhost'}`).hostname; } catch { return 'localhost'; }
   };
   const spotifyRedirect = (request: IncomingMessage) => `https://${hostname(request)}:${securePort}/setup/spotify/callback`;
-  const backToDirector = (request: IncomingMessage, response: ServerResponse, result: string) =>
-    redirect(response, `http://${hostname(request)}:${actualPort}/director/?${new URLSearchParams({ spotify: result })}`);
+  const backToSetup = (request: IncomingMessage, response: ServerResponse, result: string) =>
+    redirect(response, `http://${hostname(request)}:${actualPort}/director/setup?${new URLSearchParams({ spotify: result })}`);
   async function spotifyCallback(request: IncomingMessage, response: ServerResponse, url: URL) {
     const state = url.searchParams.get('state'), code = url.searchParams.get('code');
-    if (!spotify || !state || !code) return backToDirector(request, response, url.searchParams.get('error') ?? 'cancelled');
+    if (!spotify || !state || !code) return backToSetup(request, response, url.searchParams.get('error') ?? 'cancelled');
     try {
       await spotify.finishLogin(state, code);
-      backToDirector(request, response, 'linked');
+      backToSetup(request, response, 'linked');
       void music?.refresh('reload').then(pushStatus);
     } catch (caught) {
-      backToDirector(request, response, caught instanceof Error ? caught.message : 'failed');
+      backToSetup(request, response, caught instanceof Error ? caught.message : 'failed');
     }
   }
   const handle = (request: IncomingMessage, response: ServerResponse) => {
@@ -159,7 +166,7 @@ export async function startServer({
     const pathname = url.pathname;
     if (pathname === '/setup/spotify/login' && request.method === 'GET') {
       const clientId = store?.get('spotify')?.clientId;
-      if (!spotify || !clientId || securePort === undefined) return backToDirector(request, response, 'Save the client ID first; Spotify also needs the HTTPS certificate.');
+      if (!spotify || !clientId || securePort === undefined) return backToSetup(request, response, 'Save the client ID first; Spotify also needs the HTTPS certificate.');
       return redirect(response, spotify.loginUrl(clientId, spotifyRedirect(request)));
     }
     if (pathname === '/setup/spotify/callback' && request.method === 'GET') return void spotifyCallback(request, response, url);

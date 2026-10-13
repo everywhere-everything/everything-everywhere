@@ -18,7 +18,7 @@ Sentences with names are made into a temporary file, read and deleted, so spoken
 ### ElevenLabs set-up
 
 1. In ElevenLabs, pick a voice that speaks Dutch well and copy its voice ID; create an API key (a key limited to text to speech is enough).
-2. In the director, switch on **Setup mode**, paste the key and voice ID under "ElevenLabs voice" and save. The key goes to the Pi's database and is never shown again (only its last four characters); leave the key field empty later to change only the voice. Saving makes every fixed sentence in the new voice straight away.
+2. In the director, open **Setup** (`/director/setup`), paste the key and voice ID under "ElevenLabs voice" and save. The key goes to the Pi's database and is never shown again (only its last four characters); leave the key field empty later to change only the voice. Saving makes every fixed sentence in the new voice straight away.
 
 The cache is per voice and model, so a new voice ID gets new recordings; old ones stay in `~/machine-room/data/voice/elevenlabs/` until deleted. Agents must not ask for or handle the key.
 

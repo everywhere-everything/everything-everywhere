@@ -95,5 +95,5 @@ Update 22:52: release `20261012T204912Z-59181` deployed with the space cockpit a
 ### Voice and music
 
 - `--setup` must run again (from a Terminal window, for sudo) so the kiosk may use the controller microphones: it adds `AudioCaptureAllowedUrls` to the Chromium policy.
-- The container now gets a memory-only `/tmp` (64 MB) and the writable `~/machine-room/data` as `/data`: the SQLite database (`machine-room.db`: credentials from setup mode, names, settings, playlists) and the voice cache. Deploys and rollbacks leave it alone. Back it up by copying the folder while the container is stopped. See [voice](voice.md) and [music](music.md).
+- The container now gets a memory-only `/tmp` (64 MB) and the writable `~/machine-room/data` as `/data`: the SQLite database (`machine-room.db`: credentials from setup page, names, settings, playlists) and the voice cache. Deploys and rollbacks leave it alone. Back it up by copying the folder while the container is stopped. See [voice](voice.md) and [music](music.md).
 - Each deploy ships the whole image (about 235 MB) over SSH, so deploys take longer than before.

@@ -22,7 +22,7 @@ const tls = await readTls(process.env.TLS_DIR || undefined).catch((error: Error)
   console.error(`No HTTPS for the phones: ${error.message}`);
   return undefined;
 });
-// DATA_DIR is the one writable folder: the database (family state and the credentials from setup mode)
+// DATA_DIR is the one writable folder: the database (family state and the credentials from the setup page)
 // and the voice cache. Credentials are never logged.
 const dataDir = process.env.DATA_DIR ?? '.local/data';
 await mkdir(dataDir, { recursive: true });

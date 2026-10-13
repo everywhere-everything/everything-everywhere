@@ -56,6 +56,17 @@ test('serves the game at the root and the director under /director/', async t =>
   assert.equal(await director.text(), 'director');
 });
 
+test('director routes such as /director/setup get the director app', async t => {
+  const { running, cleanup } = await fixture();
+  t.after(cleanup);
+
+  const setup = await fetch(`http://127.0.0.1:${running.port}/director/setup`);
+  const missingFile = await fetch(`http://127.0.0.1:${running.port}/director/missing.js`);
+
+  assert.equal(await setup.text(), 'director');
+  assert.equal(missingFile.status, 404);
+});
+
 test('does not serve files outside the built folders', async t => {
   const { running, cleanup } = await fixture();
   t.after(cleanup);

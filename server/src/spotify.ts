@@ -1,5 +1,5 @@
 // Spotify Web API: plays the family's playlists on the WiiM Pro through Spotify Connect. The parent links
-// Spotify from the director's setup mode (PKCE login, redirected back to the Pi's HTTPS port); the refresh
+// Spotify from the director's setup page (PKCE login, redirected back to the Pi's HTTPS port); the refresh
 // token is kept in the Pi's database, and saved again whenever Spotify hands out a new one.
 import { createHash, randomBytes } from 'node:crypto';
 import type { EngineState, Playlist } from '../../shared/protocol.ts';
@@ -41,13 +41,13 @@ export function createSpotify({ store, fetch: fetcher = fetch }: { store: Store;
   async function token(): Promise<string> {
     if (access && Date.now() < access.until) return access.token;
     const login = store.get('spotify');
-    if (!login?.refreshToken) throw new SpotifyError('Spotify is not linked yet: use setup mode in the director.');
+    if (!login?.refreshToken) throw new SpotifyError('Spotify is not linked yet: use the setup page in the director.');
     const response = await fetcher(TOKEN_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: login.refreshToken, client_id: login.clientId }),
     });
-    if (!response.ok) throw new SpotifyError(`Spotify refused the login (${response.status}); link it again in setup mode.`);
+    if (!response.ok) throw new SpotifyError(`Spotify refused the login (${response.status}); link it again on the setup page.`);
     const body = await response.json() as { access_token: string; expires_in: number; refresh_token?: string };
     access = { token: body.access_token, until: Date.now() + (body.expires_in - 60) * 1000 };
     if (body.refresh_token && body.refresh_token !== login.refreshToken) store.set('spotify', { ...login, refreshToken: body.refresh_token });
@@ -104,7 +104,7 @@ export function createSpotify({ store, fetch: fetcher = fetch }: { store: Store;
   async function finishLogin(state: string, code: string): Promise<void> {
     const login = pending.get(state);
     pending.delete(state);
-    if (!login || Date.now() - login.at > LOGIN_MINUTES * 60_000) throw new SpotifyError('That Spotify login has expired; start again from setup mode.');
+    if (!login || Date.now() - login.at > LOGIN_MINUTES * 60_000) throw new SpotifyError('That Spotify login has expired; start again from the setup page.');
     const response = await fetcher(TOKEN_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

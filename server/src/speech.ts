@@ -13,7 +13,7 @@ export type ElevenLabs = { apiKey: string; voiceId: string; model: string };
 export type SpeechOptions = {
   cacheDir: string;
   piper?: { bin: string; voice: string };
-  // Read on every use, so a key saved in the director's setup mode takes effect straight away.
+  // Read on every use, so a key saved in the director's setup page takes effect straight away.
   elevenlabs?: () => ElevenLabs | undefined;
   fetch?: typeof fetch;
   // Turns text into a WAV file at `out`; replaced in tests.
