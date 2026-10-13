@@ -79,6 +79,16 @@ test('the songs the art director names are found on Spotify, skipping explicit t
   assert.ok(calls.includes(`PUT /me/player/play?device_id=wiim {"uris":["${CLAIR}"]}`));
 });
 
+test('when no song can be played, the reason is kept', async () => {
+  const store = linked();
+  const music = createMusic({ spotify: createSpotify({ store, fetch: fakeSpotify([], { active: true }) }), store, world: () => 'star-harbour' });
+
+  const playing = await music.playSongs([{ title: 'Nothing like it', artist: 'Nobody' }]);
+
+  assert.deepEqual(playing, []);
+  assert.equal(music.problem(), '"Nothing like it" by Nobody was not found on Spotify');
+});
+
 test('a banned song never plays in its world, but still can in another', async () => {
   const store = linked();
   const music = (world: string) => createMusic({ spotify: createSpotify({ store, fetch: fakeSpotify([], { active: true }) }), store, world: () => world });

@@ -14,6 +14,8 @@ export type Music = {
   refresh: () => Promise<void>;
   // Looks the songs up and plays the ones it finds; returns what it plays.
   playSongs: (songs: { title: string; artist: string }[]) => Promise<Song[]>;
+  // Why the last playSongs played nothing, or null.
+  problem: () => string | null;
   // Without a gamekeeper: the active world's own songs, shuffled.
   playKept: () => Promise<Song[]>;
   resume: () => Promise<void>;
@@ -41,6 +43,7 @@ export function createMusic({ spotify, store, world }: { spotify: Spotify | unde
   let player: PlayerState = null;
   let device: string | null = null;
   let found: Song[] = [];
+  let problem: string | null = null;
 
   // Errors are already recorded by the Spotify client for the dashboard; a failed call keeps the last state.
   const quietly = async <T>(work: () => Promise<T>): Promise<T | undefined> => { try { return await work(); } catch { return undefined; } };
@@ -54,11 +57,14 @@ export function createMusic({ spotify, store, world }: { spotify: Spotify | unde
   const asSong = (track: Track, mood = ''): Song => ({ uri: track.uri, title: track.title, artist: track.artist, mood });
 
   async function find(wanted: { title: string; artist: string }): Promise<Song | undefined> {
+    const name = `"${wanted.title}"${wanted.artist ? ` by ${wanted.artist}` : ''}`;
     const kept = songs().kept.find(song => same(song.title, wanted.title) && (!wanted.artist || same(song.artist, wanted.artist)));
     if (kept) return kept;
     const query = wanted.artist ? `track:${wanted.title} artist:${wanted.artist}` : wanted.title;
-    const tracks = await quietly(() => spotify!.search(query)) ?? [];
+    const tracks = await quietly(() => spotify!.search(query));
+    if (!tracks) { problem = `the search for ${name} failed`; return undefined; }
     const track = tracks.find(playable);
+    if (!track) problem = tracks.length ? `${name} was found but only as explicit or banned tracks` : `${name} was not found on Spotify`;
     return track && asSong(track);
   }
 
@@ -67,7 +73,8 @@ export function createMusic({ spotify, store, world }: { spotify: Spotify | unde
     try {
       await spotify.play(list.map(song => song.uri));
       return list;
-    } catch {
+    } catch (error) {
+      problem = `the speaker refused to play: ${error instanceof Error ? error.message : error}`;
       return [];
     }
   }
@@ -85,8 +92,10 @@ export function createMusic({ spotify, store, world }: { spotify: Spotify | unde
       // The speaker is there if Spotify lists it, whether or not anything is playing.
       device = (await quietly(() => spotify.device()))?.name ?? null;
     },
+    problem: () => problem,
     async playSongs(wanted) {
       if (!spotify) return [];
+      problem = null;
       const list: Song[] = [];
       for (const item of wanted.slice(0, MAX_SONGS_AT_ONCE)) {
         const song = await find(item);

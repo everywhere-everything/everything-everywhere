@@ -372,7 +372,7 @@ export async function startServer({
     withMusic(async m => {
       if (choice.action === 'stop') return m.pause();
       const playing = await m.playSongs(choice.songs);
-      note({ kind: 'music', message: playing.length ? `Playing ${playing.map(song => `"${song.title}"`).join(', ')}` : 'None of the chosen songs could be played' });
+      note({ kind: 'music', message: playing.length ? `Playing ${playing.map(song => `"${song.title}"`).join(', ')}` : `None of the chosen songs could be played${m.problem() ? `: ${m.problem()}` : ''}` });
       if (playing.length && volume !== null) await m.volume(volume);
     });
   }
