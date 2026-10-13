@@ -1,6 +1,6 @@
-// The preflight on the TV, drawn over whichever game is open: the world's sky and motif, a row of stations
-// for the devices taking part, and the spark travelling between them. The TV also holds the controllers,
-// so it lights, numbers and rumbles them in turn. The server decides the steps; this only shows them.
+// The preflight on the TV, drawn over whichever game is open: the world's sky and motif, and a row of stations
+// for the devices taking part, all waking at once. The TV also holds the controllers, so it lights, numbers and
+// rumbles them. The server decides the steps; this only shows them.
 import type { DirectorLink } from './director-link.ts';
 import type { DualSense } from './dualsense-hid.ts';
 import { QUIET_OUTPUT, type DualSenseOutput } from './dualsense.ts';
@@ -8,12 +8,11 @@ import { drawMotif } from './motif.ts';
 import { Narrator } from './narrator.ts';
 import { t } from './i18n.ts';
 import { finaleSentence, wakeSentence } from './phrases.ts';
-import { CONTROLLER_TURN_MS, MAX_CONTROLLER_TURNS, currentPart, rgb, type Preflight, type PreflightPart } from './preflight.ts';
+import { CONTROLLER_SHOW_MS, MAX_CONTROLLERS, currentPart, rgb, type Preflight, type PreflightStage } from './preflight.ts';
 import type { Session } from './protocol.ts';
 import { playTune } from './tune.ts';
 import { FONT_STACKS } from './worlds.ts';
 
-const SPARK_TRAVEL_MS = 700;
 const FADE_MS = 600;
 const OTHER_PADS = /dualsense|wireless controller|054c/i;
 
@@ -25,7 +24,6 @@ export class PreflightShow {
   private session: Session | undefined;
   private shownStep = -1;
   private stepAt = 0;
-  private rumbled = new Set<number>();
 
   // `dualsenses` are the controllers the game holds over WebHID; other controllers rumble through the Gamepad API.
   constructor(link: DirectorLink, dualsenses: () => DualSense[] = () => []) {
@@ -61,7 +59,6 @@ export class PreflightShow {
     if (preflight.step !== this.shownStep) {
       this.shownStep = preflight.step;
       this.stepAt = performance.now();
-      this.rumbled.clear();
       this.enter(currentPart(preflight)!, session);
     }
   }
@@ -73,17 +70,18 @@ export class PreflightShow {
     for (const pad of this.dualsenses()) pad.set(QUIET_OUTPUT);
   }
 
-  private enter(part: PreflightPart, session: Session) {
-    const pads = this.dualsenses().length + this.gamepads().length;
+  private enter(part: PreflightStage, session: Session) {
     switch (part) {
-      case 'tv':
+      case 'together': {
         this.narrator.sayText(wakeSentence(session.language, session.world.name));
         setTimeout(() => playTune(), 1400);
         this.link.send({ type: 'preflight-ack', part: 'tv' });
+        const pads = this.gamepads();
+        if (this.dualsenses().length + pads.length) this.link.send({ type: 'preflight-ack', part: 'controllers' });
+        // Controllers without WebHID only rumble, once.
+        for (const pad of pads) void pad.vibrationActuator?.playEffect('dual-rumble', { duration: 500, strongMagnitude: 0.7, weakMagnitude: 0.5 }).catch(() => {});
         break;
-      case 'controllers':
-        if (pads) this.link.send({ type: 'preflight-ack', part: 'controllers' });
-        break;
+      }
       case 'finale':
         playTune('finale');
         this.narrator.sayText(finaleSentence(session.language));
@@ -104,41 +102,28 @@ export class PreflightShow {
     requestAnimationFrame(next => this.frame(next));
   }
 
-  // Each controller's turn: its light fills with the world's colour, the rumble rolls from left to right and
-  // the player lights show its number. After its turn it keeps a soft glow and its number until the finale.
+  // Every controller at once: its light fills with the world's colour, the rumble rolls from left to right and
+  // the player lights show its number. It then keeps a soft glow and its number until the finale.
   private controllers(time: number, session: Session) {
     const preflight = session.preflight!;
     const part = currentPart(preflight);
-    const reached = preflight.steps.findIndex(step => step.part === 'controllers');
-    if (reached < 0 || reached > preflight.step) return;
     const [r, g, b] = rgb(session.world.palette.accent);
     const light = (level: number) => ({ r: r * level, g: g * level, b: b * level });
     const elapsed = time - this.stepAt;
-    const turn = part === 'controllers' ? Math.floor(elapsed / CONTROLLER_TURN_MS) : MAX_CONTROLLER_TURNS;
-    const within = (elapsed % CONTROLLER_TURN_MS) / CONTROLLER_TURN_MS;
-    const dualsenses = this.dualsenses().slice(0, MAX_CONTROLLER_TURNS);
-    dualsenses.forEach((pad, i) => {
+    const within = Math.min(1, elapsed / CONTROLLER_SHOW_MS);
+    this.dualsenses().slice(0, MAX_CONTROLLERS).forEach((pad, i) => {
       const player = i + 1;
       let output: DualSenseOutput = { ...QUIET_OUTPUT, player, lightbar: light(0.25) };
       if (part === 'finale') {
         output = { ...QUIET_OUTPUT, player, lightbar: light(1), rumble: elapsed < 700 ? { left: 0.6, right: 0.6 } : { left: 0, right: 0 } };
-      } else if (i === turn) {
+      } else if (within < 1) {
         output = {
           ...QUIET_OUTPUT, player, lightbar: light(Math.min(1, within * 3)),
           rumble: { left: within < 0.45 ? 0.7 : 0, right: within >= 0.35 && within < 0.8 ? 0.7 : 0 },
           r2: { mode: 'resistance', start: 0.1, force: 0.6 },
         };
-      } else if (i > turn) {
-        output = QUIET_OUTPUT;
       }
       pad.set(output);
-    });
-    // Controllers without WebHID only rumble, once on their turn.
-    this.gamepads().forEach((pad, j) => {
-      const i = dualsenses.length + j;
-      if (part !== 'controllers' || i !== turn || this.rumbled.has(i) || i >= MAX_CONTROLLER_TURNS) return;
-      this.rumbled.add(i);
-      void pad.vibrationActuator?.playEffect('dual-rumble', { duration: 500, strongMagnitude: 0.7, weakMagnitude: 0.5 }).catch(() => {});
     });
   }
 
@@ -168,28 +153,28 @@ export class PreflightShow {
     ctx.font = `700 ${Math.round(height * 0.09)}px ${font}`;
     ctx.fillText(caption(part, name), width / 2, height * 0.3);
 
+    // Every station wakes at once: a spark circles each one until it has answered.
     const stations = stationsOf(preflight, width, height);
     const radius = height * 0.045;
     ctx.font = `600 ${Math.round(height * 0.028)}px ${font}`;
-    stations.forEach(({ part: stationPart, x, y, index }) => {
-      const result = stationPart === 'finale' ? undefined : preflight.results[stationPart];
-      const now = index === preflight.step;
-      const past = index < preflight.step || part === 'finale';
+    stations.forEach(({ part: stationPart, x, y }, i) => {
+      const result = preflight.results[stationPart];
+      const finished = part === 'finale';
       ctx.lineWidth = Math.max(2, radius * 0.12);
       ctx.strokeStyle = palette.ink;
       ctx.fillStyle = result === 'answered' ? palette.accent : palette.paper;
-      ctx.globalAlpha = past || now ? 1 : 0.4;
-      ctx.beginPath(); ctx.arc(x, y, radius * (now ? 1 + 0.08 * Math.sin(time / 160) : 1), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, radius * (finished ? 1 : 1 + 0.08 * Math.sin(time / 160 + i)), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       if (result === 'answered') tick(ctx, x, y, radius, palette.paper);
-      else if (past) { ctx.fillStyle = palette.ink; ctx.fillText('–', x, y + radius * 0.35); }
+      else if (finished) { ctx.fillStyle = palette.ink; ctx.fillText('–', x, y + radius * 0.35); }
       ctx.fillStyle = palette.ink;
       ctx.fillText(t(`preflight.part.${stationPart}`), x, y + radius * 2.1);
-      ctx.globalAlpha = 1;
+      if (!finished && result !== 'answered') {
+        const orbit = radius * 1.5;
+        spark(ctx, x + Math.cos(time / 250 + i) * orbit, y + Math.sin(time / 250 + i) * orbit, radius * 0.4, palette.accent);
+      }
     });
 
-    // The spark: flies from the last station to this one, then circles it. At the finale it fills the screen.
-    const here = stations.find(station => station.index === preflight.step);
-    const before = stations.find(station => station.index === preflight.step - 1) ?? { x: width / 2, y: height * 0.3 };
+    // At the finale the spark fills the screen.
     if (part === 'finale') {
       const grow = Math.min(1, elapsed / 900);
       const burst = ctx.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, Math.max(width, height) * grow);
@@ -199,27 +184,17 @@ export class PreflightShow {
       ctx.fillStyle = burst;
       ctx.fillRect(0, 0, width, height);
       ctx.globalAlpha = 1;
-    } else if (here) {
-      const travel = Math.min(1, elapsed / SPARK_TRAVEL_MS);
-      const ease = 1 - (1 - travel) ** 3;
-      const orbit = travel < 1 ? 0 : radius * 1.5;
-      const x = before.x + (here.x - before.x) * ease + Math.cos(time / 250) * orbit;
-      const y = before.y + (here.y - before.y) * ease - Math.sin(Math.PI * ease) * height * 0.12 + Math.sin(time / 250) * orbit;
-      spark(ctx, x, y, radius * 0.6, palette.accent);
     }
   }
 }
 
-function caption(part: PreflightPart, world: string): string {
-  if (part === 'tv') return t('preflight.tv', { world });
-  if (part === 'finale') return t('preflight.finale');
-  return t(`preflight.part.${part}`);
+function caption(part: PreflightStage, world: string): string {
+  return part === 'finale' ? t('preflight.finale') : t('preflight.tv', { world });
 }
 
 function stationsOf(preflight: Preflight, width: number, height: number) {
-  const shown = preflight.steps.map((step, index) => ({ part: step.part, index })).filter(station => station.part !== 'finale');
-  const gap = width / (shown.length + 1);
-  return shown.map((station, i) => ({ ...station, x: gap * (i + 1), y: height * 0.62 }));
+  const gap = width / (preflight.parts.length + 1);
+  return preflight.parts.map((part, i) => ({ part, x: gap * (i + 1), y: height * 0.62 }));
 }
 
 function tick(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, colour: string) {

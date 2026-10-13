@@ -189,7 +189,7 @@ test('the inventory keeps known device kinds once each, with sane counts and pla
 test('devices may say they showed their preflight part, but only the server moves the preflight on', () => {
   const ack = parseCommand({ type: 'preflight-ack', part: 'phone' });
   const finale = parseCommand({ type: 'preflight-ack', part: 'finale' });
-  const set = parseCommand({ type: 'preflight-set', preflight: { steps: [], step: 0, results: {} } });
+  const set = parseCommand({ type: 'preflight-set', preflight: { parts: [], steps: [], step: 0, results: {} } });
   const done = parseCommand({ type: 'preflight-done' });
 
   assert.deepEqual(ack, { type: 'preflight-ack', part: 'phone' });
@@ -199,7 +199,7 @@ test('devices may say they showed their preflight part, but only the server move
 });
 
 test('a stop during the preflight goes back to waiting', () => {
-  const preflight = applyCommand(createSession(), { type: 'preflight-set', preflight: { steps: [{ part: 'tv', ms: 1 }], step: 0, results: { tv: 'silent' } } });
+  const preflight = applyCommand(createSession(), { type: 'preflight-set', preflight: { parts: ['tv'], steps: [{ part: 'together', ms: 1 }], step: 0, results: { tv: 'silent' } } });
 
   const stopped = applyCommand(preflight, { type: 'stop' });
 

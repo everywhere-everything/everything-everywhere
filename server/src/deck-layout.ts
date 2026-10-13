@@ -46,20 +46,14 @@ export function deckLayout(session: Session, mode: 'controls' | 'colour-panel' =
   ];
 }
 
-// The preflight's spark lights the keys one after another in the world's accent colour, then they glow softly
-// until the finale lights them all. No key does anything meanwhile: the parent skips from the director.
+// The preflight lights the keys one after another in the world's accent colour while the rest of the room wakes
+// up, then the finale lights them all. No key does anything meanwhile: the parent skips from the director.
 const PREFLIGHT_KEYS = 6;
 function preflightKeys(session: Session, stepMs: number): Key[] {
   const preflight = session.preflight!;
   const colour = rgb(session.world.palette.accent);
-  const part = currentPart(preflight);
-  const reached = preflight.steps.findIndex(step => step.part === 'stream-deck') <= preflight.step;
   const glow = (level: number): Key => ({ icon: level ? { kind: 'glow', colour, level } : { kind: 'blank' }, command: undefined });
-  if (part === 'finale') return Array.from({ length: PREFLIGHT_KEYS }, () => glow(4));
-  if (part === 'stream-deck') {
-    const step = preflight.steps[preflight.step];
-    const lit = Math.floor((stepMs / step.ms) * (PREFLIGHT_KEYS + 1));
-    return Array.from({ length: PREFLIGHT_KEYS }, (_, i) => glow(i < lit ? 4 : i === lit ? 2 : 0));
-  }
-  return Array.from({ length: PREFLIGHT_KEYS }, () => glow(reached ? 1 : 0));
+  if (currentPart(preflight) === 'finale') return Array.from({ length: PREFLIGHT_KEYS }, () => glow(4));
+  const lit = Math.floor((stepMs / preflight.steps[preflight.step].ms) * (PREFLIGHT_KEYS + 1));
+  return Array.from({ length: PREFLIGHT_KEYS }, (_, i) => glow(i < lit ? 4 : i === lit ? 2 : 0));
 }

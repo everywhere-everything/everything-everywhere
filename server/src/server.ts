@@ -519,9 +519,9 @@ export async function startServer({
     if (seen) for (const change of describeChanges(seen, now)) note(change);
     seen = now;
   }
-  // The preflight: the server walks through the steps; each screen and device shows its own part from the session.
+  // The preflight: the server runs the two steps; each screen and device shows its own part from the session.
   let preflightTimer: ReturnType<typeof setTimeout> | undefined;
-  let deckTicker: ReturnType<typeof setInterval> | undefined;
+  let preflightTicker: ReturnType<typeof setInterval> | undefined;
   let preflightReport: PreflightReport | null = null;
   let stepStartedAt = 0;
   const speakerPlaying = () => Boolean(music?.status().playing && music.status().playing?.paused === false);
@@ -533,23 +533,23 @@ export async function startServer({
     apply({ type: 'preflight-set', preflight });
     enterStep();
   }
+  // The speaker answers whenever the song starts, which can be after the other devices have shown their part.
+  function checkSpeaker() {
+    if (session.preflight?.results.speaker === 'silent' && speakerPlaying()) apply({ type: 'preflight-ack', part: 'speaker' });
+  }
   function enterStep() {
     const preflight = session.preflight;
     if (!preflight) return;
-    const part = currentPart(preflight);
     stepStartedAt = Date.now();
-    clearInterval(deckTicker);
-    // The Stream Deck's keys light one after another, so the deck is redrawn through its step.
-    if (part === 'stream-deck' && deck?.status()) {
-      deckTicker = setInterval(() => deck?.render(), 120);
-      apply({ type: 'preflight-ack', part });
-    }
-    if (part === 'speaker' && speakerPlaying()) apply({ type: 'preflight-ack', part });
+    clearInterval(preflightTicker);
+    // The Stream Deck's keys light one after another, so the deck is redrawn through the preflight.
+    if (currentPart(preflight) === 'together' && preflight.parts.includes('stream-deck') && deck?.status()) apply({ type: 'preflight-ack', part: 'stream-deck' });
+    preflightTicker = setInterval(() => { deck?.render(); checkSpeaker(); }, 120);
     deck?.render();
     preflightTimer = setTimeout(() => {
       const now = session.preflight;
       if (!now) return;
-      if (currentPart(now) === 'speaker' && speakerPlaying()) apply({ type: 'preflight-ack', part: 'speaker' });
+      checkSpeaker();
       if (now.step + 1 >= now.steps.length) return endPreflight('finished');
       apply({ type: 'preflight-set', preflight: { ...session.preflight!, step: now.step + 1 } });
       enterStep();
@@ -557,7 +557,7 @@ export async function startServer({
   }
   function endPreflight(ended: PreflightReport['ended']) {
     clearTimeout(preflightTimer);
-    clearInterval(deckTicker);
+    clearInterval(preflightTicker);
     if (session.preflight) {
       preflightReport = { at: new Date().toISOString(), ended, results: session.preflight.results };
       const results = Object.values(preflightReport.results);
@@ -720,7 +720,7 @@ export async function startServer({
     }
     const next = applyCommand(session, command);
     if (next === session) return;
-    if (next.phase !== 'preflight') clearTimeout(preflightTimer);
+    if (next.phase !== 'preflight') { clearTimeout(preflightTimer); clearInterval(preflightTicker); }
     if (next.game !== session.game) view = undefined;
     const said = describeCommand(command, session, next);
     const before = session;

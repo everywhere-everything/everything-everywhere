@@ -89,11 +89,11 @@ test('as the repairer\'s colour panel, the cockpit deck tightens parts in four c
 });
 
 test('during the preflight the keys light one after another in the world colour and do nothing', () => {
-  const steps = [{ part: 'tv' as const, ms: 1000 }, { part: 'stream-deck' as const, ms: 700 }, { part: 'finale' as const, ms: 1000 }];
-  const session = applyCommand(createSession(), { type: 'preflight-set', preflight: { steps, step: 1, results: {} } });
+  const steps = [{ part: 'together' as const, ms: 700 }, { part: 'finale' as const, ms: 1000 }];
+  const session = applyCommand(createSession(), { type: 'preflight-set', preflight: { parts: ['tv', 'stream-deck' as const], steps, step: 0, results: {} } });
 
   const halfway = deckLayout(session, 'controls', 350);
-  const finale = deckLayout({ ...session, preflight: { ...session.preflight!, step: 2 } });
+  const finale = deckLayout({ ...session, preflight: { ...session.preflight!, step: 1 } });
 
   assert.deepEqual(halfway.map(key => (key.icon.kind === 'glow' ? key.icon.level : 0)), [4, 4, 4, 2, 0, 0]);
   assert.ok(finale.every(key => key.icon.kind === 'glow' && key.icon.level === 4));

@@ -1,29 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CONTROLLER_TURN_MS, answer, planPreflight, rgb, startPreflight } from '../preflight.ts';
+import { answer, planPreflight, rgb, startPreflight } from '../preflight.ts';
 
-test('a Pi and a TV alone get the screen and the finale', () => {
-  const steps = planPreflight({ pi: 1, tv: 1 }, 'absent');
+test('a Pi and a TV alone get the screen', () => {
+  const parts = planPreflight({ pi: 1, tv: 1 }, 'absent');
 
-  assert.deepEqual(steps.map(step => step.part), ['tv', 'finale']);
+  assert.deepEqual(parts, ['tv']);
 });
 
-test('the spark visits every device that is here, each controller taking a turn', () => {
-  const steps = planPreflight({ tv: 1, 'stream-deck': 1, 'pico-panel': 1, phone: 2, dualsense: 2, gamepad: 1 }, 'ready');
+test('every device that is here takes part', () => {
+  const parts = planPreflight({ tv: 1, 'stream-deck': 1, 'pico-panel': 1, phone: 2, dualsense: 2, gamepad: 1 }, 'ready');
 
-  assert.deepEqual(steps.map(step => step.part), ['tv', 'stream-deck', 'pico-panel', 'phone', 'controllers', 'speaker', 'finale']);
-  assert.ok(steps.find(step => step.part === 'controllers')!.ms > 3 * CONTROLLER_TURN_MS);
+  assert.deepEqual(parts, ['tv', 'stream-deck', 'pico-panel', 'phone', 'controllers', 'speaker']);
 });
 
-test('a device answers only once its turn has come', () => {
-  const preflight = startPreflight(planPreflight({ tv: 1, phone: 1 }, 'absent'));
+test('all devices show their part together, then the finale', () => {
+  const preflight = startPreflight(['tv', 'phone']);
+
+  assert.deepEqual(preflight.steps.map(step => step.part), ['together', 'finale']);
+  assert.deepEqual(preflight.results, { tv: 'silent', phone: 'silent' });
+});
+
+test('a device that takes part can answer at any time, and others are ignored', () => {
+  const preflight = startPreflight(['tv', 'phone']);
 
   const early = answer(preflight, 'phone');
-  const later = answer({ ...preflight, step: 1 }, 'phone');
+  const late = answer({ ...preflight, step: 1 }, 'phone');
   const stranger = answer(preflight, 'speaker');
 
-  assert.equal(early.results.phone, 'silent');
-  assert.equal(later.results.phone, 'answered');
+  assert.equal(early.results.phone, 'answered');
+  assert.equal(late.results.phone, 'answered');
   assert.equal(stranger, preflight);
 });
 

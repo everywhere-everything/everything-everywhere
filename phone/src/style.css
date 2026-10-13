@@ -65,7 +65,7 @@ meter { width: 100%; height: 28px; }
 .viewfinder.green .target { border-color: var(--green); border-style: solid; }
 .viewfinder.blue .target { border-color: var(--blue); border-style: solid; }
 
-/* The preflight: calm until the spark reaches the phones, then the whole screen floods with the world's colour. */
+/* The preflight: the whole screen floods with the world's colour. */
 .preflight { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; text-align: center; border-radius: var(--radius-field); overflow: hidden; transition: background-color 300ms; }
 .preflight > :not(canvas) { position: relative; }
 .preflight .label { margin: 0; text-transform: uppercase; letter-spacing: 0.2em; font-weight: bold; }

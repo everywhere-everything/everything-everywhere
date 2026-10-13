@@ -65,8 +65,8 @@ def run():
         view = latest_view(messages, view)
         was = preflight['part'] if preflight else None
         preflight = latest_preflight(messages, preflight)
-        # The spark reaches the panel: a buzz, the lights fill, and the panel tells the server it answered.
-        if preflight and preflight['part'] == 'pico-panel' and was != 'pico-panel':
+        # The room wakes up: a buzz, the lights fill, and the panel tells the server it answered.
+        if preflight and preflight['reached'] and preflight['part'] == 'together' and was != 'together':
             preflight_since = now
             buzz_until = now + 300
             client.send(PREFLIGHT_ACK)

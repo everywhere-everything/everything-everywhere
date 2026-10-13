@@ -24,7 +24,7 @@ Without a certificate on the Pi, the panel explains how to make one, and the app
 
 ## Preflight
 
-While the [preflight](proposals/system-check.md) runs, the phone shows the world's sky. When the spark reaches the phones the screen floods with the world's colour, plays the wake-up tune and vibrates (Android only; iPhones cannot vibrate from a web page), and the phone tells the server it answered. iPhones play no sound until the page has been touched once, so a phone that was never tapped stays silent. Not yet tried on a real phone.
+While the [preflight](proposals/system-check.md) runs, the phone's screen floods with the world's colour at the same moment as every other device, plays the wake-up tune and vibrates (Android only; iPhones cannot vibrate from a web page), and the phone tells the server it answered. iPhones play no sound until the page has been touched once, so a phone that was never tapped stays silent. Not yet tried on a real phone.
 
 ## Privacy
 

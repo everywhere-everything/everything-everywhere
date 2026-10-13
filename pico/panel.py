@@ -75,7 +75,7 @@ def latest_view(messages, view):
 
 def latest_preflight(messages, preflight):
     """The preflight as the panel needs it, from a batch of server messages: the part showing now, whether the
-    spark has reached the panel yet, and the world's accent colour. None when no preflight is running."""
+    panel takes part, and the world's accent colour. None when no preflight is running."""
     for message in messages:
         if message.get('type') != 'session':
             continue
@@ -89,7 +89,7 @@ def latest_preflight(messages, preflight):
         accent = session.get('world', {}).get('palette', {}).get('accent', '#ffffff')
         preflight = {
             'part': steps[index] if 0 <= index < len(steps) else None,
-            'reached': 'pico-panel' in steps and steps.index('pico-panel') <= index,
+            'reached': 'pico-panel' in running.get('parts', []),
             'accent': hex_colour(accent),
         }
     return preflight
@@ -106,11 +106,11 @@ PREFLIGHT_ACK = {'type': 'preflight-ack', 'part': 'pico-panel'}
 
 
 def preflight_lights(preflight, count, elapsed_ms):
-    """The spark arrives: the strip fills with the world's colour, then glows softly until the finale lights it all."""
+    """The strip fills with the world's colour while the room wakes up, then the finale lights it all."""
     accent = preflight['accent']
     if preflight['part'] == 'finale':
         return [scale(accent, 0.8)] * count
-    if preflight['part'] == 'pico-panel':
+    if preflight['part'] == 'together' and preflight['reached']:
         filled = min(count, elapsed_ms // 90)
         head = (elapsed_ms // 60) % count
         return [scale(accent, 0.7) if i < filled or i == head else scale(accent, 0.05) for i in range(count)]

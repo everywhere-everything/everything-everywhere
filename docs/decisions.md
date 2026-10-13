@@ -97,3 +97,4 @@
 8. Which open-source license and contribution policy?
 9. Trademark, game-title and domain clearance for Machine Room.
 10. AI usage budgets and model provider selection.
+71. The user asked for the preflight to run on all devices at the same time, not one after another. Changes decision 68's route: there are now two steps, `together` (the TV, Stream Deck, Pico panel, phones, controllers and speaker all show their part at once, 4.5 s) and `finale` (3.5 s). `Preflight` lists the devices taking part (`parts`); a device may answer at any time, so a slow Spotify can still tick the speaker until the finale ends. All controllers light and rumble together instead of taking turns. The agent chose to keep the finale as a separate second step and to drop the spark travelling between stations (a spark now circles each station until it answers). Nothing else about decision 68 changed.

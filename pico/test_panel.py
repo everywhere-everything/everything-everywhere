@@ -63,22 +63,23 @@ class MessagesTest(unittest.TestCase):
         self.assertIsNone(forgotten)
 
 
-def preflight_session(step, phase='preflight'):
-    steps = [{'part': part, 'ms': 1000} for part in ('tv', 'pico-panel', 'finale')]
+def preflight_session(step, phase='preflight', panel=True):
+    steps = [{'part': part, 'ms': 1000} for part in ('together', 'finale')]
+    parts = ['tv', 'pico-panel'] if panel else ['tv']
     return {'type': 'session', 'session': {
         'phase': phase, 'world': {'palette': {'accent': '#ff8000'}},
-        'preflight': {'steps': steps, 'step': step, 'results': {}} if phase == 'preflight' else None,
+        'preflight': {'parts': parts, 'steps': steps, 'step': step, 'results': {}} if phase == 'preflight' else None,
     }}
 
 
 class PreflightTest(unittest.TestCase):
-    def test_the_panel_knows_when_the_spark_reaches_it(self):
-        preflight = latest_preflight([preflight_session(1)], None)
-
-        self.assertEqual(preflight, {'part': 'pico-panel', 'reached': True, 'accent': (255, 128, 0)})
-
-    def test_before_its_turn_the_panel_stays_dark(self):
+    def test_the_panel_knows_it_takes_part_when_the_room_wakes(self):
         preflight = latest_preflight([preflight_session(0)], None)
+
+        self.assertEqual(preflight, {'part': 'together', 'reached': True, 'accent': (255, 128, 0)})
+
+    def test_a_preflight_without_the_panel_leaves_it_dark(self):
+        preflight = latest_preflight([preflight_session(0, panel=False)], None)
 
         lights = preflight_lights(preflight, 4, 0)
 
@@ -86,14 +87,14 @@ class PreflightTest(unittest.TestCase):
         self.assertEqual(lights, [OFF] * 4)
 
     def test_the_finale_lights_everything_in_the_world_colour(self):
-        preflight = latest_preflight([preflight_session(2)], None)
+        preflight = latest_preflight([preflight_session(1)], None)
 
         lights = preflight_lights(preflight, 3, 0)
 
         self.assertEqual(lights, [(204, 102, 0)] * 3)
 
     def test_play_starting_ends_the_preflight(self):
-        preflight = latest_preflight([preflight_session(1), preflight_session(0, phase='playing')], None)
+        preflight = latest_preflight([preflight_session(0), preflight_session(0, phase='playing')], None)
 
         self.assertIsNone(preflight)
 

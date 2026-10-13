@@ -4,7 +4,7 @@ import { CLIENT_ID, DEFAULT_DEVICE } from './spotify.ts';
 import { DEVICE_KINDS, type Inventory } from '../../shared/capabilities.ts';
 import { checkPlan } from '../../shared/plans.ts';
 import { BUILT_IN_WORLDS, DEFAULT_WORLD, checkWorld, type World } from '../../shared/worlds.ts';
-import { PREFLIGHT_PARTS } from '../../shared/preflight.ts';
+import { CHECKED_PARTS } from '../../shared/preflight.ts';
 import { DEFAULT_LANGUAGE, isLanguage } from '../../shared/i18n.ts';
 
 export const DEFAULT_ELEVENLABS_MODEL = 'eleven_multilingual_v2';
@@ -48,8 +48,8 @@ export function parseCommand(raw: unknown): Command | undefined {
   const message = raw as Record<string, unknown>;
   if (message.type === 'start' || message.type === 'stop') return { type: message.type };
   if (message.type === 'preflight-ack') {
-    const part = PREFLIGHT_PARTS.find(item => item === message.part);
-    if (part && part !== 'finale') return { type: 'preflight-ack', part };
+    const part = CHECKED_PARTS.find(item => item === message.part);
+    if (part) return { type: 'preflight-ack', part };
   }
   if (message.type === 'rename' && Number.isInteger(message.slot) && typeof message.name === 'string') {
     const slot = message.slot as number;

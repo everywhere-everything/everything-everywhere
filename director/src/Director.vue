@@ -27,7 +27,7 @@ const chatReady = computed(() => {
 });
 const status = computed(() => {
   if (link.value !== 'connected') return link.value === 'connecting' ? 'Connecting to the TV…' : 'The TV is out of reach. Trying again…';
-  return playing.value ? 'Playing' : preflight.value ? 'Preflight: waking every device' : 'The TV is waiting for you';
+  return playing.value ? 'Playing' : preflight.value ? 'Preflight: waking every device together' : 'The TV is waiting for you';
 });
 
 // A plan switches the TV to its game with its settings; "no plan" keeps the game as it is.

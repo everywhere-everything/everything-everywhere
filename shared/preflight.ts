@@ -1,17 +1,19 @@
-// Preflight: at every start a spark in the world's accent colour travels through each device in the room
-// before play begins. It is a show for the children and a check for the parent: each device that shows its
-// part says so, and Device status lists which answered. It never waits for anyone. See
-// docs/proposals/system-check.md.
+// Preflight: at every start the room wakes up in the world's accent colour. Every device that is here shows its
+// part at the same moment, then a finale starts the round. It is a show for the children and a check for the
+// parent: each device that shows its part says so, and Device status lists which answered. It never waits for
+// anyone. See docs/proposals/system-check.md.
 import type { Connected } from './capabilities.ts';
 
-export const PREFLIGHT_PARTS = ['tv', 'stream-deck', 'pico-panel', 'phone', 'controllers', 'speaker', 'finale'] as const;
-export type PreflightPart = typeof PREFLIGHT_PARTS[number];
-// The parts that can answer; the finale is everything at once.
-export type CheckedPart = Exclude<PreflightPart, 'finale'>;
+// The devices that can answer.
+export const CHECKED_PARTS = ['tv', 'stream-deck', 'pico-panel', 'phone', 'controllers', 'speaker'] as const;
+export type CheckedPart = typeof CHECKED_PARTS[number];
+export type PreflightPart = CheckedPart | 'finale';
 export type PreflightResult = 'answered' | 'silent';
-export type PreflightStep = { part: PreflightPart; ms: number };
-// `step` is the index of the step showing now; `results` holds only the devices that take part.
-export type Preflight = { steps: PreflightStep[]; step: number; results: Partial<Record<CheckedPart, PreflightResult>> };
+// `together` is every device at once; `finale` is everything again, then the round starts.
+export type PreflightStage = 'together' | 'finale';
+export type PreflightStep = { part: PreflightStage; ms: number };
+// `parts` are the devices taking part; `step` is the index of the step showing now.
+export type Preflight = { parts: CheckedPart[]; steps: PreflightStep[]; step: number; results: Partial<Record<CheckedPart, PreflightResult>> };
 // What the director shows after a preflight: `ended` says whether it ran to the end or the parent skipped it.
 export type PreflightReport = { at: string; ended: 'finished' | 'skipped'; results: Partial<Record<CheckedPart, PreflightResult>> };
 
@@ -20,38 +22,32 @@ export const PREFLIGHT_LABELS: Record<PreflightPart, string> = {
   controllers: 'Controllers', speaker: 'Speaker', finale: 'All systems go',
 };
 
-const MS: Record<PreflightPart, number> = {
-  tv: 4000, 'stream-deck': 2400, 'pico-panel': 2400, phone: 3000, controllers: 0, speaker: 3000, finale: 3500,
-};
-// Each controller gets its own turn, then a moment for the last one to settle.
-export const CONTROLLER_TURN_MS = 1200;
-const CONTROLLER_SETTLE_MS = 600;
-export const MAX_CONTROLLER_TURNS = 4;
+export const TOGETHER_MS = 4500;
+export const FINALE_MS = 3500;
+// How long a controller's light fills and its motors roll before it settles to a soft glow.
+export const CONTROLLER_SHOW_MS = 1200;
+export const MAX_CONTROLLERS = 4;
 
-// The route through what is here now. The TV and the finale always run, so a Pi and a TV alone still get a short show.
-export function planPreflight(connected: Connected, speaker: 'ready' | 'absent'): PreflightStep[] {
-  const controllers = Math.min(MAX_CONTROLLER_TURNS, (connected.dualsense ?? 0) + (connected.gamepad ?? 0));
-  const here: Record<PreflightPart, boolean> = {
+// The devices taking part now. The TV always does, so a Pi and a TV alone still get a short show.
+export function planPreflight(connected: Connected, speaker: 'ready' | 'absent'): CheckedPart[] {
+  const here: Record<CheckedPart, boolean> = {
     tv: true, 'stream-deck': (connected['stream-deck'] ?? 0) > 0, 'pico-panel': (connected['pico-panel'] ?? 0) > 0,
-    phone: (connected.phone ?? 0) > 0, controllers: controllers > 0, speaker: speaker === 'ready', finale: true,
+    phone: (connected.phone ?? 0) > 0, controllers: (connected.dualsense ?? 0) + (connected.gamepad ?? 0) > 0, speaker: speaker === 'ready',
   };
-  return PREFLIGHT_PARTS.filter(part => here[part]).map(part => ({
-    part, ms: part === 'controllers' ? controllers * CONTROLLER_TURN_MS + CONTROLLER_SETTLE_MS : MS[part],
-  }));
+  return CHECKED_PARTS.filter(part => here[part]);
 }
 
-export function startPreflight(steps: PreflightStep[]): Preflight {
+export function startPreflight(parts: CheckedPart[]): Preflight {
   const results: Preflight['results'] = {};
-  for (const { part } of steps) if (part !== 'finale') results[part] = 'silent';
-  return { steps, step: 0, results };
+  for (const part of parts) results[part] = 'silent';
+  return { parts, steps: [{ part: 'together', ms: TOGETHER_MS }, { part: 'finale', ms: FINALE_MS }], step: 0, results };
 }
 
-export const currentPart = (preflight: Preflight | null): PreflightPart | undefined => preflight?.steps[preflight.step]?.part;
+export const currentPart = (preflight: Preflight | null): PreflightStage | undefined => preflight?.steps[preflight.step]?.part;
 
-// A device answers once its turn has come; an answer for a part that is not in this preflight is ignored.
+// A device that takes part answers once it has shown its part; an answer from any other device is ignored.
 export function answer(preflight: Preflight, part: CheckedPart): Preflight {
-  const index = preflight.steps.findIndex(step => step.part === part);
-  if (index < 0 || index > preflight.step || preflight.results[part] === 'answered') return preflight;
+  if (!preflight.parts.includes(part) || preflight.results[part] === 'answered') return preflight;
   return { ...preflight, results: { ...preflight.results, [part]: 'answered' } };
 }
 

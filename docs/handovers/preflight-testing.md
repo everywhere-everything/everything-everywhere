@@ -4,21 +4,21 @@ Written 2026-10-13 for the next session. Read the `machine-room-orientation` ski
 
 ## Where it stands
 
-Preflight is built and committed (decision 68, [proposal](../proposals/system-check.md); commits `81a2d6c` and `5a1d5cb`), but it is **not deployed**. The Pi runs release `20261013T171332Z-63136`, from before preflight.
+Preflight is built and committed (decision 68, [proposal](../proposals/system-check.md); commits `81a2d6c` and `5a1d5cb`), and deployed to the Pi; the controller output and Spotify search were fixed on 2026-10-13 (commits `f5b0a56`, `25ec4a0`), and the all-at-once change is decision 71.
 
-At every start a spark in the active world's accent colour visits each connected device, then a finale starts the round. It never waits for the children. Each device answers by showing its part, and the director's Device status lists which answered.
+At every start every connected device shows its part at the same moment (decision 71), then a finale starts the round. It never waits for the children. Each device answers by showing its part, and the director's Device status lists which answered.
 
-| Step | Shown by | Answers when | Length |
-| --- | --- | --- | --- |
-| Screen | TV page (`shared/preflight-show.ts`): sky, motif, "<world>, wake up!" spoken by Piper, wake-up tune | the TV page sends `preflight-ack` | 4 s |
-| Stream Deck | server (`server/src/deck-layout.ts`): keys light one by one | the deck is connected when the step starts | 2.4 s |
-| Button panel | Pico (`pico/panel.py`): strip fills, motor buzzes | the Pico sends `preflight-ack` | 2.4 s |
-| Phones | `phone/src/PreflightFlash.vue`: colour flood, tune, vibration | each phone sends `preflight-ack` | 3 s |
-| Controllers | TV page: light bar, rumble left to right, player number, R2 resistance, one controller after another | the TV page has at least one controller | 1.2 s each + 0.6 s |
-| Speaker | Spotify, asked for at the start of preflight | Spotify reports the song playing | 3 s |
-| Finale | everything: chord, "All systems go!", all lights, rumble | (no answer) | 3.5 s |
+| Device | Shown by | Answers when |
+| --- | --- | --- |
+| Screen | TV page (`shared/preflight-show.ts`): sky, motif, "<world>, wake up!" spoken by Piper, wake-up tune | the TV page sends `preflight-ack` |
+| Stream Deck | server (`server/src/deck-layout.ts`): keys light one by one | the deck is connected when the step starts |
+| Button panel | Pico (`pico/panel.py`): strip fills, motor buzzes | the Pico sends `preflight-ack` |
+| Phones | `phone/src/PreflightFlash.vue`: colour flood, tune, vibration | each phone sends `preflight-ack` |
+| Controllers | TV page: light bar, rumble left to right, player number, R2 resistance, all controllers at once | the TV page has at least one controller |
+| Speaker | Spotify, asked for at the start of preflight | Spotify reports the song playing |
+| Finale | everything: chord, "All systems go!", all lights, rumble | (no answer) |
 
-Steps for absent devices are skipped. Start during preflight skips to play; Stop goes back to waiting.
+All devices show their part together for 4.5 s, then the finale runs for 3.5 s. Absent devices are skipped. Start during preflight skips to play; Stop goes back to waiting.
 
 Verified so far, on the Mac only: 207 Node tests and 18 Pico tests pass, and a headless Chrome screenshot of the TV shows the sky, the title, a ticked Screen station and the spark. Nothing has run on real hardware.
 
@@ -57,7 +57,7 @@ Watch the temperature and `throttled` before and after.
 - **The voice is silent:** the narrator is off in the director, or Piper is missing (Device status → voice). It uses `/voice/say`.
 - **The tune is silent on the TV:** the kiosk needs `--autoplay-policy=no-user-gesture-required`. It is in the browser script.
 - **The speaker never answers:** see `startMusic('preflight')` in `server/src/server.ts`. With a gamekeeper the art director chooses (slower); without one, the world's kept songs play.
-- **Timing feels wrong:** step lengths are in `MS` and `CONTROLLER_TURN_MS` in `shared/preflight.ts`.
+- **Timing feels wrong:** step lengths are `TOGETHER_MS`, `FINALE_MS` and `CONTROLLER_SHOW_MS` in `shared/preflight.ts`.
 
 ## Afterwards
 

@@ -117,7 +117,7 @@ test('a director start reaches the TV with the names', async t => {
   tv.socket.close(); director.socket.close();
 });
 
-test('a start runs the preflight step by step, then the round begins by itself', async t => {
+test('a start runs the preflight, then the round begins by itself', async t => {
   const { running, cleanup } = await fixture(undefined, { preflightPace: 0.01 });
   t.after(cleanup);
   const tv = await connect(running.port);
@@ -129,7 +129,7 @@ test('a start runs the preflight step by step, then the round begins by itself',
   const message = await playing;
 
   const parts = [...new Set(sessions.filter(session => session.phase === 'preflight').map(session => session.preflight.steps[session.preflight.step].part))];
-  assert.deepEqual(parts, ['tv', 'finale']);
+  assert.deepEqual(parts, ['together', 'finale']);
   assert.equal(message.session.round, 1);
   assert.equal(message.session.preflight, null);
   tv.socket.close();
