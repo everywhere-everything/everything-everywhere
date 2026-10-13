@@ -77,6 +77,8 @@ a.button.disabled { opacity: 0.45; pointer-events: none; }
 .log { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; font-size: 15px; }
 .log li { display: grid; grid-template-columns: 8.5em 5.5em 1fr; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--line); }
 .log time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.log details summary { cursor: pointer; }
+.log .detail { margin: 6px 0 0; padding: 8px 10px; max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; border-radius: var(--radius-field); background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .log .kind { font-size: 13px; font-weight: bold; color: var(--muted); }
 .log .kind.setup { color: var(--warn); } .log .kind.device { color: var(--info); } .log .kind.game { color: var(--ok); }
 .phones .qr + .url { margin-top: 6px; }

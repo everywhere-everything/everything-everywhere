@@ -18,6 +18,7 @@ import { describeChanges, describeCommand, type Note, type Snapshot } from './ac
 import { createGamekeeper, DEFAULT_SETTINGS, type Gamekeeper } from './gamekeeper/gamekeeper.ts';
 import type { Provider } from './gamekeeper/provider.ts';
 import { createHelper, type Helper } from './helper.ts';
+import { logged } from './gamekeeper/logged.ts';
 import { createStoryteller, NEW_STORY, type Storyteller } from './gamekeeper/storyteller.ts';
 import { createArtDirector, type ArtDirector } from './gamekeeper/art.ts';
 import { createDesigner, type Designer } from './gamekeeper/designer.ts';
@@ -143,7 +144,7 @@ export const STARTING_INVENTORY: Inventory = { items: [{ kind: 'tv', count: 1, n
 const noUsage = () => ({ calls: 0, costUsd: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, byLayer: { 0: 0, 1: 0, 2: 0 } });
 
 export async function startServer({
-  dist, port, host, statusEveryMs = 2000, healthRoot = '/', deck: useDeck = false, tls, speech, listener, music, spotify, musicEveryMs = 10_000, store, ai,
+  dist, port, host, statusEveryMs = 2000, healthRoot = '/', deck: useDeck = false, tls, speech, listener, music, spotify, musicEveryMs = 10_000, store, ai: rawAi,
   preflightPace = 1,
 }: Options): Promise<Running> {
   // Built-in worlds first, then the family's own (checked again, as anything read back from storage is).
@@ -360,6 +361,11 @@ export async function startServer({
     ];
     return lines.join('\n');
   }
+  const ai = rawAi && {
+    ...rawAi,
+    claude: logged(rawAi.claude, (message, detail) => note({ kind: 'gamekeeper', message }, detail)),
+    openai: logged(rawAi.openai, (message, detail) => note({ kind: 'gamekeeper', message }, detail)),
+  };
   const artDirector: ArtDirector | undefined = store && ai ? createArtDirector({
     store, providers: { claude: ai.claude, openai: ai.openai },
     world: () => session.world, songs: () => music?.songs() ?? { kept: [], banned: [] }, language: () => session.language,
@@ -497,9 +503,9 @@ export async function startServer({
   }
   const pushStatus = () => void status().then(text => broadcast(text, watchers));
   // Writes to the activity log and shows the entry on any open setup page.
-  function note({ kind, message }: Note) {
+  function note({ kind, message }: Note, detail?: string) {
     if (!store) return;
-    const entry = store.log(kind, message);
+    const entry = store.log(kind, message, detail);
     broadcast(JSON.stringify({ type: 'activity', entries: [entry], mode: 'new' } satisfies ServerMessage), watchers);
   }
   function snapshot(): Snapshot {

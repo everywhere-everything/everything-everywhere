@@ -295,7 +295,8 @@ export type GamekeeperStatus = {
   keyEndings: Record<GamekeeperProvider, string | null>;
   byPurpose: { purpose: CallPurpose; calls: number; costUsd: number }[];
 };
-export type ActivityEntry = { id: number; at: string; kind: ActivityKind; message: string };
+// `detail` holds longer text, such as what a model was asked and answered.
+export type ActivityEntry = { id: number; at: string; kind: ActivityKind; message: string; detail?: string | null };
 export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: number | null; deck: DeckStatus; devices: Devices;
   voice: VoiceStatus; music: MusicStatus; setup: SetupStatus; gamekeeper: GamekeeperStatus; story: StoryStatus;
   inventory: Inventory & { connected: Connected };

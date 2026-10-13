@@ -19,9 +19,13 @@ function when(at: string): string {
       <li v-for="entry in entries" :key="entry.id">
         <time :datetime="entry.at">{{ when(entry.at) }}</time>
         <span class="kind" :class="entry.kind">{{ LABELS[entry.kind] }}</span>
-        <span>{{ entry.message }}</span>
+        <details v-if="entry.detail">
+          <summary>{{ entry.message }}</summary>
+          <pre class="detail">{{ entry.detail }}</pre>
+        </details>
+        <span v-else>{{ entry.message }}</span>
       </li>
     </ol>
-    <p class="hint">Kept in the Pi's database (the latest 2,000 entries). It never records keys, names or what anyone said.</p>
+    <p class="hint">Kept in the Pi's database (the latest 2,000 entries). Model calls show the prompt and the answer; it never records keys, names or what anyone said.</p>
   </section>
 </template>

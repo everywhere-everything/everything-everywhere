@@ -88,7 +88,7 @@ function start() {
           <button type="button" :disabled="link !== 'connected' || !(playing || preflight)" @click="send({ type: 'stop' })">Stop</button>
         </div>
       </form>
-      <LivePanel :story-on="chatReady && report?.story.mode !== 'off'" />
+      <LivePanel />
     </div>
     <ChatPanel v-if="chatReady" />
     </div>

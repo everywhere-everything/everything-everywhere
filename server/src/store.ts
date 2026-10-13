@@ -33,7 +33,7 @@ export type Store = {
   set: <K extends keyof Stored>(key: K, value: Stored[K]) => void;
   delete: (key: keyof Stored) => void;
   // The activity log: what happened, newest first, trimmed to the last KEEP_ACTIVITY entries.
-  log: (kind: ActivityKind, message: string) => ActivityEntry;
+  log: (kind: ActivityKind, message: string, detail?: string) => ActivityEntry;
   activity: (limit: number) => ActivityEntry[];
   // Every gamekeeper model call, for the usage and cost shown on the setup page and the daily cap.
   recordUsage: (usage: CallUsage) => void;
@@ -55,6 +55,9 @@ export function openStore(file: string): Store {
   db.pragma('journal_mode = WAL');
   db.exec('CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)');
   db.exec('CREATE TABLE IF NOT EXISTS activity (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, kind TEXT NOT NULL, message TEXT NOT NULL)');
+  if (!db.prepare<[], { name: string }>('PRAGMA table_info(activity)').all().some(column => column.name === 'detail')) {
+    db.exec('ALTER TABLE activity ADD COLUMN detail TEXT');
+  }
   db.exec(`CREATE TABLE IF NOT EXISTS ai_usage (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, provider TEXT NOT NULL, model TEXT NOT NULL,
     layer INTEGER NOT NULL, input_tokens INTEGER NOT NULL, output_tokens INTEGER NOT NULL, cache_read_tokens INTEGER NOT NULL,
     cache_write_tokens INTEGER NOT NULL, cost_usd REAL NOT NULL)`);
@@ -66,9 +69,9 @@ export function openStore(file: string): Store {
   const read = db.prepare<[string], { value: string }>('SELECT value FROM state WHERE key = ?');
   const write = db.prepare('INSERT INTO state (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at');
   const remove = db.prepare('DELETE FROM state WHERE key = ?');
-  const append = db.prepare<[string, string, string]>('INSERT INTO activity (at, kind, message) VALUES (?, ?, ?)');
+  const append = db.prepare<[string, string, string, string | null]>('INSERT INTO activity (at, kind, message, detail) VALUES (?, ?, ?, ?)');
   const trim = db.prepare<[number]>('DELETE FROM activity WHERE id <= ?');
-  const recent = db.prepare<[number], ActivityEntry>('SELECT id, at, kind, message FROM activity ORDER BY id DESC LIMIT ?');
+  const recent = db.prepare<[number], ActivityEntry>('SELECT id, at, kind, message, detail FROM activity ORDER BY id DESC LIMIT ?');
   const addUsage = db.prepare(`INSERT INTO ai_usage (at, provider, model, layer, purpose, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, cost_usd)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const purposes = db.prepare<[string], { purpose: CallPurpose; calls: number; costUsd: number }>(
@@ -89,11 +92,11 @@ export function openStore(file: string): Store {
     },
     set: (key, value) => { write.run(key, JSON.stringify(value), new Date().toISOString()); },
     delete: key => { remove.run(key); },
-    log: (kind, message) => {
+    log: (kind, message, detail) => {
       const at = new Date().toISOString();
-      const id = Number(append.run(at, kind, message).lastInsertRowid);
+      const id = Number(append.run(at, kind, message, detail ?? null).lastInsertRowid);
       if (id % 100 === 0) trim.run(id - KEEP_ACTIVITY);
-      return { id, at, kind, message };
+      return detail ? { id, at, kind, message, detail } : { id, at, kind, message };
     },
     activity: limit => recent.all(limit),
     recordUsage: usage => {

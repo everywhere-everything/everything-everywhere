@@ -44,6 +44,13 @@ const answer = (entry: ChatEntry, decision: 'yes' | 'no') => send({ type: 'gamek
 
 // The story the gamekeeper runs while the games are played.
 const story = computed(() => status.value?.story);
+const steer = ref('');
+function sendSteer() {
+  if (!steer.value.trim()) return;
+  send({ type: 'story-steer', text: steer.value.trim() });
+  steer.value = '';
+}
+const time = (at: string) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 const MODES: { mode: StoryMode; label: string }[] = [{ mode: 'on', label: 'Run' }, { mode: 'paused', label: 'Pause' }, { mode: 'off', label: 'Off' }];
 </script>
 
@@ -67,6 +74,17 @@ const MODES: { mode: StoryMode; label: string }[] = [{ mode: 'on', label: 'Run' 
         <button v-for="item in MODES" :key="item.mode" type="button" class="small" :aria-pressed="story.mode === item.mode" :disabled="link !== 'connected'"
           @click="send({ type: 'story-mode', mode: item.mode })">{{ item.label }}</button>
       </div>
+      <template v-if="story.mode !== 'off'">
+        <p v-if="story.chapter"><strong>Chapter {{ story.chapter.number }}: {{ story.chapter.title }}.</strong> {{ story.chapter.goal }}</p>
+        <ol v-if="story.lines.length || story.moves.length" class="said">
+          <li v-for="line in story.lines.slice(0, 3)" :key="line.at + line.text"><time>{{ time(line.at) }}</time> “{{ line.text }}”</li>
+          <li v-for="move in story.moves.slice(0, 3)" :key="move.at + move.text"><time>{{ time(move.at) }}</time> {{ move.text }}</li>
+        </ol>
+        <form class="steer" @submit.prevent="sendSteer">
+          <input v-model="steer" maxlength="200" placeholder="Steer the story: “make it calmer”…" :disabled="link !== 'connected'">
+          <button type="submit" :disabled="link !== 'connected' || !steer.trim()">Steer</button>
+        </form>
+      </template>
     </div>
     <ol ref="list" class="messages" aria-live="polite">
       <li v-if="!chat.length" class="hint">Tell the gamekeeper what tonight should be ("30 minutes, three kids, something calm") and it proposes a game. Ask it to steer the story, change the mood or music, or check the Pi. Plain commands like "start", "stop" or "cockpit" cost nothing.</li>
