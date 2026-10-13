@@ -53,8 +53,11 @@ export class DualSense {
     try {
       await this.device.sendReport(OUTPUT_REPORT_ID, buildOutputReport(this.wanted, !this.released));
       this.sent = key; this.released = true;
-    } catch {
-      // A controller unplugged mid-send; the disconnect event removes it.
+    } catch (error) {
+      // Also what happens when a controller is unplugged mid-send; the disconnect event removes it.
+      // The next change to what is wanted tries again.
+      console.warn('DualSense output failed', error);
+      return;
     } finally {
       this.sending = false;
     }

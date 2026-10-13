@@ -69,7 +69,7 @@ test('the output report carries light bar, player lights, rumble and trigger eff
 
   const report = buildOutputReport(output, true);
 
-  assert.equal(report.length, 62);
+  assert.equal(report.length, 47);
   assert.deepEqual([...report.slice(2, 4)], [128, 255]);
   assert.equal(report[8], 2);
   assert.deepEqual([...report.slice(10, 13)], [0x01, 0, 255]);

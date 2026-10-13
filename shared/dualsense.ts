@@ -6,7 +6,8 @@ export const SONY_VENDOR_ID = 0x054c;
 export const DUALSENSE_PRODUCT_IDS = [0x0ce6, 0x0df2] as const; // DualSense, DualSense Edge
 export const INPUT_REPORT_ID = 0x01;
 export const OUTPUT_REPORT_ID = 0x02;
-const OUTPUT_LENGTH = 62; // USB output report is 63 bytes including the id
+// The size the USB report descriptor declares for output report 0x02; WebHID rejects any other length.
+const OUTPUT_LENGTH = 47;
 
 export type Stick = { x: number; y: number };
 export type Vec3 = { x: number; y: number; z: number };
