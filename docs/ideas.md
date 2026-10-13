@@ -58,3 +58,16 @@ Raised 2026-10-13. The family has a Zwift Ride frame with a Zwift Cog (a smart t
 - **ANT+** cannot be read by a browser; it would have to be Bluetooth. The Pi 5 shares one radio between Bluetooth and 2.4 GHz Wi-Fi; cadence data is low rate, so this matters little.
 - **Fit with the platform:** a "pedal power" capability in `shared/capabilities.ts` that the binding solver can cast, for example to fly the cockpit ship, charge a lantern or power Firefly Jar. Cycling data stays on the Pi like other family data.
 - Next, if wanted: a small Web Bluetooth page that shows live power, cadence and speed from the bike, tried on the Mac first, then on the Pi's Chromium. Sources: [DC Rainmaker on Zwift Play's protocol](https://dcrainmaker.com/2023/06/controller-review-surprisingly.html), [Zwift Insider on the Apple TV connection limit](https://zwiftinsider.com/apple-tv-connection-limit).
+
+## More ways to set the cockpit's pressure
+
+Raised 2026-10-13, after the user liked the pressure dial. Today the repairer turns a phone slider (or a DualSense's L2) until the needle sits in the green zone for a second, while the pilot says "more, less, stop". Each idea below is another way to move the same needle, so a fault can ask for a different movement. None is built.
+
+- **Blow or hum into the phone:** the needle follows how loud the microphone hears. Only a loudness number is read, never a recording or any speech, in line with the rule on children's voices. Needs the secure address and the microphone permission, as the camera does.
+- **Tilt to an angle:** hold the phone at the angle the pilot calls out. It reuses the tilt sensing the pilot's yoke already has.
+- **A real knob and a servo gauge on the Pico panel:** a potentiometer on the panel sets the dial, and a micro servo shows the needle's position as a physical gauge the pilot can see. Needs a servo and a potentiometer wired to the Pico, so a hardware decision.
+- **Hold to charge:** hold a button or a Stream Deck key for a set time, so the needle rises while it is held and falls when it is let go. Overshooting costs nothing, in line with decision 75.
+- **Shake to a rhythm:** shake the phone at the pace the pilot claps, with the needle showing how close the pace is.
+- **Cover the lens or shine a torch:** the needle follows the brightness the camera sees, for a "cool it down" or "warm it up" job. Only an average brightness is read.
+- Where they would fit: a new fault kind per idea, or a second way to fix the pressure fault. The binding solver in `shared/binding.ts` would cast them by capability (microphone level, tilt, a physical knob), so a kit without one leaves that fault out, as a kit without a camera leaves out worn parts.
+- Next, if wanted: pick one. The microphone is the cheapest, since the phone app already has the permissions flow and the TV already shows a gauge.
