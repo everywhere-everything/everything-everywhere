@@ -2,6 +2,7 @@
 // restart, and the credentials set in the director's setup page. Values are JSON under a key.
 import Database from 'better-sqlite3';
 import type { StorySettings } from './gamekeeper/storyteller.ts';
+import type { Inventory } from '../../shared/capabilities.ts';
 import type { ActivityEntry, ActivityKind, CallPurpose, CallUsage, ChatEntry, GamekeeperProvider, Layer, UsageTotals } from '../../shared/protocol.ts';
 
 export type ElevenLabsSettings = { apiKey: string; voiceId: string; model: string };
@@ -18,6 +19,7 @@ export type Stored = {
   'anthropic': { apiKey: string };
   'openai': { apiKey: string };
   'story': StorySettings;
+  'inventory': Inventory;
 };
 export type Store = {
   get: <K extends keyof Stored>(key: K) => Stored[K] | undefined;

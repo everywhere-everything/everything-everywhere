@@ -1,3 +1,5 @@
+import type { Connected, Inventory } from './capabilities.ts';
+
 // Messages between the Pi's session server, the TV, the director, the kids' phones and the Pico panel.
 export const MAX_PLAYERS = 4;
 export const MAX_NAME_LENGTH = 16;
@@ -130,6 +132,8 @@ export type Command =
   // The art director's look for the TV (validated like any command), or back to the game's usual look.
   | { type: 'art-look'; look: Look }
   | { type: 'art-reset' }
+  // What the family owns and where they play (setup page).
+  | { type: 'inventory-set'; inventory: Inventory }
   // Gamekeeper setup. A null `apiKey` keeps the saved key.
   | { type: 'setup-gamekeeper'; provider: GamekeeperProvider; dailyCapEur: number; eurPerUsd: number }
   | { type: 'setup-anthropic'; apiKey: string }
@@ -227,6 +231,7 @@ export type GamekeeperStatus = {
 export type ActivityEntry = { id: number; at: string; kind: ActivityKind; message: string };
 export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: number | null; deck: DeckStatus; devices: Devices;
   voice: VoiceStatus; music: MusicStatus; setup: SetupStatus; gamekeeper: GamekeeperStatus; story: StoryStatus;
+  inventory: Inventory & { connected: Connected };
 };
 
 // `directorUrls` and `phoneUrls` are the addresses the TV shows, so laptops and phones on the home network

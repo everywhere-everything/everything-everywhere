@@ -317,3 +317,18 @@ test('the setup page gets the activity log, then each new entry as it happens', 
   assert.equal(store.activity(1)[0].message, 'Game chosen: Firefly Jar');
   setup.socket.close();
 });
+
+test('the setup page sees the saved inventory next to what is connected now', async t => {
+  const store = openStore(':memory:');
+  const { running, cleanup } = await fixture(undefined, { store });
+  t.after(cleanup);
+  const director = await connect(running.port);
+  const inventory = { items: [{ kind: 'tv', count: 1, note: '' }, { kind: 'keyboard', count: 1, note: '' }], places: [{ name: 'Living room', note: '' }] };
+
+  director.socket.send(JSON.stringify({ type: 'inventory-set', inventory }));
+  const status = await nextMessage(director.socket, 'status', message => message.status.inventory.places.length === 1);
+
+  assert.deepEqual(status.status.inventory.items, inventory.items);
+  assert.deepEqual(status.status.inventory.connected, { pi: 1, parent: 1 });
+  director.socket.close();
+});

@@ -1,6 +1,7 @@
 import { FIREFLY_COLOURS, GAMES, GAME_EVENTS, LIGHTS, MAX_MALFUNCTION, TIMES_OF_DAY, USUAL_LOOK, WEATHERS, MAX_NAME_LENGTH, MAX_PLAYERS, PART_COLOURS, SEATS } from '../../shared/protocol.ts';
 import type { CockpitView, Command, Look, RepairAction, Session, TvStatus } from '../../shared/protocol.ts';
 import { CLIENT_ID, DEFAULT_DEVICE, PLAYLIST_URI } from './spotify.ts';
+import { DEVICE_KINDS, type Inventory } from '../../shared/capabilities.ts';
 
 export const DEFAULT_ELEVENLABS_MODEL = 'eleven_multilingual_v2';
 // Keys and IDs are single words of letters, digits and a few separators.
@@ -97,6 +98,10 @@ export function parseCommand(raw: unknown): Command | undefined {
     if (character && setting && ages) return { type: 'story-setup', character, setting, ages };
   }
   if (message.type === 'story-new' || message.type === 'story-next' || message.type === 'art-reset') return { type: message.type };
+  if (message.type === 'inventory-set') {
+    const inventory = parseInventory(message.inventory);
+    if (inventory) return { type: 'inventory-set', inventory };
+  }
   if (message.type === 'art-look') {
     const look = parseLook(message.look);
     if (look) return { type: 'art-look', look };
@@ -137,6 +142,23 @@ export function parseCommand(raw: unknown): Command | undefined {
 
 const record = (raw: unknown) => (typeof raw === 'object' && raw !== null ? raw as Record<string, unknown> : undefined);
 const fraction = (value: unknown) => Number.isFinite(value) ? Math.max(0, Math.min(1, value as number)) : undefined;
+
+// The family's own list: known device kinds with a count, and named places. Anything else is dropped.
+export function parseInventory(raw: unknown): Inventory | undefined {
+  const inventory = record(raw);
+  if (!inventory || !Array.isArray(inventory.items) || !Array.isArray(inventory.places)) return undefined;
+  const items = inventory.items.slice(0, DEVICE_KINDS.length).flatMap(entry => {
+    const item = record(entry);
+    const kind = DEVICE_KINDS.find(value => value === item?.kind);
+    return kind ? [{ kind, count: count(item!.count, 20), note: text(item!.note, 80).trim() }] : [];
+  }).filter((item, index, all) => all.findIndex(other => other.kind === item.kind) === index);
+  const places = inventory.places.slice(0, 20).flatMap(entry => {
+    const place = record(entry);
+    const name = text(place?.name, 40).trim();
+    return name ? [{ name, note: text(place!.note, 120).trim() }] : [];
+  });
+  return { items, places };
+}
 
 export function parseLook(raw: unknown): Look | undefined {
   const look = record(raw);
@@ -237,6 +259,7 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'story-new':
     case 'story-next':
       return session;
+    case 'inventory-set': return session;
     case 'art-look': return { ...session, look: command.look };
     case 'art-reset': return session.look === USUAL_LOOK ? session : { ...session, look: USUAL_LOOK };
     case 'voice-narrator': return session.voice.narrator === command.narrator ? session : { ...session, voice: { ...session.voice, narrator: command.narrator } };

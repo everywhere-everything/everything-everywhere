@@ -20,6 +20,7 @@ import type { Provider } from './gamekeeper/provider.ts';
 import { createHelper, type Helper } from './helper.ts';
 import { createStoryteller, NEW_STORY, type Storyteller } from './gamekeeper/storyteller.ts';
 import { createArtDirector, type ArtDirector } from './gamekeeper/art.ts';
+import type { Connected, Inventory } from '../../shared/capabilities.ts';
 import { startDeck, type Deck } from './deck.ts';
 import { DEFAULT_ELEVENLABS_MODEL, applyCommand, familyOf, parseCommand, restoreSession } from './session.ts';
 
@@ -123,6 +124,8 @@ const TV_STALE_SECONDS = 10;
 
 // What was last recognised stays this long for the director's microphone check, then is forgotten.
 const HEARD_SECONDS = 60;
+// Only the Pi and the TV are required (decision 55); a family starts with those and adds what it has.
+export const STARTING_INVENTORY: Inventory = { items: [{ kind: 'tv', count: 1, note: '' }, { kind: 'pi', count: 1, note: '' }], places: [] };
 const noUsage = () => ({ calls: 0, costUsd: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, byLayer: { 0: 0, 1: 0, 2: 0 } });
 
 export async function startServer({
@@ -218,6 +221,24 @@ export async function startServer({
     for (const client of sockets.clients) if (client.readyState === client.OPEN && to(client)) client.send(text);
   };
   const watchers = (client: WebSocket) => !devices.has(client);
+  // Sockets that have reported as the TV page, so the rest of the watchers are parents at a director.
+  const tvSockets = new WeakSet<WebSocket>();
+  // What is connected right now, by kind of device.
+  function connected(): Connected {
+    const now: Connected = { pi: 1 };
+    const add = (kind: keyof Connected, amount = 1) => { if (amount > 0) now[kind] = (now[kind] ?? 0) + amount; };
+    if (tv && (Date.now() - tv.at) / 1000 < TV_STALE_SECONDS) {
+      add('tv');
+      for (const name of tv.status.controllers) add(/dualsense|wireless controller/i.test(name) ? 'dualsense' : 'gamepad');
+    }
+    const known = [...devices.values()];
+    add('phone', known.filter(item => item.device === 'phone').length);
+    add('pico-panel', known.filter(item => item.device === 'panel').length);
+    if (deck?.status()) add('stream-deck');
+    if (music?.status().spotify === 'ready' && music.status().device) add('wiim');
+    add('parent', [...sockets.clients].filter(client => watchers(client) && !tvSockets.has(client)).length);
+    return now;
+  }
   async function status(): Promise<string> {
     const age = tv ? (Date.now() - tv.at) / 1000 : null;
     const known = [...devices.values()];
@@ -239,6 +260,7 @@ export async function startServer({
         spotify: 'not-set-up', device: null, error: null, playing: null, volume: null, playlists: [], assignments: {},
       },
       setup: setupStatus(),
+      inventory: { ...(store?.get('inventory') ?? STARTING_INVENTORY), connected: connected() },
       story: storyteller?.status() ?? {
         mode: 'off', character: NEW_STORY.character, setting: NEW_STORY.setting, ages: NEW_STORY.ages, title: '', summary: '',
         chapter: null, thinking: false, lines: [], moves: [], steering: [],
@@ -391,7 +413,12 @@ export async function startServer({
   };
   function apply(command: Command, from?: WebSocket) {
     switch (command.type) {
-      case 'tv-status': tv = { status: command.status, at: Date.now() }; return;
+      case 'tv-status': tv = { status: command.status, at: Date.now() }; if (from) tvSockets.add(from); return;
+      case 'inventory-set':
+        store?.set('inventory', command.inventory);
+        note(describeCommand(command, session, session)!);
+        pushStatus();
+        return;
       case 'hello':
         if (from && !devices.has(from)) note({ kind: 'device', message: command.device === 'phone' ? `Phone joined (${command.seat} seat)` : 'Pico panel connected' });
         if (from) devices.set(from, command);

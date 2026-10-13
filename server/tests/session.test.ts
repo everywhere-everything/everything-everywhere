@@ -161,3 +161,23 @@ test('music commands only accept Spotify playlists and sane volumes', () => {
     { type: 'music-volume', percent: 100 }, { type: 'music-assign', game: 'cockpit', uri: null }, undefined,
   ]);
 });
+
+test('the inventory keeps known device kinds once each, with sane counts and places', () => {
+  const raw = {
+    type: 'inventory-set',
+    inventory: {
+      items: [{ kind: 'dualsense', count: 2, note: 'one with a long cable' }, { kind: 'dualsense', count: 9 }, { kind: 'jetpack', count: 1 }, { kind: 'phone', count: 400 }],
+      places: [{ name: 'Behind the sofa', note: 'the engine room' }, { name: '' }],
+    },
+  };
+
+  const parsed = parseCommand(raw);
+
+  assert.deepEqual(parsed, {
+    type: 'inventory-set',
+    inventory: {
+      items: [{ kind: 'dualsense', count: 2, note: 'one with a long cable' }, { kind: 'phone', count: 20, note: '' }],
+      places: [{ name: 'Behind the sofa', note: 'the engine room' }],
+    },
+  });
+});

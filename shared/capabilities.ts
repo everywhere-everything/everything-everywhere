@@ -1,0 +1,63 @@
+// What games need and what devices offer (docs/proposals/mix-and-match.md). A game asks for capabilities;
+// each kind of device declares the ones it can provide and how well, while keeping its own specific features.
+export const CAPABILITIES = [
+  'steer2d', 'press', 'pick-colour', 'dial', 'sense-colour', 'private-screen', 'haptic', 'light', 'speak', 'listen', 'music', 'parent',
+] as const;
+export type Capability = typeof CAPABILITIES[number];
+
+export const DEVICE_KINDS = [
+  'tv', 'pi', 'dualsense', 'gamepad', 'keyboard', 'mouse', 'phone', 'pico-panel', 'stream-deck', 'wiim', 'walkie-talkie', 'webcam', 'parent',
+] as const;
+export type DeviceKind = typeof DEVICE_KINDS[number];
+
+// `quality` ranks devices for the same capability: 3 is the best way to play, 1 works but is a stand-in.
+export type Offer = { capability: Capability; quality: 1 | 2 | 3; notes?: string };
+export type Manifest = {
+  name: string; offers: Offer[];
+  // How the platform knows it is there: seen by the TV page, by the server, or only declared by the family.
+  detected: 'tv' | 'server' | 'declared';
+  needs?: string;
+};
+
+export const MANIFESTS: Record<DeviceKind, Manifest> = {
+  tv: { name: 'TV', detected: 'server', offers: [{ capability: 'private-screen', quality: 1, notes: 'only with a no-peeking rule' }] },
+  pi: { name: 'Raspberry Pi', detected: 'server', offers: [{ capability: 'speak', quality: 2, notes: 'Piper, offline' }] },
+  dualsense: {
+    name: 'PS5 controller (DualSense)', detected: 'tv', needs: 'USB cable to the Pi',
+    offers: [
+      { capability: 'steer2d', quality: 3, notes: 'stick, or tilt' }, { capability: 'press', quality: 3 },
+      { capability: 'pick-colour', quality: 2, notes: 'face buttons: △ green, ○ red, ✕ blue, □ yellow' },
+      { capability: 'dial', quality: 2, notes: 'L2 trigger' }, { capability: 'haptic', quality: 3 }, { capability: 'light', quality: 2 },
+      { capability: 'listen', quality: 2, notes: 'built-in microphone, hold the mute button' },
+    ],
+  },
+  gamepad: { name: 'Other gamepad', detected: 'tv', offers: [{ capability: 'steer2d', quality: 2 }, { capability: 'press', quality: 2 }, { capability: 'pick-colour', quality: 1, notes: 'face buttons' }] },
+  keyboard: {
+    name: 'Keyboard', detected: 'declared', offers: [
+      { capability: 'steer2d', quality: 1, notes: 'arrow keys' }, { capability: 'press', quality: 2 },
+      { capability: 'pick-colour', quality: 1, notes: 'keys 1 to 4' }, { capability: 'dial', quality: 1, notes: '[ and ]' },
+    ],
+  },
+  mouse: { name: 'Mouse', detected: 'declared', offers: [{ capability: 'steer2d', quality: 1 }, { capability: 'press', quality: 1 }] },
+  phone: {
+    name: 'Phone (phone app)', detected: 'server', needs: 'the home certificate for the camera and tilt',
+    offers: [
+      { capability: 'private-screen', quality: 3 }, { capability: 'pick-colour', quality: 2, notes: 'big colour buttons' },
+      { capability: 'dial', quality: 3, notes: 'slider' }, { capability: 'sense-colour', quality: 3, notes: 'camera, read on the phone' },
+      { capability: 'steer2d', quality: 2, notes: 'tilt the phone' }, { capability: 'haptic', quality: 1, notes: 'vibration, not on iPhone' },
+    ],
+  },
+  'pico-panel': { name: 'Pico button panel', detected: 'server', needs: 'Wi-Fi and a battery pack', offers: [{ capability: 'pick-colour', quality: 3, notes: 'real buttons' }, { capability: 'light', quality: 3, notes: 'NeoPixels' }, { capability: 'haptic', quality: 1, notes: 'vibration motor, if fitted' }] },
+  'stream-deck': { name: 'Stream Deck', detected: 'server', needs: 'USB to the Pi', offers: [{ capability: 'press', quality: 3 }, { capability: 'pick-colour', quality: 2, notes: 'four keys turn into colours' }] },
+  wiim: { name: 'WiiM streamer', detected: 'server', needs: 'Spotify linked', offers: [{ capability: 'music', quality: 3 }] },
+  'walkie-talkie': { name: 'Walkie-talkies', detected: 'declared', offers: [{ capability: 'private-screen', quality: 1, notes: 'voice only, between rooms' }] },
+  webcam: { name: 'Webcam', detected: 'declared', offers: [{ capability: 'sense-colour', quality: 2, notes: 'not wired up yet' }] },
+  parent: { name: 'A parent at the director', detected: 'server', offers: [{ capability: 'parent', quality: 1 }, { capability: 'sense-colour', quality: 1, notes: 'confirms what was shown' }, { capability: 'press', quality: 1 }] },
+};
+
+// What a family has: declared items (with how many) and places in the home, plus what is connected now.
+export type InventoryItem = { kind: DeviceKind; count: number; note: string };
+export type Place = { name: string; note: string };
+export type Inventory = { items: InventoryItem[]; places: Place[] };
+// Live counts by kind, as the server and the TV page see them.
+export type Connected = Partial<Record<DeviceKind, number>>;
