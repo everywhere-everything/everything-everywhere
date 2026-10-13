@@ -118,3 +118,13 @@ label.stacked textarea { font: inherit; border: 2px solid var(--ink); border-rad
 .kit-list .missing { color: var(--red); }
 details summary { cursor: pointer; font-weight: bold; margin: 8px 0; }
 .kit-list .optional { color: var(--muted); }
+.plans { grid-column: 1 / -1; }
+.plan-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.plan-list > li { border: 1.5px solid #e1d8c8; border-radius: 12px; padding: 10px 12px; background: #fff; }
+.plan-list > li.active { border-color: var(--ink); border-width: 2.5px; }
+.plan-list h3 { margin: 0 0 4px; font-size: 16px; }
+.plan-list h3 small { color: var(--muted); font-weight: normal; }
+.checklist { margin: 4px 0 8px; padding-left: 18px; }
+.plan-editor { margin-top: 14px; }
+.plan-editor .choices { margin: 8px 0; align-items: center; }
+.plan-pick select { flex: 1; }

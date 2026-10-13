@@ -1,4 +1,4 @@
-import { createWorld, stepWorld, pauseWorld, restartWorld, closeness, DT, GOAL, type Inputs } from './world.ts';
+import { createWorld, stepWorld, pauseWorld, restartWorld, closeness, DT, DEFAULT_SETTINGS, type CockpitSettings, type Inputs } from './world.ts';
 import { render } from './render.ts';
 import { joltFor, outputFor, pilotFrom, repairFrom, type Jolt } from './controls.ts';
 import type { DualSenseState } from '../../../shared/dualsense.ts';
@@ -57,6 +57,17 @@ const direction = (): CockpitDirection => director.session?.cockpit ?? CALM;
 const waiting = () => director.mode !== 'standalone' && director.session?.phase !== 'playing';
 const pilotSeat = () => direction().pilot;
 
+// A game plan may set the goal, the time between breakdowns and which kinds happen (shared/plans.ts).
+function settingsFrom(session: Session): CockpitSettings {
+  const parameters = session.plan?.game === 'cockpit' ? session.plan.parameters : {};
+  const number = (name: string, fallback: number) => (typeof parameters[name] === 'number' ? parameters[name] as number : fallback);
+  const faults = Array.isArray(parameters.faults) ? parameters.faults as CockpitSettings['faults'] : DEFAULT_SETTINGS.faults;
+  return {
+    goal: number('goal', DEFAULT_SETTINGS.goal), faults,
+    faultGap: { min: number('faultGapMin', DEFAULT_SETTINGS.faultGap.min), max: number('faultGapMax', DEFAULT_SETTINGS.faultGap.max) },
+  };
+}
+
 director.onSession = (session: Session) => {
   // A new pilot mid-flight is announced by name, which only the Pi's own voice may speak.
   const before = director.session;
@@ -68,7 +79,7 @@ director.onSession = (session: Session) => {
   if (session.phase === 'waiting') startRequested = false;
   if (session.phase === 'playing' && session.round !== round) {
     round = session.round;
-    world = restartWorld(world, session.cockpit);
+    world = restartWorld(world, session.cockpit, settingsFrom(session));
     accumulator = 0;
     sound.start();
     narrator.say('cockpit-start');
@@ -180,7 +191,7 @@ function tellStoryteller(event: WorldEvent) {
   if (event.kind === 'fault') director.event('fault', `${event.colour} ${event.fault}`);
   if (event.kind === 'fixed') director.event('fixed');
   if (event.kind === 'wrong') director.event('wrong', `malfunction ${event.malfunction}`);
-  if (event.kind === 'ring') director.event('ring', `${world.collected} of ${GOAL}`);
+  if (event.kind === 'ring') director.event('ring', `${world.collected} of ${world.settings.goal}`);
   if (event.kind === 'missed') director.event('missed');
   if (event.kind === 'landed') director.event('won', 'docked');
 }
@@ -211,7 +222,7 @@ function shareView(time: number) {
     state: waiting() ? 'waiting' : world.landed ? 'landed' : 'flying',
     fault: world.fault ? { kind: world.fault.kind, colour: world.fault.colour } : null,
     closeness: close === null ? null : Math.round(close * 20) / 20,
-    malfunction: world.malfunction, rings: world.collected, goal: GOAL,
+    malfunction: world.malfunction, rings: world.collected, goal: world.settings.goal,
   };
   const text = JSON.stringify(view);
   if (text === lastView || time - lastViewAt < 100) return;
@@ -227,7 +238,7 @@ function report(time: number) {
   const pixels = (n: number) => Math.round(n * devicePixelRatio);
   director.send({ type: 'tv-status', status: {
     game: 'cockpit', state: waiting() ? 'waiting' : world.landed ? 'won' : world.paused ? 'paused' : 'playing',
-    players: 2, score: `Rings ${world.collected} / ${GOAL}, malfunction ${world.malfunction}`,
+    players: 2, score: `Rings ${world.collected} / ${world.settings.goal}, malfunction ${world.malfunction}`,
     controllers: pads.pads.map(pad => `${pad.name} (${pad.transport}${pad.state ? `, battery ${pad.state.battery.percent}%` : ''})`),
     fps, viewport: `${pixels(screen.width)}×${pixels(screen.height)}`, sound: sound.muted ? 'muted' : 'on',
   } });
@@ -244,7 +255,7 @@ function updateOverlay() {
     get('overlay-message').textContent = (phoneUrl ? `Phones: ${phoneUrl}\n` : '') + (directorUrl ? `Director: ${directorUrl}\n` : '') + 'Press Options or Enter to blast off.';
   } else if (world.landed) {
     get('overlay-title').textContent = 'Docked!';
-    get('overlay-message').textContent = `Through all ${GOAL} rings to the space station, engine and all.`;
+    get('overlay-message').textContent = `Through all ${world.settings.goal} rings to the space station, engine and all.`;
   } else {
     get('overlay-title').textContent = 'Ⅱ';
     get('overlay-message').textContent = '';

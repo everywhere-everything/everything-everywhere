@@ -64,6 +64,14 @@ export const COCKPIT_ROLES: Role[] = [
   },
 ];
 
-export function bindCockpit(inventory: Inventory | undefined, connected: Connected): Bound[] {
-  return bind(COCKPIT_ROLES, available(inventory, connected));
+// A plan that leaves out a kind of breakdown also drops what it needs: no worn parts, no camera.
+const FAULT_NEEDS: Record<string, Capability> = { loose: 'pick-colour', pressure: 'dial', worn: 'sense-colour' };
+export function cockpitRoles(faults?: unknown): Role[] {
+  if (!Array.isArray(faults)) return COCKPIT_ROLES;
+  const dropped = Object.entries(FAULT_NEEDS).filter(([fault]) => !faults.includes(fault)).map(([, capability]) => capability);
+  return COCKPIT_ROLES.map(role => ({ ...role, needs: role.needs.filter(need => role.id !== 'repairer' || !dropped.includes(need.capability)) }));
+}
+
+export function bindCockpit(inventory: Inventory | undefined, connected: Connected, faults?: unknown): Bound[] {
+  return bind(cockpitRoles(faults), available(inventory, connected));
 }

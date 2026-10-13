@@ -169,3 +169,23 @@ test('the art director only chooses from the allowed looks and the family\'s own
   assert.equal(model.asked[0].layer, 1);
   assert.deepEqual((model.asked[0].schema as { properties: { weather: { enum: string[] } } }).properties.weather.enum, ['clear', 'mist', 'snow', 'stars']);
 });
+
+test('a plan limits the levers the storyteller may pull', async () => {
+  const store = openStore(':memory:');
+  const claude = scripted([CHAPTER, { say: '', move: 'break', why: 'tension' }]);
+  const { teller, applied, start, advance, session } = setup(store, claude);
+  teller.setMode('on');
+  await settle();
+  applied.push({ type: 'plan-set', plan: { id: 'cockpit-short', title: 'Short', game: 'cockpit', parameters: {}, levers: ['fix', 'swap'], checklist: [] } });
+  Object.assign(session(), { plan: { id: 'cockpit-short', title: 'Short', game: 'cockpit', parameters: {}, levers: ['fix', 'swap'], checklist: [] } });
+  start();
+
+  teller.event('cockpit', 'ring', '');
+  advance(BEAT_AFTER_EVENTS_MS);
+  teller.tick();
+  await settle();
+
+  const schema = claude.asked[1].schema as { properties: { move: { enum: string[] } } };
+  assert.deepEqual(schema.properties.move.enum, ['none', 'fix', 'swap']);
+  assert.equal(applied.some(command => command.type === 'cockpit-break'), false);
+});

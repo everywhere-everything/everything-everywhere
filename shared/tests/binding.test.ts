@@ -39,3 +39,11 @@ test('the smallest kit: a declared keyboard shared by both, and the parent for t
     'repairer.pick-colour': 'keyboard', 'repairer.dial': 'keyboard', 'repairer.sense-colour': 'parent',
   });
 });
+
+test('a plan without worn parts needs no camera, so nobody has to stand in for one', () => {
+  const inventory = { items: [{ kind: 'keyboard' as const, count: 1, note: '' }], places: [] };
+
+  const bound = bindCockpit(inventory, { tv: 1, pi: 1, parent: 1 }, ['loose', 'pressure']);
+
+  assert.equal(bound.some(item => item.capability === 'sense-colour'), false);
+});

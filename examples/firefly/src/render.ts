@@ -1,5 +1,5 @@
 // A night garden in the picture-book style: wobbly ink lines, soft washes, glowing fireflies.
-import { WIDTH, HEIGHT, JAR, GOAL, CATCH_RADIUS } from './world.ts';
+import { WIDTH, HEIGHT, JAR, CATCH_RADIUS } from './world.ts';
 import type { World, Firefly } from './world.ts';
 import type { FireflyColour, FireflyDirection } from '../../../shared/protocol.ts';
 import { INK, PAPER, FONT, noise, inkPath, circlePoints, wash } from '../../../shared/ink.ts';
@@ -114,7 +114,7 @@ function drawOwl(ctx: CanvasRenderingContext2D, awake: boolean, tick: number) {
 function drawJar(ctx: CanvasRenderingContext2D, world: World) {
   const { x, y, w, h } = JAR;
   const left = x - w / 2, top = y - h / 2;
-  const fill = world.jar.length / GOAL;
+  const fill = world.jar.length / world.settings.goal;
   // The jar lights the garden as it fills.
   glow(ctx, x, y, 'rgba(255, 220, 120, 0.5)', 120 + fill * 260, 0.25 + fill * 0.55);
   wash(ctx, '#cfe3ee', 0.18, () => ctx.fillRect(left, top, w, h));

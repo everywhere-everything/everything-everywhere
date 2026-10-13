@@ -32,6 +32,9 @@ export function describeCommand(command: Command, before: Session, after: Sessio
       return after !== before ? { kind: 'gamekeeper', message: `Look: ${timeOfDay}, ${weather}, ${light}${title ? `, title "${title}"` : ''}` } : undefined;
     }
     case 'art-reset': return after !== before ? { kind: 'gamekeeper', message: 'Look back to usual' } : undefined;
+    case 'plan-set': return command.plan ? { kind: 'game', message: `Plan: ${command.plan.title}` } : undefined;
+    case 'plan-save': return { kind: 'setup', message: `Plan saved: ${command.plan.title}` };
+    case 'plan-delete': return { kind: 'setup', message: `Plan deleted: ${command.id}` };
     case 'inventory-set': return { kind: 'setup', message: `Inventory: ${command.inventory.items.filter(item => item.count > 0).length} kinds of device, ${command.inventory.places.length} places` };
     case 'story-setup': return { kind: 'setup', message: `Storyteller: ${command.character}, for ${command.ages}` };
     default: return undefined;

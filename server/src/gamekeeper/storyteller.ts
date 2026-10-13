@@ -93,12 +93,12 @@ const CHAPTER_SCHEMA = {
   },
 };
 
-function beatSchema(game: Game) {
+function beatSchema(moves: readonly string[]) {
   return {
     type: 'object', additionalProperties: false, required: ['say', 'move', 'why'],
     properties: {
       say: { type: 'string', description: 'A line for the TV in Dutch, or "" to stay quiet.' },
-      move: { type: 'string', enum: [...MOVES[game]] },
+      move: { type: 'string', enum: [...moves] },
       why: { type: 'string', description: 'For the parent, in English, a few words: why this move or line.' },
     },
   };
@@ -241,9 +241,12 @@ The round has run for ${Math.round((now() - roundStartedAt) / 1000)} seconds. ${
 Since your last move: ${happened.length ? happened.join(', ') : 'nothing much happened'}.
 Your last lines: ${story.lines.slice(0, 3).map(line => `"${line.text}"`).join(' ') || 'none yet'}${steeringText(story)}
 Choose a short line (or "") and at most one move.`;
-      const value = await ask(1, prompt, beatSchema(chapter.game), `beat-${chapter.game}`) as { say: string; move: string; why: string } | undefined;
+      // The plan in play may allow fewer levers than the game has.
+      const plan = current.plan?.game === chapter.game ? current.plan : null;
+      const moves = MOVES[chapter.game].filter(move => move === 'none' || !plan || plan.levers.includes(move));
+      const value = await ask(1, prompt, beatSchema(moves), `beat-${chapter.game}-${moves.length}`) as { say: string; move: string; why: string } | undefined;
       if (!value || session().phase !== 'playing') return;
-      const command = moveCommand(chapter.game, value.move);
+      const command = moves.includes(value.move) ? moveCommand(chapter.game, value.move) : undefined;
       if (command) apply(command);
       if (command || value.say) update(latest => ({ moves: remember(latest.moves, `${value.move === 'none' ? 'Spoke' : value.move}: ${value.why}`.slice(0, 160)) }));
       say(value.say);

@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { PART_COLOURS } from '../../shared/protocol.ts';
 import type { CockpitDirection, Command } from '../../shared/protocol.ts';
-import { COCKPIT_ROLES, bindCockpit } from '../../shared/binding.ts';
+import { bindCockpit, cockpitRoles } from '../../shared/binding.ts';
 import { MANIFESTS } from '../../shared/capabilities.ts';
 import type { Capability, Connected, Inventory } from '../../shared/capabilities.ts';
 
@@ -10,6 +10,8 @@ import type { Capability, Connected, Inventory } from '../../shared/capabilities
 const props = defineProps<{
   direction: CockpitDirection; names: string[]; playing: boolean; disabled: boolean;
   inventory: (Inventory & { connected: Connected }) | undefined;
+  // The plan in play may leave out kinds of breakdown, and with them what the repairer needs.
+  faults: unknown;
 }>();
 const emit = defineEmits<{ send: [command: Command] }>();
 
@@ -17,8 +19,8 @@ const WHAT: Partial<Record<Capability, string>> = {
   'steer2d': 'Steers', 'haptic': 'Feels', 'private-screen': 'Reads the engine on', 'pick-colour': 'Tightens with',
   'dial': 'Sets the pressure with', 'sense-colour': 'Fits new parts with',
 };
-const kit = computed(() => (props.inventory ? bindCockpit(props.inventory, props.inventory.connected) : []));
-const roles = computed(() => COCKPIT_ROLES.map(role => ({ ...role, bound: kit.value.filter(item => item.role === role.id) })));
+const kit = computed(() => (props.inventory ? bindCockpit(props.inventory, props.inventory.connected, props.faults) : []));
+const roles = computed(() => cockpitRoles(props.faults).map(role => ({ ...role, bound: kit.value.filter(item => item.role === role.id) })));
 // The parent stands in when the repairer has no device for something.
 const standIn = computed(() => kit.value.some(item => item.role === 'repairer' && (item.kind === 'parent' || item.kind === null)));
 const repair = (kind: 'tighten' | 'part', colour: typeof PART_COLOURS[number]) => emit('send', { type: 'cockpit-repair', action: { kind, colour } });

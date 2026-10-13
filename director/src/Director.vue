@@ -34,6 +34,9 @@ const status = computed(() => {
   return playing.value ? 'Playing' : 'The TV is waiting for you';
 });
 
+// A plan switches the TV to its game with its settings; "no plan" keeps the game as it is.
+const choosePlan = (id: string) => send(id ? { type: 'plan-activate', id } : { type: 'plan-clear' });
+
 function rename(slot: number) {
   editing.value = undefined;
   send({ type: 'rename', slot, name: drafts.value[slot] });
@@ -63,6 +66,14 @@ function start() {
             {{ GAME_TITLES[game] }}
           </label>
         </fieldset>
+        <label v-if="report?.plans.length" class="plan-pick">
+          <span>Plan</span>
+          <select :value="session?.plan?.id ?? ''" :disabled="link !== 'connected'" @change="choosePlan(($event.target as HTMLSelectElement).value)">
+            <option value="">No plan: the game as it is</option>
+            <option v-for="plan in report.plans" :key="plan.id" :value="plan.id">{{ plan.title }}</option>
+          </select>
+        </label>
+        <ul v-if="session?.plan?.checklist.length" class="hint checklist"><li v-for="item in session.plan.checklist" :key="item">{{ item }}</li></ul>
         <fieldset :disabled="link !== 'connected'">
           <legend>Players</legend>
           <label v-for="(_, slot) in drafts" :key="slot">
@@ -96,6 +107,7 @@ function start() {
         :direction="session.cockpit"
         :names="session.names"
         :inventory="report?.inventory"
+        :faults="session.plan?.game === 'cockpit' ? session.plan.parameters.faults : undefined"
         :playing="playing"
         :disabled="link !== 'connected'"
         @send="send"

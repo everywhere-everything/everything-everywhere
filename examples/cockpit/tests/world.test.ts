@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, stepWorld, restartWorld, closeness, GOAL, type Fault, type Inputs, type World } from '../src/world.ts';
+import { createWorld, stepWorld, restartWorld, closeness, GOAL, DEFAULT_SETTINGS, type Fault, type Inputs, type World } from '../src/world.ts';
 import type { CockpitDirection, RepairAction } from '../../../shared/protocol.ts';
 
 const CALM: CockpitDirection = { pilot: 'left', breaks: 0, fixes: 0 };
@@ -145,4 +145,18 @@ test('a restart keeps the director counts so old presses do not fire again', () 
 
   assert.equal(stepped.fault, null);
   assert.equal(stepped.collected, 0);
+});
+
+test('a plan can set the goal and which breakdowns happen', () => {
+  const settings = { ...DEFAULT_SETTINGS, goal: 3, faults: ['loose' as const], faultGap: { min: 1, max: 1 } };
+  let world = restartWorld(createWorld(8), { pilot: 'left', breaks: 0, fixes: 0 }, settings);
+  const kinds = new Set<string>();
+
+  for (let i = 0; i < 40 * 120; i++) {
+    world = stepWorld(world, STILL, CALM);
+    if (world.fault) { kinds.add(world.fault.kind); world = { ...world, fault: null, nextFault: world.tick + 60 }; }
+  }
+
+  assert.deepEqual([...kinds], ['loose']);
+  assert.equal(world.settings.goal, 3);
 });

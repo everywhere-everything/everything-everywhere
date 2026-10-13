@@ -8,6 +8,7 @@ import type { CockpitDirection, FaultKind, PartColour, RepairAction } from '../.
 export const WIDTH = 1280;
 export const HEIGHT = 720;
 export const DT = 1 / 120;
+// The default goal; a game plan may set another (see CockpitSettings).
 export const GOAL = 12;
 const SECOND = 120; // ticks
 // The craft and rings live in a view box from -1 to 1 each way; rings travel from z 1 (far) to 0.
@@ -18,7 +19,6 @@ const MAX_SPEED = 1.3;
 // A broken engine slows the craft; a malfunction pushes it around.
 const FAULT_SPEED = 0.6;
 const FIRST_FAULT = 8 * SECOND;
-const FAULT_GAP = { min: 15 * SECOND, max: 28 * SECOND };
 const TIGHTEN_TURNS = 3;
 // The dial must sit this close to the target for this long to fix the pressure.
 export const DIAL_TOLERANCE = 0.07;
@@ -32,6 +32,11 @@ export type Fault =
   | { kind: 'loose'; colour: PartColour; turnsLeft: number }
   | { kind: 'worn'; colour: PartColour }
   | { kind: 'pressure'; colour: PartColour; target: number; startDistance: number; heldTicks: number; overshot: boolean };
+// What a game plan may change (shared/modules.ts): rings to dock, seconds between faults, and which
+// kinds of fault happen (a kit without a camera leaves out worn parts, for example).
+export type CockpitSettings = { goal: number; faultGap: { min: number; max: number }; faults: FaultKind[] };
+export const DEFAULT_SETTINGS: CockpitSettings = { goal: GOAL, faultGap: { min: 15, max: 28 }, faults: ['loose', 'worn', 'pressure'] };
+
 export type Ring = { id: number; x: number; y: number; z: number };
 export type Craft = { x: number; y: number; vx: number; vy: number; driftX: number; driftY: number };
 export type WorldEvent =
@@ -53,6 +58,7 @@ export type World = {
   craft: Craft; rings: Ring[]; collected: number; nextRing: number;
   fault: Fault | null; nextFault: number; dial: number; malfunction: number; calmAt: number;
   breaks: number; fixes: number;
+  settings: CockpitSettings;
   events: WorldEvent[];
 };
 
@@ -73,18 +79,18 @@ class Rng {
   pick<T>(items: readonly T[]): T { return items[Math.floor(this.next() * items.length)]; }
 }
 
-export function createWorld(seed = 1): World {
+export function createWorld(seed = 1, settings: CockpitSettings = DEFAULT_SETTINGS): World {
   return {
     tick: 0, rng: seed, nextId: 0, paused: false, landed: false,
     craft: { x: 0, y: 0, vx: 0, vy: 0, driftX: 0, driftY: 0 }, rings: [], collected: 0, nextRing: SECOND,
     fault: null, nextFault: FIRST_FAULT, dial: 0.5, malfunction: 0, calmAt: 0,
-    breaks: 0, fixes: 0, events: [],
+    breaks: 0, fixes: 0, settings, events: [],
   };
 }
 
 // A fresh flight that keeps the generator moving and takes the director's current counts as its baseline.
-export function restartWorld(world: World, direction: CockpitDirection): World {
-  return { ...createWorld(world.rng), breaks: direction.breaks, fixes: direction.fixes };
+export function restartWorld(world: World, direction: CockpitDirection, settings: CockpitSettings = world.settings): World {
+  return { ...createWorld(world.rng, settings), breaks: direction.breaks, fixes: direction.fixes };
 }
 
 export function pauseWorld(world: World, paused: boolean): World {
@@ -93,7 +99,7 @@ export function pauseWorld(world: World, paused: boolean): World {
 
 function breakSomething(world: World, rng: Rng, events: WorldEvent[]): Fault {
   const colour = rng.pick(PART_COLOURS);
-  const kind = rng.pick(['loose', 'worn', 'pressure'] as const);
+  const kind = rng.pick(world.settings.faults.length ? world.settings.faults : DEFAULT_SETTINGS.faults);
   let fault: Fault;
   if (kind === 'pressure') {
     // The target is always well away from where the dial sits, so there is something to do.
@@ -106,7 +112,7 @@ function breakSomething(world: World, rng: Rng, events: WorldEvent[]): Fault {
   return fault;
 }
 
-type Engine = Pick<World, 'fault' | 'dial' | 'malfunction' | 'nextFault' | 'calmAt'>;
+type Engine = Pick<World, 'fault' | 'dial' | 'malfunction' | 'nextFault' | 'calmAt'> & { gap: CockpitSettings['faultGap'] };
 
 function wrong(engine: Engine, tick: number, events: WorldEvent[]) {
   engine.malfunction = Math.min(MAX_MALFUNCTION, engine.malfunction + 1);
@@ -118,7 +124,7 @@ function fixed(engine: Engine, tick: number, rng: Rng, events: WorldEvent[]) {
   engine.fault = null;
   engine.malfunction = Math.max(0, engine.malfunction - 1);
   engine.calmAt = tick + CALM_DOWN;
-  engine.nextFault = tick + Math.round(rng.between(FAULT_GAP.min, FAULT_GAP.max));
+  engine.nextFault = tick + Math.round(rng.between(engine.gap.min, engine.gap.max) * SECOND);
   events.push({ kind: 'fixed', malfunction: engine.malfunction });
 }
 
@@ -174,13 +180,13 @@ export function stepWorld(world: World, inputs: Inputs, direction: CockpitDirect
   const rng = new Rng(world.rng);
   const tick = world.tick + 1;
   const events: WorldEvent[] = [];
-  const engine: Engine = { fault: world.fault, dial: world.dial, malfunction: world.malfunction, nextFault: world.nextFault, calmAt: world.calmAt };
+  const engine: Engine = { fault: world.fault, dial: world.dial, malfunction: world.malfunction, nextFault: world.nextFault, calmAt: world.calmAt, gap: world.settings.faultGap };
 
   // The director can fix everything at once, or break something right now.
   if (direction.fixes > world.fixes) {
     engine.fault = null;
     engine.malfunction = 0;
-    engine.nextFault = tick + FAULT_GAP.min;
+    engine.nextFault = tick + engine.gap.min * SECOND;
     events.push({ kind: 'fixed', malfunction: 0 });
   }
   if ((direction.breaks > world.breaks || tick >= engine.nextFault) && !engine.fault) {
@@ -212,18 +218,18 @@ export function stepWorld(world: World, inputs: Inputs, direction: CockpitDirect
     if (through) collected += 1;
     events.push({ kind: through ? 'ring' : 'missed' });
   }
-  if (tick >= nextRing && collected + rings.length < GOAL) {
+  if (tick >= nextRing && collected + rings.length < world.settings.goal) {
     // Each ring sits near the last, so the path reads as a gentle trail across the sky.
     const last = rings.at(-1) ?? { x: craft.x, y: craft.y };
     const wander = (from: number) => Math.max(-0.75, Math.min(0.75, from + rng.between(-0.6, 0.6)));
     rings.push({ id: nextId++, x: wander(last.x), y: wander(last.y), z: 1 });
     nextRing = tick + Math.round(RING_EVERY / speed);
   }
-  const landed = collected >= GOAL;
+  const landed = collected >= world.settings.goal;
   if (landed) events.push({ kind: 'landed' });
 
   return {
-    ...world, ...engine, tick, rng: rng.state, nextId, craft, rings, collected, nextRing, landed,
+    ...world, fault: engine.fault, dial: engine.dial, malfunction: engine.malfunction, nextFault: engine.nextFault, calmAt: engine.calmAt, tick, rng: rng.state, nextId, craft, rings, collected, nextRing, landed,
     breaks: direction.breaks, fixes: direction.fixes, events,
   };
 }

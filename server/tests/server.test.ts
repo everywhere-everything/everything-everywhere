@@ -332,3 +332,24 @@ test('the setup page sees the saved inventory next to what is connected now', as
   assert.deepEqual(status.status.inventory.connected, { pi: 1, parent: 1 });
   director.socket.close();
 });
+
+test('using a plan switches the TV to its game and carries its parameters; the family\'s own plans are kept', async t => {
+  const store = openStore(':memory:');
+  const { running, cleanup } = await fixture(undefined, { store });
+  t.after(cleanup);
+  const director = await connect(running.port);
+
+  const switched = nextMessage(director.socket, 'session', message => message.session.plan?.id === 'cockpit-short');
+  director.socket.send(JSON.stringify({ type: 'plan-activate', id: 'cockpit-short' }));
+  const session = (await switched).session;
+  const saved = nextMessage(director.socket, 'status', message => message.status.plans.some((plan: { id: string }) => plan.id === 'our-moon-trip'));
+  director.socket.send(JSON.stringify({ type: 'plan-save', plan: { id: 'our-moon-trip', game: 'cockpit', title: 'Moon trip', parameters: { goal: 8 } } }));
+  const plans = (await saved).status.plans;
+
+  assert.equal(session.game, 'cockpit');
+  assert.equal(session.plan.parameters.goal, 6);
+  assert.deepEqual(session.plan.levers, ['fix', 'swap']);
+  assert.equal(plans.find((plan: { id: string }) => plan.id === 'our-moon-trip').parameters.goal, 8);
+  assert.equal(store.get('plans')?.[0].by, 'parent');
+  director.socket.close();
+});

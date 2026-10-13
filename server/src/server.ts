@@ -22,6 +22,7 @@ import { createStoryteller, NEW_STORY, type Storyteller } from './gamekeeper/sto
 import { createArtDirector, type ArtDirector } from './gamekeeper/art.ts';
 import type { Connected, Inventory } from '../../shared/capabilities.ts';
 import { bindCockpit } from '../../shared/binding.ts';
+import { BUILT_IN_PLANS, checkPlan, type GamePlan } from '../../shared/plans.ts';
 import { startDeck, type Deck } from './deck.ts';
 import { DEFAULT_ELEVENLABS_MODEL, applyCommand, familyOf, parseCommand, restoreSession } from './session.ts';
 
@@ -225,6 +226,11 @@ export async function startServer({
   // Sockets that have reported as the TV page, so the rest of the watchers are parents at a director.
   const tvSockets = new WeakSet<WebSocket>();
   // What is connected right now, by kind of device.
+  // Built-in plans first, then the family's own (checked again, as anything read back from storage is).
+  function allPlans(): GamePlan[] {
+    const saved = (store?.get('plans') ?? []).flatMap(item => { const plan = checkPlan(item); return plan ? [plan] : []; });
+    return [...BUILT_IN_PLANS, ...saved.filter(plan => !BUILT_IN_PLANS.some(builtIn => builtIn.id === plan.id))];
+  }
   function connected(): Connected {
     const now: Connected = { pi: 1 };
     const add = (kind: keyof Connected, amount = 1) => { if (amount > 0) now[kind] = (now[kind] ?? 0) + amount; };
@@ -262,6 +268,7 @@ export async function startServer({
       },
       setup: setupStatus(),
       inventory: { ...(store?.get('inventory') ?? STARTING_INVENTORY), connected: connected() },
+      plans: allPlans(),
       story: storyteller?.status() ?? {
         mode: 'off', character: NEW_STORY.character, setting: NEW_STORY.setting, ages: NEW_STORY.ages, title: '', summary: '',
         chapter: null, thinking: false, lines: [], moves: [], steering: [],
@@ -415,6 +422,27 @@ export async function startServer({
   function apply(command: Command, from?: WebSocket) {
     switch (command.type) {
       case 'tv-status': tv = { status: command.status, at: Date.now() }; if (from) tvSockets.add(from); return;
+      case 'plan-activate': {
+        const plan = allPlans().find(item => item.id === command.id);
+        if (!plan) return;
+        if (session.game !== plan.game) apply({ type: 'select-game', game: plan.game });
+        const { id, title, game, parameters, levers, checklist } = plan;
+        return apply({ type: 'plan-set', plan: { id, title, game, parameters, levers, checklist } });
+      }
+      case 'plan-save': {
+        if (!store) return;
+        const others = (store.get('plans') ?? []).filter(item => item.id !== command.plan.id);
+        store.set('plans', [...others, command.plan].slice(-50));
+        note(describeCommand(command, session, session)!);
+        return pushStatus();
+      }
+      case 'plan-delete': {
+        if (!store) return;
+        store.set('plans', (store.get('plans') ?? []).filter(item => item.id !== command.id));
+        if (session.plan?.id === command.id) apply({ type: 'plan-clear' });
+        note(describeCommand(command, session, session)!);
+        return pushStatus();
+      }
       case 'inventory-set':
         store?.set('inventory', command.inventory);
         note(describeCommand(command, session, session)!);
@@ -492,7 +520,7 @@ export async function startServer({
     deck?.render();
   }
   // The deck turns into the repairer's colour panel when nothing better is here to pick colours with.
-  const deckIsColourPanel = () => bindCockpit(store?.get('inventory') ?? STARTING_INVENTORY, connected())
+  const deckIsColourPanel = () => bindCockpit(store?.get('inventory') ?? STARTING_INVENTORY, connected(), session.plan?.game === 'cockpit' ? session.plan.parameters.faults : undefined)
     .some(item => item.role === 'repairer' && item.capability === 'pick-colour' && item.kind === 'stream-deck');
   deck = useDeck ? await startDeck({ session: () => session, colourPanel: deckIsColourPanel, apply, onChange: () => void status().then(text => broadcast(text, watchers)) }) : undefined;
   // Health is read only while someone is watching.

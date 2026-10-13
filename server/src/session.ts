@@ -2,6 +2,7 @@ import { FIREFLY_COLOURS, GAMES, GAME_EVENTS, LIGHTS, MAX_MALFUNCTION, TIMES_OF_
 import type { CockpitView, Command, Look, RepairAction, Session, TvStatus } from '../../shared/protocol.ts';
 import { CLIENT_ID, DEFAULT_DEVICE, PLAYLIST_URI } from './spotify.ts';
 import { DEVICE_KINDS, type Inventory } from '../../shared/capabilities.ts';
+import { checkPlan } from '../../shared/plans.ts';
 
 export const DEFAULT_ELEVENLABS_MODEL = 'eleven_multilingual_v2';
 // Keys and IDs are single words of letters, digits and a few separators.
@@ -15,6 +16,7 @@ export function createSession(): Session {
     voice: { narrator: 'on', engine: 'elevenlabs' },
     music: { auto: 'on' },
     look: USUAL_LOOK,
+    plan: null,
   };
 }
 
@@ -102,6 +104,14 @@ export function parseCommand(raw: unknown): Command | undefined {
     if (character && setting && ages) return { type: 'story-setup', character, setting, ages };
   }
   if (message.type === 'story-new' || message.type === 'story-next' || message.type === 'art-reset') return { type: message.type };
+  if ((message.type === 'plan-activate' || message.type === 'plan-delete') && typeof message.id === 'string' && /^[a-z0-9-]{1,60}$/.test(message.id)) {
+    return { type: message.type, id: message.id };
+  }
+  if (message.type === 'plan-clear') return { type: 'plan-clear' };
+  if (message.type === 'plan-save') {
+    const plan = checkPlan(message.plan);
+    if (plan && plan.by !== 'built-in') return { type: 'plan-save', plan };
+  }
   if (message.type === 'inventory-set') {
     const inventory = parseInventory(message.inventory);
     if (inventory) return { type: 'inventory-set', inventory };
@@ -264,7 +274,13 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'story-new':
     case 'story-next':
       return session;
-    case 'inventory-set': return session;
+    case 'inventory-set':
+    case 'plan-activate':
+    case 'plan-save':
+    case 'plan-delete':
+      return session;
+    case 'plan-clear': return session.plan ? { ...session, plan: null } : session;
+    case 'plan-set': return { ...session, plan: command.plan };
     case 'art-look': return { ...session, look: command.look };
     case 'art-reset': return session.look === USUAL_LOOK ? session : { ...session, look: USUAL_LOOK };
     case 'voice-narrator': return session.voice.narrator === command.narrator ? session : { ...session, voice: { ...session.voice, narrator: command.narrator } };
@@ -294,10 +310,10 @@ export function applyCommand(session: Session, command: Command): Session {
 // The family's part of the session (game, names, voice and music settings) is kept in the database;
 // a restart begins at the waiting screen with those restored. Anything odd is ignored.
 export function familyOf(session: Session) {
-  return { game: session.game, names: session.names, voice: session.voice, music: session.music };
+  return { game: session.game, names: session.names, voice: session.voice, music: session.music, plan: session.plan };
 }
 
-export function restoreSession(saved: { game: string; names: string[]; voice: unknown; music: unknown } | undefined): Session {
+export function restoreSession(saved: { game: string; names: string[]; voice: unknown; music: unknown; plan?: unknown } | undefined): Session {
   const fresh = createSession();
   if (!saved) return fresh;
   const game = GAMES.find(item => item === saved.game) ?? fresh.game;
@@ -311,5 +327,14 @@ export function restoreSession(saved: { game: string; names: string[]; voice: un
       engine: voice?.engine === 'piper' ? 'piper' : 'elevenlabs',
     },
     music: { auto: music?.auto === 'off' ? 'off' : 'on' },
+    plan: restorePlan(saved.plan, game),
   };
+}
+
+// A saved plan comes back only if it still passes its module's checks and matches the saved game.
+function restorePlan(raw: unknown, game: Session['game']): Session['plan'] {
+  const plan = checkPlan(raw);
+  if (!plan || plan.game !== game) return null;
+  const { id, title, parameters, levers, checklist } = plan;
+  return { id, title, game, parameters, levers, checklist };
 }

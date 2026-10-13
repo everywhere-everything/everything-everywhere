@@ -3,6 +3,7 @@
 import Database from 'better-sqlite3';
 import type { StorySettings } from './gamekeeper/storyteller.ts';
 import type { Inventory } from '../../shared/capabilities.ts';
+import type { GamePlan } from '../../shared/plans.ts';
 import type { ActivityEntry, ActivityKind, CallPurpose, CallUsage, ChatEntry, GamekeeperProvider, Layer, UsageTotals } from '../../shared/protocol.ts';
 
 export type ElevenLabsSettings = { apiKey: string; voiceId: string; model: string };
@@ -20,6 +21,8 @@ export type Stored = {
   'openai': { apiKey: string };
   'story': StorySettings;
   'inventory': Inventory;
+  // Plans written by the parent or the game designer; the built-in ones live in shared/plans.ts.
+  'plans': GamePlan[];
 };
 export type Store = {
   get: <K extends keyof Stored>(key: K) => Stored[K] | undefined;

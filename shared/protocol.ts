@@ -1,4 +1,5 @@
 import type { Connected, Inventory } from './capabilities.ts';
+import type { GamePlan, Parameters } from './plans.ts';
 
 // Messages between the Pi's session server, the TV, the director, the kids' phones and the Pico panel.
 export const MAX_PLAYERS = 4;
@@ -55,6 +56,9 @@ export type VoiceSetting = { narrator: 'on' | 'off'; engine: VoiceEngine };
 // Whether a playlist starts on the WiiM when a game's round starts.
 export type MusicSetting = { auto: 'on' | 'off' };
 
+// The game plan in play (shared/plans.ts): the TV reads its parameters, the storyteller its levers.
+export type ActivePlan = { id: string; title: string; game: Game; parameters: Parameters; levers: string[]; checklist: string[] };
+
 // The art director's look: drawn over each game's own picture-book scene, never replacing it.
 // `usual` / `clear` / `neutral` with no title is the game as it always looks.
 export const TIMES_OF_DAY = ['usual', 'day', 'dusk', 'night', 'dawn'] as const;
@@ -74,7 +78,7 @@ export const LOOK_WEATHERS: Record<'platformer' | 'firefly' | 'cockpit', readonl
 export type Phase = 'waiting' | 'playing';
 // `round` grows on every start, so the TV can tell a fresh start from a repeated state message.
 export type Session = { game: Game; phase: Phase; round: number; names: string[]; firefly: FireflyDirection; cockpit: CockpitDirection;
-  voice: VoiceSetting; music: MusicSetting; look: Look;
+  voice: VoiceSetting; music: MusicSetting; look: Look; plan: ActivePlan | null;
 };
 
 // What the TV reports about itself, so the director can see the game without looking at the screen.
@@ -135,6 +139,13 @@ export type Command =
   // The art director's look for the TV (validated like any command), or back to the game's usual look.
   | { type: 'art-look'; look: Look }
   | { type: 'art-reset' }
+  // Game plans: use one (switching the TV to its game), save one written by the parent, or delete one.
+  | { type: 'plan-activate'; id: string }
+  | { type: 'plan-save'; plan: GamePlan }
+  | { type: 'plan-delete'; id: string }
+  | { type: 'plan-clear' }
+  // Set by the server after resolving a plan by id; never accepted from a client.
+  | { type: 'plan-set'; plan: ActivePlan | null }
   // What the family owns and where they play (setup page).
   | { type: 'inventory-set'; inventory: Inventory }
   // Gamekeeper setup. A null `apiKey` keeps the saved key.
@@ -235,6 +246,7 @@ export type ActivityEntry = { id: number; at: string; kind: ActivityKind; messag
 export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: number | null; deck: DeckStatus; devices: Devices;
   voice: VoiceStatus; music: MusicStatus; setup: SetupStatus; gamekeeper: GamekeeperStatus; story: StoryStatus;
   inventory: Inventory & { connected: Connected };
+  plans: GamePlan[];
 };
 
 // `directorUrls` and `phoneUrls` are the addresses the TV shows, so laptops and phones on the home network

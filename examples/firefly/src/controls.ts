@@ -1,5 +1,5 @@
 // Turns each DualSense's motion into a net position, and the world back into what the controller shows and feels.
-import { WIDTH, HEIGHT, GOAL, type World, type NetInput, type WorldEvent } from './world.ts';
+import { WIDTH, HEIGHT, type World, type NetInput, type WorldEvent } from './world.ts';
 import { FIREFLY_COLOURS_CSS, PLAYER_COLOURS } from './render.ts';
 import type { DualSenseOutput, DualSenseState } from '../../../shared/dualsense.ts';
 import type { FireflyDirection } from '../../../shared/protocol.ts';
@@ -72,7 +72,7 @@ export function outputFor(world: World, direction: FireflyDirection, slot: numbe
   let nearest = Infinity;
   if (net) for (const f of world.fireflies) if (!f.escaping) nearest = Math.min(nearest, Math.hypot(f.x - net.x, f.y - net.y));
   const near = direction.owl ? 0 : Math.max(0, 1 - nearest / 160) ** 2 * 0.35;
-  const fill = world.jar.length / GOAL;
+  const fill = world.jar.length / world.settings.goal;
   return {
     rumble: { left: step(feeling?.left ?? 0), right: step(Math.max(near, feeling?.right ?? 0)) },
     lightbar,

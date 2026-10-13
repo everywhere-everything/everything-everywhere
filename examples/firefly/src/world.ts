@@ -6,7 +6,10 @@ import type { FireflyColour, FireflyDirection } from '../../../shared/protocol.t
 export const WIDTH = 1280;
 export const HEIGHT = 720;
 export const DT = 1 / 120;
+// The default jar size; a game plan may set another.
 export const GOAL = 20;
+export type FireflySettings = { goal: number };
+export const DEFAULT_SETTINGS: FireflySettings = { goal: GOAL };
 // Fireflies keep to the garden above the bushes.
 export const GARDEN = { left: 70, right: 1210, top: 70, bottom: 540 };
 export const JAR = { x: 640, y: 560, w: 120, h: 150 };
@@ -35,6 +38,7 @@ export type World = {
   fireflies: Firefly[]; nets: Record<string, Net>; active: string[];
   jar: FireflyColour[]; releases: number; lastHoot: number;
   // What happened during the most recent step, for sound and controller feedback.
+  settings: FireflySettings;
   events: WorldEvent[];
 };
 
@@ -63,10 +67,10 @@ function spawn(world: World, rng: Rng): Firefly {
   return firefly;
 }
 
-export function createWorld(seed = 1): World {
+export function createWorld(seed = 1, settings: FireflySettings = DEFAULT_SETTINGS): World {
   const world: World = {
     tick: 0, rng: seed, nextId: 0, paused: false, won: false, fireflies: [], nets: {}, active: [],
-    jar: [], releases: 0, lastHoot: -HOOT_COOLDOWN, events: [],
+    jar: [], releases: 0, lastHoot: -HOOT_COOLDOWN, settings, events: [],
   };
   const rng = new Rng(seed);
   for (let i = 0; i < MIN_FLYING; i++) {
@@ -79,8 +83,8 @@ export function createWorld(seed = 1): World {
 }
 
 // `releases` is the director's count at the restart, so only later releases spawn fireflies.
-export function restartWorld(world: World, releases: number): World {
-  return { ...createWorld(world.rng), releases };
+export function restartWorld(world: World, releases: number, settings: FireflySettings = world.settings): World {
+  return { ...createWorld(world.rng, settings), releases };
 }
 
 export function pauseWorld(world: World, paused: boolean): World {
@@ -178,7 +182,7 @@ export function stepWorld(world: World, inputs: Record<string, NetInput>, direct
   for (let i = world.releases; i < direction.releases; i++) {
     for (let n = 0; n < RELEASE_COUNT; n++) fireflies = [...fireflies, spawn(draft, rng)];
   }
-  const won = jar.length >= GOAL;
+  const won = jar.length >= world.settings.goal;
   if (won) events.push({ kind: 'won' });
   return {
     ...world, tick, rng: rng.state, nextId: draft.nextId, fireflies, nets, active, jar, won,

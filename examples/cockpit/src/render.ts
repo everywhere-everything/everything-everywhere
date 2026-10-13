@@ -1,6 +1,6 @@
 // The spacecraft cockpit in the picture-book style: a window onto space with glowing rings to fly
 // through, and a dashboard showing the engine. The pilot reads the dashboard and tells the repairer what to do.
-import { WIDTH, HEIGHT, RING_RADIUS, DIAL_TOLERANCE, GOAL } from './world.ts';
+import { WIDTH, HEIGHT, RING_RADIUS, DIAL_TOLERANCE } from './world.ts';
 import type { World, Ring } from './world.ts';
 import { MAX_MALFUNCTION, PART_COLOURS } from '../../../shared/protocol.ts';
 import type { PartColour } from '../../../shared/protocol.ts';
@@ -216,7 +216,7 @@ function drawDashboard(ctx: CanvasRenderingContext2D, world: World, overlay: Ove
     inkPath(ctx, circlePoints(x, y, 20, 16), 420 + i, 2);
   }
   ctx.fillStyle = PAPER; ctx.font = `bold 34px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText(`◯ ${world.collected} / ${GOAL}`, 840, top + 150);
+  ctx.fillText(`◯ ${world.collected} / ${world.settings.goal}`, 840, top + 150);
   ctx.font = `bold 24px ${FONT}`;
   ctx.fillText(`Pilot: ${overlay.pilotName}`, 840, top + 192);
   if (overlay.now < overlay.hornUntil) {

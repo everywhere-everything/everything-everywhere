@@ -52,7 +52,9 @@ director.onSession = (session: Session) => {
   if (session.phase === 'waiting') startRequested = false;
   if (session.phase === 'playing' && session.round !== round) {
     round = session.round;
-    world = restartWorld(world, session.firefly.releases);
+    // A game plan may set how many fireflies fill the jar.
+    const goal = session.plan?.game === 'firefly' && typeof session.plan.parameters.goal === 'number' ? session.plan.parameters.goal : GOAL;
+    world = restartWorld(world, session.firefly.releases, { goal });
     accumulator = 0;
     sound.start();
     narrator.say('firefly-start');
@@ -141,7 +143,7 @@ function report(time: number) {
   const pixels = (n: number) => Math.round(n * devicePixelRatio);
   director.send({ type: 'tv-status', status: {
     game: 'firefly', state: waiting() ? 'waiting' : world.won ? 'won' : world.paused ? 'paused' : 'playing',
-    players: world.active.length, score: `Jar ${world.jar.length} / ${GOAL}`,
+    players: world.active.length, score: `Jar ${world.jar.length} / ${world.settings.goal}`,
     controllers: pads.pads.map(pad => `${pad.name} (${pad.transport}${pad.state ? `, battery ${pad.state.battery.percent}%` : ''})`),
     fps, viewport: `${pixels(screen.width)}×${pixels(screen.height)}`, sound: sound.muted ? 'muted' : 'on',
   } });
@@ -157,7 +159,7 @@ function updateOverlay() {
     get('overlay-message').textContent = (url ? `The director starts the game at\n${url}\n` : '') + 'or press Options or Enter.';
   } else if (world.won) {
     get('overlay-title').textContent = 'The jar is full!';
-    get('overlay-message').textContent = `${GOAL} fireflies light up the garden.`;
+    get('overlay-message').textContent = `${world.settings.goal} fireflies light up the garden.`;
   } else {
     get('overlay-title').textContent = 'Ⅱ';
     get('overlay-message').textContent = '';
@@ -193,7 +195,7 @@ function frame(time: number) {
     for (const event of world.events) {
       sound.play(event);
       if (event.kind === 'won') narrator.say('firefly-full');
-      if (event.kind === 'catch') director.event('catch', `${event.colour}, jar ${world.jar.length} of ${GOAL}`);
+      if (event.kind === 'catch') director.event('catch', `${event.colour}, jar ${world.jar.length} of ${world.settings.goal}`);
       if (event.kind === 'wrong-colour') director.event('wrong-colour', event.colour);
       if (event.kind === 'hoot') director.event('hoot', event.lost ? `lost a ${event.lost} firefly` : '');
       if (event.kind === 'won') director.event('won', 'jar full');
