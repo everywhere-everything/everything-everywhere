@@ -315,7 +315,7 @@ function frame(time: number) {
   }
   feedback(time);
   const seat = SEATS.indexOf(pilotSeat());
-  render(ctx, world, { pilotName: names[seat] || `${pilotSeat()} seat`, hornUntil, now: time, best });
+  render(ctx, world, { pilotName: names[seat] || `${pilotSeat()} seat`, hornUntil, now: time, best, sky: director.session?.world.palette.sky ?? '#141a33' });
   look.draw(ctx, director.session?.look, time);
   shareView(time);
   updateOverlay();

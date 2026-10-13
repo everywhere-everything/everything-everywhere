@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, stepWorld, restartWorld, closeness, secondsLeft, FLIGHT_SECONDS, DEFAULT_SETTINGS, type Fault, type Inputs, type World } from '../src/world.ts';
 import { FETCH_OBJECTS } from '../../../shared/protocol.ts';
+import { lighten } from '../src/render.ts';
 import type { CockpitDirection, RepairAction } from '../../../shared/protocol.ts';
 
 const CALM: CockpitDirection = { pilot: 'left', breaks: 0, fixes: 0 };
@@ -220,4 +221,10 @@ test('a plan can set the length of the flight and which breakdowns happen', () =
 
   assert.deepEqual([...kinds], ['loose']);
   assert.equal(world.settings.seconds, 30);
+});
+
+test('the sky of a world is lightened towards white for the far end of the window', () => {
+  assert.equal(lighten('#000000', 0.5), '#808080');
+  assert.equal(lighten('#0b1026', 0), '#0b1026');
+  assert.equal(lighten('orange', 0.5), lighten('#141a33', 0.5));
 });

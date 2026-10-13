@@ -1,5 +1,6 @@
 import { GAME_PATHS, SOCKET_PATH } from './protocol.ts';
 import { setLanguage } from './i18n.ts';
+import { paintPage } from './worlds.ts';
 import type { CockpitInput, Command, Game, ServerMessage, Session } from './protocol.ts';
 
 // `standalone` means no session server answered (a static preview), so the game plays without a director.
@@ -37,6 +38,8 @@ export class DirectorLink {
       if (message.session.game !== this.game) { location.assign(GAME_PATHS[message.session.game]); return; }
       this.session = message.session;
       setLanguage(message.session.language);
+      // A new world reaches the page the moment the director picks it.
+      paintPage(message.session.world);
       document.documentElement.lang = message.session.language;
       this.directorUrls = message.directorUrls;
       this.phoneUrls = message.phoneUrls;

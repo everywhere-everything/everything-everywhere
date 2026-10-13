@@ -16,16 +16,24 @@ const VIEW = { height: 500, centreX: WIDTH / 2, centreY: 250, unitX: 520, unitY:
 const DASH = { top: VIEW.height };
 
 // What the game page adds on top of the world: names and passing moments.
-export type Overlay = { pilotName: string; hornUntil: number; now: number; best: number };
+export type Overlay = { pilotName: string; hornUntil: number; now: number; best: number; sky: string };
 
-// Deep space, the stars and a distant ringed planet never change; they are painted once.
+// A hex colour moved towards white by `amount` (0..1), for the far end of the sky.
+export function lighten(hex: string, amount: number): string {
+  const value = /^#([0-9a-f]{6})$/i.exec(hex)?.[1] ?? '141a33';
+  const channels = [0, 2, 4].map(i => Math.round(parseInt(value.slice(i, i + 2), 16) * (1 - amount) + 255 * amount));
+  return `#${channels.map(channel => channel.toString(16).padStart(2, '0')).join('')}`;
+}
+
+// The sky, the stars and a distant ringed planet only change with the world; they are painted once per sky.
 let space: HTMLCanvasElement | undefined;
-function drawSpace(): HTMLCanvasElement {
+let spaceSky = '';
+function drawSpace(sky: string): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH; canvas.height = VIEW.height;
   const ctx = canvas.getContext('2d')!;
   const gradient = ctx.createLinearGradient(0, 0, 0, VIEW.height);
-  gradient.addColorStop(0, '#141a33'); gradient.addColorStop(1, '#2a2f5a');
+  gradient.addColorStop(0, sky); gradient.addColorStop(1, lighten(sky, 0.16));
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, WIDTH, VIEW.height);
   // Paper grain, then stars of a few sizes.
@@ -89,7 +97,7 @@ function drawRing(ctx: CanvasRenderingContext2D, ring: Ring, world: World) {
   ctx.restore();
 }
 
-function drawView(ctx: CanvasRenderingContext2D, world: World) {
+function drawView(ctx: CanvasRenderingContext2D, world: World, sky: string) {
   // A malfunction rocks the whole view; the craft also leans into its turns.
   const m = world.malfunction;
   const roll = world.craft.vx * 0.12 + Math.sin(world.tick / 9) * 0.035 * m;
@@ -100,7 +108,7 @@ function drawView(ctx: CanvasRenderingContext2D, world: World) {
   ctx.translate(VIEW.centreX + shakeX, VIEW.centreY + shakeY);
   ctx.rotate(roll);
   ctx.translate(-VIEW.centreX, -VIEW.centreY);
-  space ??= drawSpace();
+  if (!space || spaceSky !== sky) { space = drawSpace(sky); spaceSky = sky; }
   ctx.drawImage(space, -80, -60, WIDTH + 160, VIEW.height + 120);
   // A big planet below moves against the craft, so climbing and turning read as movement.
   const top = 420 - world.craft.y * 70;
@@ -236,6 +244,6 @@ function drawDashboard(ctx: CanvasRenderingContext2D, world: World, overlay: Ove
 export function render(ctx: CanvasRenderingContext2D, world: World, overlay: Overlay): void {
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
-  drawView(ctx, world);
+  drawView(ctx, world, overlay.sky);
   drawDashboard(ctx, world, overlay);
 }
