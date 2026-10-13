@@ -681,7 +681,8 @@ export async function startServer({
       case 'cockpit-steer': return relay({ kind: 'steer', x: command.x, y: command.y });
       case 'cockpit-view':
         view = command.view;
-        broadcast(JSON.stringify({ type: 'cockpit-view', view } satisfies ServerMessage), client => devices.has(client));
+        // The phones, the panel and directors (who may stand in for the repairer) see the engine; the TV made it.
+        broadcast(JSON.stringify({ type: 'cockpit-view', view } satisfies ServerMessage), client => !tvSockets.has(client));
         return;
       case 'music-resume': return withMusic(m => m.resume());
       case 'music-pause': return withMusic(m => m.pause());

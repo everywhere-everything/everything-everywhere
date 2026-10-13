@@ -234,10 +234,12 @@ test('the TV view of the engine goes to phones and panels, and directors see who
   const seen = nextMessage(director.socket, 'status', message => message.status.devices.panels === 1 && message.status.devices.phones.length === 1);
   const devices = (await seen).status.devices;
   const received = nextMessage(panel.socket, 'cockpit-view');
+  const seenByDirector = nextMessage(director.socket, 'cockpit-view');
   tv.socket.send(JSON.stringify({ type: 'cockpit-view', view }));
 
   assert.deepEqual(devices, { phones: ['right'], panels: 1 });
   assert.deepEqual((await received).view, view);
+  assert.deepEqual((await seenByDirector).view, view);
   for (const client of [director, tv, panel, phone]) client.socket.close();
 });
 
