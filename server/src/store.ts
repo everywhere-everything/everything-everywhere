@@ -5,7 +5,7 @@ import type { StorySettings } from './gamekeeper/storyteller.ts';
 import type { Inventory } from '../../shared/capabilities.ts';
 import type { GamePlan } from '../../shared/plans.ts';
 import type { World } from '../../shared/worlds.ts';
-import type { ActivityEntry, ActivityKind, CallPurpose, CallUsage, ChatEntry, GamekeeperProvider, Layer, UsageTotals } from '../../shared/protocol.ts';
+import type { ActivityEntry, ActivityKind, CallPurpose, CallUsage, ChatEntry, GamekeeperProvider, Layer, UsageTotals, WorldSongs } from '../../shared/protocol.ts';
 
 export type ElevenLabsSettings = { apiKey: string; voiceId: string; model: string };
 export type SpotifySettings = { clientId: string; refreshToken: string | null; deviceName: string };
@@ -16,7 +16,8 @@ export type Stored = {
   'family': { game: string; names: string[]; voice: unknown; music: unknown; plan?: unknown; world?: unknown };
   'elevenlabs': ElevenLabsSettings;
   'spotify': SpotifySettings;
-  'music.assignments': Record<string, string>;
+  // Per world id: the songs the family kept for it and the ones never to play there.
+  'world.songs': Record<string, WorldSongs>;
   'gamekeeper': GamekeeperSettings;
   'anthropic': { apiKey: string };
   'openai': { apiKey: string };

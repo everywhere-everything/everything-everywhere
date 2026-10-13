@@ -5,6 +5,7 @@ import { createSpeech } from './speech.ts';
 import { createListener } from './listen.ts';
 import { createSpotify } from './spotify.ts';
 import { createMusic } from './music.ts';
+import { DEFAULT_WORLD } from '../../shared/worlds.ts';
 import { openStore } from './store.ts';
 import { createClaude } from './gamekeeper/claude.ts';
 import { createOpenai } from './gamekeeper/openai.ts';
@@ -40,7 +41,8 @@ const speech = createSpeech({
 });
 const listener = createListener({ whisper: whisperBin && whisperModel ? { bin: whisperBin, model: whisperModel } : undefined });
 const spotify = createSpotify({ store });
-const music = createMusic({ spotify, store });
+// Songs are kept per world; the active world is saved with the family's settings.
+const music = createMusic({ spotify, store, world: () => String(store.get('family')?.world ?? DEFAULT_WORLD.id) });
 // The gamekeeper: Claude and OpenAI by API key, and the Pi helper's socket when it is mounted.
 const ai = {
   claude: createClaude({ apiKey: () => store.get('anthropic')?.apiKey }),

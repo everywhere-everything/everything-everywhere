@@ -103,6 +103,7 @@ const phonesHere = computed(() => props.status?.devices.phones ?? []);
 const appUrl = computed(() => preferredUrl(phoneUrls.value));
 // Music is chosen by the gamekeeper; here it can only be seen, stopped, resumed or made quieter.
 const music = computed(() => (props.status?.music.spotify === 'ready' || props.status?.music.spotify === 'failing' ? props.status.music : undefined));
+const keptNow = computed(() => Boolean(music.value?.playing?.uri && music.value.songs.kept.some(song => song.uri === music.value?.playing?.uri)));
 const volume = ref(50);
 watch(() => props.status?.music.volume, value => { if (value !== null && value !== undefined) volume.value = value; }, { immediate: true });
 </script>
@@ -133,7 +134,11 @@ watch(() => props.status?.music.volume, value => { if (value !== null && value !
         </p>
         <div class="levers">
           <button v-if="music.playing && !music.playing.paused" type="button" class="small" :disabled="link !== 'connected'" @click="send({ type: 'music-pause' })">Stop</button>
-          <button v-else-if="music.playing" type="button" class="small" :disabled="link !== 'connected'" @click="send({ type: 'music-play', uri: null })">Resume</button>
+          <button v-else-if="music.playing" type="button" class="small" :disabled="link !== 'connected'" @click="send({ type: 'music-resume' })">Resume</button>
+          <template v-if="music.playing?.uri">
+            <button type="button" class="small" :disabled="link !== 'connected' || keptNow" @click="send({ type: 'music-keep-current', mood: '' })">{{ keptNow ? 'Kept' : 'Keep for this world' }}</button>
+            <button type="button" class="small" :disabled="link !== 'connected'" @click="send({ type: 'music-ban-current' })">Not this one</button>
+          </template>
         </div>
         <label class="volume"><span>Volume</span>
           <input v-model.number="volume" type="range" min="0" max="100" step="5" :disabled="link !== 'connected'" @change="send({ type: 'music-volume', percent: volume })">

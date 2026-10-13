@@ -4,7 +4,8 @@ import { createStoryteller, moveCommand, storySystem, NEW_STORY, BEAT_AFTER_EVEN
 import { applyCommand, createSession } from '../src/session.ts';
 import { openStore, type Store } from '../src/store.ts';
 import type { JsonRequest, Provider } from '../src/gamekeeper/provider.ts';
-import type { ArtDirection, Command, Session } from '../../shared/protocol.ts';
+import type { ArtDirection, Command, MusicChoice, Session } from '../../shared/protocol.ts';
+import { BUILT_IN_WORLDS } from '../../shared/worlds.ts';
 import type { ArtDirector } from '../src/gamekeeper/art.ts';
 import { createArtDirector } from '../src/gamekeeper/art.ts';
 
@@ -33,9 +34,9 @@ function setup(store: Store, claude: Provider, game: Session['game'] = 'cockpit'
   const spoken: string[] = [];
   const applied: Command[] = [];
   const notes: string[] = [];
-  const music: [string, number | null][] = [];
+  const music: [MusicChoice, number | null][] = [];
   const teller = createStoryteller({
-    art, playMusic: (uri, volume) => music.push([uri, volume]),
+    art, playMusic: (choice, volume) => music.push([choice, volume]),
     store, providers: { claude, openai: none }, session: () => session,
     apply: command => { applied.push(command); const before = session; session = applyCommand(session, command); teller.sessionChanged(before, session); },
     speak: text => spoken.push(text), note: message => notes.push(message), changed: () => {}, now: () => clock,
@@ -138,11 +139,11 @@ test('the storyteller is told to speak Dutch, avoid names and invent its own sto
   assert.match(system, /never use characters, places or stories from existing books/);
 });
 
-test('each chapter is dressed by the art director: a look on the TV and the family\'s playlist', async () => {
+test('each chapter is dressed by the art director: a look on the TV and its songs', async () => {
   const store = openStore(':memory:');
   const direction: ArtDirection = {
     look: { timeOfDay: 'night', weather: 'stars', light: 'cool', title: 'Naar de Maan' },
-    playlist: { name: 'Ruimte', uri: 'spotify:playlist:37i9dQZF1DX0XUsuxWHRQd' }, volume: 35, why: 'calm night flight',
+    music: { action: 'play', songs: [{ title: 'Clair de lune', artist: 'Claude Debussy' }] }, volume: 35, why: 'calm night flight',
   };
   const briefs: string[] = [];
   const art: ArtDirector = { direct: async brief => { briefs.push(brief.brief); return direction; } };
@@ -153,21 +154,39 @@ test('each chapter is dressed by the art director: a look on the TV and the fami
 
   assert.deepEqual(briefs, ['Night flight, starry, calm music.']);
   assert.deepEqual(applied.at(-1), { type: 'art-look', look: direction.look });
-  assert.deepEqual(music, [['spotify:playlist:37i9dQZF1DX0XUsuxWHRQd', 35]]);
+  assert.deepEqual(music, [[direction.music, 35]]);
   assert.equal(teller.ownsMusic(), true);
 });
 
-test('the art director only chooses from the allowed looks and the family\'s own playlists', async () => {
+test('the art director only chooses allowed looks, and no music without a speaker', async () => {
   const store = openStore(':memory:');
-  const model = scripted([{ timeOfDay: 'dusk', weather: 'drizzle', light: 'warm', title: 'Lichtjes in de tuin', playlist: 'Somebody else\'s', volume: 99, why: 'cosy' }]);
-  const art = createArtDirector({ store, providers: { claude: model, openai: none }, playlists: () => [{ name: 'Tuin', uri: 'spotify:playlist:37i9dQZF1DX0XUsuxWHRQd' }], note: () => {} });
+  const model = scripted([{ timeOfDay: 'dusk', weather: 'drizzle', light: 'warm', title: 'Lichtjes in de tuin', music: 'play', songs: [{ title: 'Clair de lune', artist: 'Debussy' }], volume: 99, why: 'cosy' }]);
+  const art = createArtDirector({
+    store, providers: { claude: model, openai: none }, world: () => BUILT_IN_WORLDS[1], songs: () => ({ kept: [], banned: [] }), music: () => false, note: () => {},
+  });
 
   const decision = await art.direct({ game: 'firefly', brief: 'A warm evening in the garden' });
 
   assert.deepEqual(decision?.look, { timeOfDay: 'dusk', weather: 'clear', light: 'warm', title: 'Lichtjes in de tuin' });
-  assert.equal(decision?.playlist, null);
+  assert.deepEqual(decision?.music, { action: 'keep' });
+  assert.match(model.asked[0].prompt, /Mossbeard Wood/);
   assert.equal(model.asked[0].layer, 1);
   assert.deepEqual((model.asked[0].schema as { properties: { weather: { enum: string[] } } }).properties.weather.enum, ['clear', 'mist', 'snow', 'stars']);
+});
+
+test('the art director is told the songs the family kept and banned, and asks for at most five', async () => {
+  const store = openStore(':memory:');
+  const songs = Array.from({ length: 8 }, (_, n) => ({ title: `Song ${n}`, artist: 'Band' }));
+  const model = scripted([{ timeOfDay: 'usual', weather: 'clear', light: 'neutral', title: '', music: 'play', songs, volume: 35, why: 'flying' }]);
+  const kept = [{ uri: 'spotify:track:aaaaaaaaaaaaaaaaaaaaaa', title: 'Clair de lune', artist: 'Claude Debussy', mood: 'calm' }];
+  const banned = [{ uri: 'spotify:track:bbbbbbbbbbbbbbbbbbbbbb', title: 'Too Loud', artist: 'Noise', mood: '' }];
+  const art = createArtDirector({ store, providers: { claude: model, openai: none }, world: () => BUILT_IN_WORLDS[0], songs: () => ({ kept, banned }), music: () => true, note: () => {} });
+
+  const decision = await art.direct({ game: 'cockpit', brief: 'Take-off' });
+
+  assert.match(model.asked[0].prompt, /"Clair de lune" by Claude Debussy \(calm\)/);
+  assert.match(model.asked[0].prompt, /Banned here: "Too Loud"/);
+  assert.equal(decision?.music.action === 'play' && decision.music.songs.length, 5);
 });
 
 test('a plan limits the levers the storyteller may pull', async () => {

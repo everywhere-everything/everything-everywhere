@@ -16,7 +16,7 @@ export function describeCommand(command: Command, before: Session, after: Sessio
     case 'voice-narrator': return after !== before ? { kind: 'voice', message: `Narrator ${command.narrator}` } : undefined;
     case 'voice-engine': return after !== before ? { kind: 'voice', message: `Narrator voice: ${command.engine === 'piper' ? 'Piper' : 'ElevenLabs'}` } : undefined;
     case 'music-auto': return after !== before ? { kind: 'music', message: `Music with each round: ${command.auto}` } : undefined;
-    case 'music-assign': return { kind: 'music', message: `${GAME_TITLES[command.game]}: playlist ${command.uri ? 'chosen' : 'removed'}` };
+    case 'music-keep': return { kind: 'music', message: `Song kept for this world: ${command.song.title}` };
     case 'setup-elevenlabs': return { kind: 'setup', message: command.apiKey ? `ElevenLabs key saved (…${command.apiKey.slice(-4)}), voice ${command.voiceId}` : `ElevenLabs voice set to ${command.voiceId}` };
     case 'setup-elevenlabs-forget': return { kind: 'setup', message: 'ElevenLabs key forgotten' };
     case 'setup-spotify': return { kind: 'setup', message: `Spotify app saved (client ID …${command.clientId.slice(-4)}), speaker "${command.deviceName}"` };

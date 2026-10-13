@@ -15,7 +15,7 @@ export function answerLocally(text: string): LocalAnswer | undefined {
   if (/^(start|begin|go|start (het )?spel|start the game|start (a )?round)$/.test(said)) return { commands: [{ type: 'start' }], reply: 'Round started.' };
   if (/^(stop|stoppen|stop (het )?spel|stop the game|stop the round)$/.test(said)) return { commands: [{ type: 'stop' }], reply: 'Round stopped.' };
   if (/^(status|hoe staat het ervoor|how are things|what'?s happening)$/.test(said)) return { describe: true };
-  if (/^(muziek|music) (aan|on|play|spelen)$/.test(said)) return { commands: [{ type: 'music-play', uri: null }], reply: 'Music on.' };
+  if (/^(muziek|music) (aan|on|play|spelen)$/.test(said)) return { commands: [{ type: 'music-resume' }], reply: 'Music on.' };
   if (/^(muziek|music) (uit|off|pause|pauze|stop)$/.test(said)) return { commands: [{ type: 'music-pause' }], reply: 'Music paused.' };
   const game = /^(?:(?:kies|speel|choose|play|switch to|naar) )?(.+)$/.exec(said)?.[1] ?? '';
   for (const [pattern, choice] of GAME_WORDS) {

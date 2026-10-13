@@ -102,11 +102,11 @@ export const TOOLS: ToolDef[] = [
     },
   },
   {
-    name: 'music', layer: 1, schema: oneOf('action', ['play', 'pause'] as const, 'Carry on playing, or pause.'),
-    description: 'Play or pause the music on the Spotify speaker, when Spotify is linked.',
+    name: 'music', layer: 1, schema: oneOf('action', ['resume', 'pause', 'ban-current'] as const, 'Carry on playing, pause, or never play the current song in this world again (and skip it).'),
+    description: 'Resume or pause the music on the Spotify speaker, or ban the song playing now. To choose new songs for a mood, use the art tool with a brief about the music.',
     run: async (input, context) => {
-      context.apply(input.action === 'pause' ? { type: 'music-pause' } : { type: 'music-play', uri: null });
-      return `Music: ${input.action === 'pause' ? 'paused' : 'playing'}.`;
+      context.apply(input.action === 'pause' ? { type: 'music-pause' } : input.action === 'ban-current' ? { type: 'music-ban-current' } : { type: 'music-resume' });
+      return `Music: ${input.action === 'pause' ? 'paused' : input.action === 'ban-current' ? 'song banned and skipped' : 'playing'}.`;
     },
   },
   {

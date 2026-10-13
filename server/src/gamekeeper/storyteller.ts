@@ -2,7 +2,7 @@
 // chapter (which game, its goal, an opening and a finale) and keeps "the story so far" between sessions;
 // during a round the fast model makes small moves now and then: a line for the TV, and at most one of the
 // game's own levers, checked like any director button. It sees only game events: no names, no voices.
-import type { Chapter, Command, Game, Session, StoryMode, StoryStatus } from '../../../shared/protocol.ts';
+import type { Chapter, Command, Game, MusicChoice, Session, StoryMode, StoryStatus } from '../../../shared/protocol.ts';
 import { FIREFLY_COLOURS, GAMES, GAME_TITLES } from '../../../shared/protocol.ts';
 import type { Store } from '../store.ts';
 import { pickProvider } from './budget.ts';
@@ -125,7 +125,7 @@ export function createStoryteller({ store, providers, session, apply, speak, not
   store: Store; providers: { claude: Provider; openai: Provider };
   // The art director, who turns each chapter's brief into a look and music.
   art?: ArtDirector;
-  playMusic?: (uri: string, volume: number | null) => void;
+  playMusic?: (choice: MusicChoice, volume: number | null) => void;
   session: () => Session;
   apply: (command: Command) => void;
   // Plays a line on the TV in the narrator's voice.
@@ -211,7 +211,7 @@ Write the updated summary and the next chapter.`;
   function dress(chapter: Chapter | null) {
     if (!chapter?.art) return;
     apply({ type: 'art-look', look: chapter.art.look });
-    if (chapter.art.playlist) playMusic(chapter.art.playlist.uri, chapter.art.volume);
+    if (chapter.art.music.action !== 'keep') playMusic(chapter.art.music, chapter.art.volume);
   }
 
   // Puts the written chapter on the TV: its game waits at the start screen while the teaser plays.
@@ -263,7 +263,7 @@ Choose a short line (or "") and at most one move.`;
   }
 
   return {
-    ownsMusic: () => read().mode === 'on' && Boolean(read().chapter?.art?.playlist),
+    ownsMusic: () => read().mode === 'on' && read().chapter?.art?.music.action === 'play',
     status: () => {
       const story = read();
       return {

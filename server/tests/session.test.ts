@@ -148,17 +148,21 @@ test('voice and music settings survive a change of game', () => {
   assert.deepEqual(switched.music, { auto: 'off' });
 });
 
-test('music commands only accept Spotify playlists and sane volumes', () => {
+test('music commands only accept Spotify tracks and sane volumes', () => {
+  const track = 'spotify:track:aaaaaaaaaaaaaaaaaaaaaa';
   const inputs = [
-    { type: 'music-play', uri: 'spotify:playlist:37i9dQZF1DX0XUsuxWHRQd' }, { type: 'music-play', uri: 'https://evil.example' },
-    { type: 'music-volume', percent: 140 }, { type: 'music-assign', game: 'cockpit', uri: null }, { type: 'voice-engine', engine: 'siri' },
+    { type: 'music-keep', song: { uri: track, title: 'Clair de lune', artist: 'Debussy', mood: 'calm' } },
+    { type: 'music-keep', song: { uri: 'https://evil.example', title: 'X' } },
+    { type: 'music-forget', uri: track, list: 'banned' }, { type: 'music-forget', uri: track, list: 'everything' },
+    { type: 'music-volume', percent: 140 }, { type: 'music-play', uri: 'spotify:playlist:37i9dQZF1DX0XUsuxWHRQd' }, { type: 'voice-engine', engine: 'siri' },
   ];
 
   const parsed = inputs.map(parseCommand);
 
   assert.deepEqual(parsed, [
-    { type: 'music-play', uri: 'spotify:playlist:37i9dQZF1DX0XUsuxWHRQd' }, undefined,
-    { type: 'music-volume', percent: 100 }, { type: 'music-assign', game: 'cockpit', uri: null }, undefined,
+    { type: 'music-keep', song: { uri: track, title: 'Clair de lune', artist: 'Debussy', mood: 'calm' } }, undefined,
+    { type: 'music-forget', uri: track, list: 'banned' }, undefined,
+    { type: 'music-volume', percent: 100 }, undefined, undefined,
   ]);
 });
 

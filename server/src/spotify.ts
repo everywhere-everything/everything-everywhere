@@ -1,18 +1,21 @@
-// Spotify Web API: plays the family's playlists on the WiiM Pro through Spotify Connect. The parent links
+// Spotify Web API: plays the songs the gamekeeper chooses on a Spotify Connect speaker (such as a WiiM). The parent links
 // Spotify from the director's setup page (PKCE login, redirected back to the Pi's HTTPS port); the refresh
 // token is kept in the Pi's database, and saved again whenever Spotify hands out a new one.
 import { createHash, randomBytes } from 'node:crypto';
-import type { EngineState, Playlist } from '../../shared/protocol.ts';
+import { TRACK_URI } from '../../shared/protocol.ts';
+import type { EngineState } from '../../shared/protocol.ts';
 import type { Store } from './store.ts';
 
-export type PlayerState = { title: string; artist: string; paused: boolean; volume: number | null; device: string | null } | null;
+export type PlayerState = { title: string; artist: string; uri: string | null; paused: boolean; volume: number | null; device: string | null } | null;
 export type Spotify = {
   status: () => { spotify: EngineState; error: string | null };
-  play: (uri: string | null) => Promise<void>;
+  // Plays these tracks in order, or resumes whatever was playing.
+  play: (uris: string[] | null) => Promise<void>;
+  search: (query: string) => Promise<Track[]>;
+  next: () => Promise<void>;
   pause: () => Promise<void>;
   volume: (percent: number) => Promise<void>;
   player: () => Promise<PlayerState>;
-  playlists: () => Promise<Playlist[]>;
   device: () => Promise<{ id: string; name: string; active: boolean }>;
   // The address to send the parent's browser to, and the end of that login when Spotify sends it back.
   loginUrl: (clientId: string, redirectUri: string) => string;
@@ -22,9 +25,10 @@ export type Spotify = {
 
 const API = 'https://api.spotify.com/v1';
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
-const SCOPES = 'user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative';
+// Reading and controlling playback is all it needs; searching for songs needs no permission.
+const SCOPES = 'user-read-playback-state user-modify-playback-state';
 const LOGIN_MINUTES = 10;
-export const PLAYLIST_URI = /^spotify:playlist:[A-Za-z0-9]{10,40}$/;
+export type Track = { uri: string; title: string; artist: string; explicit: boolean };
 export const CLIENT_ID = /^[A-Za-z0-9]{16,64}$/;
 export const DEFAULT_DEVICE = 'WiiM';
 
@@ -123,27 +127,31 @@ export function createSpotify({ store, fetch: fetcher = fetch }: { store: Store;
     finishLogin,
     forget: () => { store.delete('spotify'); access = undefined; error = null; },
     device,
-    play: tracked(async (uri: string | null) => {
+    play: tracked(async (uris: string[] | null) => {
       const target = await device();
       // Spotify only plays on a device once it is the active one.
       if (!target.active) await api('PUT', '/me/player', { device_ids: [target.id], play: false });
-      await api('PUT', `/me/player/play?device_id=${encodeURIComponent(target.id)}`, uri ? { context_uri: uri } : undefined);
+      await api('PUT', `/me/player/play?device_id=${encodeURIComponent(target.id)}`, uris?.length ? { uris } : undefined);
+    }),
+    search: tracked(async (query: string) => {
+      type Found = { uri: string; name: string; explicit: boolean; artists?: { name: string }[] };
+      const result = await api<{ tracks?: { items: Found[] } }>('GET', `/search?${new URLSearchParams({ q: query, type: 'track', limit: '10', market: 'from_token' })}`);
+      return (result?.tracks?.items ?? []).filter(item => TRACK_URI.test(item.uri)).map(item => ({
+        uri: item.uri, title: item.name, artist: item.artists?.map(artist => artist.name).join(', ') ?? '', explicit: item.explicit,
+      }));
     }),
     pause: tracked(async () => { await api('PUT', '/me/player/pause'); }),
+    next: tracked(async () => { await api('POST', '/me/player/next'); }),
     volume: tracked(async (percent: number) => {
       await api('PUT', `/me/player/volume?volume_percent=${Math.round(Math.max(0, Math.min(100, percent)))}`);
     }),
     player: tracked(async () => {
-      const state = await api<{ is_playing: boolean; item?: { name: string; artists?: { name: string }[] }; device?: { name: string; volume_percent: number | null } }>('GET', '/me/player');
+      const state = await api<{ is_playing: boolean; item?: { name: string; uri?: string; artists?: { name: string }[] }; device?: { name: string; volume_percent: number | null } }>('GET', '/me/player');
       if (!state?.item) return null;
       return {
-        title: state.item.name, artist: state.item.artists?.map(artist => artist.name).join(', ') ?? '',
+        title: state.item.name, artist: state.item.artists?.map(artist => artist.name).join(', ') ?? '', uri: state.item.uri ?? null,
         paused: !state.is_playing, volume: state.device?.volume_percent ?? null, device: state.device?.name ?? null,
       };
-    }),
-    playlists: tracked(async () => {
-      const result = await api<{ items: { name: string; uri: string }[] }>('GET', '/me/playlists?limit=50');
-      return (result?.items ?? []).filter(item => PLAYLIST_URI.test(item.uri)).map(item => ({ name: item.name, uri: item.uri }));
     }),
   };
 }

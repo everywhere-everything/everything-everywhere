@@ -11,14 +11,14 @@ test('saved values survive closing and reopening the database', async t => {
   t.after(() => rm(dir, { recursive: true, force: true }));
   const file = path.join(dir, 'machine-room.db');
   const first = openStore(file);
-  first.set('music.assignments', { cockpit: 'spotify:playlist:37i9dQZF1DX0XUsuxWHRQd' });
+  first.set('inventory', { items: [{ kind: 'tv', count: 1, note: '' }], places: [] });
   first.set('elevenlabs', { apiKey: 'one', voiceId: 'v', model: 'm' });
   first.set('elevenlabs', { apiKey: 'two', voiceId: 'v', model: 'm' });
   first.close();
 
   const second = openStore(file);
 
-  assert.deepEqual(second.get('music.assignments'), { cockpit: 'spotify:playlist:37i9dQZF1DX0XUsuxWHRQd' });
+  assert.deepEqual(second.get('inventory')?.items, [{ kind: 'tv', count: 1, note: '' }]);
   assert.equal(second.get('elevenlabs')?.apiKey, 'two');
   assert.equal(second.get('spotify'), undefined);
   second.close();

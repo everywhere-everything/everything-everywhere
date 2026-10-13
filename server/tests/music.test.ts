@@ -4,7 +4,9 @@ import { createSpotify } from '../src/spotify.ts';
 import { createMusic } from '../src/music.ts';
 import { openStore, type Store } from '../src/store.ts';
 
-const PLAYLIST = 'spotify:playlist:37i9dQZF1DX0XUsuxWHRQd';
+const CLAIR = 'spotify:track:aaaaaaaaaaaaaaaaaaaaaa';
+const EXPLICIT = 'spotify:track:bbbbbbbbbbbbbbbbbbbbbb';
+const OTHER = 'spotify:track:cccccccccccccccccccccc';
 
 
 // A pretend Spotify: answers the token endpoint and the player endpoints, and records each call.
@@ -17,7 +19,16 @@ function fakeSpotify(calls: string[], { active = false, rotate = false } = {}) {
       return Response.json({ access_token: 'access', expires_in: 3600, ...(rotate ? { refresh_token: 'new-refresh' } : {}) });
     }
     if (route === '/me/player/devices') return Response.json({ devices: [{ id: 'wiim', name: 'WiiM Pro-1A2B', is_active: active }, { id: 'phone', name: 'iPhone', is_active: true }] });
-    if (route === '/me/playlists?limit=50') return Response.json({ items: [{ name: 'Ruimte', uri: PLAYLIST }, { name: 'Odd', uri: 'spotify:album:x' }] });
+    if (route.startsWith('/search?')) {
+      const query = new URLSearchParams(route.slice('/search?'.length)).get('q') ?? '';
+      if (/clair/i.test(query)) return Response.json({ tracks: { items: [
+        { uri: EXPLICIT, name: 'Clair de lune (remix)', explicit: true, artists: [{ name: 'Someone' }] },
+        { uri: CLAIR, name: 'Clair de lune', explicit: false, artists: [{ name: 'Claude Debussy' }] },
+      ] } });
+      if (/other/i.test(query)) return Response.json({ tracks: { items: [{ uri: OTHER, name: 'Other', explicit: false, artists: [{ name: 'Band' }] }] } });
+      return Response.json({ tracks: { items: [] } });
+    }
+    if (route === '/me/player') return Response.json({ is_playing: true, item: { name: 'Other', uri: OTHER, artists: [{ name: 'Band' }] }, device: { name: 'WiiM Pro-1A2B', volume_percent: 40 } });
     return new Response(null, { status: 204 });
   }) as unknown as typeof fetch;
 }
@@ -28,16 +39,16 @@ function linked(): Store {
   return store;
 }
 
-test('playing a playlist moves Spotify to the WiiM first when another device is active', async () => {
+test('playing songs moves Spotify to the speaker first when another device is active', async () => {
   const calls: string[] = [];
   const spotify = createSpotify({ store: linked(), fetch: fakeSpotify(calls) });
 
-  await spotify.play(PLAYLIST);
+  await spotify.play([CLAIR]);
 
   assert.deepEqual(calls.slice(1), [
     'GET /me/player/devices',
     'PUT /me/player {"device_ids":["wiim"],"play":false}',
-    `PUT /me/player/play?device_id=wiim {"context_uri":"${PLAYLIST}"}`,
+    `PUT /me/player/play?device_id=wiim {"uris":["${CLAIR}"]}`,
   ]);
 });
 
@@ -57,26 +68,53 @@ test('without a link, Spotify reports that it is not set up', async () => {
   assert.equal(spotify.status().spotify, 'not-set-up');
 });
 
-test("a game's playlist is saved and starts with the round", async () => {
+test('the songs the art director names are found on Spotify, skipping explicit tracks and songs it cannot find', async () => {
   const store = linked();
   const calls: string[] = [];
-  const music = createMusic({ spotify: createSpotify({ store, fetch: fakeSpotify(calls, { active: true }) }), store });
+  const music = createMusic({ spotify: createSpotify({ store, fetch: fakeSpotify(calls, { active: true }) }), store, world: () => 'star-harbour' });
 
-  await music.assign('cockpit', PLAYLIST);
-  await music.startRound('cockpit');
-  await music.startRound('firefly');
+  const playing = await music.playSongs([{ title: 'Clair de lune', artist: 'Debussy' }, { title: 'Nothing like it', artist: 'Nobody' }]);
 
-  assert.deepEqual(store.get('music.assignments'), { cockpit: PLAYLIST });
-  assert.deepEqual(calls.filter(call => call.startsWith('PUT')), [`PUT /me/player/play?device_id=wiim {"context_uri":"${PLAYLIST}"}`]);
+  assert.deepEqual(playing.map(song => song.uri), [CLAIR]);
+  assert.ok(calls.includes(`PUT /me/player/play?device_id=wiim {"uris":["${CLAIR}"]}`));
 });
 
-test('only playlists are offered to the director', async () => {
+test('a banned song never plays in its world, but still can in another', async () => {
   const store = linked();
-  const music = createMusic({ spotify: createSpotify({ store, fetch: fakeSpotify([]) }), store });
+  const music = (world: string) => createMusic({ spotify: createSpotify({ store, fetch: fakeSpotify([], { active: true }) }), store, world: () => world });
+  const harbour = music('star-harbour');
+  await harbour.refresh();
 
-  await music.refresh('reload');
+  await harbour.banCurrent();
+  const there = await harbour.playSongs([{ title: 'Other', artist: 'Band' }]);
+  const elsewhere = await music('mossbeard-wood').playSongs([{ title: 'Other', artist: 'Band' }]);
 
-  assert.deepEqual(music.status().playlists, [{ name: 'Ruimte', uri: PLAYLIST }]);
+  assert.deepEqual(there, []);
+  assert.deepEqual(elsewhere.map(song => song.uri), [OTHER]);
+  assert.deepEqual(store.get('world.songs')?.['star-harbour'].banned.map(song => song.uri), [OTHER]);
+});
+
+test('kept songs are used before searching, and play by themselves without a gamekeeper', async () => {
+  const store = linked();
+  const calls: string[] = [];
+  const music = createMusic({ spotify: createSpotify({ store, fetch: fakeSpotify(calls, { active: true }) }), store, world: () => 'star-harbour' });
+  music.keep({ uri: OTHER, title: 'Other', artist: 'Band', mood: 'flying' });
+
+  const chosen = await music.playSongs([{ title: 'other', artist: 'band' }]);
+  const alone = await music.playKept();
+
+  assert.deepEqual(chosen.map(song => song.mood), ['flying']);
+  assert.deepEqual(alone.map(song => song.uri), [OTHER]);
+  assert.equal(calls.some(call => call.includes('/search?')), false);
+});
+
+test('a search for the Worlds page leaves out explicit songs', async () => {
+  const store = linked();
+  const music = createMusic({ spotify: createSpotify({ store, fetch: fakeSpotify([]) }), store, world: () => 'star-harbour' });
+
+  await music.search('clair de lune');
+
+  assert.deepEqual(music.status().found.map(song => song.uri), [CLAIR]);
 });
 
 test('linking Spotify sends the parent to Spotify with PKCE and saves the token that comes back', async () => {

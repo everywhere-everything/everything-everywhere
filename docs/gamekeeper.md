@@ -118,7 +118,7 @@ The art director is responsible for how the games look and sound. It takes a sho
   - weather: clear, mist, snow, stars or drizzle (Firefly Jar has no drizzle, because its rain is a game lever);
   - light: neutral, warm or cool;
   - a Dutch chapter title card, shown for six seconds when the round starts.
-- **The music**: one of the family's own Spotify playlists (or none) and a gentle volume, played on the WiiM.
+- **The music**: carry on, stop, or one to five specific songs that fit the world and mood, and a gentle volume. The Pi finds them on Spotify, never plays explicit or banned songs, and prefers the family's kept songs for the world ([music](music.md)).
 
 Who directs it:
 - **The storyteller**: every chapter it writes includes an art brief ("a calm night flight, starry, soft music"). The art director answers before the chapter reaches the TV, and its look and music arrive with the teaser. While that chapter runs, the game's usual playlist from the setup page stays quiet.

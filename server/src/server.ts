@@ -6,7 +6,7 @@ import path from 'node:path';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { SOCKET_PATH } from '../../shared/protocol.ts';
-import type { CockpitView, Command, Seat, ServerMessage, Session, Status, TvStatus } from '../../shared/protocol.ts';
+import type { CockpitView, Command, MusicChoice, Seat, ServerMessage, Session, Status, TvStatus } from '../../shared/protocol.ts';
 import { readHealth } from './health.ts';
 import { mobileConfig } from './profile.ts';
 import type { Speech, Audio } from './speech.ts';
@@ -24,7 +24,7 @@ import { createDesigner, type Designer } from './gamekeeper/designer.ts';
 import type { Connected, Inventory } from '../../shared/capabilities.ts';
 import { bindCockpit } from '../../shared/binding.ts';
 import { BUILT_IN_PLANS, checkPlan, type GamePlan } from '../../shared/plans.ts';
-import { BUILT_IN_WORLDS, checkWorld, summary, type World } from '../../shared/worlds.ts';
+import { BUILT_IN_WORLDS, checkWorld, gameTitle, summary, type World } from '../../shared/worlds.ts';
 import { startDeck, type Deck } from './deck.ts';
 import { DEFAULT_ELEVENLABS_MODEL, applyCommand, familyOf, parseCommand, restoreSession } from './session.ts';
 
@@ -179,7 +179,7 @@ export async function startServer({
       await spotify.finishLogin(state, code);
       note({ kind: 'setup', message: 'Spotify linked' });
       backToSetup(request, response, 'linked');
-      void music?.refresh('reload').then(pushStatus);
+      void music?.refresh().then(pushStatus);
     } catch (caught) {
       const reason = caught instanceof Error ? caught.message : 'failed';
       note({ kind: 'setup', message: `Spotify link failed: ${reason}` });
@@ -271,7 +271,7 @@ export async function startServer({
         heard: heardRecently(),
       },
       music: music?.status() ?? {
-        spotify: 'not-set-up', device: null, error: null, playing: null, volume: null, playlists: [], assignments: {},
+        spotify: 'not-set-up', device: null, error: null, playing: null, volume: null, songs: { kept: [], banned: [] }, found: [],
       },
       setup: setupStatus(),
       inventory: { ...(store?.get('inventory') ?? STARTING_INVENTORY), connected: connected() },
@@ -343,18 +343,30 @@ export async function startServer({
     return lines.join('\n');
   }
   const artDirector: ArtDirector | undefined = store && ai ? createArtDirector({
-    store, providers: { claude: ai.claude, openai: ai.openai }, playlists: () => music?.status().playlists ?? [],
+    store, providers: { claude: ai.claude, openai: ai.openai },
+    world: () => session.world, songs: () => music?.songs() ?? { kept: [], banned: [] },
+    music: () => music?.status().spotify === 'ready' || music?.status().spotify === 'failing',
     note: message => note({ kind: 'gamekeeper', message }),
   }) : undefined;
-  const playMusic = (uri: string, volume: number | null) => withMusic(async m => { await m.play(uri); if (volume !== null) await m.volume(volume); });
+  // What the art director asked for, looked up on Spotify and played on the speaker.
+  function playMusic(choice: MusicChoice, volume: number | null) {
+    if (choice.action === 'keep') return;
+    withMusic(async m => {
+      if (choice.action === 'stop') return m.pause();
+      const playing = await m.playSongs(choice.songs);
+      note({ kind: 'music', message: playing.length ? `Playing ${playing.map(song => `"${song.title}"`).join(', ')}` : 'None of the chosen songs could be played' });
+      if (playing.length && volume !== null) await m.volume(volume);
+    });
+  }
+  const describeMusic = (choice: MusicChoice) => (choice.action === 'play' ? choice.songs.map(song => `"${song.title}" (${song.artist})`).join(', ') : choice.action === 'stop' ? 'stopped' : 'unchanged');
   // The gamekeeper chat's way to the art director: a brief in, a look and music out.
   async function directArt(brief: string): Promise<string> {
     const decision = await artDirector?.direct({ game: session.game, brief });
     if (!decision) return 'The art director is not available right now.';
     apply({ type: 'art-look', look: decision.look });
-    if (decision.playlist) playMusic(decision.playlist.uri, decision.volume);
+    playMusic(decision.music, decision.volume);
     const { timeOfDay, weather, light, title } = decision.look;
-    return `Look: ${timeOfDay}, ${weather}, ${light}${title ? `, title "${title}"` : ''}. Music: ${decision.playlist?.name ?? 'unchanged'}. Why: ${decision.why}`;
+    return `Look: ${timeOfDay}, ${weather}, ${light}${title ? `, title "${title}"` : ''}. Music: ${describeMusic(decision.music)}. Why: ${decision.why}`;
   }
   const designer: Designer | undefined = store && ai ? createDesigner({
     store, providers: { claude: ai.claude, openai: ai.openai },
@@ -457,6 +469,17 @@ export async function startServer({
     seen = now;
   }
   // Music commands call Spotify, then show the result on the dashboard.
+  // With a gamekeeper the art director chooses for the game and world; without one, the world's kept songs play.
+  function startMusic() {
+    if (!music || music.status().spotify === 'not-set-up') return;
+    if (artDirector && music.status().playing?.paused !== false) {
+      void artDirector.direct({ game: session.game, brief: `Music for a round of ${gameTitle(session.world, session.game)} starting now. Keep the look as it is.` })
+        .then(decision => {
+          if (decision?.music.action === 'play') playMusic(decision.music, decision.volume);
+          else withMusic(m => m.playKept().then(() => {}));
+        });
+    } else if (music.status().playing?.paused !== false) withMusic(m => m.playKept().then(() => {}));
+  }
   const withMusic = (work: (music: Music) => Promise<void>) => {
     if (music) void work(music).then(() => music.refresh()).then(pushStatus);
   };
@@ -557,17 +580,23 @@ export async function startServer({
         view = command.view;
         broadcast(JSON.stringify({ type: 'cockpit-view', view } satisfies ServerMessage), client => devices.has(client));
         return;
-      case 'music-play': return withMusic(m => m.play(command.uri));
+      case 'music-resume': return withMusic(m => m.resume());
       case 'music-pause': return withMusic(m => m.pause());
       case 'music-volume': return withMusic(m => m.volume(command.percent));
-      case 'music-assign': {
-        const said = describeCommand(command, session, session);
-        if (said) note(said);
-        return withMusic(m => m.assign(command.game, command.uri));
+      case 'music-keep-current': {
+        const song = music?.keepCurrent(command.mood);
+        if (song) note({ kind: 'music', message: `Song kept for ${session.world.name}: ${song.title}` });
+        return pushStatus();
       }
-      case 'music-refresh': return withMusic(m => m.refresh('reload'));
-      // A storyteller chapter with its own music keeps the game's usual playlist quiet.
-      case 'start': if (session.music.auto === 'on' && !storyteller?.ownsMusic()) withMusic(m => m.startRound(session.game)); break;
+      case 'music-ban-current': return withMusic(async m => {
+        const song = await m.banCurrent();
+        if (song) note({ kind: 'music', message: `Song banned in ${session.world.name}: ${song.title}` });
+      });
+      case 'music-search': return withMusic(m => m.search(command.query));
+      case 'music-keep': music?.keep(command.song); note(describeCommand(command, session, session)!); return pushStatus();
+      case 'music-forget': music?.forget(command.uri, command.list); return pushStatus();
+      // Each round starts with music for its game and world, unless a story chapter brings its own.
+      case 'start': if (session.music.auto === 'on' && !storyteller?.ownsMusic()) startMusic(); break;
       case 'stop': if (session.music.auto === 'on' && session.phase === 'playing') withMusic(m => m.pause()); break;
       case 'setup-elevenlabs':
       case 'setup-elevenlabs-forget':

@@ -54,7 +54,7 @@ export const MAX_MALFUNCTION = 3;
 // The TV narrator speaks Dutch. ElevenLabs only ever receives the fixed sentences in shared/phrases.ts.
 export type VoiceEngine = 'elevenlabs' | 'piper';
 export type VoiceSetting = { narrator: 'on' | 'off'; engine: VoiceEngine };
-// Whether a playlist starts on the WiiM when a game's round starts.
+// Whether the gamekeeper starts music when a round starts and stops it when the round stops.
 export type MusicSetting = { auto: 'on' | 'off' };
 
 // The game plan in play (shared/plans.ts): the TV reads its parameters, the storyteller its levers.
@@ -112,13 +112,17 @@ export type Command =
   | { type: 'cockpit-view'; view: CockpitView }
   | { type: 'voice-narrator'; narrator: 'on' | 'off' }
   | { type: 'voice-engine'; engine: VoiceEngine }
-  // `uri` is a Spotify playlist URI; null resumes whatever was playing.
-  | { type: 'music-play'; uri: string | null }
+  // Music is chosen by the gamekeeper; the parent can resume, stop, change the volume, and shape each world's songs.
+  | { type: 'music-resume' }
   | { type: 'music-pause' }
   | { type: 'music-volume'; percent: number }
-  | { type: 'music-assign'; game: Game; uri: string | null }
   | { type: 'music-auto'; auto: 'on' | 'off' }
-  | { type: 'music-refresh' }
+  // Keep the song playing now for the active world, or ban it there and skip it.
+  | { type: 'music-keep-current'; mood: string }
+  | { type: 'music-ban-current' }
+  | { type: 'music-search'; query: string }
+  | { type: 'music-keep'; song: Song }
+  | { type: 'music-forget'; uri: string; list: 'kept' | 'banned' }
   // Setup mode. A null `apiKey` keeps the saved key; keys are never sent back to any page.
   | { type: 'setup-elevenlabs'; apiKey: string | null; voiceId: string; model: string }
   | { type: 'setup-elevenlabs-forget' }
@@ -187,11 +191,18 @@ export type Devices = { phones: Seat[]; panels: number };
 export type EngineState = 'ready' | 'missing' | 'not-set-up' | 'failing';
 // `heard` is the last thing recognised, kept only briefly in memory so the director can check the microphone.
 export type VoiceStatus = { piper: EngineState; elevenlabs: EngineState; whisper: EngineState; heard: { text: string; secondsAgo: number } | null };
-export type Playlist = { name: string; uri: string };
+// A song on Spotify. `mood` is the family's word for when it fits ("calm", "flying", "the finale").
+export type Song = { title: string; artist: string; uri: string; mood: string };
+// The songs the family kept for a world, and the ones never to play there.
+export type WorldSongs = { kept: Song[]; banned: Song[] };
+export const MAX_KEPT_SONGS = 60;
+export const MAX_BANNED_SONGS = 200;
+export const TRACK_URI = /^spotify:track:[A-Za-z0-9]{22}$/;
 export type MusicStatus = {
   spotify: EngineState; device: string | null; error: string | null;
-  playing: { title: string; artist: string; paused: boolean } | null; volume: number | null;
-  playlists: Playlist[]; assignments: Partial<Record<Game, string>>;
+  playing: { title: string; artist: string; uri: string | null; paused: boolean } | null; volume: number | null;
+  // The active world's songs, and the latest search from the Worlds page.
+  songs: WorldSongs; found: Song[];
 };
 // What setup mode may show: whether keys are saved and their last characters, never the keys themselves.
 export type SetupStatus = {
@@ -208,8 +219,10 @@ export const GAME_EVENTS: Record<Game, readonly string[]> = {
   cockpit: ['fault', 'fixed', 'wrong', 'ring', 'missed', 'won'],
 };
 export type StoryMode = 'on' | 'paused' | 'off';
-// What the art director decided for a chapter: the look, the playlist (by name, from the family's own) and why.
-export type ArtDirection = { look: Look; playlist: { name: string; uri: string } | null; volume: number | null; why: string };
+// The music the art director asks for: carry on, stop, or these songs (looked up on Spotify by the Pi).
+export type MusicChoice = { action: 'keep' } | { action: 'stop' } | { action: 'play'; songs: { title: string; artist: string }[] };
+// What the art director decided for a chapter: the look, the music and why.
+export type ArtDirection = { look: Look; music: MusicChoice; volume: number | null; why: string };
 export type Chapter = {
   number: number; game: Game; title: string; goal: string; teaser: string; opening: string; finale: string; beats: string[];
   // The storyteller's brief for the art director, and what the art director made of it.

@@ -1,6 +1,6 @@
-import { FIREFLY_COLOURS, GAMES, GAME_EVENTS, LIGHTS, MAX_MALFUNCTION, TIMES_OF_DAY, USUAL_LOOK, WEATHERS, MAX_NAME_LENGTH, MAX_PLAYERS, PART_COLOURS, SEATS } from '../../shared/protocol.ts';
-import type { CockpitView, Command, Look, RepairAction, Session, TvStatus } from '../../shared/protocol.ts';
-import { CLIENT_ID, DEFAULT_DEVICE, PLAYLIST_URI } from './spotify.ts';
+import { FIREFLY_COLOURS, GAMES, GAME_EVENTS, LIGHTS, MAX_MALFUNCTION, TIMES_OF_DAY, USUAL_LOOK, WEATHERS, MAX_NAME_LENGTH, MAX_PLAYERS, PART_COLOURS, SEATS, TRACK_URI } from '../../shared/protocol.ts';
+import type { CockpitView, Command, Look, RepairAction, Session, Song, TvStatus } from '../../shared/protocol.ts';
+import { CLIENT_ID, DEFAULT_DEVICE } from './spotify.ts';
 import { DEVICE_KINDS, type Inventory } from '../../shared/capabilities.ts';
 import { checkPlan } from '../../shared/plans.ts';
 import { BUILT_IN_WORLDS, DEFAULT_WORLD, checkWorld, type World } from '../../shared/worlds.ts';
@@ -26,6 +26,16 @@ export function createSession(): Session {
 export function cleanName(value: unknown): string {
   if (typeof value !== 'string') return '';
   return Array.from(value.normalize('NFC').replace(/[\p{C}\s]+/gu, ' ').trim()).slice(0, MAX_NAME_LENGTH).join('').trim();
+}
+
+// A song from a page or the database: a Spotify track and a few words about it.
+export function parseSong(raw: unknown): Song | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const song = raw as Record<string, unknown>;
+  if (typeof song.uri !== 'string' || !TRACK_URI.test(song.uri)) return undefined;
+  const title = text(song.title, 120).trim();
+  if (!title) return undefined;
+  return { uri: song.uri, title, artist: text(song.artist, 120).trim(), mood: text(song.mood, 40).trim() };
 }
 
 // Anything that is not a well-formed command is ignored rather than trusted.
@@ -77,16 +87,18 @@ export function parseCommand(raw: unknown): Command | undefined {
   if (message.type === 'voice-engine' && (message.engine === 'elevenlabs' || message.engine === 'piper')) {
     return { type: 'voice-engine', engine: message.engine };
   }
-  if (message.type === 'music-play' && (message.uri === null || (typeof message.uri === 'string' && PLAYLIST_URI.test(message.uri)))) {
-    return { type: 'music-play', uri: message.uri };
-  }
-  if (message.type === 'music-pause' || message.type === 'music-refresh') return { type: message.type };
+  if (message.type === 'music-resume' || message.type === 'music-pause' || message.type === 'music-ban-current') return { type: message.type };
   if (message.type === 'music-volume' && Number.isFinite(message.percent)) {
     return { type: 'music-volume', percent: Math.round(Math.max(0, Math.min(100, message.percent as number))) };
   }
-  if (message.type === 'music-assign') {
-    const game = GAMES.find(item => item === message.game);
-    if (game && (message.uri === null || (typeof message.uri === 'string' && PLAYLIST_URI.test(message.uri)))) return { type: 'music-assign', game, uri: message.uri };
+  if (message.type === 'music-keep-current') return { type: 'music-keep-current', mood: text(message.mood, 40).trim() };
+  if (message.type === 'music-search' && typeof message.query === 'string' && message.query.trim()) return { type: 'music-search', query: text(message.query, 100).trim() };
+  if (message.type === 'music-keep') {
+    const song = parseSong(message.song);
+    if (song) return { type: 'music-keep', song };
+  }
+  if (message.type === 'music-forget' && typeof message.uri === 'string' && TRACK_URI.test(message.uri) && (message.list === 'kept' || message.list === 'banned')) {
+    return { type: 'music-forget', uri: message.uri, list: message.list };
   }
   if (message.type === 'music-auto' && (message.auto === 'on' || message.auto === 'off')) return { type: 'music-auto', auto: message.auto };
   if (message.type === 'setup-elevenlabs-forget' || message.type === 'setup-spotify-forget' || message.type === 'activity-request'
@@ -258,11 +270,14 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'cockpit-steer':
     case 'cockpit-view':
     case 'hello':
-    case 'music-play':
+    case 'music-resume':
     case 'music-pause':
     case 'music-volume':
-    case 'music-assign':
-    case 'music-refresh':
+    case 'music-keep-current':
+    case 'music-ban-current':
+    case 'music-search':
+    case 'music-keep':
+    case 'music-forget':
     case 'setup-elevenlabs':
     case 'setup-elevenlabs-forget':
     case 'setup-spotify':
