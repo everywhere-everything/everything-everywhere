@@ -230,7 +230,8 @@ function parseRepairAction(raw: unknown): RepairAction | undefined {
   return undefined;
 }
 
-const VIEW_STATES = ['waiting', 'flying', 'landed'] as const;
+const VIEW_STATES = ['waiting', 'flying', 'landed', 'crashed'] as const;
+const REPAIR_OUTCOMES = ['fixed', 'progress', 'nothing'] as const;
 const FAULT_KINDS = ['loose', 'worn', 'pressure', 'fetch'] as const;
 
 function parseCockpitView(raw: unknown): CockpitView | undefined {
@@ -241,16 +242,20 @@ function parseCockpitView(raw: unknown): CockpitView | undefined {
   const kind = FAULT_KINDS.find(item => item === fault?.kind);
   const colour = PART_COLOURS.find(item => item === fault?.colour);
   const object = FETCH_OBJECTS.find(item => item === fault?.object);
+  const repair = record(view.repair);
+  const outcome = REPAIR_OUTCOMES.find(item => item === repair?.outcome);
   return {
     state,
     fault: kind && colour ? (object && kind === 'fetch' ? { kind, colour, object } : { kind, colour }) : null,
     closeness: fraction(view.closeness) ?? null,
     malfunction: count(view.malfunction, MAX_MALFUNCTION),
+    dial: fraction(view.dial) ?? 0.5,
+    repair: outcome ? { n: count(repair?.n, 1_000_000), outcome } : null,
     rings: count(view.rings, 1000), secondsLeft: count(view.secondsLeft, 3600), best: count(view.best, 1000),
   };
 }
 
-const TV_STATES = ['waiting', 'playing', 'paused', 'won'] as const;
+const TV_STATES = ['waiting', 'playing', 'paused', 'won', 'lost'] as const;
 const count = (value: unknown, max: number) => Number.isFinite(value) ? Math.max(0, Math.min(max, Math.round(value as number))) : 0;
 const text = (value: unknown, max: number) => typeof value === 'string' ? value.replace(/[\p{C}]+/gu, ' ').slice(0, max) : '';
 

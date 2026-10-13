@@ -44,6 +44,7 @@ onBeforeUnmount(stopTilt);
 
 // What the pilot should tell the repairer; the TV shows the same on the dashboard.
 const advice = computed(() => {
+  if (props.view?.state === 'crashed') return t('pilot.crashed');
   const fault = props.view?.fault;
   if (!fault) return t('pilot.fine', { rings: props.words.rings });
   const colour = colourName(fault.colour);

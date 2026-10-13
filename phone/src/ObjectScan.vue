@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { FETCH_OBJECTS } from '../../shared/protocol.ts';
 import type { FetchObject } from '../../shared/protocol.ts';
 import { useTranslate } from '../../shared/i18n-vue.ts';
 import { objectName } from '../../shared/i18n.ts';
@@ -66,6 +67,11 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="camera">
+    <h2 class="scan-title">{{ t('scan.object.title') }}</h2>
+    <p class="hint">{{ t('scan.object.list') }}</p>
+    <ul class="chips">
+      <li v-for="object in FETCH_OBJECTS" :key="object" :class="{ seen: seen === object }">{{ objectName(object) }}</li>
+    </ul>
     <p v-if="state === 'failed'" class="hint">{{ t('camera.failed') }}</p>
     <p v-else-if="state === 'loading'" class="hint">{{ t('object.loading') }}</p>
     <div v-else class="viewfinder" :class="seen ? 'found' : 'none'">

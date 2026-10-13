@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, stepWorld, restartWorld, closeness, secondsLeft, FLIGHT_SECONDS, DEFAULT_SETTINGS, type Fault, type Inputs, type World } from '../src/world.ts';
+import { createWorld, stepWorld, restartWorld, pauseWorld, closeness, secondsLeft, unrest, FLIGHT_SECONDS, DEFAULT_SETTINGS, MAX_UNREST, type Fault, type Inputs, type World } from '../src/world.ts';
 import { FETCH_OBJECTS } from '../../../shared/protocol.ts';
 import { lighten } from '../src/render.ts';
 import type { CockpitDirection, RepairAction } from '../../../shared/protocol.ts';
@@ -12,8 +12,8 @@ function run(world: World, ticks: number, inputs: (world: World) => Inputs = () 
   return Array.from({ length: ticks }).reduce<World>(state => stepWorld(state, inputs(state), direction), world);
 }
 
-function withFault(fault: Fault, malfunction = 0): World {
-  return { ...createWorld(5), fault, malfunction, nextFault: Infinity };
+function withFault(fault: Fault, malfunction = 1): World {
+  return { ...createWorld(5), fault, faultSince: 0, malfunction, nextFault: Infinity, nextAsteroid: Infinity };
 }
 
 const act = (world: World, ...actions: RepairAction[]) => stepWorld(world, { ...STILL, actions }, CALM);
@@ -57,7 +57,7 @@ test('a loose part is fixed by pressing its colour three times', () => {
 
   assert.equal(twice.fault?.kind === 'loose' && twice.fault.turnsLeft, 1);
   assert.equal(thrice.fault, null);
-  assert.equal(thrice.malfunction, 1);
+  assert.equal(thrice.malfunction, 0);
   assert.deepEqual(thrice.events.map(event => event.kind), ['tighten', 'fixed']);
 });
 
@@ -78,13 +78,14 @@ test('a part that needs swapping is fixed by showing the object asked for', () =
   assert.deepEqual(after.events.map(event => event.kind), ['fixed']);
 });
 
-test('showing another object than the one asked for is a wrong repair', () => {
+test('showing another object than the one asked for does nothing', () => {
   const world = withFault({ kind: 'fetch', colour: 'red', object: 'banana' });
 
   const after = act(world, { kind: 'object', object: 'cup' });
 
   assert.equal(after.malfunction, 1);
   assert.deepEqual(after.fault, world.fault);
+  assert.deepEqual(after.events, [{ kind: 'no-effect' }]);
 });
 
 test('an object shown when nothing needs fetching changes nothing', () => {
@@ -92,8 +93,8 @@ test('an object shown when nothing needs fetching changes nothing', () => {
 
   const after = act(world, { kind: 'object', object: 'cup' });
 
-  assert.equal(after.malfunction, 0);
   assert.deepEqual(after.fault, world.fault);
+  assert.deepEqual(after.events, [{ kind: 'no-effect' }]);
 });
 
 test('a fetch breakdown names the object in its event', () => {
@@ -107,26 +108,27 @@ test('a fetch breakdown names the object in its event', () => {
   assert.ok(fault?.kind === 'fetch' && FETCH_OBJECTS.includes(fault.object));
 });
 
-test('the wrong colour makes the craft malfunction, up to the limit', () => {
+test('the wrong colour, or the right colour the wrong way, does nothing and costs nothing', () => {
   const world = withFault({ kind: 'worn', colour: 'yellow' });
 
-  const after = act(world, { kind: 'tighten', colour: 'red' }, { kind: 'part', colour: 'green' }, { kind: 'tighten', colour: 'red' }, { kind: 'tighten', colour: 'red' });
+  const after = act(world, { kind: 'tighten', colour: 'red' }, { kind: 'part', colour: 'green' }, { kind: 'tighten', colour: 'yellow' });
 
-  assert.equal(after.malfunction, 3);
-  assert.ok(after.fault);
+  assert.equal(after.malfunction, 1);
+  assert.deepEqual(after.fault, world.fault);
+  assert.deepEqual(after.events, [{ kind: 'no-effect' }, { kind: 'no-effect' }, { kind: 'no-effect' }]);
 });
 
-test('the right colour fixed the wrong way does nothing at all', () => {
-  const world = withFault({ kind: 'worn', colour: 'yellow' });
+test('pressing when nothing is broken does nothing either', () => {
+  const world = { ...createWorld(5), nextFault: Infinity };
 
-  const after = act(world, { kind: 'tighten', colour: 'yellow' });
+  const after = act(world, { kind: 'tighten', colour: 'red' });
 
   assert.equal(after.malfunction, 0);
-  assert.deepEqual(after.events, [{ kind: 'no-effect', colour: 'yellow' }]);
+  assert.deepEqual(after.events, [{ kind: 'no-effect' }]);
 });
 
 test('pressure is fixed by holding the dial near the target for a second', () => {
-  const world = withFault({ kind: 'pressure', colour: 'green', target: 0.8, startDistance: 0.3, heldTicks: 0, overshot: false });
+  const world = withFault({ kind: 'pressure', colour: 'green', target: 0.8, heldTicks: 0 });
 
   const near = act(world, { kind: 'dial', level: 0.78 });
   const held = run(near, 120);
@@ -135,15 +137,14 @@ test('pressure is fixed by holding the dial near the target for a second', () =>
   assert.equal(held.fault, null);
 });
 
-test('turning the dial far the wrong way counts as one wrong move until it comes back', () => {
-  const world = withFault({ kind: 'pressure', colour: 'green', target: 0.9, startDistance: 0.4, heldTicks: 0, overshot: false });
+test('turning the dial the wrong way is not punished, and the gauge shows how close it is', () => {
+  const world = withFault({ kind: 'pressure', colour: 'green', target: 0.9, heldTicks: 0 });
 
   const away = act(act(world, { kind: 'dial', level: 0.2 }), { kind: 'dial', level: 0.1 });
-  const back = act(act(away, { kind: 'dial', level: 0.6 }), { kind: 'dial', level: 0.1 });
 
   assert.equal(away.malfunction, 1);
-  assert.equal(back.malfunction, 2);
-  assert.ok(Math.abs(closeness(back)! - 0.2) < 1e-9);
+  assert.ok(away.fault);
+  assert.ok(Math.abs(closeness(away)! - 0.2) < 1e-9);
 });
 
 test('a craft that needs a repair drifts even when the pilot holds still', () => {
@@ -154,37 +155,139 @@ test('a craft that needs a repair drifts even when the pilot holds still', () =>
   assert.ok(Math.hypot(broken.craft.x, broken.craft.y) > 0.1);
 });
 
-test('once the repair is done the craft stops drifting, even while it still shakes', () => {
-  const world = { ...createWorld(5), malfunction: 3, calmAt: Infinity, nextFault: Infinity };
+test('once the repair is done the craft stops drifting and the shaking stops', () => {
+  const broken = withFault({ kind: 'worn', colour: 'red' }, 3);
 
-  const later = run(world, 240);
+  const mended = act(broken, { kind: 'part', colour: 'red' });
+  const later = run(mended, 240);
 
+  assert.equal(mended.malfunction, 0);
   assert.equal(Math.hypot(later.craft.x, later.craft.y), 0);
 });
 
-test('with nothing left to fix, the shaking eases off one level at a time', () => {
-  const world = { ...createWorld(4), malfunction: 2, calmAt: 10, nextFault: Infinity };
+test('the longer a fault stays open, the worse the malfunction gets, up to the limit', () => {
+  const world = withFault({ kind: 'worn', colour: 'red' });
 
-  const later = run(world, 10 * 120 + 20);
+  const early = run(world, 2 * 120);
+  const later = run(world, 8 * 120);
+  const latest = run(world, 30 * 120);
 
-  assert.equal(later.malfunction, 0);
+  assert.equal(early.malfunction, 1);
+  assert.equal(later.malfunction, 2);
+  assert.equal(latest.malfunction, 3);
+});
+
+test('the unrest keeps growing while a fault is open, and is gone when it is fixed', () => {
+  const world = withFault({ kind: 'worn', colour: 'red' });
+
+  const levels = [0, 4, 12, 60].map(seconds => unrest({ ...world, tick: seconds * 120 }));
+  const fixed = act(run(world, 600), { kind: 'part', colour: 'red' });
+
+  assert.deepEqual(levels.map(level => Math.round(level * 100) / 100), [1, 2, 4, MAX_UNREST]);
+  assert.equal(unrest(fixed), 0);
+});
+
+test('an open fault shoves the craft harder the longer it stays open', () => {
+  const push = (since: number, seed: number) => {
+    const world = { ...withFault({ kind: 'worn', colour: 'red' }), rng: seed, tick: 60 * 120, faultSince: since };
+    const after = run(world, 120);
+    return Math.hypot(after.craft.x, after.craft.y);
+  };
+  const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
+
+  const fresh = seeds.map(seed => push(60 * 120, seed)).reduce((a, b) => a + b);
+  const old = seeds.map(seed => push(60 * 120 - 30 * 120, seed)).reduce((a, b) => a + b);
+
+  assert.ok(old > fresh * 1.5);
+});
+
+test('the stick has less grip while the engine is shoving the craft', () => {
+  const steer: Inputs = { ...STILL, pilot: { x: 1, y: 0 } };
+  const fresh = { ...withFault({ kind: 'worn', colour: 'red' }), tick: 100, faultSince: 99 };
+  const old = { ...fresh, faultSince: 99 - 30 * 120 };
+  const fine = { ...createWorld(5), nextFault: Infinity, nextAsteroid: Infinity };
+
+  const fineSpeed = run(fine, 30, () => steer).craft.vx;
+  const oldSpeed = run({ ...old, craft: { ...old.craft, driftX: 0 } }, 1, () => steer).craft.vx;
+
+  assert.ok(fineSpeed > 0);
+  assert.ok(oldSpeed < fineSpeed);
+});
+
+test('an asteroid that reaches the craft ends the flight', () => {
+  const world = { ...createWorld(5), nextFault: Infinity, nextAsteroid: Infinity, asteroids: [{ id: 1, x: 0.05, y: 0, z: 0.0005 }] };
+
+  const after = stepWorld(world, STILL, CALM);
+
+  assert.equal(after.flight, 'crashed');
+  assert.deepEqual(after.events.map(event => event.kind), ['crash']);
+});
+
+test('an asteroid that the craft has steered clear of does no harm', () => {
+  const world = { ...createWorld(5), nextFault: Infinity, nextAsteroid: Infinity, asteroids: [{ id: 1, x: 0.6, y: 0, z: 0.0005 }] };
+
+  const after = stepWorld(world, STILL, CALM);
+
+  assert.equal(after.flight, 'flying');
+  assert.equal(after.asteroids.length, 0);
+});
+
+test('a crashed flight stands still and cannot be paused', () => {
+  const crashed = { ...createWorld(5), flight: 'crashed' as const };
+
+  const after = stepWorld(crashed, { ...STILL, horn: true }, CALM);
+
+  assert.equal(after.tick, 0);
+  assert.equal(pauseWorld(crashed, true).paused, false);
+});
+
+test('asteroids keep coming and never sit where a ring is about to arrive', () => {
+  let world = { ...createWorld(11), nextFault: Infinity };
+  let seen = 0;
+
+  for (let i = 0; i < 60 * 120; i++) {
+    world = stepWorld(world, STILL, CALM);
+    if (world.flight === 'crashed') break;
+    for (const rock of world.asteroids.filter(each => each.z > 0.97)) {
+      seen += 1;
+      for (const ring of world.rings.filter(each => Math.abs(each.z - rock.z) < 0.2)) assert.ok(Math.hypot(ring.x - rock.x, ring.y - rock.y) > 0.3);
+    }
+  }
+
+  assert.ok(seen > 0);
+});
+
+// Steer straight at the nearest ring, paying no attention to asteroids.
+const chase = (world: World): Inputs => {
+  const ring = world.rings[0];
+  if (!ring) return STILL;
+  const toward = (d: number) => Math.max(-1, Math.min(1, d * 6));
+  return { ...STILL, pilot: { x: toward(ring.x - world.craft.x), y: toward(ring.y - world.craft.y) } };
+};
+
+test('a fault left open makes hitting an asteroid more likely', () => {
+  const outcome = (broken: boolean, seed: number) => {
+    let world: World = { ...createWorld(seed), nextFault: Infinity };
+    if (broken) world = { ...world, fault: { kind: 'worn', colour: 'red' }, faultSince: 0, malfunction: 1 };
+    for (let i = 0; i < FLIGHT_SECONDS * 120 && world.flight === 'flying'; i++) world = stepWorld(world, chase(world), CALM);
+    return world.flight;
+  };
+  const seeds = Array.from({ length: 30 }, (_, i) => i + 1);
+
+  const calmCrashes = seeds.filter(seed => outcome(false, seed) === 'crashed').length;
+  const shakingCrashes = seeds.filter(seed => outcome(true, seed) === 'crashed').length;
+
+  assert.ok(calmCrashes < seeds.length / 3);
+  assert.ok(shakingCrashes > calmCrashes);
 });
 
 test('the flight ends after two minutes with the rings that were gathered', () => {
-  // Steer straight at the nearest ring.
-  const chase = (world: World): Inputs => {
-    const ring = world.rings[0];
-    if (!ring) return STILL;
-    const toward = (d: number) => Math.max(-1, Math.min(1, d * 6));
-    return { ...STILL, pilot: { x: toward(ring.x - world.craft.x), y: toward(ring.y - world.craft.y) } };
-  };
-
-  const almost = run({ ...createWorld(6), nextFault: Infinity }, FLIGHT_SECONDS * 120 - 1, chase);
+  const almost = run({ ...createWorld(6), nextFault: Infinity, nextAsteroid: Infinity }, FLIGHT_SECONDS * 120 - 1, chase);
   const world = stepWorld(almost, chase(almost), CALM);
 
-  assert.equal(almost.landed, false);
+  assert.equal(almost.flight, 'flying');
   assert.equal(secondsLeft(almost), 1);
-  assert.equal(world.landed, true);
+  assert.equal(world.flight, 'docked');
   assert.equal(secondsLeft(world), 0);
   assert.ok(world.collected > 20);
   assert.ok(world.events.some(event => event.kind === 'landed'));
@@ -193,10 +296,10 @@ test('the flight ends after two minutes with the rings that were gathered', () =
 test('no ring appears that could not be reached before the flight ends', () => {
   const settings = { ...DEFAULT_SETTINGS, seconds: 3 };
 
-  const world = run(restartWorld(createWorld(6), CALM, settings), 3 * 120);
+  const world = run({ ...restartWorld(createWorld(6), CALM, settings), nextAsteroid: Infinity }, 3 * 120);
 
   assert.equal(world.rings.length, 0);
-  assert.equal(world.landed, true);
+  assert.equal(world.flight, 'docked');
 });
 
 test('a restart keeps the director counts so old presses do not fire again', () => {

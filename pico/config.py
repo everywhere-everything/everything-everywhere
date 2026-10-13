@@ -19,5 +19,5 @@ NEOPIXEL_COUNT = 12
 # The RGBW stick takes four bytes per LED; the ring and the WS2812B LEDs take three.
 NEOPIXEL_BYTES = 3
 
-# The Grove vibration motor buzzes on a wrong repair. Set to None when none is attached.
+# The Grove vibration motor buzzes each time the malfunction gets worse. Set to None when none is attached.
 VIBRATION_PIN = None

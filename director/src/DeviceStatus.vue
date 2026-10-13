@@ -16,7 +16,7 @@ const FLAG_LABELS: Record<ThrottleFlag, string> = {
   'under-voltage': 'under-voltage', 'frequency-capped': 'frequency capped',
   throttled: 'throttled', 'soft-temperature-limit': 'soft temperature limit',
 };
-const TV_LABELS = { waiting: 'Waiting for the director', playing: 'Playing', paused: 'Paused', won: 'Won' };
+const TV_LABELS = { waiting: 'Waiting for the director', playing: 'Playing', paused: 'Paused', won: 'Won', lost: 'Crashed' };
 
 const gb = (bytes: number) => `${(bytes / 1e9).toFixed(1)} GB`;
 function duration(seconds: number): string {

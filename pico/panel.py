@@ -43,9 +43,13 @@ def lights_for(view, count, now_ms, flash=None):
     if view.get('state') == 'landed':
         wheel = [COLOURS['red'], COLOURS['yellow'], COLOURS['green'], COLOURS['blue']]
         return [scale(wheel[(i + now_ms // 150) % 4], 0.4) for i in range(count)]
+    if view.get('state') == 'crashed':
+        # An asteroid ended the flight: the whole strip blinks red.
+        on = (now_ms // 200) % 2 == 0
+        return [scale(COLOURS['red'], 0.6) if on else OFF] * count
     malfunction = view.get('malfunction', 0)
     if malfunction:
-        # Red fills more of the strip with each wrong repair, and blinks.
+        # Red fills more of the strip the longer a fault is left open, and blinks.
         lit = max(1, count * malfunction // 3)
         on = (now_ms // 200) % 2 == 0
         return [scale(COLOURS['red'], 0.5) if i < lit and on else OFF for i in range(count)]

@@ -49,13 +49,19 @@ export type CockpitInput =
 export type FaultKind = 'loose' | 'worn' | 'pressure' | 'fetch';
 // What the TV tells the phones and the panel about the engine. The pressure target is not shared:
 // the pilot reads it off the gauge and talks the repairer to it.
+// What came of the latest repair attempt, for the repairer's phone: `n` counts attempts so the same outcome twice
+// in a row still shows. Nothing is ever lost by a wrong attempt; it only does nothing.
+export type RepairOutcome = 'fixed' | 'progress' | 'nothing';
 export type CockpitView = {
-  state: 'waiting' | 'flying' | 'landed';
+  state: 'waiting' | 'flying' | 'landed' | 'crashed';
   // `object` is set for a fetch fault: the pilot's phone says what to find; the repairer is never told.
   fault: { kind: FaultKind; colour: PartColour; object?: FetchObject } | null;
   // How close the dial is to the target, 0..1, while a pressure fault is open.
   closeness: number | null;
   malfunction: number;
+  // Where the pressure dial sits (0..1), so a phone's dial can follow it between flights and seats.
+  dial: number;
+  repair: { n: number; outcome: RepairOutcome } | null;
   rings: number;
   // Seconds of the flight left, and the best number of rings in any flight so far on this TV.
   secondsLeft: number; best: number;
@@ -101,7 +107,7 @@ export type Session = { game: Game; phase: Phase; round: number; names: string[]
 };
 
 // What the TV reports about itself, so the director can see the game without looking at the screen.
-export type TvState = 'waiting' | 'playing' | 'paused' | 'won';
+export type TvState = 'waiting' | 'playing' | 'paused' | 'won' | 'lost';
 export type TvStatus = {
   // `score` is the game's own progress line, such as "◇ 2 / 4".
   game: Game; state: TvState; players: number; score: string; controllers: string[];
@@ -239,7 +245,7 @@ export type ActivityKind = 'system' | 'game' | 'setup' | 'device' | 'voice' | 'm
 export const GAME_EVENTS: Record<Game, readonly string[]> = {
   platformer: ['diamond', 'fall', 'won'],
   firefly: ['catch', 'wrong-colour', 'hoot', 'won'],
-  cockpit: ['fault', 'fixed', 'wrong', 'ring', 'missed', 'won'],
+  cockpit: ['fault', 'fixed', 'crash', 'ring', 'missed', 'won'],
 };
 export type StoryMode = 'on' | 'paused' | 'off';
 // The music the art director asks for: carry on, stop, or these songs (looked up on Spotify by the Pi).

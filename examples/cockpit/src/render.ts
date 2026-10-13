@@ -1,7 +1,7 @@
 // The spacecraft cockpit in the picture-book style: a window onto space with glowing rings to fly
 // through, and a dashboard showing the engine. The pilot reads the dashboard and tells the repairer what to do.
-import { WIDTH, HEIGHT, RING_RADIUS, DIAL_TOLERANCE, secondsLeft } from './world.ts';
-import type { World, Ring } from './world.ts';
+import { WIDTH, HEIGHT, RING_RADIUS, ASTEROID_RADIUS, DIAL_TOLERANCE, secondsLeft, unrest } from './world.ts';
+import type { World, Ring, Asteroid } from './world.ts';
 import { MAX_MALFUNCTION, PART_COLOURS } from '../../../shared/protocol.ts';
 import { t } from '../../../shared/i18n.ts';
 import type { PartColour } from '../../../shared/protocol.ts';
@@ -16,7 +16,7 @@ const VIEW = { height: 500, centreX: WIDTH / 2, centreY: 250, unitX: 520, unitY:
 const DASH = { top: VIEW.height };
 
 // What the game page adds on top of the world: names and passing moments.
-export type Overlay = { pilotName: string; hornUntil: number; now: number; best: number; sky: string };
+export type Overlay = { pilotName: string; hornUntil: number; now: number; best: number; sky: string; mission: string };
 
 // A hex colour moved towards white by `amount` (0..1), for the far end of the sky.
 export function lighten(hex: string, amount: number): string {
@@ -68,7 +68,7 @@ function asteroid(ctx: CanvasRenderingContext2D, x: number, y: number, size: num
   wash(ctx, '#6d6a76', 0.9, () => { ctx.beginPath(); ctx.arc(x - size * 0.25, y - size * 0.15, size * 0.22, 0, Math.PI * 2); ctx.fill(); });
 }
 
-function project(ring: Ring, world: World) {
+function project(ring: Pick<Ring, 'x' | 'y' | 'z'>, world: World) {
   const scale = 1 / (1 + ring.z * 5);
   return {
     x: VIEW.centreX + (ring.x - world.craft.x) * VIEW.unitX * scale,
@@ -97,9 +97,20 @@ function drawRing(ctx: CanvasRenderingContext2D, ring: Ring, world: World) {
   ctx.restore();
 }
 
+// A hazard flying towards the craft: the same lumpy rock, squashed to the view's shape and fading in from far away.
+function drawRock(ctx: CanvasRenderingContext2D, rock: Asteroid, world: World) {
+  const p = project(rock, world);
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, (1 - rock.z) * 3);
+  ctx.translate(p.x, p.y);
+  ctx.scale(1, p.ry / p.rx);
+  asteroid(ctx, 0, 0, ASTEROID_RADIUS * VIEW.unitX * p.scale * 0.95, rock.id * 13 + 5);
+  ctx.restore();
+}
+
 function drawView(ctx: CanvasRenderingContext2D, world: World, sky: string) {
-  // A malfunction rocks the whole view; the craft also leans into its turns.
-  const m = world.malfunction;
+  // An open fault rocks the whole view harder the longer it is left; the craft also leans into its turns.
+  const m = unrest(world);
   const roll = world.craft.vx * 0.12 + Math.sin(world.tick / 9) * 0.035 * m;
   const shakeX = (noise(world.tick) - 0.5) * 10 * m;
   const shakeY = (noise(world.tick + 0.5) - 0.5) * 8 * m;
@@ -122,12 +133,12 @@ function drawView(ctx: CanvasRenderingContext2D, world: World, sky: string) {
     const a = Math.PI * 1.5 + (i / 40 - 0.5) * 1.6;
     return [VIEW.centreX + shift + Math.cos(a) * 1300, top + 900 + Math.sin(a) * 900] as [number, number];
   }), 60, 3);
-  // Asteroids drift slowly across, further ones slower.
-  for (let i = 0; i < 6; i++) {
-    const x = ((noise(i + 20) * WIDTH - world.craft.x * 160 - world.tick * (0.25 + noise(i) * 0.4)) % (WIDTH + 300) + WIDTH + 300) % (WIDTH + 300) - 150;
-    asteroid(ctx, x, 50 + noise(i + 30) * 260 - world.craft.y * 40, 14 + noise(i + 40) * 26, i * 11);
-  }
-  for (const ring of [...world.rings].sort((a, b) => b.z - a.z)) drawRing(ctx, ring, world);
+  // Rings and asteroids share the sky, the far ones first.
+  const arrivals: { z: number; draw: () => void }[] = [
+    ...world.rings.map(ring => ({ z: ring.z, draw: () => drawRing(ctx, ring, world) })),
+    ...world.asteroids.map(rock => ({ z: rock.z, draw: () => drawRock(ctx, rock, world) })),
+  ];
+  for (const arrival of arrivals.sort((a, b) => b.z - a.z)) arrival.draw();
   ctx.restore();
   // The spacecraft's red nose, with a white stripe, stays put at the bottom of the window.
   const cx = VIEW.centreX, base = VIEW.height;
@@ -140,10 +151,14 @@ function drawView(ctx: CanvasRenderingContext2D, world: World, sky: string) {
   wash(ctx, BRICK, 1, () => { ctx.beginPath(); ctx.ellipse(cx, base, 48, 26, 0, Math.PI, 0); ctx.fill(); });
   inkPath(ctx, nose, 70, 3);
   // Sparks fly off the nose while something is malfunctioning.
-  for (let i = 0; i < m * 3; i++) {
+  for (let i = 0; i < Math.round(m * 2); i++) {
     const a = noise(world.tick * 0.37 + i) * Math.PI;
     const r = 90 + noise(world.tick * 0.53 + i) * 40;
     wash(ctx, GOLD, 1, () => { ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r, base - Math.sin(a) * r * 0.75, 4, 0, Math.PI * 2); ctx.fill(); });
+  }
+  if (world.flight === 'crashed') {
+    ctx.fillStyle = 'rgba(210, 73, 59, 0.45)';
+    ctx.fillRect(0, 0, WIDTH, VIEW.height);
   }
   // A small cross shows where the craft will pass.
   inkPath(ctx, [[cx - 16, VIEW.centreY], [cx + 16, VIEW.centreY]], 72, 2);
@@ -241,9 +256,35 @@ function drawDashboard(ctx: CanvasRenderingContext2D, world: World, overlay: Ove
   }
 }
 
+// The mission label across the top of the window: a dot in the part's colour, then what the repairer must do.
+function drawMission(ctx: CanvasRenderingContext2D, world: World, text: string) {
+  const fault = world.fault;
+  const flash = !fault || Math.floor(world.tick / 30) % 2 === 0;
+  ctx.save();
+  ctx.font = `bold 30px ${FONT}`;
+  const title = t('mission.title');
+  const width = Math.min(WIDTH - 120, ctx.measureText(text).width + ctx.measureText(title).width + 130);
+  const x = (WIDTH - width) / 2, y = 26, height = 62;
+  ctx.globalAlpha = 0.94;
+  wash(ctx, PAPER, 1, () => { ctx.beginPath(); ctx.roundRect(x, y, width, height, 24); ctx.fill(); });
+  ctx.globalAlpha = 1;
+  inkPath(ctx, [[x, y], [x + width, y], [x + width, y + height], [x, y + height], [x, y]], 500, 2.5);
+  if (fault) {
+    wash(ctx, PART_COLOURS_CSS[fault.colour], flash ? 1 : 0.4, () => { ctx.beginPath(); ctx.arc(x + 34, y + height / 2, 15, 0, Math.PI * 2); ctx.fill(); });
+    inkPath(ctx, circlePoints(x + 34, y + height / 2, 15, 14), 501, 2);
+  }
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  ctx.fillStyle = BRICK; ctx.font = `bold 20px ${FONT}`;
+  ctx.fillText(title, x + 62, y + height / 2);
+  ctx.fillStyle = INK; ctx.font = `bold 30px ${FONT}`;
+  ctx.fillText(text, x + 62 + ctx.measureText(title).width + 20, y + height / 2 + 2, width - 100 - ctx.measureText(title).width);
+  ctx.restore();
+}
+
 export function render(ctx: CanvasRenderingContext2D, world: World, overlay: Overlay): void {
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
   drawView(ctx, world, overlay.sky);
+  if (world.flight === 'flying') drawMission(ctx, world, overlay.mission);
   drawDashboard(ctx, world, overlay);
 }

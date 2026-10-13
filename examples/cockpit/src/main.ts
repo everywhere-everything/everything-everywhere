@@ -1,5 +1,6 @@
 import { createWorld, stepWorld, pauseWorld, restartWorld, closeness, secondsLeft, DT, DEFAULT_SETTINGS, type CockpitSettings, type Inputs } from './world.ts';
 import { render } from './render.ts';
+import { missionText } from './mission.ts';
 import { joltFor, outputFor, pilotFrom, repairFrom, type Jolt } from './controls.ts';
 import type { DualSenseState } from '../../../shared/dualsense.ts';
 import { CockpitSound } from './sound.ts';
@@ -15,7 +16,7 @@ import { pilotSentence } from '../../../shared/phrases.ts';
 import { LookLayer } from '../../../shared/look.ts';
 import type { WorldEvent } from './world.ts';
 import { PART_COLOURS, SEATS } from '../../../shared/protocol.ts';
-import type { CockpitDirection, CockpitView, RepairAction, Session } from '../../../shared/protocol.ts';
+import type { CockpitDirection, CockpitView, RepairAction, RepairOutcome, Session } from '../../../shared/protocol.ts';
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = get<HTMLCanvasElement>('game');
@@ -37,7 +38,9 @@ const PHONE_STEER_MS = 400;
 let repairPrevious: DualSenseState | undefined;
 let repairDial: number | null = null;
 const gamepadPrevious: boolean[] = [];
-let lastWrongSaid = 0;
+// The latest repair attempt's outcome, shared with the phones so the repairer sees what each try did.
+let repairSeq = 0;
+let repairOutcome: RepairOutcome | null = null;
 
 // The best number of rings in one flight, kept on this TV.
 const BEST_KEY = 'machine-room.cockpit.best';
@@ -97,6 +100,7 @@ director.onSession = (session: Session) => {
     world = restartWorld(world, session.cockpit, settingsFrom(session));
     accumulator = 0;
     beatBest = false;
+    repairOutcome = null;
     sound.start();
     narrator.say('cockpit-start');
     look.roundStarted(performance.now());
@@ -204,18 +208,24 @@ function listenWhileMuteHeld() {
 function tellStoryteller(event: WorldEvent) {
   if (event.kind === 'fault') director.event('fault', `${event.colour} ${event.fault}${event.object ? ` ${event.object}` : ''}`);
   if (event.kind === 'fixed') director.event('fixed');
-  if (event.kind === 'wrong') director.event('wrong', `malfunction ${event.malfunction}`);
+  if (event.kind === 'crash') director.event('crash', `${world.collected} rings`);
   if (event.kind === 'ring') director.event('ring', `${world.collected}`);
   if (event.kind === 'missed') director.event('missed');
   if (event.kind === 'landed') director.event('won', `${world.collected} rings in ${world.settings.seconds} seconds`);
 }
 
-function narrate(event: WorldEvent, time: number) {
+function narrate(event: WorldEvent) {
   if (event.kind === 'fault') narrator.say(event.fault === 'pressure' ? 'cockpit-pressure' : `cockpit-${event.fault}-${event.object ?? event.colour}`);
   if (event.kind === 'fixed') narrator.say('cockpit-fixed');
   if (event.kind === 'landed') narrator.say('cockpit-docked');
-  // Several wrong presses in a row get one "oei".
-  if (event.kind === 'wrong' && time - lastWrongSaid > 4000) { narrator.say('cockpit-wrong'); lastWrongSaid = time; }
+  if (event.kind === 'crash') narrator.say('cockpit-crash');
+}
+
+function noteRepair(event: WorldEvent) {
+  const outcome = event.kind === 'fixed' ? 'fixed' : event.kind === 'tighten' ? 'progress' : event.kind === 'no-effect' ? 'nothing' : null;
+  if (!outcome) return;
+  repairSeq += 1;
+  repairOutcome = outcome;
 }
 
 function feedback(now: number) {
@@ -234,10 +244,12 @@ function feedback(now: number) {
 function shareView(time: number) {
   const close = closeness(world);
   const view: CockpitView = {
-    state: waiting() ? 'waiting' : world.landed ? 'landed' : 'flying',
+    state: waiting() ? 'waiting' : world.flight === 'docked' ? 'landed' : world.flight === 'crashed' ? 'crashed' : 'flying',
     fault: world.fault ? { kind: world.fault.kind, colour: world.fault.colour, ...(world.fault.kind === 'fetch' ? { object: world.fault.object } : {}) } : null,
     closeness: close === null ? null : Math.round(close * 20) / 20,
-    malfunction: world.malfunction, rings: world.collected, secondsLeft: secondsLeft(world), best: Math.max(best, world.collected),
+    malfunction: world.malfunction, dial: Math.round(world.dial * 100) / 100,
+    repair: repairOutcome ? { n: repairSeq, outcome: repairOutcome } : null,
+    rings: world.collected, secondsLeft: secondsLeft(world), best: Math.max(best, world.collected),
   };
   const text = JSON.stringify(view);
   if (text === lastView || time - lastViewAt < 100) return;
@@ -252,7 +264,7 @@ function report(time: number) {
   lastReport = time; framesSinceReport = 0;
   const pixels = (n: number) => Math.round(n * devicePixelRatio);
   director.send({ type: 'tv-status', status: {
-    game: 'cockpit', state: waiting() ? 'waiting' : world.landed ? 'won' : world.paused ? 'paused' : 'playing',
+    game: 'cockpit', state: waiting() ? 'waiting' : world.flight === 'docked' ? 'won' : world.flight === 'crashed' ? 'lost' : world.paused ? 'paused' : 'playing',
     players: 2, score: `Rings ${world.collected}, best ${best}, ${secondsLeft(world)} s left, malfunction ${world.malfunction}`,
     controllers: pads.pads.map(pad => `${pad.name} (${pad.transport}${pad.state ? `, battery ${pad.state.battery.percent}%` : ''})`),
     fps, viewport: `${pixels(screen.width)}×${pixels(screen.height)}`, sound: sound.muted ? 'muted' : 'on',
@@ -260,13 +272,16 @@ function report(time: number) {
 }
 
 function updateOverlay() {
-  const show = waiting() || world.paused || world.landed;
+  const show = waiting() || world.paused || world.flight !== 'flying';
   get('overlay').hidden = !show;
   if (!show) return;
   if (waiting()) {
     get('overlay-title').textContent = director.mode === 'connecting' ? '…' : t('tv.title.cockpit');
     get('overlay-message').textContent = t('tv.waiting.pressStart');
-  } else if (world.landed) {
+  } else if (world.flight === 'crashed') {
+    get('overlay-title').textContent = t('tv.cockpit.crashed');
+    get('overlay-message').textContent = t('tv.cockpit.crashedMessage', { rings: world.collected, best });
+  } else if (world.flight === 'docked') {
     get('overlay-title').textContent = t('tv.cockpit.won');
     get('overlay-message').textContent = t(beatBest ? 'tv.cockpit.newBest' : 'tv.cockpit.wonMessage', { rings: world.collected, best });
   } else {
@@ -296,7 +311,7 @@ function frame(time: number) {
   lastTime = time;
   // Read every frame: the craft stands still while waiting, so the flight steps below do not run.
   if (waiting() && pads.pads.some(each => each.state?.buttons.cross || each.state?.buttons.options)) startFromTv();
-  const still = waiting() || world.paused || world.landed;
+  const still = waiting() || world.paused || world.flight !== 'flying';
   accumulator = still ? 0 : Math.min(accumulator + elapsed, DT * 12);
   // Repairs made while the craft is not flying do not count.
   if (still) { actions = []; horn = false; listenWhileMuteHeld(); }
@@ -304,17 +319,18 @@ function frame(time: number) {
     world = stepWorld(world, gatherInputs(), direction());
     for (const event of world.events) {
       sound.play(event);
-      narrate(event, time);
+      narrate(event);
+      noteRepair(event);
       tellStoryteller(event);
       if (event.kind === 'horn') hornUntil = time + 900;
-      if (event.kind === 'landed' && world.collected > best) { best = world.collected; beatBest = true; saveBest(best); }
+      if ((event.kind === 'landed' || event.kind === 'crash') && world.collected > best) { best = world.collected; beatBest = true; saveBest(best); }
     }
     feedback(time);
     accumulator -= DT;
   }
   feedback(time);
   const seat = SEATS.indexOf(pilotSeat());
-  render(ctx, world, { pilotName: names[seat] || `${pilotSeat()} seat`, hornUntil, now: time, best, sky: director.session?.world.palette.sky ?? '#141a33' });
+  render(ctx, world, { pilotName: names[seat] || `${pilotSeat()} seat`, hornUntil, now: time, best, sky: director.session?.world.palette.sky ?? '#141a33', mission: missionText(world.fault) });
   look.draw(ctx, director.session?.look, time);
   shareView(time);
   updateOverlay();

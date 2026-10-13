@@ -36,24 +36,25 @@ const objectName = (object: FetchObject) => translate('en', `object.${object}` a
 const engine = computed(() => {
   const now = view.value;
   if (!now || now.state === 'waiting') return 'The engine is not running yet.';
-  if (now.state === 'landed') return 'The flight is over.';
+  if (now.state === 'landed') return 'The flight is over: docked at the station.';
+  if (now.state === 'crashed') return 'The craft hit an asteroid. The flight is over.';
   const fault = now.fault;
-  if (!fault) return now.malfunction ? `The engine is running, but the craft is still shaking (level ${now.malfunction}). It calms down by itself.` : 'The engine is running smoothly. Nothing to repair.';
+  if (!fault) return 'The engine is running smoothly. Nothing to repair.';
   switch (fault.kind) {
     case 'loose': return `The ${fault.colour} part is loose. Tighten ${fault.colour} three times.`;
     case 'worn': return `The ${fault.colour} part is worn out. Fit a new ${fault.colour} part.`;
     case 'fetch': return `The ${fault.colour} part needs swapping. Show ${fault.object ? objectName(fault.object) : 'an object'}.`;
-    case 'pressure': return `The pressure is wrong. Set the dial until the needle sits in the green zone (${Math.round((now.closeness ?? 0) * 100)}% close) and hold it for a second.`;
+    case 'pressure': return `The pressure is off. Set the dial until the needle sits in the green zone (${Math.round((now.closeness ?? 0) * 100)}% close) and hold it for a second.`;
   }
 });
 
-// What happened to the last press, worked out from the next engine view: fixed, made worse, or no change.
+// What happened to the last press, worked out from the next engine view: fixed, or nothing.
 const outcome = ref('');
-let pending: { said: string; fault: boolean; malfunction: number } | undefined;
+let pending: { said: string; fault: boolean } | undefined;
 let waiting: ReturnType<typeof setTimeout> | undefined;
 function press(action: RepairAction, said: string) {
   emit('send', { type: 'cockpit-repair', action });
-  pending = { said, fault: view.value?.fault != null, malfunction: view.value?.malfunction ?? 0 };
+  pending = { said, fault: view.value?.fault != null };
   outcome.value = `Sent: ${said}.`;
   clearTimeout(waiting);
   waiting = setTimeout(() => {
@@ -64,7 +65,7 @@ function press(action: RepairAction, said: string) {
 watch(view, now => {
   if (!pending || !now) return;
   if (pending.fault && !now.fault) outcome.value = `Fixed! (${pending.said})`;
-  else if (now.malfunction > pending.malfunction) outcome.value = `Wrong: ${pending.said} made the craft shake more.`;
+  else if (now.repair?.outcome === 'nothing') outcome.value = `That did nothing: ${pending.said}. Check the colour and the way of fixing.`;
   else return;
   clearTimeout(waiting);
   pending = undefined;
@@ -127,6 +128,6 @@ function turn(settle: boolean) {
       </div>
       <p v-if="outcome" class="outcome" role="status" aria-live="polite">{{ outcome }}</p>
     </details>
-    <p class="hint">Something also breaks by itself every 15 to 30 seconds. Wrong repairs make the craft shake; fixing calms it. The kit follows the inventory on the setup page and what is connected now.</p>
+    <p class="hint">Something also breaks by itself every 15 to 30 seconds. The longer a fault is left, the harder the craft shakes; fixing calms it at once. An asteroid hit ends the flight. The kit follows the inventory on the setup page and what is connected now.</p>
   </div>
 </template>

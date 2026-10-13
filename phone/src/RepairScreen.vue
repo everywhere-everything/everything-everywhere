@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { PART_COLOURS } from '../../shared/protocol.ts';
-import type { CockpitView, Command, Feeling, FetchObject, PartColour } from '../../shared/protocol.ts';
+import type { CockpitView, Command, Feeling, FetchObject, PartColour, RepairOutcome } from '../../shared/protocol.ts';
 import type { Words } from '../../shared/worlds.ts';
 import CameraScan from './CameraScan.vue';
 import ObjectScan from './ObjectScan.vue';
@@ -13,10 +13,34 @@ const emit = defineEmits<{ send: [command: Command] }>();
 
 const t = useTranslate();
 const scanning = ref<'none' | 'colour' | 'object'>('none');
-const dial = ref(0.5);
+const dial = ref(props.view?.dial ?? 0.5);
+// The dial follows the engine's, so a fresh flight or a swapped seat does not start with a jump;
+// while a finger is on it the finger wins.
+let touching = false;
+watch(() => props.view?.dial, level => { if (!touching && level !== undefined) dial.value = level; });
 const shaking = computed(() => (props.view?.malfunction ?? 0) > 0);
 // Phones only allow the camera on a secure page (the https address).
 const secure = window.isSecureContext;
+
+// What the repairer is here to do: the kind of job, never which part or object. The pilot says that.
+const job = computed(() => {
+  if (props.view?.state === 'crashed') return t('repair.mission.crashed');
+  const kind = props.view?.fault?.kind;
+  return t(kind ? `repair.mission.${kind}` as const : 'repair.mission.none');
+});
+
+// Each attempt says what it did, so nobody wonders whether it counted.
+const result = ref<RepairOutcome | undefined>();
+let clearResult: ReturnType<typeof setTimeout> | undefined;
+watch(() => props.view?.repair?.n, (now, before) => {
+  const repair = props.view?.repair;
+  if (!repair || now === before) return;
+  result.value = repair.outcome;
+  if (repair.outcome === 'fixed') navigator.vibrate?.([60]);
+  clearTimeout(clearResult);
+  clearResult = setTimeout(() => { result.value = undefined; }, 2200);
+});
+onBeforeUnmount(() => clearTimeout(clearResult));
 
 const tighten = (colour: PartColour) => emit('send', { type: 'cockpit-repair', action: { kind: 'tighten', colour } });
 function fitPart(colour: PartColour) {
@@ -43,6 +67,8 @@ const settle = () => emit('send', { type: 'cockpit-repair', action: { kind: 'dia
     <h1>{{ t('repair.title') }}</h1>
     <p v-if="feeling" class="said" :class="feeling" role="alert">{{ feeling === 'better' ? t('pilot.better') : t('pilot.worse') }}</p>
     <p v-else class="hint">{{ t('repair.hint', { pilot: words.pilot.toLowerCase() }) }}</p>
+    <p class="mission" :class="view?.fault && view.state === 'flying' ? view.fault.kind : 'idle'">{{ job }}</p>
+    <p v-if="result" class="result" :class="result" role="status">{{ t(`repair.result.${result}` as const) }}</p>
 
     <CameraScan v-if="scanning === 'colour'" @part="fitPart" @close="scanning = 'none'" />
     <ObjectScan v-else-if="scanning === 'object'" @object="showObject" @close="scanning = 'none'" />
@@ -52,7 +78,7 @@ const settle = () => emit('send', { type: 'cockpit-repair', action: { kind: 'dia
       </div>
       <label class="dial">
         <span>{{ t('repair.dial') }}</span>
-        <input v-model.number="dial" type="range" min="0" max="1" step="0.01" :disabled="!playing" @input="turn" @change="settle">
+        <input v-model.number="dial" type="range" min="0" max="1" step="0.01" :disabled="!playing" @pointerdown="touching = true" @pointerup="touching = false" @pointercancel="touching = false" @input="turn" @change="settle">
       </label>
       <template v-if="secure">
         <button type="button" class="big" :disabled="!playing" @click="scanning = 'colour'">{{ t('repair.fitPart') }}</button>

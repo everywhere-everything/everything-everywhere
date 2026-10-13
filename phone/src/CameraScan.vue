@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { PART_COLOURS } from '../../shared/protocol.ts';
 import type { PartColour } from '../../shared/protocol.ts';
 import { useTranslate } from '../../shared/i18n-vue.ts';
 import { colourName } from '../../shared/i18n.ts';
@@ -58,6 +59,10 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="camera">
+    <h2 class="scan-title">{{ t('scan.colour.title') }}</h2>
+    <ul class="swatches" aria-hidden="true">
+      <li v-for="colour in PART_COLOURS" :key="colour" :class="[colour, { seen: seen === colour }]" />
+    </ul>
     <p v-if="problem" class="hint">{{ t('camera.failed') }}</p>
     <div v-else class="viewfinder" :class="seen ?? 'none'">
       <video ref="video" muted playsinline />

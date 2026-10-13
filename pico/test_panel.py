@@ -43,6 +43,15 @@ class LightsTest(unittest.TestCase):
 
         self.assertEqual(lit, [4, 8, 12])
 
+    def test_a_crash_blinks_the_whole_strip_red(self):
+        crashed = {'state': 'crashed', 'fault': None, 'malfunction': 0}
+
+        on = lights_for(crashed, 12, 0)
+        off = lights_for(crashed, 12, 200)
+
+        self.assertTrue(all(c[0] > 100 and c[1] < 30 for c in on))
+        self.assertTrue(all(c == (0, 0, 0) for c in off))
+
     def test_a_press_flashes_its_colour(self):
         colours = lights_for(None, 8, 100, flash=('green', 150))
 

@@ -37,9 +37,12 @@ export class CockpitSound {
       case 'no-effect':
         this.tone(0, 300, 290, 0.15, 0.1, 'triangle');
         break;
-      case 'wrong':
-        this.tone(0, 180, 60, 0.45, 0.3, 'sawtooth');
-        this.tone(0.1, 120, 50, 0.4, 0.2, 'square');
+      case 'worse':
+        this.tone(0, 220, 150, 0.3, 0.2, 'sawtooth');
+        break;
+      case 'crash':
+        this.tone(0, 180, 40, 0.7, 0.35, 'sawtooth');
+        this.tone(0.05, 120, 30, 0.6, 0.25, 'square');
         break;
       case 'fixed':
         for (const [i, f] of [523, 659, 784].entries()) this.tone(i * 0.08, f, f, 0.18, 0.14, 'triangle');

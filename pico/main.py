@@ -70,7 +70,7 @@ def run():
             preflight_since = now
             buzz_until = now + 300
             client.send(PREFLIGHT_ACK)
-        # A rising malfunction means a wrong repair: buzz in the repairer's hands.
+        # A rising malfunction means the fault has been left too long: buzz in the repairer's hands.
         if motor and view and before and view.get('malfunction', 0) > before.get('malfunction', 0):
             buzz_until = now + 400
         if motor:
