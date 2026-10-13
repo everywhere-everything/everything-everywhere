@@ -1,10 +1,10 @@
-// Claude through the Anthropic API (an API key: Anthropic does not let other apps use a Claude subscription).
+// Claude through the Anthropic API with an API key.
 // Layer 1 is Claude Haiku 5.5 at low effort; layer 2 is Claude Opus 5.5 at medium effort, with Anthropic's
 // server-side refusal fallback. The system prompt and tools are cached, so repeat turns cost a tenth.
 import Anthropic from '@anthropic-ai/sdk';
 import type { CallUsage, EngineState } from '../../../shared/protocol.ts';
-import { CLAUDE_MODELS, claudeCost } from './pricing.ts';
-import { MAX_STEPS, type Provider, type Turn, type TurnResult } from './provider.ts';
+import { CLAUDE_MODELS, modelCost } from './pricing.ts';
+import { MAX_STEPS, type JsonRequest, type JsonResult, type Provider, type Turn, type TurnResult } from './provider.ts';
 import { ESCALATE } from './tools.ts';
 
 // After an error, the provider shows as failing for this long.
@@ -61,7 +61,7 @@ export function createClaude({ apiKey, client: makeClient = key => new Anthropic
           cacheReadTokens: message.usage.cache_read_input_tokens ?? 0, cacheWriteTokens: message.usage.cache_creation_input_tokens ?? 0,
         };
         // A fallback may have answered: price it as the model that did.
-        usage.push({ provider: 'claude', model: message.model, layer, ...tokens, costUsd: claudeCost(message.model, tokens) });
+        usage.push({ provider: 'claude', model: message.model, layer, purpose: 'chat', ...tokens, costUsd: modelCost(message.model, tokens) });
         if (message.stop_reason === 'refusal') return { text: text || 'I can\'t help with that one.', usage };
         const calls = message.content.filter((block): block is Anthropic.Beta.BetaToolUseBlock => block.type === 'tool_use');
         if (calls.length === 0) break;
@@ -85,5 +85,33 @@ export function createClaude({ apiKey, client: makeClient = key => new Anthropic
     }
   }
 
-  return { state, turn };
+  // One JSON answer that must match `schema`, for the storyteller; the system prompt is cached.
+  async function json({ layer, system, prompt, schema, purpose }: JsonRequest): Promise<JsonResult> {
+    const key = apiKey();
+    if (!key) throw new Error('Claude is not set up.');
+    const model = layer === 1 ? CLAUDE_MODELS.fast : CLAUDE_MODELS.main;
+    try {
+      const message = await clientFor(key).beta.messages.stream({
+        model, max_tokens: 16000,
+        system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
+        messages: [{ role: 'user', content: prompt }],
+        output_config: { effort: layer === 1 ? 'low' : 'medium', format: { type: 'json_schema', schema } },
+        ...(layer === 2 ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
+      }).finalMessage();
+      const tokens = {
+        inputTokens: message.usage.input_tokens, outputTokens: message.usage.output_tokens,
+        cacheReadTokens: message.usage.cache_read_input_tokens ?? 0, cacheWriteTokens: message.usage.cache_creation_input_tokens ?? 0,
+      };
+      const usage: CallUsage[] = [{ provider: 'claude', model: message.model, layer, purpose, ...tokens, costUsd: modelCost(message.model, tokens) }];
+      if (message.stop_reason === 'refusal') return { value: null, usage };
+      const text = message.content.flatMap(block => (block.type === 'text' ? [block.text] : [])).join('');
+      failedAt = undefined;
+      return { value: JSON.parse(text || 'null'), usage };
+    } catch (error) {
+      failedAt = Date.now();
+      throw error;
+    }
+  }
+
+  return { state, turn, json };
 }

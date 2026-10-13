@@ -80,7 +80,7 @@ export function parseCommand(raw: unknown): Command | undefined {
   }
   if (message.type === 'music-auto' && (message.auto === 'on' || message.auto === 'off')) return { type: 'music-auto', auto: message.auto };
   if (message.type === 'setup-elevenlabs-forget' || message.type === 'setup-spotify-forget' || message.type === 'activity-request'
-    || message.type === 'gamekeeper-history' || message.type === 'gamekeeper-clear' || message.type === 'setup-anthropic-forget' || message.type === 'setup-chatgpt-forget') {
+    || message.type === 'gamekeeper-history' || message.type === 'gamekeeper-clear' || message.type === 'setup-anthropic-forget' || message.type === 'setup-openai-forget') {
     return { type: message.type };
   }
   if (message.type === 'gamekeeper-ask' && typeof message.text === 'string' && message.text.trim()) {
@@ -89,21 +89,16 @@ export function parseCommand(raw: unknown): Command | undefined {
   if (message.type === 'gamekeeper-confirm' && typeof message.id === 'string' && /^[0-9a-f-]{36}$/.test(message.id) && (message.decision === 'yes' || message.decision === 'no')) {
     return { type: 'gamekeeper-confirm', id: message.id, decision: message.decision };
   }
-  if (message.type === 'setup-gamekeeper' && (message.provider === 'claude' || message.provider === 'chatgpt')
+  if (message.type === 'setup-gamekeeper' && (message.provider === 'claude' || message.provider === 'openai')
     && Number.isFinite(message.dailyCapEur) && Number.isFinite(message.eurPerUsd)) {
     return {
       type: 'setup-gamekeeper', provider: message.provider,
       dailyCapEur: Math.max(0, Math.min(1000, message.dailyCapEur as number)), eurPerUsd: Math.max(0.1, Math.min(10, message.eurPerUsd as number)),
     };
   }
-  if (message.type === 'setup-anthropic') {
+  if (message.type === 'setup-anthropic' || message.type === 'setup-openai') {
     const apiKey = secret(message.apiKey);
-    if (apiKey) return { type: 'setup-anthropic', apiKey };
-  }
-  if (message.type === 'setup-chatgpt-finish' && typeof message.url === 'string' && message.url.length < 3500) return { type: 'setup-chatgpt-finish', url: message.url };
-  if (message.type === 'setup-chatgpt-models') {
-    const fast = secret(message.fast), main = secret(message.main);
-    if (fast && main) return { type: 'setup-chatgpt-models', fast, main };
+    if (apiKey) return { type: message.type, apiKey };
   }
   if (message.type === 'setup-elevenlabs') {
     const apiKey = message.apiKey === null ? null : secret(message.apiKey);
@@ -205,9 +200,8 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'setup-gamekeeper':
     case 'setup-anthropic':
     case 'setup-anthropic-forget':
-    case 'setup-chatgpt-finish':
-    case 'setup-chatgpt-models':
-    case 'setup-chatgpt-forget':
+    case 'setup-openai':
+    case 'setup-openai-forget':
       return session;
     case 'voice-narrator': return session.voice.narrator === command.narrator ? session : { ...session, voice: { ...session.voice, narrator: command.narrator } };
     case 'voice-engine': return session.voice.engine === command.engine ? session : { ...session, voice: { ...session.voice, engine: command.engine } };

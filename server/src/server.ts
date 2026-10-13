@@ -17,7 +17,6 @@ import type { Store } from './store.ts';
 import { describeChanges, describeCommand, type Note, type Snapshot } from './activity.ts';
 import { createGamekeeper, DEFAULT_SETTINGS, type Gamekeeper } from './gamekeeper/gamekeeper.ts';
 import type { Provider } from './gamekeeper/provider.ts';
-import type { Chatgpt } from './gamekeeper/chatgpt.ts';
 import { createHelper, type Helper } from './helper.ts';
 import { startDeck, type Deck } from './deck.ts';
 import { DEFAULT_ELEVENLABS_MODEL, applyCommand, familyOf, parseCommand, restoreSession } from './session.ts';
@@ -33,7 +32,7 @@ export type Options = {
   // The Pi's database; without one (in most tests) nothing survives a restart.
   store?: Store;
   // The gamekeeper's model providers and the Pi helper; the gamekeeper needs the database too.
-  ai?: { claude: Provider; chatgpt: Chatgpt; helper?: Helper };
+  ai?: { claude: Provider; openai: Provider; helper?: Helper };
 };
 export type Running = { server: Server; port: number; securePort: number | undefined; close: () => Promise<void> };
 
@@ -182,10 +181,6 @@ export async function startServer({
       return redirect(response, spotify.loginUrl(clientId, spotifyRedirect(request)));
     }
     if (pathname === '/setup/spotify/callback' && request.method === 'GET') return void spotifyCallback(request, response, url);
-    if (pathname === '/setup/chatgpt/login' && request.method === 'GET') {
-      if (!ai) return send(response, 404, 'The gamekeeper is not available');
-      return redirect(response, ai.chatgpt.loginUrl());
-    }
     if (request.method === 'POST' && pathname === '/voice/listen') return void listen(request, response);
     if (request.method !== 'GET' && request.method !== 'HEAD') return send(response, 405, 'Method not allowed');
     if (pathname.startsWith('/voice/phrase/')) {
@@ -238,9 +233,9 @@ export async function startServer({
       },
       setup: setupStatus(),
       gamekeeper: gamekeeper ? await gamekeeper.status() : {
-        provider: 'claude', claude: 'not-set-up', chatgpt: 'not-set-up', helper: 'missing', chatgptModels: [], models: { fast: '', main: '' },
+        provider: 'claude', claude: 'not-set-up', openai: 'not-set-up', helper: 'missing', models: { claude: { fast: '', main: '' }, openai: { fast: '', main: '' } },
         dailyCapEur: DEFAULT_SETTINGS.dailyCapEur, eurPerUsd: DEFAULT_SETTINGS.eurPerUsd,
-        today: noUsage(), week: noUsage(), month: noUsage(), byModel: [], keyEnding: null, chatgptLoginUrl: '',
+        today: noUsage(), week: noUsage(), month: noUsage(), byModel: [], keyEndings: { claude: null, openai: null }, byPurpose: [],
       },
     };
     return JSON.stringify({ type: 'status', status: current } satisfies ServerMessage);
@@ -298,21 +293,21 @@ export async function startServer({
     return lines.join('\n');
   }
   const gamekeeper: Gamekeeper | undefined = store && ai ? createGamekeeper({
-    store, claude: ai.claude, chatgpt: ai.chatgpt, helper: ai.helper ?? createHelper(undefined),
+    store, claude: ai.claude, openai: ai.openai, helper: ai.helper ?? createHelper(undefined),
     context: {
       apply: command => apply(command), describe, activity: limit => store.activity(limit),
       note: (kind, message) => note({ kind, message }),
     },
     emit: event => broadcast(JSON.stringify({ type: 'gamekeeper', event } satisfies ServerMessage), watchers),
   }) : undefined;
-  function setupGamekeeper(command: Extract<Command, { type: 'setup-gamekeeper' | 'setup-anthropic' | 'setup-anthropic-forget' | 'setup-chatgpt-models' | 'setup-chatgpt-forget' }>) {
+  function setupGamekeeper(command: Extract<Command, { type: 'setup-gamekeeper' | 'setup-anthropic' | 'setup-anthropic-forget' | 'setup-openai' | 'setup-openai-forget' }>) {
     if (!store) return;
     switch (command.type) {
       case 'setup-gamekeeper': store.set('gamekeeper', { provider: command.provider, dailyCapEur: command.dailyCapEur, eurPerUsd: command.eurPerUsd }); break;
       case 'setup-anthropic': store.set('anthropic', { apiKey: command.apiKey }); break;
       case 'setup-anthropic-forget': store.delete('anthropic'); break;
-      case 'setup-chatgpt-models': { const saved = store.get('chatgpt'); if (saved) store.set('chatgpt', { ...saved, fast: command.fast, main: command.main }); break; }
-      case 'setup-chatgpt-forget': ai?.chatgpt.forget(); break;
+      case 'setup-openai': store.set('openai', { apiKey: command.apiKey }); break;
+      case 'setup-openai-forget': store.delete('openai'); break;
     }
     note(describeCommand(command, session, session)!);
     pushStatus();
@@ -377,16 +372,9 @@ export async function startServer({
       case 'setup-gamekeeper':
       case 'setup-anthropic':
       case 'setup-anthropic-forget':
-      case 'setup-chatgpt-models':
-      case 'setup-chatgpt-forget':
+      case 'setup-openai':
+      case 'setup-openai-forget':
         return setupGamekeeper(command);
-      case 'setup-chatgpt-finish':
-        if (ai) {
-          void ai.chatgpt.finishLogin(command.url)
-            .then(() => note({ kind: 'setup', message: 'ChatGPT signed in' }), error => note({ kind: 'setup', message: `ChatGPT sign-in failed: ${error instanceof Error ? error.message : error}` }))
-            .then(pushStatus);
-        }
-        return;
       case 'cockpit-repair': return relay({ kind: 'repair', action: command.action });
       case 'cockpit-feedback': return relay({ kind: 'feedback', feeling: command.feeling });
       case 'cockpit-horn': return relay({ kind: 'horn' });

@@ -26,7 +26,7 @@ const playing = computed(() => session.value?.phase === 'playing');
 // The gamekeeper's chat appears once a model is set up on the setup page.
 const chatReady = computed(() => {
   const keeper = report.value?.gamekeeper;
-  return Boolean(keeper && (keeper.claude !== 'not-set-up' || keeper.chatgpt !== 'not-set-up'));
+  return Boolean(keeper && (keeper.claude !== 'not-set-up' || keeper.openai !== 'not-set-up'));
 });
 const status = computed(() => {
   if (link.value !== 'connected') return link.value === 'connecting' ? 'Connecting to the TV…' : 'The TV is out of reach. Trying again…';

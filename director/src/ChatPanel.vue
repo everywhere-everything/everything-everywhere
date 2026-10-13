@@ -17,7 +17,9 @@ const eur = (usd: number) => usd * (keeper.value?.eurPerUsd ?? 0.86);
 const spentToday = computed(() => eur(keeper.value?.today.costUsd ?? 0));
 const share = computed(() => Math.min(1, spentToday.value / Math.max(0.01, keeper.value?.dailyCapEur ?? 2)));
 
-const MODEL_NAMES: Record<string, string> = { 'claude-haiku-5-5': 'Haiku 5.5', 'claude-opus-5-5': 'Opus 5.5', none: 'no model' };
+const MODEL_NAMES: Record<string, string> = {
+  'claude-haiku-5-5': 'Haiku 5.5', 'claude-opus-5-5': 'Opus 5.5', 'gpt-6-luna': 'GPT-6 Luna', 'gpt-6.1-sol': 'GPT-6.1 Sol', none: 'no model',
+};
 function footnote(usage: CallUsage[] | undefined): string {
   if (!usage?.length) return '';
   const layers = [...new Set(usage.map(call => call.layer))].join('→');
@@ -25,8 +27,7 @@ function footnote(usage: CallUsage[] | undefined): string {
   const tokens = usage.reduce((sum, call) => sum + call.inputTokens + call.cacheReadTokens + call.cacheWriteTokens + call.outputTokens, 0);
   const cached = usage.reduce((sum, call) => sum + call.cacheReadTokens, 0);
   const cost = usage.reduce((sum, call) => sum + call.costUsd, 0);
-  const paid = usage.some(call => call.provider === 'claude');
-  const price = usage.every(call => call.provider === 'local') ? 'free' : paid ? `€${eur(cost).toFixed(4)}` : 'ChatGPT plan';
+  const price = usage.every(call => call.provider === 'local') ? 'free' : `€${eur(cost).toFixed(4)}`;
   return [`layer ${layers}`, models, tokens ? `${(tokens / 1000).toFixed(1)}k tokens${cached ? ` (${Math.round((cached / tokens) * 100)}% cached)` : ''}` : '', price].filter(Boolean).join(' · ');
 }
 

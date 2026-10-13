@@ -2,27 +2,29 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGamekeeper, SYSTEM } from '../src/gamekeeper/gamekeeper.ts';
 import { answerLocally } from '../src/gamekeeper/local.ts';
-import { claudeCost } from '../src/gamekeeper/pricing.ts';
+import { modelCost } from '../src/gamekeeper/pricing.ts';
 import { createClaude } from '../src/gamekeeper/claude.ts';
 import { toolsFor } from '../src/gamekeeper/tools.ts';
 import { openStore, type Store } from '../src/store.ts';
 import type { Provider, Turn, TurnResult } from '../src/gamekeeper/provider.ts';
-import type { Chatgpt } from '../src/gamekeeper/chatgpt.ts';
 import type { Helper, HelperAction } from '../src/helper.ts';
 import type { CallUsage, ChatEntry, Command, EngineState, GamekeeperEvent } from '../../shared/protocol.ts';
 
 const usage = (layer: 1 | 2, costUsd: number): CallUsage => ({
-  provider: 'claude', model: layer === 1 ? 'claude-haiku-5-5' : 'claude-opus-5-5', layer, inputTokens: 100, outputTokens: 20, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd,
+  provider: 'claude', model: layer === 1 ? 'claude-haiku-5-5' : 'claude-opus-5-5', layer, purpose: 'chat', inputTokens: 100, outputTokens: 20, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd,
 });
 
 // A pretend provider that plays back scripted turns and records what it was asked.
 function scripted(turns: ((turn: Turn) => Promise<TurnResult>)[], state: EngineState = 'ready'): Provider & { asked: Turn[] } {
   const asked: Turn[] = [];
-  return { asked, state: () => state, turn: async turn => { asked.push(turn); return turns[asked.length - 1](turn); } };
+  return {
+    asked, state: () => state, turn: async turn => { asked.push(turn); return turns[asked.length - 1](turn); },
+    json: async () => { throw new Error('not scripted'); },
+  };
 }
 
-function offline(): Chatgpt {
-  return { state: () => 'not-set-up', turn: async () => { throw new Error('not signed in'); }, loginUrl: () => '', finishLogin: async () => {}, forget: () => {}, refreshModels: async () => [] };
+function offline(): Provider {
+  return { state: () => 'not-set-up', turn: async () => { throw new Error('no key'); }, json: async () => { throw new Error('no key'); } };
 }
 
 function helperRecording(ran: HelperAction[]): Helper {
@@ -30,10 +32,10 @@ function helperRecording(ran: HelperAction[]): Helper {
 }
 
 // Builds a gamekeeper and waits until it has answered.
-async function keeper(store: Store, claude: Provider, { chatgpt = offline(), helper = helperRecording([]), applied = [] as Command[], onEvent = (_event: GamekeeperEvent) => {} } = {}) {
+async function keeper(store: Store, claude: Provider, { openai = offline(), helper = helperRecording([]), applied = [] as Command[], onEvent = (_event: GamekeeperEvent) => {} } = {}) {
   let idle: () => void = () => {};
   const keeperInstance = createGamekeeper({
-    store, claude, chatgpt, helper,
+    store, claude, openai, helper,
     context: { apply: command => applied.push(command), describe: async () => 'Game: cockpit. Players with a name: 2 of 4.', activity: () => [], note: () => {} },
     emit: event => { onEvent(event); if (event.kind === 'busy' && !event.busy) idle(); },
   });
@@ -145,7 +147,7 @@ test('status reports players by count, never by name', async () => {
 });
 
 test('Claude Opus 5.5 costs $4 in and $20 out per million tokens, with cheap cache reads', () => {
-  const cost = claudeCost('claude-opus-5-5', { inputTokens: 1_000_000, outputTokens: 100_000, cacheReadTokens: 1_000_000, cacheWriteTokens: 0 });
+  const cost = modelCost('claude-opus-5-5', { inputTokens: 1_000_000, outputTokens: 100_000, cacheReadTokens: 1_000_000, cacheWriteTokens: 0 });
 
   assert.equal(Number(cost.toFixed(4)), 4 + 2 + 0.2);
 });
@@ -171,4 +173,25 @@ test('the Claude provider caches the prompt and tools, and stops at an escalatio
   assert.deepEqual(tools.at(-1)?.cache_control, { type: 'ephemeral' });
   assert.equal(result.escalated, 'creative');
   assert.equal(result.usage[0].cacheReadTokens, 900);
+});
+
+test('OpenAI answers when Claude has no key, and the cap covers both', async () => {
+  const store = openStore(':memory:');
+  const openai = scripted([async () => ({ text: 'Hallo!', usage: [{ ...usage(1, 0.001), provider: 'openai', model: 'gpt-6-luna' }] })]);
+  const { ask } = await keeper(store, offline(), { openai });
+
+  const chat = await ask('Say hello to the family');
+  store.set('gamekeeper', { provider: 'openai', dailyCapEur: 0.0001, eurPerUsd: 1 });
+  const capped = await ask('And again');
+
+  assert.equal(chat.at(-1)?.text, 'Hallo!');
+  assert.equal(openai.asked.length, 1);
+  assert.match(capped.at(-1)?.text ?? '', /budget/);
+});
+
+test('GPT-6 Luna is priced like Haiku 5.5, and an unknown model is priced as Opus 5.5', () => {
+  const tokens = { inputTokens: 1_000_000, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
+
+  assert.equal(modelCost('gpt-6-luna', tokens), 0.1);
+  assert.equal(modelCost('some-new-model', tokens), 4);
 });

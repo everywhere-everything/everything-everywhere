@@ -7,7 +7,7 @@ import { createSpotify } from './spotify.ts';
 import { createMusic } from './music.ts';
 import { openStore } from './store.ts';
 import { createClaude } from './gamekeeper/claude.ts';
-import { createChatgpt } from './gamekeeper/chatgpt.ts';
+import { createOpenai } from './gamekeeper/openai.ts';
 import { createHelper } from './helper.ts';
 
 // Player names are kept in memory only and never logged.
@@ -41,10 +41,10 @@ const speech = createSpeech({
 const listener = createListener({ whisper: whisperBin && whisperModel ? { bin: whisperBin, model: whisperModel } : undefined });
 const spotify = createSpotify({ store });
 const music = createMusic({ spotify, store });
-// The gamekeeper: Claude by API key, ChatGPT by sign-in, and the Pi helper's socket when it is mounted.
+// The gamekeeper: Claude and OpenAI by API key, and the Pi helper's socket when it is mounted.
 const ai = {
   claude: createClaude({ apiKey: () => store.get('anthropic')?.apiKey }),
-  chatgpt: createChatgpt({ store }),
+  openai: createOpenai({ apiKey: () => store.get('openai')?.apiKey }),
   helper: createHelper(env('HELPER_SOCKET')),
 };
 const running = await startServer({ dist, port, host, deck: process.env.STREAM_DECK !== 'off', tls, speech, listener, music, spotify, store, ai });

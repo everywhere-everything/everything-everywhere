@@ -107,9 +107,8 @@ export type Command =
   | { type: 'setup-gamekeeper'; provider: GamekeeperProvider; dailyCapEur: number; eurPerUsd: number }
   | { type: 'setup-anthropic'; apiKey: string }
   | { type: 'setup-anthropic-forget' }
-  | { type: 'setup-chatgpt-finish'; url: string }
-  | { type: 'setup-chatgpt-models'; fast: string; main: string }
-  | { type: 'setup-chatgpt-forget' }
+  | { type: 'setup-openai'; apiKey: string }
+  | { type: 'setup-openai-forget' }
   // Phones and the Pico panel say what they are, so the director can see them and they skip the health reports.
   | { type: 'hello'; device: 'phone'; seat: Seat }
   | { type: 'hello'; device: 'panel' };
@@ -147,12 +146,14 @@ export type SetupStatus = {
 export type ActivityKind = 'system' | 'game' | 'setup' | 'device' | 'voice' | 'music' | 'gamekeeper';
 
 // The gamekeeper answers in layers: 0 without a model, 1 with a fast model, 2 with the main model.
-export type GamekeeperProvider = 'claude' | 'chatgpt';
+export type GamekeeperProvider = 'claude' | 'openai';
 export type Layer = 0 | 1 | 2;
+// `chat` is the parent's conversation; `story` the storyteller running the campaign.
+export type CallPurpose = 'chat' | 'story';
 export type CallUsage = {
-  provider: GamekeeperProvider | 'local'; model: string; layer: Layer;
+  provider: GamekeeperProvider | 'local'; model: string; layer: Layer; purpose: CallPurpose;
   inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number;
-  // What the call cost in US dollars; zero for the ChatGPT plan and for layer 0.
+  // What the call cost in US dollars; zero for layer 0.
   costUsd: number;
 };
 export type ChatEntry = {
@@ -166,12 +167,13 @@ export type GamekeeperEvent =
   | { kind: 'busy'; busy: boolean };
 export type UsageTotals = { calls: number; costUsd: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; byLayer: Record<Layer, number> };
 export type GamekeeperStatus = {
-  provider: GamekeeperProvider; claude: EngineState; chatgpt: EngineState; helper: 'ready' | 'missing';
-  chatgptModels: string[]; models: { fast: string; main: string };
+  provider: GamekeeperProvider; claude: EngineState; openai: EngineState; helper: 'ready' | 'missing';
+  models: Record<GamekeeperProvider, { fast: string; main: string }>;
   dailyCapEur: number; eurPerUsd: number;
   today: UsageTotals; week: UsageTotals; month: UsageTotals;
   byModel: { model: string; calls: number; costUsd: number }[];
-  keyEnding: string | null; chatgptLoginUrl: string;
+  keyEndings: Record<GamekeeperProvider, string | null>;
+  byPurpose: { purpose: CallPurpose; calls: number; costUsd: number }[];
 };
 export type ActivityEntry = { id: number; at: string; kind: ActivityKind; message: string };
 export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: number | null; deck: DeckStatus; devices: Devices;

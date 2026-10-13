@@ -2,15 +2,15 @@
 // little or nothing. Layer 0 handles plain commands without a model; layer 1 is a fast model with the
 // game tools, which hands harder requests to layer 2, the main model, which may also administer the Pi.
 // Every call is recorded with its tokens and cost, and a daily cap stops paid calls for the rest of the day.
+// Claude and OpenAI are both reached with API keys; the parent chooses which is asked first.
 import { randomUUID } from 'node:crypto';
 import type { CallUsage, ChatEntry, GamekeeperEvent, GamekeeperProvider, GamekeeperStatus, UsageTotals } from '../../../shared/protocol.ts';
 import type { GamekeeperSettings, Store } from '../store.ts';
 import type { Helper } from '../helper.ts';
 import { answerLocally } from './local.ts';
-import { daysAgo, startOfDay, CLAUDE_MODELS } from './pricing.ts';
+import { daysAgo, startOfDay, CLAUDE_MODELS, OPENAI_MODELS } from './pricing.ts';
 import type { Provider, Turn } from './provider.ts';
 import { toolsFor, type ToolContext } from './tools.ts';
-import type { Chatgpt } from './chatgpt.ts';
 
 export const DEFAULT_SETTINGS: GamekeeperSettings = { provider: 'claude', dailyCapEur: 2, eurPerUsd: 0.86 };
 const HISTORY = 16;
@@ -39,8 +39,8 @@ export type Gamekeeper = {
   status: () => Promise<GamekeeperStatus>;
 };
 
-export function createGamekeeper({ store, claude, chatgpt, helper, context, emit }: {
-  store: Store; claude: Provider; chatgpt: Chatgpt; helper: Helper;
+export function createGamekeeper({ store, claude, openai, helper, context, emit }: {
+  store: Store; claude: Provider; openai: Provider; helper: Helper;
   context: Omit<ToolContext, 'confirm' | 'helper'>;
   emit: (event: GamekeeperEvent) => void;
 }): Gamekeeper {
@@ -64,16 +64,17 @@ export function createGamekeeper({ store, claude, chatgpt, helper, context, emit
     return decision === true;
   }
 
-  // Which provider answers: the chosen one, or the other when it is not ready or today's cap is spent.
+  // Which provider answers: the chosen one first, the other when it is not set up or is failing.
+  // Both are paid per use, so today's cap covers both together.
   function chooseProvider(): { name: GamekeeperProvider; provider: Provider } | { refusal: string } {
     const { provider, dailyCapEur } = settings();
-    const claudeOk = claude.state() !== 'not-set-up' && spentTodayEur() < dailyCapEur;
-    const chatgptOk = chatgpt.state() !== 'not-set-up';
-    if (provider === 'chatgpt' && chatgptOk) return { name: 'chatgpt', provider: chatgpt };
-    if (claudeOk) return { name: 'claude', provider: claude };
-    if (chatgptOk) return { name: 'chatgpt', provider: chatgpt };
-    if (claude.state() !== 'not-set-up') return { refusal: `Today's gamekeeper budget (€${dailyCapEur.toFixed(2)}) is spent. Plain commands like "start", "stop" or "cockpit" still work; the budget resets at midnight.` };
-    return { refusal: 'The gamekeeper has no model yet: add a Claude key or sign in with ChatGPT on the setup page. Plain commands like "start", "stop" or "cockpit" work already.' };
+    const providers = { claude, openai };
+    const order: GamekeeperProvider[] = provider === 'openai' ? ['openai', 'claude'] : ['claude', 'openai'];
+    const usable = order.filter(name => providers[name].state() !== 'not-set-up');
+    if (!usable.length) return { refusal: 'The gamekeeper has no model yet: add a Claude or OpenAI key on the setup page. Plain commands like "start", "stop" or "cockpit" work already.' };
+    if (spentTodayEur() >= dailyCapEur) return { refusal: `Today's AI budget (€${dailyCapEur.toFixed(2)}) is spent. Plain commands like "start", "stop" or "cockpit" still work; the budget resets at midnight.` };
+    const name = usable.find(item => providers[item].state() === 'ready') ?? usable[0];
+    return { name, provider: providers[name] };
   }
 
   function conversation(): Turn['history'] {
@@ -95,7 +96,7 @@ export function createGamekeeper({ store, claude, chatgpt, helper, context, emit
     if (local) {
       const text = 'describe' in local ? await context.describe() : local.reply;
       if (!('describe' in local)) for (const command of local.commands) context.apply(command);
-      const usage: CallUsage[] = [{ provider: 'local', model: 'none', layer: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 }];
+      const usage: CallUsage[] = [{ provider: 'local', model: 'none', layer: 0, purpose: 'chat', inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 }];
       record(usage);
       publish(entry('gamekeeper', text, { usage }));
       return;
@@ -116,8 +117,8 @@ export function createGamekeeper({ store, claude, chatgpt, helper, context, emit
     usage.push(...first.usage);
     let text = first.text;
     if (first.escalated !== undefined) {
-      // Check the cap again: the main model costs forty times more than the fast one.
-      if (choice.name === 'claude' && spentTodayEur() + usage.reduce((sum, call) => sum + call.costUsd, 0) * settings().eurPerUsd >= settings().dailyCapEur) {
+      // Check the cap again: the main model costs twenty to forty times more than the fast one.
+      if (spentTodayEur() + usage.reduce((sum, call) => sum + call.costUsd, 0) * settings().eurPerUsd >= settings().dailyCapEur) {
         text += `${text ? '\n' : ''}This needs the main model, but today's budget is spent.`;
       } else {
         onText(text ? '\n' : '');
@@ -128,7 +129,7 @@ export function createGamekeeper({ store, claude, chatgpt, helper, context, emit
     }
     record(usage);
     publish({ ...reply, at: new Date().toISOString(), text: text.trim() || 'Done.', usage });
-    if (spentTodayEur() >= settings().dailyCapEur && choice.name === 'claude') {
+    if (spentTodayEur() >= settings().dailyCapEur) {
       context.note('gamekeeper', `Gamekeeper: today's budget of €${settings().dailyCapEur.toFixed(2)} is spent`);
     }
   }
@@ -152,16 +153,15 @@ export function createGamekeeper({ store, claude, chatgpt, helper, context, emit
     clear: () => store.clearChat(),
     async status() {
       const current = settings();
-      const chat = store.get('chatgpt');
       return {
-        provider: current.provider, claude: claude.state(), chatgpt: chatgpt.state(),
+        provider: current.provider, claude: claude.state(), openai: openai.state(),
         helper: (await helper.available()) ? 'ready' : 'missing',
-        chatgptModels: chat?.models ?? [], models: current.provider === 'chatgpt' && chat ? { fast: chat.fast, main: chat.main } : { ...CLAUDE_MODELS },
+        models: { claude: { ...CLAUDE_MODELS }, openai: { ...OPENAI_MODELS } },
         dailyCapEur: current.dailyCapEur, eurPerUsd: current.eurPerUsd,
         today: totals(startOfDay()), week: totals(daysAgo(6)), month: totals(daysAgo(29)),
         byModel: store.usageByModel(daysAgo(29)),
-        keyEnding: store.get('anthropic')?.apiKey.slice(-4) ?? null,
-        chatgptLoginUrl: '/setup/chatgpt/login',
+        keyEndings: { claude: store.get('anthropic')?.apiKey.slice(-4) ?? null, openai: store.get('openai')?.apiKey.slice(-4) ?? null },
+        byPurpose: store.usageByPurpose(daysAgo(29)),
       };
     },
   };

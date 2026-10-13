@@ -1,16 +1,12 @@
 // The Pi's own database (SQLite in the data folder): family and game state that should survive a
 // restart, and the credentials set in the director's setup page. Values are JSON under a key.
 import Database from 'better-sqlite3';
-import type { ActivityEntry, ActivityKind, CallUsage, ChatEntry, GamekeeperProvider, Layer, UsageTotals } from '../../shared/protocol.ts';
+import type { ActivityEntry, ActivityKind, CallPurpose, CallUsage, ChatEntry, GamekeeperProvider, Layer, UsageTotals } from '../../shared/protocol.ts';
 
 export type ElevenLabsSettings = { apiKey: string; voiceId: string; model: string };
 export type SpotifySettings = { clientId: string; refreshToken: string | null; deviceName: string };
 export type GamekeeperSettings = { provider: GamekeeperProvider; dailyCapEur: number; eurPerUsd: number };
-// The ChatGPT plan link. `clientId` is issued on the first sign-in; `hostId` names this Pi to OpenAI.
-export type ChatgptSettings = {
-  hostId: string; clientId: string | null; refreshToken: string | null; accessToken: string | null; expiresAt: number;
-  models: string[]; fast: string; main: string;
-};
+
 // What each key holds. Adding a key here is the whole schema change.
 export type Stored = {
   'family': { game: string; names: string[]; voice: unknown; music: unknown };
@@ -19,7 +15,7 @@ export type Stored = {
   'music.assignments': Record<string, string>;
   'gamekeeper': GamekeeperSettings;
   'anthropic': { apiKey: string };
-  'chatgpt': ChatgptSettings;
+  'openai': { apiKey: string };
 };
 export type Store = {
   get: <K extends keyof Stored>(key: K) => Stored[K] | undefined;
@@ -32,6 +28,7 @@ export type Store = {
   recordUsage: (usage: CallUsage) => void;
   usageSince: (since: Date) => UsageTotals;
   usageByModel: (since: Date) => { model: string; calls: number; costUsd: number }[];
+  usageByPurpose: (since: Date) => { purpose: CallPurpose; calls: number; costUsd: number }[];
   // The gamekeeper chat, so it survives a reload and a restart.
   saveChat: (entry: ChatEntry) => void;
   chat: (limit: number) => ChatEntry[];
@@ -50,6 +47,10 @@ export function openStore(file: string): Store {
   db.exec(`CREATE TABLE IF NOT EXISTS ai_usage (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, provider TEXT NOT NULL, model TEXT NOT NULL,
     layer INTEGER NOT NULL, input_tokens INTEGER NOT NULL, output_tokens INTEGER NOT NULL, cache_read_tokens INTEGER NOT NULL,
     cache_write_tokens INTEGER NOT NULL, cost_usd REAL NOT NULL)`);
+  // Added with the storyteller; older databases gain the column with every earlier call counted as chat.
+  if (!db.prepare<[], { name: string }>('PRAGMA table_info(ai_usage)').all().some(column => column.name === 'purpose')) {
+    db.exec("ALTER TABLE ai_usage ADD COLUMN purpose TEXT NOT NULL DEFAULT 'chat'");
+  }
   db.exec('CREATE TABLE IF NOT EXISTS chat (n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, at TEXT NOT NULL, entry TEXT NOT NULL)');
   const read = db.prepare<[string], { value: string }>('SELECT value FROM state WHERE key = ?');
   const write = db.prepare('INSERT INTO state (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at');
@@ -57,8 +58,10 @@ export function openStore(file: string): Store {
   const append = db.prepare<[string, string, string]>('INSERT INTO activity (at, kind, message) VALUES (?, ?, ?)');
   const trim = db.prepare<[number]>('DELETE FROM activity WHERE id <= ?');
   const recent = db.prepare<[number], ActivityEntry>('SELECT id, at, kind, message FROM activity ORDER BY id DESC LIMIT ?');
-  const addUsage = db.prepare(`INSERT INTO ai_usage (at, provider, model, layer, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, cost_usd)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  const addUsage = db.prepare(`INSERT INTO ai_usage (at, provider, model, layer, purpose, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, cost_usd)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  const purposes = db.prepare<[string], { purpose: CallPurpose; calls: number; costUsd: number }>(
+    'SELECT purpose, COUNT(*) calls, SUM(cost_usd) costUsd FROM ai_usage WHERE at >= ? GROUP BY purpose ORDER BY purpose');
   type Totals = { calls: number; cost: number; input: number; output: number; cached: number };
   const totals = db.prepare<[string], Totals>(`SELECT COUNT(*) calls, COALESCE(SUM(cost_usd), 0) cost, COALESCE(SUM(input_tokens), 0) input,
     COALESCE(SUM(output_tokens), 0) output, COALESCE(SUM(cache_read_tokens), 0) cached FROM ai_usage WHERE at >= ?`);
@@ -83,7 +86,7 @@ export function openStore(file: string): Store {
     },
     activity: limit => recent.all(limit),
     recordUsage: usage => {
-      addUsage.run(new Date().toISOString(), usage.provider, usage.model, usage.layer, usage.inputTokens, usage.outputTokens,
+      addUsage.run(new Date().toISOString(), usage.provider, usage.model, usage.layer, usage.purpose, usage.inputTokens, usage.outputTokens,
         usage.cacheReadTokens, usage.cacheWriteTokens, usage.costUsd);
     },
     usageSince: since => {
@@ -93,6 +96,7 @@ export function openStore(file: string): Store {
       return { calls: row.calls, costUsd: row.cost, inputTokens: row.input, outputTokens: row.output, cacheReadTokens: row.cached, byLayer };
     },
     usageByModel: since => models.all(since.toISOString()),
+    usageByPurpose: since => purposes.all(since.toISOString()),
     saveChat: entry => { putChat.run(entry.id, entry.at, JSON.stringify(entry)); },
     chat: limit => readChat.all(limit).map(row => JSON.parse(row.entry) as ChatEntry),
     clearChat: () => { db.exec('DELETE FROM chat'); },

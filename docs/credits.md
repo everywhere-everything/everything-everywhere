@@ -68,7 +68,7 @@ Built into the Docker image for voice (downloads pinned and checked in `docker/D
 | whisper.cpp (ggml-org), speech recognition | v1.9.4 | MIT |
 | Whisper `ggml-base-q5_1` model (OpenAI Whisper, converted by ggerganov) | whisper.cpp models `5359861` | MIT |
 
-Services, not distributed: ElevenLabs (text to speech, fixed sentences only), Spotify Web API (music on the WiiM Pro), the Anthropic API (Claude) and OpenAI's Sign in with ChatGPT (the gamekeeper).
+Services, not distributed: ElevenLabs (text to speech, fixed sentences only), Spotify Web API (music on the WiiM Pro), the Anthropic API (Claude) and the OpenAI API (the gamekeeper).
 
 Runtime platform, not distributed by this repository: MicroPython on the Pico (MIT), OpenSSL for the home certificate, the `node:26.11.1-trixie-slim` image (Node.js, MIT; Debian packages under their own licences), Raspberry Pi OS, Chromium, labwc, kanshi, Docker (`docker.io`).
 
