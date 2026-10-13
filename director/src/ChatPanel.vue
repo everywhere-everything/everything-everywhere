@@ -3,6 +3,7 @@ import { computed, inject, nextTick, ref, watch } from 'vue';
 import type { Connection } from '../../shared/connection.ts';
 import type { CallUsage, ChatEntry, StoryMode } from '../../shared/protocol.ts';
 import PlanProposal from './PlanProposal.vue';
+import Dots from './Dots.vue';
 
 // The gamekeeper chat, beside the director. Every answer shows which layer and model handled it and what
 // it cost; the header shows today's spending against the daily cap.
@@ -59,7 +60,7 @@ const MODES: { mode: StoryMode; label: string }[] = [{ mode: 'on', label: 'Run' 
         <strong>Story</strong>
         <template v-if="story.chapter">: chapter {{ story.chapter.number }}, {{ story.chapter.title }}</template>
         <template v-else-if="story.mode === 'off'">: off. Run it to let the gamekeeper tell a story across the games.</template>
-        <span v-if="story.thinking" class="hint"> (writing…)</span>
+        <span v-if="story.thinking" class="hint"> writing <Dots label="Writing the next chapter" /></span>
       </p>
       <div class="levers" role="group" aria-label="Story">
         <button v-for="item in MODES" :key="item.mode" type="button" class="small" :aria-pressed="story.mode === item.mode" :disabled="link !== 'connected'"
@@ -78,7 +79,7 @@ const MODES: { mode: StoryMode; label: string }[] = [{ mode: 'on', label: 'Run' 
         <small v-if="entry.usage">{{ footnote(entry.usage) }}</small>
       </li>
       <li v-for="(text, id) in drafts" :key="id" class="gamekeeper streaming"><p>{{ text }}</p></li>
-      <li v-if="thinking && !Object.keys(drafts).length" class="gamekeeper streaming"><p>…</p></li>
+      <li v-if="thinking && !Object.keys(drafts).length" class="gamekeeper streaming"><Dots label="The gamekeeper is thinking" /></li>
     </ol>
     <PlanProposal />
     <form class="ask" @submit.prevent="ask">

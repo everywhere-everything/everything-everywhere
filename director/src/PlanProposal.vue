@@ -3,6 +3,7 @@ import { computed, inject } from 'vue';
 import type { Connection } from '../../shared/connection.ts';
 import { MODULES } from '../../shared/plans.ts';
 import { gameTitle } from '../../shared/worlds.ts';
+import Dots from './Dots.vue';
 
 // The gamekeeper's latest proposal for tonight, pinned in its chat until it is used.
 const { link, session, status, send } = inject<Connection>('connection')!;
@@ -13,7 +14,7 @@ const setting = (value: number | string[] | undefined) => (Array.isArray(value) 
 </script>
 
 <template>
-  <p v-if="designer?.thinking" class="hint">Designing a game for tonight…</p>
+  <p v-if="designer?.thinking" class="hint">Designing a game for tonight <Dots label="Designing" /></p>
   <p v-else-if="designer?.error" class="hint warn">{{ designer.error }}</p>
   <article v-if="proposal && designer?.last && !inUse" class="proposal">
     <h3>{{ proposal.title }} <small>· {{ gameTitle(session?.world, proposal.game) }}</small></h3>
