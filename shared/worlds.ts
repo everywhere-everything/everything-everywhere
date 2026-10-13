@@ -161,7 +161,7 @@ export const BUILT_IN_WORLDS: World[] = [
   {
     id: 'mossbeard-wood', name: 'Mossbeard Wood', theme: 'nature', motif: 'leaves', by: 'built-in',
     lore: 'An old wood with a hill in the middle, a stream, mossy stones and a treehouse village. Animals help out, the weather changes quickly, and fireflies come out at dusk.',
-    palette: { paper: '#eef1df', ink: '#22301f', accent: '#3d6f38', sky: '#a9cfe0' }, type: 'storybook', shape: 'wobbly',
+    palette: { paper: '#eef1df', ink: '#22301f', accent: '#3d6f38', sky: '#a9cfe0' }, type: 'rounded', shape: 'wobbly',
     words: {
       cockpit: { title: 'Balloon', craft: 'hot-air balloon', pilot: 'Pilot', repairer: 'Burner keeper', rings: 'clouds', station: 'treehouse' },
       firefly: { title: 'Firefly Jar', critters: 'fireflies', jar: 'jar' },

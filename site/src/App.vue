@@ -30,7 +30,7 @@ const the = (word: string) => (/^[A-Z]/.test(word) ? word : `the ${word.replace(
 const games = computed(() => {
   const { cockpit, firefly, platformer } = world.value.words;
   return [
-    { title: cockpit.title, text: `One player flies ${the(cockpit.craft)} through ${the(cockpit.rings)} to ${the(cockpit.station)}. The other repairs the engine from the back of the room, out of sight of the screen. They have to talk to get there.` },
+    { title: cockpit.title, text: `One player flies ${the(cockpit.craft)} through ${the(cockpit.rings)} to ${the(cockpit.station)}. The other repairs the engine from the back of the room, out of sight of the screen, and sometimes has to show a phone's camera an everyday object to fix it. The flight lasts two minutes and the score is the rings gathered. They have to talk to get there.` },
     { title: firefly.title, text: `Swing the controllers like nets to catch ${firefly.critters} in a shared ${firefly.jar.replace(/^the /i, '')}, while rain, a sleepy owl and colour challenges make it harder.` },
     { title: platformer.title, text: `Run and jump with characters the children drew themselves, collect ${platformer.gems} and reach ${the(platformer.flag)} together.` },
   ];
@@ -73,12 +73,13 @@ const KEEPERS = [
 
     <section>
       <h2><span>Everywhere</span> The room is the board.</h2>
-      <p>The TV supports the play; it does not hold it. The sofa becomes the bridge and the hallway the engine room. The repairer works behind the sofa, out of sight of the screen, and the pilot has to talk them through it. A phone's camera reads a real red cup as a new engine part. A button panel on a battery pack goes wherever the story needs it.</p>
+      <p>The TV shows the game, but the play happens all around the room. The sofa becomes the bridge and the hallway the engine room. The repairer works behind the sofa, out of sight of the screen, and the pilot has to talk them through it. A phone's camera recognises a real cup held up as a new engine part, and the picture never leaves the phone. A button panel on a battery pack goes wherever the story needs it.</p>
+      <p>Every round starts with a wake-up: a spark in the world's colour travels through the TV, the controllers, the phones, the button panels and the speaker. It doubles as a check that everything in the room is awake, and the children never have to wait for it.</p>
     </section>
 
     <section>
       <h2><span>All at once</span> One world, every game.</h2>
-      <p>The family keeps a shelf of worlds. Every game takes place in the active one, and every screen in the house wears it, down to what things are called. Here are the games in {{ world.name }}:</p>
+      <p>The family keeps a shelf of worlds. Every game takes place in the active one, and every screen in the house wears it, down to what things are called. The players' screens speak English or Dutch, as the family chooses. Here are the games in {{ world.name }}:</p>
       <ul class="games">
         <li v-for="game in games" :key="game.title">
           <h3>{{ game.title }}</h3>
@@ -88,7 +89,7 @@ const KEEPERS = [
     </section>
 
     <section>
-      <h2><span>Behind the curtain</span> A gamekeeper the children never see.</h2>
+      <h2><span>Behind the curtain</span> The gamekeeper is a few agents working together.</h2>
       <p>Children meet worlds and characters, not a chatbot. The parent talks to the gamekeeper from the director on a laptop; behind it, a few agents do the work.</p>
       <ul class="keepers">
         <li v-for="keeper in KEEPERS" :key="keeper.name"><strong>{{ keeper.name }}</strong> {{ keeper.text }}</li>
