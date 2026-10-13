@@ -14,6 +14,8 @@ export type ToolContext = {
   // Asks the parent in the chat; resolves false on no or after a while without an answer.
   confirm: (question: string) => Promise<boolean>;
   note: (kind: ActivityKind, message: string) => void;
+  // Asks the art director for a look and music from a brief; returns what it chose.
+  art: (brief: string) => Promise<string>;
 };
 
 type Schema = { type: 'object'; properties: Record<string, unknown>; required: string[]; additionalProperties: false };
@@ -103,6 +105,12 @@ export const TOOLS: ToolDef[] = [
       context.apply(input.action === 'pause' ? { type: 'music-pause' } : { type: 'music-play', uri: null });
       return `Music: ${input.action === 'pause' ? 'paused' : 'playing'}.`;
     },
+  },
+  {
+    name: 'art', layer: 1,
+    schema: { type: 'object', properties: { brief: { type: 'string', description: 'The mood, time of day, weather or music the parent asked for, in a sentence.' } }, required: ['brief'], additionalProperties: false },
+    description: 'Ask the art director to change the look on the TV (time of day, weather, light, a title card) and the music, from a short brief. Use "usual" in the brief to go back to the normal look.',
+    run: async (input, context) => context.art(String(input.brief ?? '').slice(0, 400)),
   },
   {
     name: ESCALATE, layer: 1,

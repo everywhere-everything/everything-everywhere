@@ -7,6 +7,7 @@ import { FIREFLY_COLOURS, GAMES, GAME_TITLES } from '../../../shared/protocol.ts
 import type { Store } from '../store.ts';
 import { pickProvider } from './budget.ts';
 import type { Provider } from './provider.ts';
+import type { ArtDirector } from './art.ts';
 
 export type StorySettings = {
   mode: StoryMode; character: string; setting: string; ages: string;
@@ -77,7 +78,7 @@ const CHAPTER_SCHEMA = {
     summary: { type: 'string', description: 'The story so far, in English, at most 150 words, including the chapter just finished.' },
     next: {
       type: 'object', additionalProperties: false,
-      required: ['game', 'title', 'goal', 'teaser', 'opening', 'finale', 'beats'],
+      required: ['game', 'title', 'goal', 'teaser', 'opening', 'finale', 'beats', 'artBrief'],
       properties: {
         game: { type: 'string', enum: [...GAMES] },
         title: { type: 'string', description: 'Chapter title, in Dutch.' },
@@ -86,6 +87,7 @@ const CHAPTER_SCHEMA = {
         opening: { type: 'string', description: 'Said when the round starts, in Dutch.' },
         finale: { type: 'string', description: 'Said when the players win the round, in Dutch.' },
         beats: { type: 'array', items: { type: 'string' }, description: 'Two to five story moments you plan for the round, in English, for yourself.' },
+        artBrief: { type: 'string', description: 'For the art director, in English, one or two sentences: the mood, time of day, weather and the feel of the music.' },
       },
     },
   },
@@ -104,6 +106,8 @@ function beatSchema(game: Game) {
 
 export type Storyteller = {
   status: () => StoryStatus;
+  // Whether the running chapter has its own music, so the game's usual playlist should stay quiet.
+  ownsMusic: () => boolean;
   sessionChanged: (before: Session, after: Session) => void;
   event: (game: Game, event: string, detail: string) => void;
   setMode: (mode: StoryMode) => void;
@@ -115,8 +119,11 @@ export type Storyteller = {
   stop: () => void;
 };
 
-export function createStoryteller({ store, providers, session, apply, speak, note, changed, now = Date.now }: {
+export function createStoryteller({ store, providers, session, apply, speak, note, changed, art, playMusic = () => {}, now = Date.now }: {
   store: Store; providers: { claude: Provider; openai: Provider };
+  // The art director, who turns each chapter's brief into a look and music.
+  art?: ArtDirector;
+  playMusic?: (uri: string, volume: number | null) => void;
   session: () => Session;
   apply: (command: Command) => void;
   // Plays a line on the TV in the narrator's voice.
@@ -176,13 +183,16 @@ The story so far: ${story.summary || '(the campaign is just starting)'}
 ${story.chapter ? `The chapter just finished: ${story.chapter.number}. "${story.chapter.title}" in ${story.chapter.game}: ${story.chapter.goal}` : 'There is no chapter yet.'}
 ${forGame ? `The next chapter must use the game: ${forGame}.` : 'Choose the game for the next chapter; vary the games over the campaign.'}${steeringText(story)}
 Write the updated summary and the next chapter.`;
-      const value = await ask(2, prompt, CHAPTER_SCHEMA, 'chapter') as { title: string; summary: string; next: Omit<Chapter, 'number'> } | undefined;
+      const value = await ask(2, prompt, CHAPTER_SCHEMA, 'chapter') as { title: string; summary: string; next: Omit<Chapter, 'number' | 'art'> } | undefined;
       if (!value?.next || !GAMES.includes(value.next.game)) return;
       const chapter: Chapter = {
         number: story.chapters + 1, game: forGame ?? value.next.game, title: value.next.title.slice(0, 80), goal: value.next.goal.slice(0, 200),
         teaser: value.next.teaser.slice(0, MAX_LINE), opening: value.next.opening.slice(0, MAX_LINE), finale: value.next.finale.slice(0, MAX_LINE),
         beats: value.next.beats.slice(0, 5).map(beat => beat.slice(0, 200)),
+        artBrief: String(value.next.artBrief ?? '').slice(0, 400), art: null,
       };
+      // The art director dresses the chapter before it reaches the TV.
+      if (art) chapter.art = (await art.direct({ game: chapter.game, brief: chapter.artBrief, title: chapter.title })) ?? null;
       update(() => ({ title: (value.title || story.title).slice(0, 80), summary: value.summary.slice(0, 1500), next: chapter, chapters: chapter.number, steering: [] }));
       note(`Storyteller wrote chapter ${chapter.number}: "${chapter.title}" (${GAME_TITLES[chapter.game]})`);
     } catch (error) {
@@ -193,6 +203,13 @@ Write the updated summary and the next chapter.`;
     }
   }
 
+  // The chapter's look goes on the TV and its music starts (on the WiiM, when Spotify is linked).
+  function dress(chapter: Chapter | null) {
+    if (!chapter?.art) return;
+    apply({ type: 'art-look', look: chapter.art.look });
+    if (chapter.art.playlist) playMusic(chapter.art.playlist.uri, chapter.art.volume);
+  }
+
   // Puts the written chapter on the TV: its game waits at the start screen while the teaser plays.
   // `wonRound` is the round just won; if a new round has started since, the chapter waits for later.
   function stageNext(wonRound?: number) {
@@ -201,6 +218,7 @@ Write the updated summary and the next chapter.`;
     if (story.mode !== 'on' || !story.next || (current.phase === 'playing' && current.round !== wonRound)) return;
     update(current => ({ chapter: current.next, next: null }));
     if (session().game !== story.next.game) apply({ type: 'select-game', game: story.next.game });
+    dress(story.next);
     say(story.next.teaser, true);
   }
 
@@ -238,6 +256,7 @@ Choose a short line (or "") and at most one move.`;
   }
 
   return {
+    ownsMusic: () => read().mode === 'on' && Boolean(read().chapter?.art?.playlist),
     status: () => {
       const story = read();
       return {
@@ -255,7 +274,7 @@ Choose a short line (or "") and at most one move.`;
         events = [];
         clearTimeout(pendingNext);
         const story = read();
-        if (story.next?.game === after.game) update(current => ({ chapter: current.next, next: null }));
+        if (story.next?.game === after.game) { update(current => ({ chapter: current.next, next: null })); dress(story.next); }
         const chapter = read().chapter;
         if (chapter?.game === after.game) say(chapter.opening, true);
         else void writeChapter(after.game).then(() => { stageNextForRound(); });
@@ -305,6 +324,7 @@ Choose a short line (or "") and at most one move.`;
     const story = read();
     if (story.next?.game === session().game) {
       update(current => ({ chapter: current.next, next: null }));
+      dress(story.next);
       say(story.next.opening, true);
     }
   }

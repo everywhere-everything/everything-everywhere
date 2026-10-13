@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { GAME_TITLES } from '../../shared/protocol.ts';
-import type { Command, StoryMode, StoryStatus } from '../../shared/protocol.ts';
+import type { Command, Look, StoryMode, StoryStatus } from '../../shared/protocol.ts';
 
 // The storyteller during play: run or pause it, see what it said and did, and steer it with a sentence.
-defineProps<{ story: StoryStatus; disabled: boolean }>();
+const props = defineProps<{ story: StoryStatus; look: Look; disabled: boolean }>();
 const emit = defineEmits<{ send: [command: Command] }>();
 const steer = ref('');
 const MODES: { mode: StoryMode; label: string }[] = [{ mode: 'on', label: 'Run' }, { mode: 'paused', label: 'Pause' }, { mode: 'off', label: 'Off' }];
@@ -13,6 +13,7 @@ function sendSteer() {
   emit('send', { type: 'story-steer', text: steer.value.trim() });
   steer.value = '';
 }
+const usual = computed(() => props.look.timeOfDay === 'usual' && props.look.weather === 'clear' && props.look.light === 'neutral' && !props.look.title);
 const time = (at: string) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 </script>
 
@@ -28,6 +29,15 @@ const time = (at: string) => new Date(at).toLocaleTimeString([], { hour: '2-digi
       {{ story.chapter.goal }}
     </p>
     <p v-else class="hint">{{ story.mode === 'on' ? 'Writing the first chapter…' : `${story.character} runs a campaign across the games. Press Run to begin.` }}</p>
+    <p class="art">
+      <strong>Art director:</strong>
+      {{ usual ? 'the usual look' : [look.timeOfDay, look.weather, look.light].join(' · ') + (look.title ? ` · “${look.title}”` : '') }}
+      <template v-if="story.chapter?.art">
+        <template v-if="story.chapter.art.playlist"> · music “{{ story.chapter.art.playlist.name }}”</template>
+        <span class="hint"> ({{ story.chapter.art.why }})</span>
+      </template>
+      <button v-if="!usual" type="button" class="small" :disabled="disabled" @click="emit('send', { type: 'art-reset' })">Usual look</button>
+    </p>
     <p v-if="story.thinking" class="hint">{{ story.character }} is thinking…</p>
     <form class="steer" @submit.prevent="sendSteer">
       <input v-model="steer" maxlength="200" placeholder="Steer the story: “make it calmer”, “a surprise for the pilot”…" :disabled="disabled">

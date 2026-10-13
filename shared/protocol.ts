@@ -51,10 +51,26 @@ export type VoiceSetting = { narrator: 'on' | 'off'; engine: VoiceEngine };
 // Whether a playlist starts on the WiiM when a game's round starts.
 export type MusicSetting = { auto: 'on' | 'off' };
 
+// The art director's look: drawn over each game's own picture-book scene, never replacing it.
+// `usual` / `clear` / `neutral` with no title is the game as it always looks.
+export const TIMES_OF_DAY = ['usual', 'day', 'dusk', 'night', 'dawn'] as const;
+export const WEATHERS = ['clear', 'mist', 'snow', 'stars', 'drizzle'] as const;
+export const LIGHTS = ['neutral', 'warm', 'cool'] as const;
+export type Look = {
+  timeOfDay: typeof TIMES_OF_DAY[number]; weather: typeof WEATHERS[number]; light: typeof LIGHTS[number];
+  // A chapter title card shown when the next round starts.
+  title: string | null;
+};
+export const USUAL_LOOK: Look = { timeOfDay: 'usual', weather: 'clear', light: 'neutral', title: null };
+// Firefly Jar's rain is a game lever, so its look never adds drizzle.
+export const LOOK_WEATHERS: Record<'platformer' | 'firefly' | 'cockpit', readonly Look['weather'][]> = {
+  platformer: WEATHERS, firefly: ['clear', 'mist', 'snow', 'stars'], cockpit: WEATHERS,
+};
+
 export type Phase = 'waiting' | 'playing';
 // `round` grows on every start, so the TV can tell a fresh start from a repeated state message.
 export type Session = { game: Game; phase: Phase; round: number; names: string[]; firefly: FireflyDirection; cockpit: CockpitDirection;
-  voice: VoiceSetting; music: MusicSetting;
+  voice: VoiceSetting; music: MusicSetting; look: Look;
 };
 
 // What the TV reports about itself, so the director can see the game without looking at the screen.
@@ -111,6 +127,9 @@ export type Command =
   | { type: 'story-setup'; character: string; setting: string; ages: string }
   | { type: 'story-new' }
   | { type: 'story-next' }
+  // The art director's look for the TV (validated like any command), or back to the game's usual look.
+  | { type: 'art-look'; look: Look }
+  | { type: 'art-reset' }
   // Gamekeeper setup. A null `apiKey` keeps the saved key.
   | { type: 'setup-gamekeeper'; provider: GamekeeperProvider; dailyCapEur: number; eurPerUsd: number }
   | { type: 'setup-anthropic'; apiKey: string }
@@ -160,7 +179,13 @@ export const GAME_EVENTS: Record<Game, readonly string[]> = {
   cockpit: ['fault', 'fixed', 'wrong', 'ring', 'missed', 'won'],
 };
 export type StoryMode = 'on' | 'paused' | 'off';
-export type Chapter = { number: number; game: Game; title: string; goal: string; teaser: string; opening: string; finale: string; beats: string[] };
+// What the art director decided for a chapter: the look, the playlist (by name, from the family's own) and why.
+export type ArtDirection = { look: Look; playlist: { name: string; uri: string } | null; volume: number | null; why: string };
+export type Chapter = {
+  number: number; game: Game; title: string; goal: string; teaser: string; opening: string; finale: string; beats: string[];
+  // The storyteller's brief for the art director, and what the art director made of it.
+  artBrief: string; art: ArtDirection | null;
+};
 export type StoryStatus = {
   mode: StoryMode; character: string; setting: string; ages: string; title: string; summary: string;
   chapter: Chapter | null; thinking: boolean;

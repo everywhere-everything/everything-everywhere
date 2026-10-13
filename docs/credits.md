@@ -32,6 +32,7 @@ Broader research leads for the platform as a whole are in [prior art](research/p
 - Stream Deck key icons are drawn pixel by pixel in `server/src/deck-icons.ts`, including the cockpit's seats, horn and rocket.
 - The cockpit's space scene, planets, asteroids, rings, spacecraft nose, dashboard cogs and gauge are drawn with Canvas in `examples/cockpit/src/render.ts`, with the shared picture-book helpers in `shared/ink.ts`. The phone app uses emoji from the phone's own font for its buttons.
 - Game scenery, characters other than the family's, the owl, fireflies and the jar are drawn with Canvas in each game's `render.ts`.
+- The art director's looks (time-of-day washes, mist, snow, stars, drizzle, title cards) are drawn in code in `shared/look.ts`; the art director only picks among them, and never makes images.
 - Sound effects and tunes are synthesised with Web Audio in each game's `sound.ts`; nothing is sampled.
 - The narrator's Dutch sentences (`shared/phrases.ts`) are written for Machine Room and spoken by ElevenLabs or Piper.
 - Text uses URW Gothic as installed on the Pi (Debian's URW base35 fonts), with system fallbacks. No font files are bundled.

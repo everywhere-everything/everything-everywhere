@@ -4,11 +4,13 @@ import { createStoryteller, moveCommand, storySystem, NEW_STORY, BEAT_AFTER_EVEN
 import { applyCommand, createSession } from '../src/session.ts';
 import { openStore, type Store } from '../src/store.ts';
 import type { JsonRequest, Provider } from '../src/gamekeeper/provider.ts';
-import type { Command, Session } from '../../shared/protocol.ts';
+import type { ArtDirection, Command, Session } from '../../shared/protocol.ts';
+import type { ArtDirector } from '../src/gamekeeper/art.ts';
+import { createArtDirector } from '../src/gamekeeper/art.ts';
 
 const CHAPTER = {
   title: 'De Sterrenreis', summary: 'The crew set off.',
-  next: { game: 'cockpit', title: 'Naar de Maan', goal: 'Vlieg door twaalf ringen.', teaser: 'Daar komt het ruimteschip!', opening: 'Motoren aan!', finale: 'Aangemeerd, geweldig!', beats: ['a fault halfway'] },
+  next: { game: 'cockpit', title: 'Naar de Maan', goal: 'Vlieg door twaalf ringen.', teaser: 'Daar komt het ruimteschip!', opening: 'Motoren aan!', finale: 'Aangemeerd, geweldig!', beats: ['a fault halfway'], artBrief: 'Night flight, starry, calm music.' },
 };
 
 // A pretend model that answers each JSON request in turn and records what it was asked.
@@ -25,19 +27,21 @@ function scripted(answers: unknown[]): Provider & { asked: JsonRequest[] } {
 const none: Provider = { state: () => 'not-set-up', turn: async () => { throw new Error('none'); }, json: async () => { throw new Error('none'); } };
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
-function setup(store: Store, claude: Provider, game: Session['game'] = 'cockpit') {
+function setup(store: Store, claude: Provider, game: Session['game'] = 'cockpit', art?: ArtDirector) {
   let session: Session = { ...createSession(), game };
   let clock = 1_000_000;
   const spoken: string[] = [];
   const applied: Command[] = [];
   const notes: string[] = [];
+  const music: [string, number | null][] = [];
   const teller = createStoryteller({
+    art, playMusic: (uri, volume) => music.push([uri, volume]),
     store, providers: { claude, openai: none }, session: () => session,
     apply: command => { applied.push(command); const before = session; session = applyCommand(session, command); teller.sessionChanged(before, session); },
     speak: text => spoken.push(text), note: message => notes.push(message), changed: () => {}, now: () => clock,
   });
   const start = () => { const before = session; session = applyCommand(session, { type: 'start' }); teller.sessionChanged(before, session); };
-  return { teller, spoken, applied, notes, start, advance: (ms: number) => { clock += ms; }, session: () => session };
+  return { teller, spoken, applied, notes, music, start, advance: (ms: number) => { clock += ms; }, session: () => session };
 }
 
 test('switching the storyteller on writes the first chapter and plays its teaser', async () => {
@@ -132,4 +136,36 @@ test('the storyteller is told to speak Dutch, avoid names and invent its own sto
   assert.match(system, /Dutch/);
   assert.match(system, /Never use, guess or ask for anyone's name/);
   assert.match(system, /never use characters, places or stories from existing books/);
+});
+
+test('each chapter is dressed by the art director: a look on the TV and the family\'s playlist', async () => {
+  const store = openStore(':memory:');
+  const direction: ArtDirection = {
+    look: { timeOfDay: 'night', weather: 'stars', light: 'cool', title: 'Naar de Maan' },
+    playlist: { name: 'Ruimte', uri: 'spotify:playlist:37i9dQZF1DX0XUsuxWHRQd' }, volume: 35, why: 'calm night flight',
+  };
+  const briefs: string[] = [];
+  const art: ArtDirector = { direct: async brief => { briefs.push(brief.brief); return direction; } };
+  const { teller, applied, music } = setup(store, scripted([CHAPTER]), 'cockpit', art);
+
+  teller.setMode('on');
+  await settle();
+
+  assert.deepEqual(briefs, ['Night flight, starry, calm music.']);
+  assert.deepEqual(applied.at(-1), { type: 'art-look', look: direction.look });
+  assert.deepEqual(music, [['spotify:playlist:37i9dQZF1DX0XUsuxWHRQd', 35]]);
+  assert.equal(teller.ownsMusic(), true);
+});
+
+test('the art director only chooses from the allowed looks and the family\'s own playlists', async () => {
+  const store = openStore(':memory:');
+  const model = scripted([{ timeOfDay: 'dusk', weather: 'drizzle', light: 'warm', title: 'Lichtjes in de tuin', playlist: 'Somebody else\'s', volume: 99, why: 'cosy' }]);
+  const art = createArtDirector({ store, providers: { claude: model, openai: none }, playlists: () => [{ name: 'Tuin', uri: 'spotify:playlist:37i9dQZF1DX0XUsuxWHRQd' }], note: () => {} });
+
+  const decision = await art.direct({ game: 'firefly', brief: 'A warm evening in the garden' });
+
+  assert.deepEqual(decision?.look, { timeOfDay: 'dusk', weather: 'clear', light: 'warm', title: 'Lichtjes in de tuin' });
+  assert.equal(decision?.playlist, null);
+  assert.equal(model.asked[0].layer, 1);
+  assert.deepEqual((model.asked[0].schema as { properties: { weather: { enum: string[] } } }).properties.weather.enum, ['clear', 'mist', 'snow', 'stars']);
 });

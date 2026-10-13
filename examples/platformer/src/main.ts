@@ -7,6 +7,7 @@ import { cues, SoundBoard } from './sound.js';
 import { DirectorLink } from '../../../shared/director-link.ts';
 import type { Session } from '../../../shared/protocol.ts';
 import { Narrator } from '../../../shared/narrator.ts';
+import { LookLayer } from '../../../shared/look.ts';
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = get<HTMLCanvasElement>('game');
@@ -32,11 +33,12 @@ const director = new DirectorLink('platformer');
 // The platformer has the family's own voice takes; the narrator here only speaks for the storyteller.
 const narrator = new Narrator(() => director.session);
 director.onNarrate = url => narrator.play(url);
+const look = new LookLayer();
 let startRequested = false;
 director.onSession = (session: Session) => {
   names = session.names;
   if (session.phase === 'waiting') startRequested = false;
-  if (session.phase === 'playing' && session.round !== round) { round = session.round; restart(); setPaused(false); }
+  if (session.phase === 'playing' && session.round !== round) { round = session.round; restart(); setPaused(false); look.roundStarted(performance.now()); }
 };
 director.connect();
 // The TV waits on a title screen until the director starts play, unless no session server is running.
@@ -202,6 +204,7 @@ function frame(time: number) {
     accumulator -= DT;
   }
   render(ctx!, world, names);
+  look.draw(ctx!, director.session?.look, time);
   updateUI(time);
   report(time);
   requestAnimationFrame(frame);

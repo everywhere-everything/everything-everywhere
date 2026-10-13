@@ -8,6 +8,7 @@ import { QUIET_OUTPUT } from '../../../shared/dualsense.ts';
 import { Narrator } from '../../../shared/narrator.ts';
 import { PushToTalk } from '../../../shared/push-to-talk.ts';
 import { showHearing } from '../../../shared/caption.ts';
+import { LookLayer } from '../../../shared/look.ts';
 import type { FireflyDirection, Session } from '../../../shared/protocol.ts';
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -18,6 +19,7 @@ const pads = new DualSenses();
 const director = new DirectorLink('firefly');
 const CALM: FireflyDirection = { rain: false, owl: false, only: null, releases: 0 };
 const narrator = new Narrator(() => director.session);
+const look = new LookLayer();
 const talk = new PushToTalk();
 talk.onChange = showHearing();
 let muteHeld = false;
@@ -54,6 +56,7 @@ director.onSession = (session: Session) => {
     accumulator = 0;
     sound.start();
     narrator.say('firefly-start');
+    look.roundStarted(performance.now());
   }
 };
 director.onNarrate = url => narrator.play(url);
@@ -200,6 +203,7 @@ function frame(time: number) {
   }
   feedback(time);
   render(ctx, world, direction(), names);
+  look.draw(ctx, director.session?.look, time);
   updateOverlay();
   updateDiagnostics();
   report(time);

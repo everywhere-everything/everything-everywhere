@@ -99,7 +99,7 @@ function start() {
         :disabled="link !== 'connected'"
         @send="send"
       />
-      <StoryPanel v-if="chatReady && report" :story="report.story" :disabled="link !== 'connected'" @send="send" />
+      <StoryPanel v-if="chatReady && report && session" :story="report.story" :look="session.look" :disabled="link !== 'connected'" @send="send" />
       <PhonePanel :phone-urls="phoneUrls" />
       <MusicPanel :status="report?.music" :disabled="link !== 'connected'" @send="send" />
       <StatusPanel :status="link === 'connected' ? report : undefined" />

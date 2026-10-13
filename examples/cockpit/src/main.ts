@@ -9,6 +9,7 @@ import { Narrator } from '../../../shared/narrator.ts';
 import { PushToTalk } from '../../../shared/push-to-talk.ts';
 import { showHearing } from '../../../shared/caption.ts';
 import { pilotSentence } from '../../../shared/phrases.ts';
+import { LookLayer } from '../../../shared/look.ts';
 import type { WorldEvent } from './world.ts';
 import { PART_COLOURS, SEATS } from '../../../shared/protocol.ts';
 import type { CockpitDirection, CockpitView, RepairAction, Session } from '../../../shared/protocol.ts';
@@ -21,6 +22,7 @@ const pads = new DualSenses();
 const director = new DirectorLink('cockpit');
 const CALM: CockpitDirection = { pilot: 'left', breaks: 0, fixes: 0 };
 const narrator = new Narrator(() => director.session);
+const look = new LookLayer();
 const talk = new PushToTalk();
 talk.onChange = showHearing();
 let muteHeld = false;
@@ -62,6 +64,7 @@ director.onSession = (session: Session) => {
     accumulator = 0;
     sound.start();
     narrator.say('cockpit-start');
+    look.roundStarted(performance.now());
   }
 };
 director.onNarrate = url => narrator.play(url);
@@ -243,6 +246,7 @@ function frame(time: number) {
   feedback(time);
   const seat = SEATS.indexOf(pilotSeat());
   render(ctx, world, { pilotName: names[seat] || `${pilotSeat()} seat`, hornUntil, now: time });
+  look.draw(ctx, director.session?.look, time);
   shareView(time);
   updateOverlay();
   updateDiagnostics();

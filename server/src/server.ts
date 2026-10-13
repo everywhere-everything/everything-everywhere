@@ -19,6 +19,7 @@ import { createGamekeeper, DEFAULT_SETTINGS, type Gamekeeper } from './gamekeepe
 import type { Provider } from './gamekeeper/provider.ts';
 import { createHelper, type Helper } from './helper.ts';
 import { createStoryteller, NEW_STORY, type Storyteller } from './gamekeeper/storyteller.ts';
+import { createArtDirector, type ArtDirector } from './gamekeeper/art.ts';
 import { startDeck, type Deck } from './deck.ts';
 import { DEFAULT_ELEVENLABS_MODEL, applyCommand, familyOf, parseCommand, restoreSession } from './session.ts';
 
@@ -302,10 +303,24 @@ export async function startServer({
     ];
     return lines.join('\n');
   }
+  const artDirector: ArtDirector | undefined = store && ai ? createArtDirector({
+    store, providers: { claude: ai.claude, openai: ai.openai }, playlists: () => music?.status().playlists ?? [],
+    note: message => note({ kind: 'gamekeeper', message }),
+  }) : undefined;
+  const playMusic = (uri: string, volume: number | null) => withMusic(async m => { await m.play(uri); if (volume !== null) await m.volume(volume); });
+  // The gamekeeper chat's way to the art director: a brief in, a look and music out.
+  async function directArt(brief: string): Promise<string> {
+    const decision = await artDirector?.direct({ game: session.game, brief });
+    if (!decision) return 'The art director is not available right now.';
+    apply({ type: 'art-look', look: decision.look });
+    if (decision.playlist) playMusic(decision.playlist.uri, decision.volume);
+    const { timeOfDay, weather, light, title } = decision.look;
+    return `Look: ${timeOfDay}, ${weather}, ${light}${title ? `, title "${title}"` : ''}. Music: ${decision.playlist?.name ?? 'unchanged'}. Why: ${decision.why}`;
+  }
   const gamekeeper: Gamekeeper | undefined = store && ai ? createGamekeeper({
     store, claude: ai.claude, openai: ai.openai, helper: ai.helper ?? createHelper(undefined),
     context: {
-      apply: command => apply(command), describe, activity: limit => store.activity(limit),
+      apply: command => apply(command), describe, activity: limit => store.activity(limit), art: directArt,
       note: (kind, message) => note({ kind, message }),
     },
     emit: event => broadcast(JSON.stringify({ type: 'gamekeeper', event } satisfies ServerMessage), watchers),
@@ -315,7 +330,7 @@ export async function startServer({
   let nextLine = 0;
   const storyteller: Storyteller | undefined = store && ai ? createStoryteller({
     store, providers: { claude: ai.claude, openai: ai.openai }, session: () => session,
-    apply: command => apply(command),
+    apply: command => apply(command), art: artDirector, playMusic,
     speak: text => {
       const id = String(++nextLine);
       storyLines.set(id, text);
@@ -422,7 +437,8 @@ export async function startServer({
         return withMusic(m => m.assign(command.game, command.uri));
       }
       case 'music-refresh': return withMusic(m => m.refresh('reload'));
-      case 'start': if (session.music.auto === 'on') withMusic(m => m.startRound(session.game)); break;
+      // A storyteller chapter with its own music keeps the game's usual playlist quiet.
+      case 'start': if (session.music.auto === 'on' && !storyteller?.ownsMusic()) withMusic(m => m.startRound(session.game)); break;
       case 'stop': if (session.music.auto === 'on' && session.phase === 'playing') withMusic(m => m.pause()); break;
       case 'setup-elevenlabs':
       case 'setup-elevenlabs-forget':

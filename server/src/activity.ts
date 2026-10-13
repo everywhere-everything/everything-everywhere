@@ -27,6 +27,11 @@ export function describeCommand(command: Command, before: Session, after: Sessio
     case 'setup-openai-forget': return { kind: 'setup', message: 'OpenAI API key forgotten' };
     case 'setup-gamekeeper': return { kind: 'setup', message: `AI: ${command.provider === 'claude' ? 'Claude' : 'OpenAI'} first, daily cap €${command.dailyCapEur.toFixed(2)}` };
     case 'gamekeeper-clear': return { kind: 'gamekeeper', message: 'Gamekeeper chat cleared' };
+    case 'art-look': {
+      const { timeOfDay, weather, light, title } = command.look;
+      return after !== before ? { kind: 'gamekeeper', message: `Look: ${timeOfDay}, ${weather}, ${light}${title ? `, title "${title}"` : ''}` } : undefined;
+    }
+    case 'art-reset': return after !== before ? { kind: 'gamekeeper', message: 'Look back to usual' } : undefined;
     case 'story-setup': return { kind: 'setup', message: `Storyteller: ${command.character}, for ${command.ages}` };
     default: return undefined;
   }

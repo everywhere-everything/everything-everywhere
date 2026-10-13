@@ -1,9 +1,10 @@
 # Gamekeeper
 
-Status: **first version, decided for the prototype** (decisions 56 to 58). Two AI roles share one set of keys and one budget:
+Status: **first version, decided for the prototype** (decisions 56 to 59). Three AI roles share one set of keys and one budget:
 
 - **The gamekeeper chat**: the parent's partner beside the director. It can look at and run the games, and look after the Pi.
 - **The storyteller**: a game master who runs one campaign across the games, during play, on its own while the parent steers (see below).
+- **The art director**: dresses each scene, directed by the storyteller or by the parent through the chat (see below).
 
 ## Keys
 
@@ -88,6 +89,23 @@ It is told to:
 - pull levers only when it makes the story better.
 
 Code: `server/src/gamekeeper/storyteller.ts`; the TV games report events with `director.event(...)` and play lines from the `narrate` message. Tests use a pretend model (`server/tests/storyteller.test.ts`). Nothing has run against a real model yet.
+
+## The art director
+
+The art director is responsible for how the games look and sound. It takes a short brief and decides:
+
+- **The look**, drawn over the game's own picture-book scene (`shared/look.ts`), never replacing it, so the children's drawings and the style stay:
+  - time of day: usual, day, dusk, night or dawn;
+  - weather: clear, mist, snow, stars or drizzle (Firefly Jar has no drizzle, because its rain is a game lever);
+  - light: neutral, warm or cool;
+  - a Dutch chapter title card, shown for six seconds when the round starts.
+- **The music**: one of the family's own Spotify playlists (or none) and a gentle volume, played on the WiiM.
+
+Who directs it:
+- **The storyteller**: every chapter it writes includes an art brief ("a calm night flight, starry, soft music"). The art director answers before the chapter reaches the TV, and its look and music arrive with the teaser. While that chapter runs, the game's usual playlist from the setup page stays quiet.
+- **The parent**: through the gamekeeper chat ("make it snowy and cosy"), using the `art` tool.
+
+It uses the fast model (Haiku 5.5 or GPT-6 Luna), one small JSON answer per brief, counted as "storyteller" in the usage table. Its answer is checked again on the Pi against the allowed looks and the family's playlist names. The director shows the current look and music with the art director's reason, and a **Usual look** button.
 
 ## Privacy
 

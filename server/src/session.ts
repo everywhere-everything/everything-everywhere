@@ -1,5 +1,5 @@
-import { FIREFLY_COLOURS, GAMES, GAME_EVENTS, MAX_MALFUNCTION, MAX_NAME_LENGTH, MAX_PLAYERS, PART_COLOURS, SEATS } from '../../shared/protocol.ts';
-import type { CockpitView, Command, RepairAction, Session, TvStatus } from '../../shared/protocol.ts';
+import { FIREFLY_COLOURS, GAMES, GAME_EVENTS, LIGHTS, MAX_MALFUNCTION, TIMES_OF_DAY, USUAL_LOOK, WEATHERS, MAX_NAME_LENGTH, MAX_PLAYERS, PART_COLOURS, SEATS } from '../../shared/protocol.ts';
+import type { CockpitView, Command, Look, RepairAction, Session, TvStatus } from '../../shared/protocol.ts';
 import { CLIENT_ID, DEFAULT_DEVICE, PLAYLIST_URI } from './spotify.ts';
 
 export const DEFAULT_ELEVENLABS_MODEL = 'eleven_multilingual_v2';
@@ -13,6 +13,7 @@ export function createSession(): Session {
     cockpit: { pilot: 'left', breaks: 0, fixes: 0 },
     voice: { narrator: 'on', engine: 'elevenlabs' },
     music: { auto: 'on' },
+    look: USUAL_LOOK,
   };
 }
 
@@ -95,7 +96,11 @@ export function parseCommand(raw: unknown): Command | undefined {
     const character = text(message.character, 60).trim(), setting = text(message.setting, 600).trim(), ages = text(message.ages, 40).trim();
     if (character && setting && ages) return { type: 'story-setup', character, setting, ages };
   }
-  if (message.type === 'story-new' || message.type === 'story-next') return { type: message.type };
+  if (message.type === 'story-new' || message.type === 'story-next' || message.type === 'art-reset') return { type: message.type };
+  if (message.type === 'art-look') {
+    const look = parseLook(message.look);
+    if (look) return { type: 'art-look', look };
+  }
   if (message.type === 'gamekeeper-ask' && typeof message.text === 'string' && message.text.trim()) {
     return { type: 'gamekeeper-ask', text: message.text.replace(/[\p{Cc}]+/gu, ' ').slice(0, 1500) };
   }
@@ -132,6 +137,16 @@ export function parseCommand(raw: unknown): Command | undefined {
 
 const record = (raw: unknown) => (typeof raw === 'object' && raw !== null ? raw as Record<string, unknown> : undefined);
 const fraction = (value: unknown) => Number.isFinite(value) ? Math.max(0, Math.min(1, value as number)) : undefined;
+
+export function parseLook(raw: unknown): Look | undefined {
+  const look = record(raw);
+  const timeOfDay = TIMES_OF_DAY.find(item => item === look?.timeOfDay);
+  const weather = WEATHERS.find(item => item === look?.weather);
+  const light = LIGHTS.find(item => item === look?.light);
+  if (!look || !timeOfDay || !weather || !light) return undefined;
+  const title = typeof look.title === 'string' ? text(look.title, 60).trim() : '';
+  return { timeOfDay, weather, light, title: title || null };
+}
 
 function parseRepairAction(raw: unknown): RepairAction | undefined {
   const action = record(raw);
@@ -222,6 +237,8 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'story-new':
     case 'story-next':
       return session;
+    case 'art-look': return { ...session, look: command.look };
+    case 'art-reset': return session.look === USUAL_LOOK ? session : { ...session, look: USUAL_LOOK };
     case 'voice-narrator': return session.voice.narrator === command.narrator ? session : { ...session, voice: { ...session.voice, narrator: command.narrator } };
     case 'voice-engine': return session.voice.engine === command.engine ? session : { ...session, voice: { ...session.voice, engine: command.engine } };
     case 'music-auto': return session.music.auto === command.auto ? session : { ...session, music: { auto: command.auto } };
