@@ -9,7 +9,8 @@ export const MAX_NAME_LENGTH = 16;
 export const GAMES = ['platformer', 'firefly', 'cockpit'] as const;
 export type Game = typeof GAMES[number];
 // Where the TV opens each game.
-export const GAME_PATHS: Record<Game, string> = { platformer: '/', firefly: '/firefly/', cockpit: '/cockpit/' };
+export const TV_PATH = '/tv';
+export const GAME_PATHS: Record<Game, string> = { platformer: '/tv/games/platformer/', firefly: '/tv/games/firefly/', cockpit: '/tv/games/cockpit/' };
 export const GAME_TITLES: Record<Game, string> = { platformer: 'Platformer', firefly: 'Firefly Jar', cockpit: 'Cockpit' };
 
 export const FIREFLY_COLOURS = ['gold', 'blue', 'pink', 'green'] as const;

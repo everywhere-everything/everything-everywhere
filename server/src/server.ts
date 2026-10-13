@@ -5,7 +5,7 @@ import { networkInterfaces, hostname } from 'node:os';
 import path from 'node:path';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { SOCKET_PATH } from '../../shared/protocol.ts';
+import { GAMES, GAME_PATHS, SOCKET_PATH, TV_PATH } from '../../shared/protocol.ts';
 import type { CockpitView, Command, MusicChoice, Seat, ServerMessage, Session, Status, TvStatus } from '../../shared/protocol.ts';
 import { readHealth } from './health.ts';
 import { mobileConfig } from './profile.ts';
@@ -48,14 +48,19 @@ const TYPES: Record<string, string> = {
   '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ogg': 'audio/ogg',
   '.ico': 'image/x-icon',
 };
-// Longest prefix first: the director lives under the game.
-const MOUNTS: [string, string][] = [['/director/', 'director'], ['/firefly/', 'firefly'], ['/cockpit/', 'cockpit'], ['/phone/', 'phone'], ['/', 'platformer']];
+// Where each built folder is served. The TV's games live under /tv/games/; /tv/ itself opens the chosen game.
+const MOUNTS: [string, string][] = [
+  ['/director/', 'director'], ['/phone/', 'phone'],
+  ...GAMES.map(game => [GAME_PATHS[game], game] as [string, string]),
+];
 const FOLDERS = new Set(MOUNTS.map(([prefix]) => prefix.slice(0, -1)).filter(Boolean));
 
 async function serveStatic(dist: string, request: IncomingMessage, response: ServerResponse) {
   const url = new URL(request.url ?? '/', 'http://localhost');
   if (FOLDERS.has(url.pathname)) return redirect(response, `${url.pathname}/`);
-  const [prefix, folder] = MOUNTS.find(([prefix]) => url.pathname.startsWith(prefix))!;
+  const mount = MOUNTS.find(([prefix]) => url.pathname.startsWith(prefix));
+  if (!mount) return send(response, 404, 'Not found');
+  const [prefix, folder] = mount;
   const root = path.resolve(dist, folder);
   let relative: string;
   try { relative = decodeURIComponent(url.pathname.slice(prefix.length)); } catch { return send(response, 400, 'Bad request'); }
@@ -102,8 +107,9 @@ async function readBody(request: IncomingMessage, limit: number): Promise<Buffer
   }
   return Buffer.concat(chunks);
 }
-function redirect(response: ServerResponse, location: string) {
-  response.writeHead(308, { ...HEADERS, Location: location });
+// Permanent unless it depends on the session, such as /tv opening the chosen game.
+function redirect(response: ServerResponse, location: string, kind: 'permanent' | 'for-now' = 'permanent') {
+  response.writeHead(kind === 'permanent' ? 308 : 307, { ...HEADERS, Location: location });
   response.end();
 }
 
@@ -218,6 +224,8 @@ export async function startServer({
       response.writeHead(200, { ...HEADERS, 'Content-Type': 'application/x-x509-ca-cert' });
       return response.end(request.method === 'HEAD' ? undefined : tls.ca);
     }
+    // The TV's address opens whichever game the director chose; the bare address is the TV too.
+    if (pathname === '/' || pathname === TV_PATH || pathname === `${TV_PATH}/`) return redirect(response, pathname === '/' ? `${TV_PATH}/` : GAME_PATHS[session.game], 'for-now');
     void serveStatic(dist, request, response);
   };
   const server = createServer(handle);

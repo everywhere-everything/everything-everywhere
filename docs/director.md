@@ -7,12 +7,12 @@ Status: **decided for the prototype** (decision 44). The first piece of the pare
 ```text
 laptop browser ── /director/ ─┐
                               ├─ Node server in Docker on the Pi (port 8080, host network)
-TV kiosk Chromium ── / ───────┘    holds the session: phase, round, names (memory only)
+TV kiosk Chromium ── /tv/ ────┘    holds the session: phase, round, names (memory only)
         ↕ WebSocket /socket, JSON messages from shared/protocol.ts
 ```
 
 - `shared/protocol.ts`: the session (`waiting` or `playing`, a `round` that grows on every start, four names) and the commands `start`, `stop` and `rename`.
-- `server/`: serves the built game at `/` and the director at `/director/`, keeps the session and sends it to every socket after each change. Commands are validated; names are cleaned to one printable line of at most 16 characters. Sockets from another site's page are refused (origin must match the host), so a web page a visitor opens cannot drive the TV.
+- `server/`: serves the TV at `/tv/` (which opens the chosen game at `/tv/games/<game>/`; `/` leads there too), the director at `/director/` and the phone app at `/phone/`, keeps the session and sends it to every socket after each change. Commands are validated; names are cleaned to one printable line of at most 16 characters. Sockets from another site's page are refused (origin must match the host), so a web page a visitor opens cannot drive the TV.
 - `director/`: Vue 3 + Vite page with four name fields, Start (Start again while playing) and Stop. It reconnects after the Pi restarts.
 - The TV (`examples/platformer/src/director.ts`) shows "Waiting for the director" with the director's address until a round starts, then restarts the level and shows the names above the characters. ✕, Options or Enter on the waiting screen asks the server to start, so play never depends on the laptop. Without a session server (a plain static preview) the game plays straight away.
 

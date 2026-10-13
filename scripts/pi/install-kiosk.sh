@@ -64,7 +64,7 @@ import urllib.request
 # The container can take a while after boot; the service restarts this script if it gives up.
 for attempt in range(300):
     try:
-        with urllib.request.urlopen('http://127.0.0.1:8080/index.html', timeout=1) as response:
+        with urllib.request.urlopen('http://127.0.0.1:8080/tv/games/platformer/index.html', timeout=1) as response:
             if response.status == 200:
                 break
     except OSError:
@@ -76,7 +76,7 @@ PY
 exec chromium --kiosk --no-first-run --no-default-browser-check \
   --disable-background-networking --disable-sync --password-store=basic \
   --autoplay-policy=no-user-gesture-required --disable-pinch \
-  --user-data-dir="$HOME/.local/state/machine-room/chromium" http://127.0.0.1:8080/
+  --user-data-dir="$HOME/.local/state/machine-room/chromium" http://127.0.0.1:8080/tv/
 BROWSER
 
 # Game sound belongs on the TV. USB devices outrank HDMI by default, so a plugged-in
