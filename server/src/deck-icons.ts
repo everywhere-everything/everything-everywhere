@@ -1,6 +1,6 @@
 // Stream Deck key images, drawn as RGB pixels so the server needs no image library.
 // Shapes are kept bold and wordless, in the picture-book palette, so children can read them.
-import type { FireflyColour, Game, Seat } from '../../shared/protocol.ts';
+import type { FireflyColour, Game, PartColour, Seat } from '../../shared/protocol.ts';
 
 export type Rgb = [number, number, number];
 export const PALETTE = {
@@ -18,6 +18,7 @@ export type Icon =
   | { kind: 'game'; next: Game }
   | { kind: 'swap'; pilot: Seat }
   | { kind: 'horn' }
+  | { kind: 'colour'; colour: PartColour }
   | { kind: 'release' }
   | { kind: 'rain'; on: boolean }
   | { kind: 'owl'; awake: boolean }
@@ -141,6 +142,18 @@ export function drawIcon(icon: Icon, size: number): Uint8Array {
         canvas.line(x, 0.5 - r, x + 0.04, 0.5, 0.035, PALETTE.paper);
         canvas.line(x + 0.04, 0.5, x, 0.5 + r, 0.035, PALETTE.paper);
       }
+      return canvas.pixels;
+    }
+    case 'colour': {
+      // A coloured engine cog to tighten: the same colours as the cockpit's parts.
+      const rgb: Record<PartColour, Rgb> = { red: [210, 73, 59], yellow: [242, 197, 61], green: [95, 160, 85], blue: [79, 134, 198] };
+      const canvas = new Canvas(size, PALETTE.ink);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        canvas.circle(0.5 + Math.cos(a) * 0.3, 0.5 + Math.sin(a) * 0.3, 0.09, rgb[icon.colour]);
+      }
+      canvas.circle(0.5, 0.5, 0.3, rgb[icon.colour]);
+      canvas.circle(0.5, 0.5, 0.11, PALETTE.paper);
       return canvas.pixels;
     }
     case 'release': {

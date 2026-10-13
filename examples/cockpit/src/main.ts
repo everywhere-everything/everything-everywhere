@@ -1,6 +1,7 @@
 import { createWorld, stepWorld, pauseWorld, restartWorld, closeness, DT, GOAL, type Inputs } from './world.ts';
 import { render } from './render.ts';
-import { joltFor, outputFor, pilotFrom, type Jolt } from './controls.ts';
+import { joltFor, outputFor, pilotFrom, repairFrom, type Jolt } from './controls.ts';
+import type { DualSenseState } from '../../../shared/dualsense.ts';
 import { CockpitSound } from './sound.ts';
 import { DirectorLink } from '../../../shared/director-link.ts';
 import { DualSenses } from '../../../shared/dualsense-hid.ts';
@@ -26,6 +27,13 @@ const look = new LookLayer();
 const talk = new PushToTalk();
 talk.onChange = showHearing();
 let muteHeld = false;
+// Other ways to fly and repair (docs/proposals/mix-and-match.md): a phone held as a yoke, any other gamepad,
+// and a second DualSense as the repairer's kit.
+let phoneSteer = { x: 0, y: 0, at: 0 };
+const PHONE_STEER_MS = 400;
+let repairPrevious: DualSenseState | undefined;
+let repairDial: number | null = null;
+const gamepadPrevious: boolean[] = [];
 let lastWrongSaid = 0;
 
 let world = createWorld(Date.now() >>> 0);
@@ -69,6 +77,7 @@ director.onSession = (session: Session) => {
 };
 director.onNarrate = url => narrator.play(url);
 director.onInput = input => {
+  if (input.kind === 'steer') phoneSteer = { x: input.x, y: input.y, at: performance.now() };
   if (input.kind === 'repair') actions.push(input.action);
   if (input.kind === 'horn') horn = true;
 };
@@ -112,15 +121,46 @@ function toggleDiagnostics() {
 // With two controllers, the first is the left seat's and the second the right's; with one, it always flies.
 const pilotPad = () => (pads.pads.length > 1 ? pads.pads[SEATS.indexOf(pilotSeat())] : pads.pads[0]);
 
+// A DualSense also shows up as an ordinary gamepad; only other makes count here.
+const otherGamepad = () => (navigator.getGamepads?.() ?? []).find(pad => pad && pad.mapping === 'standard' && !/dualsense|wireless controller|054c/i.test(pad.id)) ?? undefined;
+// Standard mapping: 0 bottom, 1 right, 2 left, 3 top; the colours of a common gamepad's buttons.
+const GAMEPAD_COLOURS = ['green', 'red', 'blue', 'yellow'] as const;
+
+// The other controller (when there are two) is the repairer's kit; any other gamepad is one too, while a DualSense flies.
+function repairInputs(): RepairAction[] {
+  const repairPad = pads.pads.length > 1 ? pads.pads.find(pad => pad !== pilotPad()) : undefined;
+  const found: RepairAction[] = [];
+  if (repairPad?.state) {
+    const { actions: fromPad, dial } = repairFrom(repairPad.state, repairPrevious, repairDial);
+    repairPrevious = repairPad.state;
+    repairDial = dial;
+    found.push(...fromPad);
+  }
+  const gamepad = otherGamepad();
+  if (gamepad && pads.pads.length > 0) {
+    GAMEPAD_COLOURS.forEach((colour, index) => {
+      const down = Boolean(gamepad.buttons[index]?.pressed);
+      if (down && !gamepadPrevious[index]) found.push({ kind: gamepad.buttons[5]?.pressed ? 'part' : 'tighten', colour });
+      gamepadPrevious[index] = down;
+    });
+  }
+  return found;
+}
+
 function gatherInputs(): Inputs {
   const pad = pilotPad();
-  const fromPad = pad?.state ? pilotFrom(pad.state) : { x: 0, y: 0 };
+  const gamepad = pads.pads.length === 0 ? otherGamepad() : undefined;
+  const dead = (value: number | undefined) => (Math.abs(value ?? 0) < 0.15 ? 0 : value ?? 0);
+  const phone = performance.now() - phoneSteer.at < PHONE_STEER_MS ? phoneSteer : { x: 0, y: 0 };
+  const fromPad = pad?.state ? pilotFrom(pad.state)
+    : gamepad ? { x: dead(gamepad.axes[0]), y: dead(gamepad.axes[1]) }
+    : phone;
   const axis = (minus: string[], plus: string[]) => (plus.some(k => keys.has(k)) ? 1 : 0) - (minus.some(k => keys.has(k)) ? 1 : 0);
   for (const each of pads.pads) if (each.state?.buttons.options && waiting()) startFromTv();
   listenWhileMuteHeld();
   const inputs: Inputs = {
     pilot: { x: fromPad.x || axis(['ArrowLeft', 'KeyA'], ['ArrowRight', 'KeyD']), y: fromPad.y || axis(['ArrowUp', 'KeyW'], ['ArrowDown', 'KeyS']) },
-    actions, horn,
+    actions: [...actions, ...repairInputs()], horn,
   };
   actions = [];
   horn = false;
@@ -157,7 +197,8 @@ function feedback(now: number) {
   jolt = joltFor(world.events, now, jolt);
   const pilot = pilotPad();
   for (const pad of pads.pads) {
-    const output = waiting() ? { ...QUIET_OUTPUT, lightbar: { r: 40, g: 40, b: 60 } } : outputFor(world, pad === pilot, now, jolt);
+    const role = pad === pilot ? 'pilot' : pads.pads.length > 1 ? 'repair' : 'resting';
+    const output = waiting() ? { ...QUIET_OUTPUT, lightbar: { r: 40, g: 40, b: 60 } } : outputFor(world, role, now, jolt);
     // The mute light glows steadily while the microphone listens.
     pad.set(talk.state === 'listening' ? { ...output, micLed: 'on' } : output);
   }

@@ -34,13 +34,23 @@ The repairer cannot see which part is broken: the Pico panel only shows that som
 
 A broken engine also slows the craft. Twelve rings bring it to the space station, where it docks. There is no crashing, no timer and no losing.
 
+## Any kit can play
+
+The cockpit casts its two roles onto whatever is there (`shared/binding.ts`, [mix and match](../proposals/mix-and-match.md)). The director's Cockpit panel shows the kit it found and offers a stand-in for the parent.
+
+| The pilot steers with | The repairer tightens and sets the pressure with | New parts are fitted with |
+| --- | --- | --- |
+| A DualSense (stick or d-pad); any other gamepad; a phone tilted like a yoke ("Steer by tilting" on the pilot's phone); the arrow keys | The Pico panel; the repairer's phone; a second DualSense (△ ○ ✕ □ for green, red, blue, yellow; L2 as the dial); the Stream Deck, which becomes four colour keys when nothing better is there; keys 1–4 and [ ] | The repairer's phone camera; a second DualSense (R1 + colour, on trust); the parent on the director ("New red part") |
+
+The smallest kit is the TV, the Pi, one keyboard and a parent.
+
 ## Devices and feedback
 
 | Device | Use |
 | --- | --- |
 | TV | Space with stars, a ringed planet, a planet below and drifting asteroids; golden rings to fly through; the spacecraft's red nose (sparks while malfunctioning); a metal dashboard (parts, gauge, warning lights, rings count, pilot's name); "TOOT!" |
 | DualSense (pilot's) | Stick flies. Light bar green when fine, amber while broken, flashing red while malfunctioning; rumble grumbles with the malfunction and thumps on a wrong repair; R2 shudders while malfunctioning; the mute light pulses while something is broken |
-| DualSense (other seat) | Dim and still. With one controller, it always flies |
+| DualSense (other seat) | The repair kit: shows the engine on its light bar, buzzes on a wrong repair, L2 has a little resistance as the dial. With one controller, it always flies |
 | Pilot phone | What is broken and what to tell the repairer, a warmer/colder bar for the pressure, Better/Worse buttons, horn |
 | Repairer phone | Four spanners, pressure dial, camera "fit a new part"; Better/Worse pop-ups; the screen shakes while malfunctioning |
 | Pico panel | Coloured buttons (tighten), NeoPixels (waiting, running, something broken, malfunction level, landed), optional vibration motor on a wrong repair |

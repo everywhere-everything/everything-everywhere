@@ -28,6 +28,7 @@ export const MANIFESTS: Record<DeviceKind, Manifest> = {
       { capability: 'steer2d', quality: 3, notes: 'stick, or tilt' }, { capability: 'press', quality: 3 },
       { capability: 'pick-colour', quality: 2, notes: 'face buttons: △ green, ○ red, ✕ blue, □ yellow' },
       { capability: 'dial', quality: 2, notes: 'L2 trigger' }, { capability: 'haptic', quality: 3 }, { capability: 'light', quality: 2 },
+      { capability: 'sense-colour', quality: 1, notes: 'hold R1 and press the colour: on trust' },
       { capability: 'listen', quality: 2, notes: 'built-in microphone, hold the mute button' },
     ],
   },

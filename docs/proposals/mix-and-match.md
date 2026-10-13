@@ -1,6 +1,6 @@
 # Mix and match: capabilities, inventory, bindings and a game designer
 
-Status: **proposed, steps 1 and 2 approved and in progress** (decision 61). Families and directors combine their own hardware, software, tools and living space. The platform's job is to make any combination playable, and richer the more it has. Only a Raspberry Pi and a TV are required (decision 55).
+Status: **steps 1 and 2 built; 3 and 4 proposed** (decision 61). Families and directors combine their own hardware, software, tools and living space. The platform's job is to make any combination playable, and richer the more it has. Only a Raspberry Pi and a TV are required (decision 55).
 
 ## The idea: games need capabilities, devices offer them
 

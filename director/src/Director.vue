@@ -95,6 +95,7 @@ function start() {
         v-if="session?.game === 'cockpit'"
         :direction="session.cockpit"
         :names="session.names"
+        :inventory="report?.inventory"
         :playing="playing"
         :disabled="link !== 'connected'"
         @send="send"

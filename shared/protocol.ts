@@ -32,6 +32,8 @@ export type Feeling = 'better' | 'worse';
 // Inputs the server passes on from phones and the panel to the TV, and from the pilot to the repairer.
 export type CockpitInput =
   | { kind: 'repair'; action: RepairAction }
+  // A phone held as a yoke: -1..1 each way.
+  | { kind: 'steer'; x: number; y: number }
   | { kind: 'feedback'; feeling: Feeling }
   | { kind: 'horn' };
 export type FaultKind = 'loose' | 'worn' | 'pressure';
@@ -99,6 +101,7 @@ export type Command =
   | { type: 'cockpit-repair'; action: RepairAction }
   | { type: 'cockpit-feedback'; feeling: Feeling }
   | { type: 'cockpit-horn' }
+  | { type: 'cockpit-steer'; x: number; y: number }
   | { type: 'cockpit-view'; view: CockpitView }
   | { type: 'voice-narrator'; narrator: 'on' | 'off' }
   | { type: 'voice-engine'; engine: VoiceEngine }

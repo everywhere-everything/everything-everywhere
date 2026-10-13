@@ -112,3 +112,9 @@ label.stacked textarea { font: inherit; border: 2px solid var(--ink); border-rad
 .kit .here { color: #4e7d3a; font-weight: bold; }
 .kit .away { color: var(--muted); }
 .place { display: flex; gap: 8px; margin: 6px 0; }
+.kit-list { grid-template-columns: auto 1fr; font-size: 14px; }
+.kit-list dd::before { content: none; }
+.kit-list .you { color: #8a5a10; }
+.kit-list .missing { color: var(--red); }
+details summary { cursor: pointer; font-weight: bold; margin: 8px 0; }
+.kit-list .optional { color: var(--muted); }

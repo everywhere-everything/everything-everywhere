@@ -56,6 +56,10 @@ export function parseCommand(raw: unknown): Command | undefined {
     const action = parseRepairAction(message.action);
     if (action) return { type: 'cockpit-repair', action };
   }
+  if (message.type === 'cockpit-steer' && Number.isFinite(message.x) && Number.isFinite(message.y)) {
+    const clamp = (value: number) => Math.round(Math.max(-1, Math.min(1, value)) * 100) / 100;
+    return { type: 'cockpit-steer', x: clamp(message.x as number), y: clamp(message.y as number) };
+  }
   if (message.type === 'cockpit-feedback' && (message.feeling === 'better' || message.feeling === 'worse')) {
     return { type: 'cockpit-feedback', feeling: message.feeling };
   }
@@ -231,6 +235,7 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'cockpit-repair':
     case 'cockpit-feedback':
     case 'cockpit-horn':
+    case 'cockpit-steer':
     case 'cockpit-view':
     case 'hello':
     case 'music-play':

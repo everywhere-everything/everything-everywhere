@@ -1,10 +1,41 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { MAX_MALFUNCTION } from '../../shared/protocol.ts';
 import type { CockpitView, Command } from '../../shared/protocol.ts';
 
 const props = defineProps<{ view: CockpitView | undefined; playing: boolean }>();
 const emit = defineEmits<{ send: [command: Command] }>();
+
+// Steering by tilting the phone like a yoke, for families without a controller. Sent about fifteen times a
+// second while on; the TV uses it when no controller or keyboard is steering.
+const tilting = ref(false);
+const secure = window.isSecureContext && typeof DeviceOrientationEvent !== 'undefined';
+let neutral: number | null = null;
+let steer = { x: 0, y: 0 };
+let timer: ReturnType<typeof setInterval> | undefined;
+const clamp = (value: number) => Math.max(-1, Math.min(1, value));
+function onTilt(event: DeviceOrientationEvent) {
+  // Sideways and forwards depend on how the phone is turned; landscape is the natural yoke.
+  const angle = screen.orientation?.angle ?? 0;
+  const [sideways, forwards] = angle === 90 ? [event.beta ?? 0, -(event.gamma ?? 0)] : angle === 270 ? [-(event.beta ?? 0), event.gamma ?? 0] : [event.gamma ?? 0, event.beta ?? 0];
+  neutral ??= forwards;
+  steer = { x: clamp(sideways / 25), y: clamp((forwards - neutral) / 25) };
+}
+async function startTilt() {
+  const permission = (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }).requestPermission;
+  if (permission && (await permission()) !== 'granted') return;
+  neutral = null;
+  window.addEventListener('deviceorientation', onTilt);
+  timer = setInterval(() => emit('send', { type: 'cockpit-steer', x: steer.x, y: steer.y }), 66);
+  tilting.value = true;
+}
+function stopTilt() {
+  window.removeEventListener('deviceorientation', onTilt);
+  clearInterval(timer);
+  tilting.value = false;
+}
+const relevel = () => { neutral = null; };
+onBeforeUnmount(stopTilt);
 
 // What the pilot should tell the repairer; the TV shows the same on the dashboard.
 const advice = computed(() => {
@@ -32,6 +63,13 @@ const advice = computed(() => {
     <div class="feedback">
       <button type="button" class="big better" :disabled="!playing" @click="emit('send', { type: 'cockpit-feedback', feeling: 'better' })">👍 Better!</button>
       <button type="button" class="big worse" :disabled="!playing" @click="emit('send', { type: 'cockpit-feedback', feeling: 'worse' })">👎 Worse!</button>
+    </div>
+    <div v-if="secure" class="feedback">
+      <button v-if="!tilting" type="button" class="big" :disabled="!playing" @click="startTilt">🛞 Steer by tilting</button>
+      <template v-else>
+        <button type="button" class="big" @click="stopTilt">Stop tilting</button>
+        <button type="button" class="big" @click="relevel">Level here</button>
+      </template>
     </div>
     <button type="button" class="horn" :disabled="!playing" @click="emit('send', { type: 'cockpit-horn' })">📯 Toot</button>
     <p class="score">◯ {{ view?.rings ?? 0 }} / {{ view?.goal ?? '…' }}</p>

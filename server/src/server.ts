@@ -21,6 +21,7 @@ import { createHelper, type Helper } from './helper.ts';
 import { createStoryteller, NEW_STORY, type Storyteller } from './gamekeeper/storyteller.ts';
 import { createArtDirector, type ArtDirector } from './gamekeeper/art.ts';
 import type { Connected, Inventory } from '../../shared/capabilities.ts';
+import { bindCockpit } from '../../shared/binding.ts';
 import { startDeck, type Deck } from './deck.ts';
 import { DEFAULT_ELEVENLABS_MODEL, applyCommand, familyOf, parseCommand, restoreSession } from './session.ts';
 
@@ -422,6 +423,7 @@ export async function startServer({
       case 'hello':
         if (from && !devices.has(from)) note({ kind: 'device', message: command.device === 'phone' ? `Phone joined (${command.seat} seat)` : 'Pico panel connected' });
         if (from) devices.set(from, command);
+        deck?.render();
         return;
       case 'activity-request':
         if (from && store) from.send(JSON.stringify({ type: 'activity', entries: store.activity(200), mode: 'all' } satisfies ServerMessage));
@@ -451,6 +453,7 @@ export async function startServer({
       case 'cockpit-repair': return relay({ kind: 'repair', action: command.action });
       case 'cockpit-feedback': return relay({ kind: 'feedback', feeling: command.feeling });
       case 'cockpit-horn': return relay({ kind: 'horn' });
+      case 'cockpit-steer': return relay({ kind: 'steer', x: command.x, y: command.y });
       case 'cockpit-view':
         view = command.view;
         broadcast(JSON.stringify({ type: 'cockpit-view', view } satisfies ServerMessage), client => devices.has(client));
@@ -488,7 +491,10 @@ export async function startServer({
     broadcast(message());
     deck?.render();
   }
-  deck = useDeck ? await startDeck({ session: () => session, apply, onChange: () => void status().then(text => broadcast(text, watchers)) }) : undefined;
+  // The deck turns into the repairer's colour panel when nothing better is here to pick colours with.
+  const deckIsColourPanel = () => bindCockpit(store?.get('inventory') ?? STARTING_INVENTORY, connected())
+    .some(item => item.role === 'repairer' && item.capability === 'pick-colour' && item.kind === 'stream-deck');
+  deck = useDeck ? await startDeck({ session: () => session, colourPanel: deckIsColourPanel, apply, onChange: () => void status().then(text => broadcast(text, watchers)) }) : undefined;
   // Health is read only while someone is watching.
   note({ kind: 'system', message: 'Server started' });
   const watcher = setInterval(() => { noticeChanges(); storyteller?.tick(); }, 5000);
@@ -518,6 +524,7 @@ export async function startServer({
       const known = devices.get(client);
       if (known) note({ kind: 'device', message: known.device === 'phone' ? `Phone left (${known.seat} seat)` : 'Pico panel disconnected' });
       devices.delete(client);
+      deck?.render();
     });
   });
   await new Promise<void>(resolve => server.listen(port, host, resolve));

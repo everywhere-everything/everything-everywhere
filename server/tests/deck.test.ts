@@ -78,3 +78,12 @@ test('the cockpit deck draws every key, and its game key returns to the platform
   assert.deepEqual(keys[2].command, { type: 'cockpit-horn' });
   assert.deepEqual(keys[5].command, { type: 'select-game', game: 'platformer' });
 });
+
+test('as the repairer\'s colour panel, the cockpit deck tightens parts in four colours', () => {
+  const cockpit = applyCommand(press(press(createSession(), 2), 5), { type: 'start' });
+
+  const keys = deckLayout(cockpit, 'colour-panel');
+
+  assert.deepEqual(keys.slice(0, 4).map(key => key.command), ['red', 'yellow', 'green', 'blue'].map(colour => ({ type: 'cockpit-repair', action: { kind: 'tighten', colour } })));
+  assert.deepEqual(keys.map(key => drawIcon(key.icon, 72).length), keys.map(() => 72 * 72 * 3));
+});
