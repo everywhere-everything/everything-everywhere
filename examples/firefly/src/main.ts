@@ -168,7 +168,7 @@ function updateOverlay() {
   if (!show) return;
   if (waiting()) {
     get('overlay-title').textContent = director.mode === 'connecting' ? '…' : t('tv.title.firefly');
-    get('overlay-message').textContent = t('tv.waiting.pressStart');
+    get('overlay-message').textContent = `${t('tv.firefly.goal')}\n\n${t('tv.waiting.pressStart')}`;
     get('continue').setAttribute('aria-label', 'Start');
   } else if (world.won) {
     get('overlay-title').textContent = t('tv.firefly.won');

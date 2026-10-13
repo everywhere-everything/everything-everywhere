@@ -65,6 +65,7 @@ const settle = () => emit('send', { type: 'cockpit-repair', action: { kind: 'dia
 <template>
   <section class="repair" :class="{ shaking }">
     <h1>{{ t('repair.title') }}</h1>
+    <p v-if="!playing" class="hint goal">{{ t('repair.goal') }}</p>
     <p v-if="feeling" class="said" :class="feeling" role="alert">{{ feeling === 'better' ? t('pilot.better') : t('pilot.worse') }}</p>
     <p v-else class="hint">{{ t('repair.hint', { pilot: words.pilot.toLowerCase() }) }}</p>
     <p class="mission" :class="view?.fault && view.state === 'flying' ? view.fault.kind : 'idle'">{{ job }}</p>

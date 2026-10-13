@@ -15,7 +15,7 @@ export function createSession(): Session {
   return {
     game: 'platformer', phase: 'waiting', round: 0, names: Array(MAX_PLAYERS).fill(''),
     firefly: { rain: false, owl: false, only: null, releases: 0 },
-    cockpit: { pilot: 'left', breaks: 0, fixes: 0 },
+    cockpit: { pilot: 'left', breaks: 0, fixes: 0, swaps: 0 },
     voice: { narrator: 'on', engine: 'elevenlabs' },
     language: DEFAULT_LANGUAGE,
     music: { auto: 'on' },
@@ -342,7 +342,8 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'voice-engine': return session.voice.engine === command.engine ? session : { ...session, voice: { ...session.voice, engine: command.engine } };
     case 'set-language': return session.language === command.language ? session : { ...session, language: command.language };
     case 'music-auto': return session.music.auto === command.auto ? session : { ...session, music: { auto: command.auto } };
-    case 'cockpit-swap': return { ...session, cockpit: { ...session.cockpit, pilot: session.cockpit.pilot === 'left' ? 'right' : 'left' } };
+    // The players swap seats in the room; the devices keep their jobs, so this only asks.
+    case 'cockpit-swap': return { ...session, cockpit: { ...session.cockpit, swaps: session.cockpit.swaps + 1 } };
     case 'cockpit-break': return { ...session, cockpit: { ...session.cockpit, breaks: session.cockpit.breaks + 1 } };
     case 'cockpit-fix': return { ...session, cockpit: { ...session.cockpit, fixes: session.cockpit.fixes + 1 } };
     // A new game starts at its own waiting screen, with the director's levers reset; names and settings stay.

@@ -15,7 +15,7 @@ button:focus-visible, canvas:focus-visible { outline: 3px dashed var(--red); out
 /* A thought cloud, as in the picture book that inspired the style. */
 .overlay { position: absolute; inset: 0; background: color-mix(in srgb, var(--paper) 55%, transparent); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; }
 .overlay > * { position: relative; }
-.overlay::before { content: ""; position: absolute; width: min(720px, 90vw); height: min(340px, 60vh); background: var(--paper); border: 3px solid var(--ink); border-radius: 48% 52% 45% 55% / 55% 48% 52% 45%; box-shadow: 0 0 0 10px color-mix(in srgb, var(--paper) 60%, transparent); }
+.overlay::before { content: ""; position: absolute; width: min(720px, 90vw); height: min(520px, 86vh); background: var(--paper); border: 3px solid var(--ink); border-radius: 48% 52% 45% 55% / 55% 48% 52% 45%; box-shadow: 0 0 0 10px color-mix(in srgb, var(--paper) 60%, transparent); }
 h2 { font-size: 40px; font-weight: bold; margin: 12px 0; }
 p { line-height: 1.5; }
 #overlay-message { white-space: pre-line; max-width: 600px; }

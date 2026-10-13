@@ -157,7 +157,7 @@ function updateUI(time: number) {
   if (waiting()) {
     get('overlay-kicker').textContent = '';
     get('overlay-title').textContent = director.mode === 'connecting' ? '…' : t('tv.platformer.waiting');
-    get('overlay-message').textContent = t('tv.platformer.pressX');
+    get('overlay-message').textContent = `${t('tv.platformer.goal')}\n\n${t('tv.platformer.pressX')}`;
     get('continue').textContent = '▶';
     get('continue').setAttribute('aria-label', t('tv.platformer.continue'));
   } else if (world.paused || world.won) {

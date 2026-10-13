@@ -60,6 +60,7 @@ const advice = computed(() => {
 <template>
   <section class="pilot">
     <h1>{{ t('pilot.title') }}</h1>
+    <p v-if="!playing" class="hint goal">{{ t('pilot.goal') }}</p>
     <div class="lights" :aria-label="t('pilot.malfunction', { level: view?.malfunction ?? 0, max: MAX_MALFUNCTION })">
       <span v-for="i in MAX_MALFUNCTION" :key="i" class="light" :class="{ on: (view?.malfunction ?? 0) >= i }" />
     </div>

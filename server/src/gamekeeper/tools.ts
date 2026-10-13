@@ -85,7 +85,7 @@ export const TOOLS: ToolDef[] = [
     run: async (_input, context) => { context.apply({ type: 'stop' }); return 'Round stopped.'; },
   },
   {
-    name: 'cockpit', layer: 1, schema: oneOf('action', ['swap', 'break', 'fix'] as const, 'swap pilots, break something now, or fix everything.'),
+    name: 'cockpit', layer: 1, schema: oneOf('action', ['swap', 'break', 'fix'] as const, 'ask the players to swap seats (they do it in the room), break something now, or fix everything.'),
     description: 'Cockpit levers: hand the controls to the other seat, break an engine part, or fix everything at once.',
     run: async (input, context) => {
       const action = pick(['swap', 'break', 'fix'] as const, input.action);

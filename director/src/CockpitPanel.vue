@@ -93,7 +93,7 @@ function turn(settle: boolean) {
       (the {{ direction.pilot }} seat). Player 1 sits on the left, player 2 on the right.
     </p>
     <div class="levers">
-      <button type="button" :disabled="disabled" @click="emit('send', { type: 'cockpit-swap' })">Swap {{ words.pilot.toLowerCase() }}s</button>
+      <button type="button" :disabled="disabled" @click="emit('send', { type: 'cockpit-swap' })">Ask them to swap seats</button>
       <button type="button" :disabled="disabled || !playing" @click="emit('send', { type: 'cockpit-break' })">Break something</button>
       <button type="button" :disabled="disabled || !playing" @click="emit('send', { type: 'cockpit-fix' })">Fix everything</button>
     </div>

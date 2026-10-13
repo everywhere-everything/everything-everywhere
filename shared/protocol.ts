@@ -30,7 +30,8 @@ export type PartColour = typeof PART_COLOURS[number];
 export const FETCH_OBJECTS = ['cup', 'bottle', 'book', 'teddy-bear', 'banana', 'apple', 'spoon', 'bowl', 'backpack', 'clock'] as const;
 export type FetchObject = typeof FETCH_OBJECTS[number];
 // `breaks` and `fixes` grow each time the director breaks something or fixes everything.
-export type CockpitDirection = { pilot: Seat; breaks: number; fixes: number };
+// `swaps` counts the director's asks for the players to swap seats: nothing changes on the devices, the TV only asks.
+export type CockpitDirection = { pilot: Seat; breaks: number; fixes: number; swaps: number };
 // What the repairer did: a press of a coloured button (the Pico panel or the phone), a new part
 // shown to the phone's camera, an object found and shown to it, or the phone's pressure dial (0..1).
 export type RepairAction =

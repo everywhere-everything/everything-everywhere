@@ -12,7 +12,6 @@ import { Narrator } from '../../../shared/narrator.ts';
 import { PushToTalk } from '../../../shared/push-to-talk.ts';
 import { showHearing } from '../../../shared/caption.ts';
 import { t, getLanguage } from '../../../shared/i18n.ts';
-import { pilotSentence } from '../../../shared/phrases.ts';
 import { LookLayer } from '../../../shared/look.ts';
 import type { WorldEvent } from './world.ts';
 import { PART_COLOURS, SEATS } from '../../../shared/protocol.ts';
@@ -25,7 +24,7 @@ const sound = new CockpitSound();
 const pads = new DualSenses();
 const director = new DirectorLink('cockpit');
 const preflight = new PreflightShow(director, () => pads.pads);
-const CALM: CockpitDirection = { pilot: 'left', breaks: 0, fixes: 0 };
+const CALM: CockpitDirection = { pilot: 'left', breaks: 0, fixes: 0, swaps: 0 };
 const narrator = new Narrator(() => director.session);
 const look = new LookLayer();
 const talk = new PushToTalk();
@@ -39,6 +38,8 @@ let repairPrevious: DualSenseState | undefined;
 let repairDial: number | null = null;
 const gamepadPrevious: boolean[] = [];
 // The latest repair attempt's outcome, shared with the phones so the repairer sees what each try did.
+let swapUntil = 0;
+const SWAP_NOTICE_MS = 9000;
 let repairSeq = 0;
 let repairOutcome: RepairOutcome | null = null;
 
@@ -87,11 +88,11 @@ function settingsFrom(session: Session): CockpitSettings {
 }
 
 director.onSession = (session: Session) => {
-  // A new pilot mid-flight is announced by name, which only the Pi's own voice may speak.
+  // The players swap seats in the room: the TV says so and shows it for a while, and nothing changes on the devices.
   const before = director.session;
-  if (before && session.phase === 'playing' && session.round === round && before.cockpit.pilot !== session.cockpit.pilot) {
-    const name = session.names[SEATS.indexOf(session.cockpit.pilot)];
-    if (name) narrator.sayText(pilotSentence(getLanguage(), name)); else narrator.say('cockpit-swap');
+  if (before && session.phase === 'playing' && session.round === round && session.cockpit.swaps > before.cockpit.swaps) {
+    narrator.say('cockpit-swap');
+    swapUntil = performance.now() + SWAP_NOTICE_MS;
   }
   names = session.names;
   if (session.phase === 'waiting') startRequested = false;
@@ -277,7 +278,7 @@ function updateOverlay() {
   if (!show) return;
   if (waiting()) {
     get('overlay-title').textContent = director.mode === 'connecting' ? '…' : t('tv.title.cockpit');
-    get('overlay-message').textContent = t('tv.waiting.pressStart');
+    get('overlay-message').textContent = `${t('tv.cockpit.goal')}\n\n${t('tv.waiting.pressStart')}`;
   } else if (world.flight === 'crashed') {
     get('overlay-title').textContent = t('tv.cockpit.crashed');
     get('overlay-message').textContent = t('tv.cockpit.crashedMessage', { rings: world.collected, best });
@@ -330,7 +331,7 @@ function frame(time: number) {
   }
   feedback(time);
   const seat = SEATS.indexOf(pilotSeat());
-  render(ctx, world, { pilotName: names[seat] || `${pilotSeat()} seat`, hornUntil, now: time, best, sky: director.session?.world.palette.sky ?? '#141a33', mission: missionText(world.fault) });
+  render(ctx, world, { pilotName: names[seat] || `${pilotSeat()} seat`, hornUntil, now: time, best, sky: director.session?.world.palette.sky ?? '#141a33', mission: missionText(world.fault), notice: time < swapUntil ? t('tv.cockpit.swap') : null });
   look.draw(ctx, director.session?.look, time);
   shareView(time);
   updateOverlay();

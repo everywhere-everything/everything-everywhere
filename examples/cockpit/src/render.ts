@@ -16,7 +16,7 @@ const VIEW = { height: 500, centreX: WIDTH / 2, centreY: 250, unitX: 520, unitY:
 const DASH = { top: VIEW.height };
 
 // What the game page adds on top of the world: names and passing moments.
-export type Overlay = { pilotName: string; hornUntil: number; now: number; best: number; sky: string; mission: string };
+export type Overlay = { pilotName: string; hornUntil: number; now: number; best: number; sky: string; mission: string; notice: string | null };
 
 // A hex colour moved towards white by `amount` (0..1), for the far end of the sky.
 export function lighten(hex: string, amount: number): string {
@@ -257,12 +257,12 @@ function drawDashboard(ctx: CanvasRenderingContext2D, world: World, overlay: Ove
 }
 
 // The mission label across the top of the window: a dot in the part's colour, then what the repairer must do.
-function drawMission(ctx: CanvasRenderingContext2D, world: World, text: string) {
-  const fault = world.fault;
+function drawMission(ctx: CanvasRenderingContext2D, world: World, text: string, notice: boolean) {
+  const fault = notice ? null : world.fault;
   const flash = !fault || Math.floor(world.tick / 30) % 2 === 0;
   ctx.save();
   ctx.font = `bold 30px ${FONT}`;
-  const title = t('mission.title');
+  const title = notice ? '' : t('mission.title');
   const width = Math.min(WIDTH - 120, ctx.measureText(text).width + ctx.measureText(title).width + 130);
   const x = (WIDTH - width) / 2, y = 26, height = 62;
   ctx.globalAlpha = 0.94;
@@ -285,6 +285,6 @@ export function render(ctx: CanvasRenderingContext2D, world: World, overlay: Ove
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
   drawView(ctx, world, overlay.sky);
-  if (world.flight === 'flying') drawMission(ctx, world, overlay.mission);
+  if (world.flight === 'flying') drawMission(ctx, world, overlay.notice ?? overlay.mission, overlay.notice !== null);
   drawDashboard(ctx, world, overlay);
 }

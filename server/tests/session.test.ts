@@ -94,14 +94,14 @@ test('unknown games and colours are ignored', () => {
   assert.deepEqual(parsed, [undefined, undefined, undefined]);
 });
 
-test('a new round resets the cockpit levers but keeps who is flying', () => {
+test('a new round resets the cockpit levers; asking to swap seats changes no device roles', () => {
   const session = [{ type: 'cockpit-swap' }, { type: 'cockpit-break' }, { type: 'cockpit-break' }, { type: 'cockpit-fix' }]
     .map(parseCommand).reduce((state, command) => applyCommand(state, command!), createSession());
 
   const restarted = applyCommand(session, { type: 'start' });
 
-  assert.deepEqual(session.cockpit, { pilot: 'right', breaks: 2, fixes: 1 });
-  assert.deepEqual(restarted.cockpit, { pilot: 'right', breaks: 0, fixes: 0 });
+  assert.deepEqual(session.cockpit, { pilot: 'left', breaks: 2, fixes: 1, swaps: 1 });
+  assert.deepEqual(restarted.cockpit, { pilot: 'left', breaks: 0, fixes: 0, swaps: 0 });
 });
 
 test('repair actions are checked before they reach the TV', () => {

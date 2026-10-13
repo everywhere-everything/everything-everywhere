@@ -53,7 +53,7 @@ const GAME_RULES = `The games on the TV:
 - firefly (Firefly Jar): the players swing motion controllers like nets to catch fireflies into a shared jar (20 fill it).
   Levers: release more fireflies; rain on/off (harder, slower); owl awake/asleep (while awake, any swing frees a firefly, so everyone freezes); a colour challenge (only one colour counts) or any colour.
 - cockpit: a spacecraft. One player flies through glowing rings (12 to dock at the space station) while the other repairs the engine in the back; the longer a fault is left open the harder the craft shakes and the less the stick can do, and hitting an asteroid ends the flight.
-  Levers: break an engine part, fix everything, swap pilots.`;
+  Levers: break an engine part, fix everything, ask the players to swap seats (they swap in the room; nothing changes on the devices).`;
 
 // The language the storyteller speaks, named for the model, and how it addresses players without names.
 export const SPOKEN: Record<Language, { name: string; everyone: string }> = {
