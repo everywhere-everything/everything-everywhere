@@ -12,7 +12,8 @@
     "dev": "yarn build && HOST=127.0.0.1 node dist/server/main.js",
     "deploy": "python3 scripts/pi/deploy.py",
     "test:deploy": "python3 -m unittest discover -s scripts/pi -p 'test_*.py'",
-    "test:pico": "python3 -m unittest discover -s pico -p 'test_*.py'"
+    "test:pico": "python3 -m unittest discover -s pico -p 'test_*.py'",
+    "test:art": "python3 -m unittest discover -s .agents/skills/nasa-public-domain -p 'test_*.py'"
   },
   "dependencies": {
     "@elgato-stream-deck/node": "7.8.0",

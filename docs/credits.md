@@ -27,6 +27,10 @@ Children are not named in this public file (see [ethics](ethics.md)).
 
 Broader research leads for the platform as a whole are in [prior art](research/prior-art.md).
 
+## Public-domain works
+
+None ship yet. Images found with the [NASA public-domain skill](../.agents/skills/nasa-public-domain/SKILL.md) are kept in the family's ignored art library, each with its rights record. Any that ship in a build or the repository get a row here: title, NASA id, link and credit line ("NASA" or "NASA/JPL-Caltech").
+
 ## Made in code
 
 - Stream Deck key icons are drawn pixel by pixel in `server/src/deck-icons.ts`, including the cockpit's seats, horn and rocket.
