@@ -8,6 +8,7 @@ import { MANIFESTS } from '../../../shared/capabilities.ts';
 import type { Connected, Inventory } from '../../../shared/capabilities.ts';
 import { bindCockpit } from '../../../shared/binding.ts';
 import { MODULES, checkPlan, type GamePlan } from '../../../shared/plans.ts';
+import { describeWorld, type World } from '../../../shared/worlds.ts';
 import type { Store } from '../store.ts';
 import { pickProvider } from './budget.ts';
 import type { Provider } from './provider.ts';
@@ -19,6 +20,7 @@ settings; you never invent new game rules or code. Design for the room as it is:
 and the devices actually here now (a plan the kit cannot play is a bad plan).
 - Make the room part of the game: use the family's named places in the setup checklist (where each player sits or stands, \
 what each place becomes in the story).
+- Everything happens in the family's world: use its names for things and places in the premise, the art brief and the checklist.
 - Write a short story premise for the storyteller and an art brief for the art director (mood, time of day, weather, music feel).
 - Keep it gentle and playful for young children, never scary; invent your own characters and places, never existing ones; never use names.
 - Explain your choice to the parent in two sentences.`;
@@ -51,8 +53,8 @@ export type Design = { plan: GamePlan; why: string };
 export type Designer = { design: (brief: string) => Promise<Design> };
 
 // What the designer is told about the family. Names are never included: only how many are playing.
-export function describeHome({ inventory, connected, players, ages, summary }: {
-  inventory: Inventory; connected: Connected; players: number; ages: string; summary: string;
+export function describeHome({ inventory, connected, players, ages, summary, world }: {
+  inventory: Inventory; connected: Connected; players: number; ages: string; summary: string; world: World;
 }): string {
   const devices = Object.entries(MANIFESTS).flatMap(([kind, manifest]) => {
     const owned = inventory.items.find(item => item.kind === kind);
@@ -73,7 +75,8 @@ ${places.join('\n') || '- none named'}
 With what is here now, the cockpit would cast as: ${cast}. A parent at the director can stand in for missing pieces.
 Games:
 ${modules.join('\n')}
-The story so far: ${summary || '(no campaign yet)'}`;
+The story so far: ${summary || '(no campaign yet)'}
+${describeWorld(world)}`;
 }
 
 export function createDesigner({ store, providers, home, note }: {

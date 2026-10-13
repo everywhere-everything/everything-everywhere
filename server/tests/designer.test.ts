@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createDesigner, describeHome, DESIGNER_SYSTEM } from '../src/gamekeeper/designer.ts';
 import { openStore } from '../src/store.ts';
 import type { JsonRequest, Provider } from '../src/gamekeeper/provider.ts';
+import { BUILT_IN_WORLDS } from '../../shared/worlds.ts';
 
 function scripted(answer: unknown): Provider & { asked: JsonRequest[] } {
   const asked: JsonRequest[] = [];
@@ -18,7 +19,7 @@ const none: Provider = { state: () => 'not-set-up', turn: async () => { throw ne
 
 const HOME = {
   inventory: { items: [{ kind: 'dualsense' as const, count: 2, note: '' }, { kind: 'keyboard' as const, count: 1, note: '' }], places: [{ name: 'Behind the sofa', note: 'quiet corner' }] },
-  connected: { tv: 1, pi: 1, dualsense: 2, parent: 1 }, players: 2, ages: '5 and 8', summary: 'The crew found a lost moon.',
+  connected: { tv: 1, pi: 1, dualsense: 2, parent: 1 }, players: 2, ages: '5 and 8', summary: 'The crew found a lost moon.', world: BUILT_IN_WORLDS[1],
 };
 const ANSWER = {
   game: 'cockpit', title: 'Rescue on the Moon', summary: 'A calm flight to a lost moon.',
@@ -34,6 +35,8 @@ test('the designer is told about devices, places, ages and the casting, but neve
   assert.match(home, /Behind the sofa: quiet corner/);
   assert.match(home, /the children are 5 and 8/);
   assert.match(home, /repairer pick-colour: dualsense/);
+  assert.match(home, /The world: Mossbeard Wood/);
+  assert.match(home, /cockpit is called "Balloon" here/);
   assert.match(DESIGNER_SYSTEM, /never use names/);
 });
 

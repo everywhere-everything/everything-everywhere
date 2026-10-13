@@ -19,6 +19,9 @@ export type ToolContext = {
   // Asks the game designer for a plan; returns its proposal. Using a plan switches the TV to it.
   design: (brief: string) => Promise<string>;
   usePlan: (id: string) => string;
+  // Asks the world builder for a world (or a change to the active one); going there switches every screen.
+  buildWorld: (brief: string, change: boolean) => Promise<string>;
+  goToWorld: (id: string) => string;
 };
 
 type Schema = { type: 'object'; properties: Record<string, unknown>; required: string[]; additionalProperties: false };
@@ -126,6 +129,24 @@ export const TOOLS: ToolDef[] = [
     schema: { type: 'object', properties: { id: { type: 'string', description: 'The plan id, as the designer or the plan list gave it.' } }, required: ['id'], additionalProperties: false },
     description: 'Use a game plan: the TV switches to its game and settings, and the storyteller and art director take it from there. Only when the parent has said to use it.',
     run: async (input, context) => context.usePlan(String(input.id ?? '')),
+  },
+  {
+    name: 'build_world', layer: 1,
+    schema: {
+      type: 'object', additionalProperties: false, required: ['brief', 'change'],
+      properties: {
+        brief: { type: 'string', description: 'What the family imagines, in their own words as far as possible (no names).' },
+        change: { type: 'boolean', description: 'true to change the active world, false for a new world.' },
+      },
+    },
+    description: 'Ask the world builder to make a world the games take place in (its look, what is true there, what things are called), or to change the active one. It goes on the shelf; the parent decides whether to go there.',
+    run: async (input, context) => context.buildWorld(String(input.brief ?? '').slice(0, 1200), input.change === true),
+  },
+  {
+    name: 'go_to_world', layer: 1,
+    schema: { type: 'object', additionalProperties: false, required: ['id'], properties: { id: { type: 'string', description: 'The world id, as the world builder or the shelf gave it.' } } },
+    description: 'Make a world from the shelf the active one: every game and screen takes it on. Only when the parent has said so.',
+    run: async (input, context) => context.goToWorld(String(input.id ?? '')),
   },
   {
     name: 'story', layer: 1,

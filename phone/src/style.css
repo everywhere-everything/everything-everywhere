@@ -23,7 +23,9 @@ button:focus-visible { outline: 3px dashed var(--accent); outline-offset: 2px; }
 .banner { margin: 0; padding: 8px 12px; background: var(--yellow); border: 2px solid var(--ink); border-radius: var(--radius-field); }
 .seats, .idle, .pilot, .repair, .camera { display: flex; flex-direction: column; gap: 16px; flex: 1; }
 .idle { justify-content: center; text-align: center; font-size: 22px; }
-.idle h1 { font-size: 80px; }
+.idle { position: relative; margin: -16px; padding: 16px; background: linear-gradient(to bottom, var(--sky), var(--paper)); }
+.idle > :not(.motif-sky) { position: relative; }
+.idle h1.world-name { font-size: 34px; }
 .hint { margin: 0; text-align: center; font-size: 18px; }
 footer { text-align: center; font-size: 15px; }
 

@@ -21,6 +21,7 @@ import { createHelper, type Helper } from './helper.ts';
 import { createStoryteller, NEW_STORY, type Storyteller } from './gamekeeper/storyteller.ts';
 import { createArtDirector, type ArtDirector } from './gamekeeper/art.ts';
 import { createDesigner, type Designer } from './gamekeeper/designer.ts';
+import { createWorldBuilder, type WorldBuilder } from './gamekeeper/builder.ts';
 import type { Connected, Inventory } from '../../shared/capabilities.ts';
 import { bindCockpit } from '../../shared/binding.ts';
 import { BUILT_IN_PLANS, checkPlan, type GamePlan } from '../../shared/plans.ts';
@@ -286,6 +287,7 @@ export async function startServer({
       plans: allPlans(),
       worlds: allWorlds().map(summary),
       designer: designerState,
+      builder: builderState,
       story: storyteller?.status() ?? {
         mode: 'off', character: NEW_STORY.character, setting: NEW_STORY.setting, ages: NEW_STORY.ages, title: '', summary: '',
         chapter: null, thinking: false, lines: [], moves: [], steering: [],
@@ -338,6 +340,7 @@ export async function startServer({
     const phones = [...devices.values()].flatMap(item => (item.device === 'phone' ? [`${item.seat} seat`] : []));
     const lines = [
       `Game: ${session.game}, round ${session.round}, ${session.phase}. Players with a name: ${named} of ${session.names.length}.`,
+      `World: ${session.world.name} (id ${session.world.id}, ${session.world.theme}). Other worlds on the shelf: ${allWorlds().filter(world => world.id !== session.world.id).map(world => `${world.name} (${world.id})`).join(', ')}.`,
       tv && age < TV_STALE_SECONDS
         ? `TV: ${tv.status.game}, ${tv.status.state}, ${tv.status.players} playing, ${tv.status.score}, ${tv.status.fps} fps, ${tv.status.controllers.length} controller(s), sound ${tv.status.sound}.`
         : 'TV: not responding.',
@@ -381,7 +384,7 @@ export async function startServer({
     home: () => ({
       inventory: store.get('inventory') ?? STARTING_INVENTORY, connected: connected(),
       players: session.names.filter(Boolean).length,
-      ages: storyteller?.status().ages ?? NEW_STORY.ages, summary: storyteller?.status().summary ?? '',
+      ages: storyteller?.status().ages ?? NEW_STORY.ages, summary: storyteller?.status().summary ?? '', world: session.world,
     }),
     note: message => note({ kind: 'gamekeeper', message }),
   }) : undefined;
@@ -404,11 +407,44 @@ export async function startServer({
       pushStatus();
     }
   }
+  const builder: WorldBuilder | undefined = store && ai ? createWorldBuilder({
+    store, providers: { claude: ai.claude, openai: ai.openai },
+    places: () => (store.get('inventory') ?? STARTING_INVENTORY).places,
+    ages: () => storyteller?.status().ages ?? NEW_STORY.ages,
+    note: message => note({ kind: 'gamekeeper', message }),
+  }) : undefined;
+  let builderState: Status['builder'] = { thinking: false, last: null, error: null };
+  // `change` starts from the active world instead of a blank one.
+  async function requestWorld(brief: string, change: boolean): Promise<string> {
+    if (!builder) return 'The world builder needs an AI key on the setup page.';
+    if (builderState.thinking) return 'The world builder is already making a world.';
+    builderState = { ...builderState, thinking: true, error: null };
+    pushStatus();
+    try {
+      const { world, why } = await builder.build(brief, change ? session.world : undefined);
+      builderState = { thinking: false, last: { worldId: world.id, name: world.name, why, at: new Date().toISOString() }, error: null };
+      return `Made the world "${world.name}" (id ${world.id}, ${world.theme}): ${world.lore} Why: ${why} It is on the shelf; the parent can go there from the Worlds page, or ask you to.`;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      builderState = { ...builderState, thinking: false, error: message };
+      note({ kind: 'gamekeeper', message: `World builder could not make a world: ${message}` });
+      return `The world builder could not make a world: ${message}`;
+    } finally {
+      pushStatus();
+    }
+  }
   const gamekeeper: Gamekeeper | undefined = store && ai ? createGamekeeper({
     store, claude: ai.claude, openai: ai.openai, helper: ai.helper ?? createHelper(undefined),
     context: {
       apply: command => apply(command), describe, activity: limit => store.activity(limit), art: directArt,
       design: requestDesign,
+      buildWorld: (brief, change) => requestWorld(brief, change),
+      goToWorld: id => {
+        const world = allWorlds().find(item => item.id === id);
+        if (!world) return `There is no world with id ${id}.`;
+        apply({ type: 'world-activate', id });
+        return `Every game and screen is now in "${world.name}".`;
+      },
       usePlan: id => {
         const plan = allPlans().find(item => item.id === id);
         if (!plan) return `There is no plan with id ${id}.`;
@@ -510,6 +546,7 @@ export async function startServer({
         return;
       }
       case 'design-request': return void requestDesign(command.brief);
+      case 'world-build': return void requestWorld(command.brief, command.change);
       case 'plan-save': {
         if (!store) return;
         const others = (store.get('plans') ?? []).filter(item => item.id !== command.plan.id);

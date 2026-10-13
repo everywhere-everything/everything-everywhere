@@ -162,6 +162,8 @@ export type Command =
   | { type: 'world-activate'; id: string }
   | { type: 'world-save'; world: World }
   | { type: 'world-delete'; id: string }
+  // Ask the world builder for a new world from what the family imagines, or a change to the active one.
+  | { type: 'world-build'; brief: string; change: boolean }
   // Set by the server after resolving a world by id; never accepted from a client.
   | { type: 'world-set'; world: World }
   // Gamekeeper setup. A null `apiKey` keeps the saved key.
@@ -273,6 +275,7 @@ export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: nu
   inventory: Inventory & { connected: Connected };
   plans: GamePlan[];
   worlds: WorldSummary[];
+  builder: { thinking: boolean; last: { worldId: string; name: string; why: string; at: string } | null; error: string | null };
   designer: { thinking: boolean; last: { planId: string; title: string; why: string; at: string } | null; error: string | null };
 };
 

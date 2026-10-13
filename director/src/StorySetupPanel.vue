@@ -29,7 +29,7 @@ function restart() {
       <fieldset :disabled="disabled">
         <label><span>Character</span><input v-model="character" maxlength="60" required></label>
         <label><span>Children's ages</span><input v-model="ages" maxlength="40" required></label>
-        <label class="stacked"><span>Setting</span><textarea v-model="setting" rows="3" maxlength="600" required /></label>
+        <label class="stacked"><span>Notes on the campaign (the world itself is on the Worlds page)</span><textarea v-model="setting" rows="3" maxlength="600" required /></label>
         <div class="levers">
           <button type="submit">Save</button>
           <button type="button" @click="restart">Start a new campaign</button>

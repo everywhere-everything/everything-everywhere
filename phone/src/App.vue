@@ -4,6 +4,7 @@ import { SEATS } from '../../shared/protocol.ts';
 import type { Feeling, Seat } from '../../shared/protocol.ts';
 import { useConnection } from '../../shared/connection.ts';
 import { WORD_SLOTS } from '../../shared/worlds.ts';
+import MotifSky from '../../shared/MotifSky.vue';
 import PilotScreen from './PilotScreen.vue';
 import RepairScreen from './RepairScreen.vue';
 
@@ -54,8 +55,8 @@ onInput(input => {
     </section>
 
     <section v-else-if="!inCockpit" class="idle">
-      <h1>{{ session?.world.emblem ?? '🚀' }}</h1>
-      <p v-if="session">{{ session.world.name }}</p>
+      <MotifSky v-if="session" :motif="session.world.motif" :ink="session.world.palette.ink" :accent="session.world.palette.accent" />
+      <h1 v-if="session" class="world-name">{{ session.world.name }}</h1>
       <p>Waiting for the {{ words.title }} game…</p>
     </section>
 

@@ -57,7 +57,7 @@ The **Setup** page (`/director/setup`, linked top right; the director stays one 
 
 The director has four pages in one single-page app, with a navigation bar in the world's header: **Director** (`/director/`), **Worlds** (`/director/worlds`), **Games** (`/director/games`, the game plans) and **Setup** (`/director/setup`).
 
-**Worlds** has its own page: the shelf of the family's worlds, the active one marked, and an editor for its name, kind, emblem, what is true there, four colours (checked for readability), letters, corners, the words each game uses and what the home's places are called there. Changes preview on the page while editing; built-in worlds are copied rather than changed. Every page wears the active world (decision 64).
+**Worlds** has its own page: the shelf of the family's worlds, the active one marked, and an editor for its name, kind, motif, what is true there, four colours (checked for readability), letters, corners, the words each game uses and what the home's places are called there. Changes preview on the page while editing; built-in worlds are copied rather than changed. Every page wears the active world (decision 64), with its motif drifting behind the header. With an AI key, the **World builder** turns a few sentences of what the children imagine into a new world, or changes the active one (decision 66).
 
 The database also keeps the chosen game, the active world, the player names and the voice and music settings, so they come back after a restart (the round itself starts again at the waiting screen).
 

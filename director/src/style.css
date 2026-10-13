@@ -142,10 +142,15 @@ details summary { cursor: pointer; font-weight: bold; margin: 8px 0; }
 .plan-editor .choices { margin: 8px 0; align-items: center; }
 .plan-pick select { flex: 1; }
 .proposal { border-top: 1.5px solid var(--line); margin-top: 10px; padding-top: 8px; } .proposal h3 small { color: var(--muted); font-weight: normal; }
-.world-band { display: flex; align-items: center; gap: 16px; margin: -24px calc(-1 * clamp(16px, 3vw, 40px)) 12px; padding: 18px clamp(16px, 3vw, 40px);
-  background: linear-gradient(to bottom, var(--sky), color-mix(in srgb, var(--sky) 40%, var(--paper))); border-bottom: 2.5px solid var(--ink); }
-.world-band > div { flex: 1; min-width: 0; }
-.world-band .emblem { font-size: 44px; line-height: 1; }
+.world-band { position: relative; overflow: hidden; display: flex; align-items: center; gap: 16px; margin: -24px calc(-1 * clamp(16px, 3vw, 40px)) 12px;
+  padding: 22px clamp(16px, 3vw, 40px);
+  background:
+    radial-gradient(ellipse 60% 140% at 85% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+    radial-gradient(ellipse 50% 120% at 10% 100%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%),
+    linear-gradient(to bottom, var(--sky), color-mix(in srgb, var(--sky) 45%, var(--paper)));
+  border-bottom: 2.5px solid var(--ink); }
+.world-band > :not(.motif-sky) { position: relative; }
+.world-band .world-title { flex: 1; min-width: 0; }
 .world-band h1 { margin: 0; }
 .world-band .world-name { margin: 2px 0 0; font-weight: bold; }
 .world-band .world-name small { font-weight: normal; color: var(--muted); }
@@ -153,7 +158,6 @@ details summary { cursor: pointer; font-weight: bold; margin: 8px 0; }
 .world-actions { margin-top: 12px; }
 .world-editor { margin-top: 14px; max-width: 720px; }
 .world-editor .colour-pick input { width: 44px; height: 32px; padding: 0; flex: none; }
-.world-editor .emblem-input { max-width: 5em; font-size: 22px; }
 .top-nav { display: flex; flex-wrap: wrap; gap: 6px; }
 .top-nav a { font-weight: bold; color: var(--ink); text-decoration: none; padding: 6px 14px; border: 2.5px solid transparent; border-radius: var(--radius-button); }
 .top-nav a:hover { border-color: var(--ink); }
@@ -190,3 +194,5 @@ details summary { cursor: pointer; font-weight: bold; margin: 8px 0; }
 .markdown pre { overflow-x: auto; padding: 8px 10px; border-radius: var(--radius-field); background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .markdown pre code { padding: 0; background: none; }
 .markdown a { color: inherit; }
+.builder { grid-column: 1 / -1; }
+.builder textarea { width: 100%; }

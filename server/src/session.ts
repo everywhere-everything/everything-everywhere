@@ -130,6 +130,9 @@ export function parseCommand(raw: unknown): Command | undefined {
   if ((message.type === 'world-activate' || message.type === 'world-delete') && typeof message.id === 'string' && /^[a-z0-9-]{1,60}$/.test(message.id)) {
     return { type: message.type, id: message.id };
   }
+  if (message.type === 'world-build' && typeof message.brief === 'string' && message.brief.trim()) {
+    return { type: 'world-build', brief: text(message.brief, 1200).trim(), change: message.change === true };
+  }
   if (message.type === 'world-save') {
     const world = checkWorld(message.world);
     if (world && world.by !== 'built-in') return { type: 'world-save', world };
@@ -308,6 +311,7 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'plan-clear': return session.plan ? { ...session, plan: null } : session;
     case 'plan-set': return { ...session, plan: command.plan };
     case 'world-activate':
+    case 'world-build':
     case 'world-save':
     case 'world-delete':
       return session;

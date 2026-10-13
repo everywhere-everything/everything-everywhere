@@ -15,7 +15,7 @@ test('every built-in world passes its own check unchanged and is readable', () =
 
 test('an unreadable world falls back to readable colours and the usual words', () => {
   const raw = {
-    id: 'fog', name: 'Fog Land', by: 'builder', emblem: 'not a picture', type: 'comic-sans', shape: 'star',
+    id: 'fog', name: 'Fog Land', by: 'builder', motif: 'fireworks', type: 'comic-sans', shape: 'star',
     palette: { paper: '#777777', ink: '#787878', accent: 'red', sky: '#777777' },
     words: { cockpit: { title: 'Fog Boat', rings: '' }, chess: { title: 'Chess' } },
     places: [{ place: 'Sofa', as: 'The Harbour' }, { place: 'Hall' }],
@@ -26,7 +26,7 @@ test('an unreadable world falls back to readable colours and the usual words', (
   assert.equal(world?.palette.paper, BUILT_IN_WORLDS[0].palette.paper);
   assert.equal(world?.palette.ink, BUILT_IN_WORLDS[0].palette.ink);
   assert.equal(world?.palette.accent, BUILT_IN_WORLDS[0].palette.accent);
-  assert.equal(world?.emblem, BUILT_IN_WORLDS[0].emblem);
+  assert.equal(world?.motif, BUILT_IN_WORLDS[0].motif);
   assert.equal(world?.type, BUILT_IN_WORLDS[0].type);
   assert.equal(world?.words.cockpit.title, 'Fog Boat');
   assert.equal(world?.words.cockpit.rings, WORD_SLOTS.cockpit.rings);

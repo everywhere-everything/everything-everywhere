@@ -8,6 +8,7 @@ import type { Store } from '../store.ts';
 import { pickProvider } from './budget.ts';
 import type { Provider } from './provider.ts';
 import type { ArtDirector } from './art.ts';
+import { DEFAULT_WORLD, describeWorld, type World } from '../../../shared/worlds.ts';
 
 export type StorySettings = {
   mode: StoryMode; character: string; setting: string; ages: string;
@@ -54,10 +55,13 @@ const GAME_RULES = `The games on the TV:
   Levers: break an engine part, fix everything, swap pilots.`;
 
 // Fixed for a campaign (it changes only when the parent edits the character, setting or ages), so it caches.
-export function storySystem(story: Pick<StorySettings, 'character' | 'setting' | 'ages'>): string {
+export function storySystem(story: Pick<StorySettings, 'character' | 'setting' | 'ages'>, world: World = DEFAULT_WORLD): string {
   return `You are ${story.character}, the storyteller and game master of the Machine Room: a family game room where \
 children play games on the TV together, with a parent nearby. You run one long campaign that ties the games into a story, \
-chapter by chapter. Setting: ${story.setting} The children are ${story.ages}.
+chapter by chapter. Every game takes place in the family's world, so the whole story does too.
+${describeWorld(world)}
+Use the world's names for things (in Dutch when you speak), and its places in the home where they fit.
+The parent's notes on the campaign: ${story.setting} The children are ${story.ages}.
 
 ${GAME_RULES}
 
@@ -166,7 +170,7 @@ export function createStoryteller({ store, providers, session, apply, speak, not
       }
       return undefined;
     }
-    const result = await pick.provider.json({ layer, system: storySystem(read()), prompt, schema, name, purpose: 'story' });
+    const result = await pick.provider.json({ layer, system: storySystem(read(), session().world), prompt, schema, name, purpose: 'story' });
     for (const call of result.usage) store.recordUsage(call);
     return result.value;
   }

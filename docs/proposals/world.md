@@ -1,6 +1,6 @@
 # The family's world
 
-Status: **step 1 built** (decision 64). Raised 2026-10-13.
+Status: **steps 1 and 2 built** (decisions 64 and 66). Raised 2026-10-13.
 
 The user: every game is set in a world, partly built by the family, and all games take place in that world, consistent with its theme (bright and colourful, nature, space or danger are examples, not a fixed list). The world works through into the UI of everything, including the director.
 
@@ -44,5 +44,5 @@ A **theme kit** is hand-made, in code, and fixed: what each game draws in that t
 ## Steps
 
 1. **Built.** World data and the shelf in the database, a Worlds panel on the setup page, the world's colours, letters, corners, emblem and words on the director, setup page and phone.
-2. The world builder agent (a brief from the family, out comes a checked world), and the world in the storyteller's, designer's and art director's prompts.
+2. **Built.** The world builder agent (a brief from the family, out comes a checked world), and the world in the storyteller's, designer's and art director's prompts. Each world has a motif drawn behind page headers.
 3. Scenes from data: a parts kit the games draw, starting with the space cockpit, then Firefly Jar and the platformer; the builder composes scenes from it. The Stream Deck and the Pico's idle lights take the world's colours.

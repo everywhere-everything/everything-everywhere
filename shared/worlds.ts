@@ -4,6 +4,7 @@
 // The four game colours (red, yellow, green, blue parts; the fireflies' colours) are not part of a world:
 // they match real buttons, lights and objects, so they stay the same everywhere.
 import type { Game } from './protocol.ts';
+import { MOTIFS, type Motif } from './motif.ts';
 
 export const TYPES = ['rounded', 'storybook', 'sturdy', 'typewriter'] as const;
 export type Type = typeof TYPES[number];
@@ -40,14 +41,15 @@ export type World = {
   theme: string;
   // What is true here, in a few sentences, for the storyteller, designer and art director.
   lore: string;
-  emblem: string;
+  // What drifts through its sky, on page headers and screens.
+  motif: Motif;
   palette: Palette; type: Type; shape: Shape;
   words: Words;
   // The family's real places as they are known in this world: the sofa is the Bridge.
   places: { place: string; as: string }[];
   by: 'built-in' | 'parent' | 'builder';
 };
-export type WorldSummary = Pick<World, 'id' | 'name' | 'theme' | 'emblem' | 'by'>;
+export type WorldSummary = Pick<World, 'id' | 'name' | 'theme' | 'motif' | 'by'>;
 
 const HEX = /^#[0-9a-f]{6}$/i;
 function luminance(hex: string): number {
@@ -66,12 +68,6 @@ export function contrast(a: string, b: string): number {
 export const MIN_CONTRAST = 4.5;
 
 const text = (value: unknown, max: number) => (typeof value === 'string' ? value.replace(/[\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
-// One or two pictures, such as 🚀 or 🌳, and nothing else.
-function emblem(value: unknown, fallback: string): string {
-  const graphemes = [...new Intl.Segmenter().segment(text(value, 24))].map(item => item.segment);
-  return graphemes.length >= 1 && graphemes.length <= 2 && graphemes.every(item => /\p{Extended_Pictographic}/u.test(item)) ? graphemes.join('') : fallback;
-}
-
 // Checks a world from anywhere (the setup page, the world builder, the database). Unreadable colour pairs
 // fall back to the base world's, unknown fonts and shapes to its own, and missing words to the usual ones.
 export function checkWorld(raw: unknown, base: World = BUILT_IN_WORLDS[0]): World | undefined {
@@ -103,7 +99,7 @@ export function checkWorld(raw: unknown, base: World = BUILT_IN_WORLDS[0]): Worl
     id, name,
     theme: text(world.theme, 60) || base.theme,
     lore: text(world.lore, 600),
-    emblem: emblem(world.emblem, base.emblem),
+    motif: MOTIFS.find(item => item === world.motif) ?? base.motif,
     palette,
     type: TYPES.find(item => item === world.type) ?? base.type,
     shape: SHAPES.find(item => item === world.shape) ?? base.shape,
@@ -115,7 +111,17 @@ export function checkWorld(raw: unknown, base: World = BUILT_IN_WORLDS[0]): Worl
 // A game's name in this world, such as "Balloon" for the cockpit in a wood.
 export const gameTitle = (world: World | undefined, game: Game): string => world?.words[game].title ?? WORD_SLOTS[game].title;
 
-export const summary = ({ id, name, theme, emblem, by }: World): WorldSummary => ({ id, name, theme, emblem, by });
+// The world as the storyteller, designer and art director are told it. No names: lore and places are the family's
+// own words, and the setup page asks them to leave names out.
+export function describeWorld(world: World): string {
+  const words = Object.entries(world.words).map(([game, slots]) => `${game} is called "${slots.title}" here (${
+    Object.entries(slots).filter(([slot]) => slot !== 'title').map(([slot, word]) => `${slot}: ${word}`).join(', ')})`).join('; ');
+  const places = world.places.map(item => `the family's "${item.place}" is ${item.as}`).join('; ');
+  return `The world: ${world.name}, ${world.theme}. ${world.lore}
+What things are called in this world: ${words}.${places ? `\nPlaces in the home, in this world: ${places}.` : ''}`;
+}
+
+export const summary = ({ id, name, theme, motif, by }: World): WorldSummary => ({ id, name, theme, motif, by });
 
 // The CSS custom properties a page sets from the world; style sheets mix the rest from these.
 export function worldStyle(world: World): Record<string, string> {
@@ -142,7 +148,7 @@ const usualWords = (): Words => structuredClone(WORD_SLOTS) as Words;
 // Worlds that ship with the platform, for families without an AI key and as starting points to copy.
 export const BUILT_IN_WORLDS: World[] = [
   {
-    id: 'star-harbour', name: 'The Star Harbour', theme: 'space', emblem: '🚀', by: 'built-in',
+    id: 'star-harbour', name: 'The Star Harbour', theme: 'space', motif: 'stars', by: 'built-in',
     lore: 'A friendly harbour for small spacecraft at the edge of a quiet galaxy. Ships come and go between ringed planets, comets drift past, and the engines always need a little care.',
     palette: { paper: '#141a33', ink: '#f4efe1', accent: '#f2b33d', sky: '#0b1026' }, type: 'rounded', shape: 'round',
     words: {
@@ -153,7 +159,7 @@ export const BUILT_IN_WORLDS: World[] = [
     places: [],
   },
   {
-    id: 'mossbeard-wood', name: 'Mossbeard Wood', theme: 'nature', emblem: '🌳', by: 'built-in',
+    id: 'mossbeard-wood', name: 'Mossbeard Wood', theme: 'nature', motif: 'leaves', by: 'built-in',
     lore: 'An old wood with a hill in the middle, a stream, mossy stones and a treehouse village. Animals help out, the weather changes quickly, and fireflies come out at dusk.',
     palette: { paper: '#eef1df', ink: '#22301f', accent: '#3d6f38', sky: '#a9cfe0' }, type: 'storybook', shape: 'wobbly',
     words: {
@@ -164,7 +170,7 @@ export const BUILT_IN_WORLDS: World[] = [
     places: [],
   },
   {
-    id: 'paintbox-town', name: 'Paintbox Town', theme: 'bright and colourful', emblem: '🎨', by: 'built-in',
+    id: 'paintbox-town', name: 'Paintbox Town', theme: 'bright and colourful', motif: 'confetti', by: 'built-in',
     lore: 'A town where everything is freshly painted: candy-striped houses, rainbow bridges and puddles of colour. The townsfolk love a parade and something is always being repainted.',
     palette: { paper: '#fff8ec', ink: '#2a1f3d', accent: '#c42f69', sky: '#ffd75e' }, type: 'rounded', shape: 'round',
     words: {
@@ -175,7 +181,7 @@ export const BUILT_IN_WORLDS: World[] = [
     places: [],
   },
   {
-    id: 'ember-isle', name: 'Ember Isle', theme: 'danger: a volcano island', emblem: '🌋', by: 'built-in',
+    id: 'ember-isle', name: 'Ember Isle', theme: 'danger: a volcano island', motif: 'embers', by: 'built-in',
     lore: 'A warm island around a grumbling volcano. Lava glows in the cracks, steam hisses, and brave explorers hop over hot stones. Exciting, never frightening: the volcano is grumpy, not cruel.',
     palette: { paper: '#2b1d18', ink: '#f6e7d3', accent: '#ff8a3d', sky: '#4a1e12' }, type: 'sturdy', shape: 'square',
     words: {

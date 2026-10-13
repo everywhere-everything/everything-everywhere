@@ -109,6 +109,12 @@ Using it is the handoff:
 
 The designer composes from the existing games only and never writes code. Its calls show as "game designer" in the usage table.
 
+## The world builder
+
+Every game takes place in the family's active world ([proposal](proposals/world.md)). The world builder (`server/src/gamekeeper/builder.ts`) uses the main model: the family describes what the children imagine, on the Worlds page or in the chat ("make us a world where…"), and it answers with a whole world as data: name, kind, what is true there, four colours, letters, corners, a motif, what each game's things are called, and a name in that world for each of the home's places. It is told the children's ages and the places, never names. Its answer goes through the same check as any world (unreadable colour pairs fall back, only real places are kept) and lands on the shelf; the parent goes there, or tells the gamekeeper to. It can also change the active world from a brief. Its cost counts as "game designer" in the usage table.
+
+The storyteller, designer and art director are told the active world (`describeWorld` in `shared/worlds.ts`), so chapters, plans, looks and songs fit it.
+
 ## The art director
 
 The art director is responsible for how the games look and sound. It takes a short brief and decides:

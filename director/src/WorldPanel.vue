@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import type { Command } from '../../shared/protocol.ts';
 import type { Place } from '../../shared/capabilities.ts';
+import { MOTIFS } from '../../shared/motif.ts';
 import { FONT_STACKS, MIN_CONTRAST, SHAPES, TYPES, WORD_SLOTS, contrast, paintPage, type World, type WorldSummary } from '../../shared/worlds.ts';
 
 // The shelf of worlds and the active one. Every game and screen wears the active world; changing it here
@@ -57,7 +58,7 @@ const warnings = computed(() => {
     <p class="hint">Every game takes place in the active world, and every screen wears its colours, letters and words.</p>
     <ul class="plan-list">
       <li v-for="world in worlds" :key="world.id" :class="{ active: active.id === world.id }">
-        <h3>{{ world.emblem }} {{ world.name }} <small>· {{ world.theme }} · {{ BY[world.by] }}</small></h3>
+        <h3>{{ world.name }} <small>· {{ world.theme }} · {{ BY[world.by] }}</small></h3>
         <div class="levers">
           <button type="button" class="small" :disabled="disabled || active.id === world.id" @click="emit('send', { type: 'world-activate', id: world.id })">{{ active.id === world.id ? 'Active' : 'Go there' }}</button>
           <button v-if="world.by !== 'built-in'" type="button" class="small" :disabled="disabled" @click="emit('send', { type: 'world-delete', id: world.id })">Delete</button>
@@ -71,7 +72,9 @@ const warnings = computed(() => {
     <form v-if="editing" class="world-editor" @submit.prevent="save" @input="preview">
       <label><span>Name</span><input v-model="editing.name" maxlength="60" required></label>
       <label><span>Kind</span><input v-model="editing.theme" maxlength="60" placeholder="space, a mossy wood, a candy town…"></label>
-      <label><span>Emblem</span><input v-model="editing.emblem" maxlength="8" class="emblem-input"></label>
+      <label><span>Motif</span>
+        <select v-model="editing.motif"><option v-for="motif in MOTIFS" :key="motif" :value="motif">{{ motif }}</option></select>
+      </label>
       <label class="stacked">What is true here
         <textarea v-model="editing.lore" rows="3" maxlength="600" />
       </label>
