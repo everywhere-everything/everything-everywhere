@@ -14,7 +14,7 @@ A family game room: a Raspberry Pi 5 runs a Node server in Docker; the TV (kiosk
 - TV games: `examples/{platformer,firefly,cockpit}/`; served at `/tv/games/<game>/`, `/tv/` redirects to the chosen game, `/` and `/index.html` redirect to `/tv/` (old kiosk scripts poll `/index.html`). The platformer is built by type stripping (`scripts/build-platformer.mjs` copies `shared/*.ts` beside it, so shared file names must not clash with its own: hence `shared/worlds.ts`, not `world.ts`); the others use Vite.
 - `director/` (Vue SPA: Director, Worlds, Games, Setup), `phone/` (Vue, HTTPS 8443), `pico/` (MicroPython, tests run with CPython), `site/` (project website, repo only).
 - Worlds: `shared/worlds.ts` + `shared/motif.ts`; every page calls `paintPage`. TV games do not yet draw scenes from the world (world proposal step 3).
-- Preflight: `shared/preflight.ts` (plan, answers), `shared/preflight-show.ts` (TV), `phone/src/PreflightFlash.vue`, `server/src/deck-layout.ts`, `pico/panel.py`. Proposal: `docs/proposals/system-check.md`.
+- Preflight: `shared/preflight.ts` (plan, answers), `shared/preflight-show.ts` (TV), `phone/src/PreflightFlash.vue`, `server/src/deck-layout.ts`, `pico/panel.py`. Proposal: `docs/proposals/system-check.md`. Open handovers for the next session are in `docs/handovers/` (currently preflight testing on the Pi).
 
 ## Commands
 
