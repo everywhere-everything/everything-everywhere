@@ -16,7 +16,7 @@ export const RING_RADIUS = 0.3;
 const RING_SPEED = 0.36; // z a second
 const RING_EVERY = 3 * SECOND;
 const MAX_SPEED = 1.3;
-// A broken engine slows the craft; a malfunction pushes it around.
+// A broken engine slows the craft and, until it is repaired, pushes it around.
 const FAULT_SPEED = 0.6;
 const FIRST_FAULT = 8 * SECOND;
 const TIGHTEN_TURNS = 3;
@@ -158,12 +158,12 @@ function repair(engine: Engine, action: RepairAction, tick: number, rng: Rng, ev
   }
 }
 
-function fly(craft: Craft, pilot: Inputs['pilot'], malfunction: number, tick: number, rng: Rng): Craft {
+function fly(craft: Craft, pilot: Inputs['pilot'], drift: number, tick: number, rng: Rng): Craft {
   const next = { ...craft };
-  // Each second a malfunctioning engine picks a new direction to shove the craft in.
+  // Each second an engine that needs repair picks a new direction to shove the craft in.
   if (tick % SECOND === 0) {
-    next.driftX = malfunction ? rng.between(-1, 1) * 0.55 * malfunction : 0;
-    next.driftY = malfunction ? rng.between(-1, 1) * 0.4 * malfunction : 0;
+    next.driftX = drift ? rng.between(-1, 1) * 0.55 * drift : 0;
+    next.driftY = drift ? rng.between(-1, 1) * 0.4 * drift : 0;
   }
   const clamp = (v: number) => Math.max(-1, Math.min(1, Number.isFinite(v) ? v : 0));
   const targetX = clamp(pilot.x) * MAX_SPEED + next.driftX;
@@ -205,7 +205,9 @@ export function stepWorld(world: World, inputs: Inputs, direction: CockpitDirect
   }
   if (inputs.horn) events.push({ kind: 'horn' });
 
-  const craft = fly(world.craft, inputs.pilot, engine.malfunction, tick, rng);
+  // The craft only gets shoved around while a repair is due; once the engine is right it flies true.
+  const drift = engine.fault ? Math.max(1, engine.malfunction) : 0;
+  const craft = fly(world.craft, inputs.pilot, drift, tick, rng);
   const speed = engine.fault ? FAULT_SPEED : 1;
   let nextId = world.nextId;
   let nextRing = world.nextRing;

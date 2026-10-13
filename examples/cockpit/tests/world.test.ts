@@ -106,12 +106,20 @@ test('turning the dial far the wrong way counts as one wrong move until it comes
   assert.ok(Math.abs(closeness(back)! - 0.2) < 1e-9);
 });
 
-test('a malfunctioning craft drifts even when the pilot holds still', () => {
-  const calm = run(withFault({ kind: 'worn', colour: 'red' }), 240);
-  const shaking = run(withFault({ kind: 'worn', colour: 'red' }, 3), 240);
+test('a craft that needs a repair drifts even when the pilot holds still', () => {
+  const calm = run({ ...createWorld(5), nextFault: Infinity }, 240);
+  const broken = run(withFault({ kind: 'worn', colour: 'red' }), 240);
 
   assert.equal(Math.hypot(calm.craft.x, calm.craft.y), 0);
-  assert.ok(Math.hypot(shaking.craft.x, shaking.craft.y) > 0.1);
+  assert.ok(Math.hypot(broken.craft.x, broken.craft.y) > 0.1);
+});
+
+test('once the repair is done the craft stops drifting, even while it still shakes', () => {
+  const world = { ...createWorld(5), malfunction: 3, calmAt: Infinity, nextFault: Infinity };
+
+  const later = run(world, 240);
+
+  assert.equal(Math.hypot(later.craft.x, later.craft.y), 0);
 });
 
 test('with nothing left to fix, the shaking eases off one level at a time', () => {

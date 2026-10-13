@@ -30,7 +30,7 @@ Four parts: red, yellow, green and blue. Something breaks 8 seconds after take-o
 
 The repairer cannot see which part is broken: the Pico panel only shows that something is (an amber light running round), and the repairer's phone shows nothing about it. The pilot has to say.
 
-**Wrong repairs**: pressing or showing a colour that is not the broken part, or turning the dial a long way the wrong way, adds a level of malfunction (up to three). The craft then shakes, rolls and is shoved in a new random direction every second, harder at each level; the warning lights flash, the pilot's controller rumbles and the Pico panel goes red. The right part fixed the wrong way does nothing at all, which is itself a clue. Each fix takes one level away; with nothing left to fix, the shaking eases one level every ten seconds.
+**Wrong repairs**: pressing or showing a colour that is not the broken part, or turning the dial a long way the wrong way, adds a level of malfunction (up to three). The craft then shakes and rolls more at each level, and while a repair is due it is shoved in a new random direction every second, harder at each level (once the engine is right it flies true again); the warning lights flash, the pilot's controller rumbles and the Pico panel goes red. The right part fixed the wrong way does nothing at all, which is itself a clue. Each fix takes one level away; with nothing left to fix, the shaking eases one level every ten seconds.
 
 A broken engine also slows the craft. Twelve rings bring it to the space station, where it docks. There is no crashing, no timer and no losing.
 
