@@ -20,11 +20,11 @@ TV kiosk Chromium ── /tv/ ────┘    holds the session: phase, round
 
 The page has three parts (decision 65):
 
-- **Tonight**: the game (by its name in the active world), the plan, the players, Start and Stop.
+- **Tonight**: the game (by its name in the active world), the plan, the players, Start and Stop. Start runs the [preflight](proposals/system-check.md) first (decision 68); while it runs, Start becomes **Skip preflight** and Stop goes back to waiting.
 - **Live**: the game being played and its levers (the cockpit's kit and stand-in, Firefly Jar's levers), what the TV looks like now, and, while the gamekeeper runs a story, the chapter, what it said and did, and a line to steer it.
 - **Gamekeeper**, beside them once a model is set up: the chat, the story's Run, Pause and Off, and the latest game proposal with **Use this plan**. Ask it for tonight's game in plain words; the game designer and storyteller work behind it rather than as panels of their own.
 
-Under them, full width, **Device status**: the TV, the Raspberry Pi, other connected devices (controllers, Stream Deck, Pico panel), the music the gamekeeper chose (stop, resume, volume) and the phones' QR code.
+Under them, full width, **Device status**: the TV, the Raspberry Pi, other connected devices (controllers, Stream Deck, Pico panel), the music the gamekeeper chose (stop, resume, volume), the last preflight (which devices answered, and whether it ran to the end or was skipped) and the phones' QR code.
 
 ## Status dashboard
 

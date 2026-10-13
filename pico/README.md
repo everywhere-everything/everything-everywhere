@@ -34,6 +34,8 @@ Keep the NeoPixels at the brightness in `panel.py` (at most about half): a full-
 
 Each button press sends `{"type": "cockpit-repair", "action": {"kind": "tighten", "colour": ...}}` and flashes the lights in that colour. The lights show the engine but never which part is broken: blue breathing while waiting, soft green while running, an amber light running round while something is broken, more red for each level of malfunction, and a rainbow when landed. After a lost connection it rejoins every two seconds.
 
+During the [preflight](../docs/proposals/system-check.md) the strip stays dark until the spark reaches the panel, then it buzzes once, fills with the world's accent colour and sends `{"type": "preflight-ack", "part": "pico-panel"}`. It glows softly until the finale lights it fully. Copy the new `panel.py` and `main.py` onto the Pico to get this.
+
 ## Tests
 
 `yarn test:pico` runs `test_ws.py` and `test_panel.py` under CPython: the WebSocket framing, debouncing, lights, and the client against the real server (after `yarn build`). The MicroPython-specific parts (`machine`, `network`, `neopixel`) are only in `main.py` and have not been run on a Pico yet.

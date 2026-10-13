@@ -22,6 +22,10 @@ Without a certificate on the Pi, the panel explains how to make one, and the app
 
 `yarn deploy` copies `server.key`, `server.crt` and `ca.crt` to `~/machine-room/tls/` on the Pi and mounts them read-only into the container, which then also listens on port 8443. The key file must be readable by the container's `node` user (uid 1000), which is the Pi's first account.
 
+## Preflight
+
+While the [preflight](proposals/system-check.md) runs, the phone shows the world's sky. When the spark reaches the phones the screen floods with the world's colour, plays the wake-up tune and vibrates (Android only; iPhones cannot vibrate from a web page), and the phone tells the server it answered. iPhones play no sound until the page has been touched once, so a phone that was never tapped stays silent. Not yet tried on a real phone.
+
 ## Privacy
 
 The camera only runs while "Fit a new part" is open, and stops when the page is hidden. Each tenth of a second the phone averages the colours in the middle square of the picture and keeps only the name of the colour (red, yellow, green, blue or none). No picture is stored, sent or shown anywhere but the phone's own screen. The server never receives camera data. Seat choice is the only thing stored on the phone.
