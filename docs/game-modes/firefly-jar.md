@@ -8,6 +8,8 @@ Inspiration and resemblances are in [credits](../credits.md).
 
 A night garden on the TV. Each child holds a DualSense like a butterfly net: turning it steers their net, and a flick (or ✕ / R2) swishes it. A swish over a firefly puts it in the shared jar at the bottom of the screen; 20 fireflies fill the jar and light up the garden. Co-operative, no timer, no losing.
 
+When the jar is full, ✕ / Options on a controller (or Enter, or the on-screen button) starts another night after a short pause, so presses made while catching do not skip the win screen.
+
 The director (Stream Deck, or the director page) shapes the night:
 
 | Lever | What happens |

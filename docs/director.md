@@ -18,7 +18,7 @@ TV kiosk Chromium ── /tv/ ────┘    holds the session: phase, round
 
 ## The director page
 
-The page has three parts (decision 65):
+Its tab in the navigation bar is called **Live**; the address stays `/director/`. The page has three parts (decision 65):
 
 - **Tonight**: the game (by its name in the active world), the plan, the players, Start and Stop. Start runs the [preflight](proposals/system-check.md) first (decision 68); while it runs, Start becomes **Skip preflight** and Stop goes back to waiting.
 - **Live**: the game being played and its levers (the cockpit's kit and stand-in, Firefly Jar's levers), what the TV looks like now, and, while the gamekeeper runs a story, the chapter, what it said and did, and a line to steer it.
@@ -57,7 +57,7 @@ The **Setup** page (`/director/setup`, linked top right; the director stays one 
 
 The **Activity** page (`/director/activity`) holds the **activity log**. It lists, newest first and live, what the Pi noticed: rounds and game changes, setup changes, devices joining and leaving, the TV going quiet, voice engines and Spotify starting to fail. It never holds keys, player names or anything said into a microphone. Everything is saved in the Pi's SQLite database; keys are never sent back to a page, only their last four characters. It has no lock (decision 54).
 
-The director has four pages in one single-page app, with a navigation bar in the world's header: **Director** (`/director/`), **Worlds** (`/director/worlds`), **Games** (`/director/games`, the game plans) and **Setup** (`/director/setup`).
+The director has five pages in one single-page app, with a navigation bar in the world's header: **Live** (`/director/`), **Worlds** (`/director/worlds`), **Games** (`/director/games`, the game plans), **Activity** (`/director/activity`) and **Setup** (`/director/setup`).
 
 **Worlds** has its own page: the shelf of the family's worlds, the active one marked, and an editor for its name, kind, motif, what is true there, four colours (checked for readability), letters, corners, the words each game uses and what the home's places are called there. Changes preview on the page while editing; built-in worlds are copied rather than changed. Every page wears the active world (decision 64), with its motif drifting behind the header. With an AI key, the **World builder** turns a few sentences of what the children imagine into a new world, or changes the active one (decision 66).
 

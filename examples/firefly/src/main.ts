@@ -31,6 +31,9 @@ let world = createWorld(Date.now() >>> 0);
 let names: string[] = [];
 let round: number | undefined;
 let startRequested = false;
+let wonAt = 0;
+// Catching uses the same button, so a win ignores presses for a moment.
+const PLAY_AGAIN_DELAY = 1500;
 let accumulator = 0;
 let lastTime = 0;
 let lastReport = 0;
@@ -55,6 +58,7 @@ director.onSession = (session: Session) => {
   if (session.phase === 'waiting') startRequested = false;
   if (session.phase === 'playing' && session.round !== round) {
     round = session.round;
+    startRequested = false;
     // A game plan may set how many fireflies fill the jar.
     const goal = session.plan?.game === 'firefly' && typeof session.plan.parameters.goal === 'number' ? session.plan.parameters.goal : GOAL;
     world = restartWorld(world, session.firefly.releases, { goal });
@@ -69,8 +73,14 @@ director.connect();
 const startFromTv = () => {
   if (startRequested) return;
   startRequested = true;
+  if (director.mode === 'standalone') {
+    world = restartWorld(world, 0);
+    startRequested = false;
+    return;
+  }
   director.send({ type: 'start' });
 };
+const canStart = () => waiting() || (world.won && performance.now() - wonAt > PLAY_AGAIN_DELAY);
 
 void pads.start();
 pads.onChange = () => { for (const pad of pads.pads) if (!aims.has(pad)) aims.set(pad, centredAim()); };
@@ -90,13 +100,13 @@ window.addEventListener('keydown', event => {
   if (event.code === 'KeyM') narrator.muted = sound.muted = !sound.muted;
   if (event.code === 'KeyV' && !event.repeat) void talk.start();
   if (event.code === 'Slash' || event.key === '?') toggleDiagnostics();
-  if (event.code === 'Enter' && waiting()) startFromTv();
+  if (event.code === 'Enter' && canStart()) startFromTv();
   if ((event.code === 'KeyP' || event.code === 'Escape') && !waiting()) world = pauseWorld(world, !world.paused);
 });
 window.addEventListener('keyup', event => { if (event.code === 'KeyV') void talk.stop(); });
 window.addEventListener('wheel', event => { if (event.ctrlKey) event.preventDefault(); }, { passive: false });
 get('diagnostics-toggle').onclick = () => toggleDiagnostics();
-get('continue').onclick = () => { if (waiting()) startFromTv(); else world = pauseWorld(world, false); };
+get('continue').onclick = () => { if (canStart()) startFromTv(); else world = pauseWorld(world, false); };
 function toggleDiagnostics() {
   const panel = get('diagnostics');
   panel.hidden = !panel.hidden;
@@ -109,7 +119,7 @@ function gatherInputs(seconds: number): Record<string, NetInput> {
     if (!pad.state) continue;
     const { aim, input } = aimFrom(aims.get(pad) ?? centredAim(), pad.state, seconds);
     aims.set(pad, aim);
-    if ((pad.state.buttons.cross || pad.state.buttons.options) && waiting()) startFromTv();
+    if ((pad.state.buttons.cross || pad.state.buttons.options) && canStart()) startFromTv();
     inputs[`${slot + 1}:ds`] = input;
   }
   if (mouse) {
@@ -160,12 +170,15 @@ function updateOverlay() {
   if (waiting()) {
     get('overlay-title').textContent = director.mode === 'connecting' ? '…' : t('tv.title.firefly');
     get('overlay-message').textContent = t('tv.waiting.pressStart');
+    get('continue').setAttribute('aria-label', 'Start');
   } else if (world.won) {
     get('overlay-title').textContent = t('tv.firefly.won');
     get('overlay-message').textContent = t('tv.firefly.wonMessage', { goal: world.settings.goal });
+    get('continue').setAttribute('aria-label', t('tv.platformer.playAgain'));
   } else {
     get('overlay-title').textContent = 'Ⅱ';
     get('overlay-message').textContent = '';
+    get('continue').setAttribute('aria-label', 'Start');
   }
   get('connect').textContent = t('tv.connect');
   get('connect').hidden = !pads.available || pads.pads.length > 0;
@@ -198,7 +211,7 @@ function frame(time: number) {
     world = stepWorld(world, inputs, direction());
     for (const event of world.events) {
       sound.play(event);
-      if (event.kind === 'won') narrator.say('firefly-full');
+      if (event.kind === 'won') { narrator.say('firefly-full'); wonAt = performance.now(); }
       if (event.kind === 'catch') director.event('catch', `${event.colour}, jar ${world.jar.length} of ${world.settings.goal}`);
       if (event.kind === 'wrong-colour') director.event('wrong-colour', event.colour);
       if (event.kind === 'hoot') director.event('hoot', event.lost ? `lost a ${event.lost} firefly` : '');

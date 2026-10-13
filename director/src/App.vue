@@ -11,7 +11,7 @@ import Setup from './Setup.vue';
 // One page, five routes, sharing one socket to the Pi.
 type Page = 'director' | 'worlds' | 'games' | 'activity' | 'setup';
 const PAGES: { page: Page; path: string; label: string }[] = [
-  { page: 'director', path: '/director/', label: 'Director' },
+  { page: 'director', path: '/director/', label: 'Live' },
   { page: 'worlds', path: '/director/worlds', label: 'Worlds' },
   { page: 'games', path: '/director/games', label: 'Games' },
   { page: 'activity', path: '/director/activity', label: 'Activity' },
