@@ -47,3 +47,14 @@ Raised 2026-10-13. Machine Room has two halves, and the Pi does both today: the 
 Parts that are Pi-specific and would drop out quietly elsewhere: the temperature and power readings in Device status, the Pi helper (restart the TV, reboot, shut down), the kiosk set-up and the deploy scripts. The games and the director do not depend on them. With another machine, "only the Pi and the TV are required" (decision 55) would read "a Linux machine and a screen".
 
 Next, if wanted: an Intel build of the image (Piper and whisper downloads for 64-bit Intel, pinned by checksum like the ARM ones), tried on a mini PC.
+
+## The Zwift Ride bike as a controller
+
+Raised 2026-10-13. The family has a Zwift Ride frame with a Zwift Cog (a smart trainer). Nothing tested; no cycling or Bluetooth Low Energy input exists in the code yet.
+
+- **Likely to work:** a smart trainer normally broadcasts power, cadence and speed over Bluetooth using the standard Fitness Machine Service (FTMS) and Cycling Power profiles, which Chromium can read with Web Bluetooth. FTMS can also set resistance, so a game could make a hill or a headwind feel heavier. Not yet confirmed for this bike.
+- **Uncertain:** the Ride's handlebar buttons and steering use Zwift's own Bluetooth protocol rather than a standard one, so they are probably not usable at first.
+- **Connection limits:** bikes allow only a few simultaneous Bluetooth connections (Apple TV's limit is two). If Zwift or a phone app is connected, the Pi may be refused, so Zwift would have to be closed while playing. The Ride's own limit is not confirmed.
+- **ANT+** cannot be read by a browser; it would have to be Bluetooth. The Pi 5 shares one radio between Bluetooth and 2.4 GHz Wi-Fi; cadence data is low rate, so this matters little.
+- **Fit with the platform:** a "pedal power" capability in `shared/capabilities.ts` that the binding solver can cast, for example to fly the cockpit ship, charge a lantern or power Firefly Jar. Cycling data stays on the Pi like other family data.
+- Next, if wanted: a small Web Bluetooth page that shows live power, cadence and speed from the bike, tried on the Mac first, then on the Pi's Chromium. Sources: [DC Rainmaker on Zwift Play's protocol](https://dcrainmaker.com/2023/06/controller-review-surprisingly.html), [Zwift Insider on the Apple TV connection limit](https://zwiftinsider.com/apple-tv-connection-limit).
