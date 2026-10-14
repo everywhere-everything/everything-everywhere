@@ -4,7 +4,7 @@
 
 Machine Room is a proposed open-source, physical-first platform for imaginative family adventures. Children and parents invent stories, objects, rules and worlds together. An invisible AI gamekeeper helps turn their ideas into interactive play using a TV, household objects, drawings and specific connected hardware.
 
-> **Status:** specification pack plus a first playable Pi hardware prototype. The user selected a USB-controller platformer to prove the basics. Broader platform architecture remains proposed. Name availability/trademark clearance has not been established.
+> **Status:** a working prototype on a Raspberry Pi 5: three TV games (a platformer, Firefly Jar and the cockpit), a parent's director, a phone app for the children, an optional AI gamekeeper, voice and music. Name availability and trademark clearance have not been established.
 
 ## Play the prototype
 
@@ -16,9 +16,9 @@ yarn test
 yarn dev
 ```
 
-Open <http://localhost:8080/tv/> for the TV and <http://localhost:8080/director/> to name the players and start. Arrows move, Space jumps, Shift runs. USB DualSense: stick/D-pad moves, ✕ jumps, R2/□ runs, Options pauses, △ restarts. Press `?` for diagnostics. The children's drawings and voices, kept out of git, give it its look and sound.
+Open <http://localhost:8080/tv/> for the TV and <http://localhost:8080/director/> to choose a game, name the players and start. Each game's controls are in its spec. Press `?` on the TV for diagnostics. The children's drawings and voices, kept out of git, give it its look and sound.
 
-See the [platformer spec](docs/game-modes/platformer.md), [Firefly Jar](docs/game-modes/firefly-jar.md), [cockpit](docs/game-modes/cockpit.md), [director](docs/director.md), [phone app](docs/phone.md), [voice](docs/voice.md), [music](docs/music.md), [gamekeeper](docs/gamekeeper.md), [Pico panel](pico/README.md), [Pi setup and deployment runbook](docs/pi-setup.md), and [project Pi skill](.agents/skills/machine-room-pi/SKILL.md). SSH keys stay ignored and uncommitted.
+See the [platformer spec](docs/game-modes/platformer.md), [Firefly Jar](docs/game-modes/firefly-jar.md), [cockpit](docs/game-modes/cockpit.md), [director](docs/director.md), [phone app](docs/phone.md), [voice](docs/voice.md), [music](docs/music.md), [gamekeeper](docs/gamekeeper.md), [Pico panel](pico/README.md), and the [Pi setup and deployment runbook](docs/pi-setup.md). SSH keys stay ignored and uncommitted.
 
 ## Website
 
@@ -27,17 +27,12 @@ See the [platformer spec](docs/game-modes/platformer.md), [Firefly Jar](docs/gam
 ## Start here
 
 1. Read [Vision](docs/vision.md), [Product principles](docs/principles.md), [Ethics](docs/ethics.md), [Credits](docs/credits.md), and [Decisions and open questions](docs/decisions.md).
-2. Read [Experience blueprint](docs/experience-blueprint.md) and [Draw the World](docs/game-modes/draw-the-world.md).
-3. Give Codex the instructions in [AGENTS.md](AGENTS.md), then paste the first prompt from [CODEX_START_HERE.md](CODEX_START_HERE.md).
-4. Work in small, reviewable commits. **Do not begin by implementing a large platform.** First refine the experience and produce a thin vertical slice.
+2. Coding agents follow [AGENTS.md](AGENTS.md) and start with the [orientation skill](.agents/skills/machine-room-orientation/SKILL.md).
+3. Work in small, reviewable commits, and propose larger features in `docs/proposals/` first.
 
-## First hardware target
+## Hardware
 
-- Raspberry Pi 5 attached to TV
-- Sony DualSense controller
-- Elgato Stream Deck Mini (six LCD keys)
-- Webcam
-- Optional later: phones, Pico WH, headphones, sensors and household electronics
+Only a Raspberry Pi 5 and a TV are required. Everything else is optional and the games adapt to what is there: DualSense controllers (USB), a Stream Deck Mini, phones, a Pico WH panel, a MIDI keyboard, a Spotify Connect speaker. See [hardware](docs/hardware.md).
 
 ## Design stance
 
@@ -48,23 +43,17 @@ See the [platformer spec](docs/game-modes/platformer.md), [Firefly Jar](docs/gam
 - The exact affordances of hardware matter; **do not flatten every device into generic buttons**.
 - Family adventures are the product boundary; this is not intended as a general-purpose installation engine.
 
-## Pack contents
+## Repository map
 
-- `AGENTS.md`: Codex working contract
-- `CLAUDE.md`: equivalent guidance for Claude Code
-- `CODEX_START_HERE.md`: first prompts
-- `docs/vision.md`: product definition
-- `docs/principles.md`: design priorities and tradeoffs
-- `docs/experience-blueprint.md`: session lifecycle and parent modes
-- `docs/architecture.md`: candidate architecture, boundaries and AI layers
-- `docs/hardware.md`: hardware-specific capability descriptions
-- `docs/privacy-safety.md`: family/child privacy and AI boundaries
-- `docs/workshop.md`: opt-in AI-assisted open-source contribution workflow
-- `docs/roadmap.md`: phased implementation and acceptance criteria
-- `docs/game-modes/draw-the-world.md`: candidate first demonstrator
-- `docs/research/prior-art.md`: prior-art leads to independently verify
-- `docs/decisions.md`: confirmed decisions, assumptions, unknowns
-- `.github/ISSUE_TEMPLATE/`: starter issues
+- `server/`: the Node server on the Pi (HTTP, WebSocket, session, gamekeeper, Stream Deck, voice, music).
+- `examples/`: the TV games (`platformer/`, `firefly/`, `cockpit/`).
+- `director/`, `phone/`, `site/`: the parent's director, the children's phone app, the project website.
+- `shared/`: the protocol and modules shared by server, TV and apps.
+- `pico/`: the Pico panel (MicroPython).
+- `scripts/`, `docker/`: build, deployment and Pi setup.
+- `docs/`: what the product is and what is decided: [vision](docs/vision.md), [principles](docs/principles.md), [game design](docs/game-design.md), [decisions](docs/decisions.md), [architecture](docs/architecture.md), [game modes](docs/game-modes/), [proposals](docs/proposals/), [ideas](docs/ideas.md), [roadmap](docs/roadmap.md), [privacy and safety](docs/privacy-safety.md), [workshop](docs/workshop.md).
+- `.agents/skills/`: how to work on it, for coding agents (also reachable as `.claude/skills/`).
+- `AGENTS.md`, `CLAUDE.md`: the working contract for coding agents.
 
 ## License
 

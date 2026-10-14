@@ -1,53 +1,40 @@
-# Candidate architecture (PROPOSED, not approved)
+# Architecture
+
+Status: **decided for the prototype**, piece by piece in [decisions](decisions.md) 44 to 79. This page is the overview; each part's doc has the detail. The first candidate architecture (PixiJS, Phaser, Rive, a six-layer AI stack) was not taken up.
 
 ## Shape
 
 ```text
-TV experience (Vue 3 + PixiJS; Phaser for select physics games)
-             ↕ local event protocol
-World runtime / deterministic rules / persistence — Raspberry Pi 5
-             ↕                     ↕
-Hardware adapters             Parent + player phone PWA
-(DualSense, Stream Deck,       (QR join, private views,
- webcam, future devices)       camera/sensors as available)
-             ↕                     ↕
-AI orchestration (task routing, narrative gamekeeper, perception)
-             ↕
-Optional Workshop contributor agent → human-reviewed GitHub PR
+              TV: kiosk Chromium on the Pi
+   Canvas games (platformer, Firefly Jar, cockpit), DualSense over WebHID
+                          ↕ WebSocket
+   Node server in Docker on a Raspberry Pi 5 ── SQLite (keys, family state, inventory)
+     session and commands, Stream Deck, MIDI, voice (Piper, whisper.cpp),
+     music (Spotify Web API), gamekeeper (Claude or OpenAI, optional)
+          ↕ WebSocket                  ↕ WebSocket (HTTPS 8443)        ↕ WebSocket over Wi-Fi
+   Director (Vue, a laptop)      Phone app (Vue, the children)      Pico panel (MicroPython)
 ```
 
-This is a conceptual layout, not a commitment to processes or programming languages. Raspberry Pi feasibility, GPU acceleration, controller APIs, Stream Deck permissions and browser sensor constraints require testing.
+Only the Pi and the TV are required (decision 55); every other device and service is optional and skipped when absent.
 
-## Suggested boundaries
+## Boundaries
 
-- **World state:** authoritative, deterministic events, rules, scene transitions, player roles and permissions.
-- **Gamekeeper:** proposes plot beats, interprets player inventions and suggests actions; cannot bypass validation.
-- **Hardware adapters:** report capabilities and observations with confidence, availability and calibration. Preserve exact device semantics.
-- **Presentation:** TV storybook scenes, dynamic mission displays, optional physics minigames and audio.
-- **Director interface:** private parent intervention, approval, improvisation, AI creativity slider and role switch.
-- **Phone companion:** PWA first; native bridge later if motion/background/Bluetooth limitations justify it.
-- **Workshop:** separate budget, permissions and lifecycle from live family sessions.
+- **Session and commands** (`shared/protocol.ts`): the server owns one `Session` (game, phase, world, plan, names, language) and broadcasts it to every client; clients send `Command`s, which the server checks before applying. Some commands are accepted only from the server itself.
+- **Game rules**: each TV game's `world.ts` is a pure fixed-tick simulation with a seeded random generator, tested by replays. Rendering, sound, controllers and phones only read it.
+- **Devices**: devices declare capabilities and games declare roles and needs; a solver casts one onto the other, with the parent as a stand-in ([mix and match](proposals/mix-and-match.md)). Hardware stays device-specific ([hardware](hardware.md)).
+- **Gamekeeper** ([gamekeeper](gamekeeper.md)): layer 0 is local commands with no model, layer 1 a fast model, layer 2 the main model. Its roles (chat, storyteller, game designer, world builder, art director) produce data that is checked against fixed lists and limits (`checkPlan`, the storyteller's moves, the art director's looks) before anything changes. Pi administration goes through an allowlisted helper.
+- **Director** ([director](director.md)): the parent's private controls, status and setup page; keys are entered there and stored on the Pi.
+- **Phone** ([phone](phone.md)): the children's controls and camera; colour and object recognition run on the phone, and the picture never leaves it.
+- **Worlds** ([world proposal](proposals/world.md)): every page paints the active world's palette, type and motif.
 
-## AI cost/latency layers
+## Safety-critical patterns
 
-- L0: local deterministic world simulation, no model call.
-- L1: local perception, simple parsing, caching and device processing where feasible.
-- L2: fast inexpensive model for short interpretation and dialogue tasks.
-- L3: main gamekeeper for scene management and narrative adaptation.
-- L4: specialist creative reasoning for unusual inventions, complex planning or asset generation.
-- L5: offline/asynchronous coding/contribution agent, never in live game loop.
+- Structured, validated AI proposals become authorised commands that change state deterministically.
+- No model-written code runs during play.
+- Player and director views are kept apart; secrets (such as the cockpit's pressure target) are not sent to the side that should not see them.
+- Children's names, images and voices stay on the Pi; only fixed narrator lines without names may go to a cloud voice.
+- The games keep working without the internet and without AI; the parent can always stop, pause or override.
 
-Model providers and actual routing policy are undecided. Claude and ElevenLabs are **candidate** services discussed, not required dependencies. Plan budgets, timeouts, fallback behavior, local caching and parent visibility into cloud use.
+## Deployment
 
-## Safety-critical technical patterns
-
-- Structured, schema-validated AI proposals → authorized commands → deterministic state changes.
-- No arbitrary model-authored executable code in active sessions.
-- Explicit player vs director permission boundaries and secret-information visibility.
-- Consent-gated capture, retention and sharing of images/audio; minimize collection.
-- Offline/AI-outage degradation and manual parent overrides.
-- Hardware sandboxing and capability checks before AI suggests an action.
-
-## Graphics candidates
-
-Vue 3 UI; PixiJS for animated 2D storybook scenes; Phaser for specific physics experiences; Rive for character animation; asynchronously generated assets if permitted and suitable. No framework is yet selected as mandatory.
+`yarn deploy` builds an arm64 image from `dist/`, ships it over SSH and recreates the container ([runbook](pi-setup.md)). The image holds family art and voices and is never pushed to a registry.

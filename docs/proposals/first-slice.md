@@ -87,4 +87,4 @@ Expected implementation files: one isolated prototype directory containing the V
 3. Approve the single-browser, local-only TypeScript/Vue architecture and keyboard parent controls for this checkpoint, or is a private phone interface essential immediately?
 4. What player age range and story language should the initial prompts target? If unspecified, propose gentle, adult-read-aloud English prompts without age-based difficulty assumptions.
 
-Review required by [AGENTS.md](../../AGENTS.md) and [CODEX_START_HERE.md](../../CODEX_START_HERE.md). This document bundles a concrete architecture proposal with the slice to make review easier; neither is decided by its inclusion here.
+Review required by [AGENTS.md](../../AGENTS.md) and the original start prompts (removed on 2026-10-14). This document bundles a concrete architecture proposal with the slice to make review easier; neither is decided by its inclusion here.

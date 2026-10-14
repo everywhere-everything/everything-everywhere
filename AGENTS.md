@@ -1,6 +1,6 @@
 # Codex instructions — Machine Room
 
-You are collaborating on an **open-source family adventure platform**. The repository begins as a specification pack, not an implementation.
+You are collaborating on an **open-source family adventure platform**. The repository holds the product docs and a working prototype: three TV games, a director, a phone app, a gamekeeper and a Raspberry Pi deployment.
 
 ## Non-negotiables
 
@@ -24,12 +24,12 @@ You are collaborating on an **open-source family adventure platform**. The repos
 - When code is introduced, add tests and a reproducible local setup. Report commands run and results accurately.
 - Never claim hardware compatibility, platform/browser permissions, model prices or third-party APIs are verified without testing or current documentation.
 - Prioritize an end-to-end, offline-safe vertical slice before adding multiple agents or elaborate graphics.
-- Prefer TypeScript, Vue 3 Composition API, Pinia, and yarn where appropriate; these are user preferences, **not** irrevocable architectural commitments. Ruby/Rails is a possible backend choice, not decided.
+- The stack chosen so far (TypeScript, Node, Vue 3, Vite, yarn, Docker on the Pi) is recorded in [decisions](docs/decisions.md) from 44 onwards; the user's preferences are not irrevocable commitments.
 - Ask the user before choosing a programming language, runtime, framework, library, transport or deployment method; offer options rather than picking a default and proceeding. Record the answer in `docs/decisions.md`.
 - Only the Raspberry Pi and the TV are required hardware (decision 55). Treat every other device and service as optional: the director page hides what is absent or unconfigured, configuration lives on the setup page, and games must still be playable without it.
 - Follow [docs/ethics.md](docs/ethics.md): make original work, never copy or trace other people's art, sounds or code. Record in [docs/credits.md](docs/credits.md), as you go, every new asset and how it was made, every new dependency and its licence, and every design that draws on an existing work (what was taken and what was left out). Say when an idea came from the model rather than a named source.
-- Keep everything learned in this repository (skills under `.agents/skills/`, `docs/`, this file), never in an agent's home-directory memory such as `~/.claude` or `~/.codex`. Temporary files go in ignored `.local/tmp/`.
+- Keep everything learned in this repository, never in an agent's home-directory memory such as `~/.claude` or `~/.codex`. What the user decides, and what the product is, goes in `docs/`. Where code lives and how to work on it (commands, recipes, traps) goes in skills under `.agents/skills/`, which link to the docs rather than copy them. Temporary files go in ignored `.local/tmp/`.
 
-## Initial task
+## Where to start
 
-Follow `CODEX_START_HERE.md`. Do **not** scaffold the full application until the user approves the first vertical slice and architecture decisions.
+Read the `machine-room-orientation` skill (`.agents/skills/machine-room-orientation/SKILL.md`): the map of the code, how to build, test, preview and deploy, the user's standing rules and the traps found so far. It lists the other skills and the docs for each area.

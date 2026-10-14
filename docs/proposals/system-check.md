@@ -1,6 +1,6 @@
 # Preflight: a system check that is also the show
 
-Status: **step 1 built** (decision 68) and on the Pi; changed on 2026-10-13 to run every device at the same time (decision 71), so the route below, which passes the spark from device to device, describes the original idea. Raised 2026-10-13. Decided by the user: it runs at **every** start, it **does not wait** for the children (each device answers by showing its part), and it is called **Preflight**. The microphone step is dropped, since nobody waits to shout.
+Status: **step 1 built** (decision 68) and on the Pi; changed on 2026-10-13 to run every device at the same time (decision 79), so the route below, which passes the spark from device to device, describes the original idea. Raised 2026-10-13. Decided by the user: it runs at **every** start, it **does not wait** for the children (each device answers by showing its part), and it is called **Preflight**. The microphone step is dropped, since nobody waits to shout.
 
 The user: an exciting system check that runs at game start and uses every device. It changes colour and passes sounds and music from the TV to the speaker, to the phone, to the controller. It doubles as a system check and a demo of everything the room can do.
 

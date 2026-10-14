@@ -1,5 +1,14 @@
 # Roadmap — proposed sequence
 
+Status on 2026-10-14, for each phase below:
+
+- **A, experience specification:** done in a different order than planned. The [first-slice proposal](proposals/first-slice.md) was written; the user chose a platformer as the first checkpoint instead (decision 31).
+- **B, feasibility spikes:** partly done; measured results are in [the runbook](pi-setup.md). Phones, the Pico panel, the camera and DualSense details still need real-hardware checks.
+- **C, first playable slice:** three games play on the Pi with a director, deterministic rules, simulated and real inputs, and the parent standing in for missing devices.
+- **D, richer gamekeeper:** a prototype is built: layered models, a daily cost cap, a storyteller, a game designer, a world builder and an art director ([gamekeeper](gamekeeper.md)).
+- **E, open platform and Workshop:** not started. No licence is chosen yet.
+
+
 ## Phase A — Experience specification (next)
 
 - Write three detailed candidate family sessions and evaluate against principles.

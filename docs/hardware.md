@@ -2,6 +2,8 @@
 
 **Required: a Raspberry Pi and a TV. Everything else is optional** (decision 55). An instance without controllers, a Stream Deck, phones, a Pico panel or a speaker is complete; the director hides what is absent.
 
+The first sections are the original concept. What is built is under [what the prototype uses](#what-the-prototype-uses-2026-10-12); devices declare what they can do in `shared/capabilities.ts`, which the games cast their roles onto ([mix and match](proposals/mix-and-match.md), decision 61).
+
 ## First test rig
 
 ### Raspberry Pi 5 + TV

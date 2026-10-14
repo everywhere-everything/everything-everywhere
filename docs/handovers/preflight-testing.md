@@ -6,7 +6,7 @@ Written 2026-10-13 for the next session. Read the `machine-room-orientation` ski
 
 Preflight is built and committed (decision 68, [proposal](../proposals/system-check.md); commits `81a2d6c` and `5a1d5cb`), and deployed to the Pi; the controller output and Spotify search were fixed on 2026-10-13 (commits `f5b0a56`, `25ec4a0`), and the all-at-once change is decision 71.
 
-At every start every connected device shows its part at the same moment (decision 71), then a finale starts the round. It never waits for the children. Each device answers by showing its part, and the director's Device status lists which answered.
+At every start every connected device shows its part at the same moment (decision 79), then a finale starts the round. It never waits for the children. Each device answers by showing its part, and the director's Device status lists which answered.
 
 | Device | Shown by | Answers when |
 | --- | --- | --- |
