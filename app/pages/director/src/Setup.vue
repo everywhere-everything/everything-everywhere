@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { inject, ref } from 'vue';
+import { computed, inject, ref } from 'vue';
 import type { Connection } from '#shared/connection.ts';
 import SetupPanel from './SetupPanel.vue';
 import VoicePanel from './VoicePanel.vue';
@@ -22,6 +22,7 @@ const { link, session, status, phoneUrls, send } = inject<Connection>('connectio
 const spotifyResult = new URLSearchParams(location.search).get('spotify');
 const notice = ref(spotifyResult === 'linked' ? 'Spotify is linked.' : spotifyResult ? `Spotify was not linked: ${spotifyResult}` : '');
 if (spotifyResult) history.replaceState(null, '', location.pathname);
+const title = computed(() => (session.value ? roomOf(session.value.people, 'en') : 'Machine Room'));
 </script>
 
 <template>
@@ -30,20 +31,33 @@ if (spotifyResult) history.replaceState(null, '', location.pathname);
       {{ link === 'connected' ? 'Saved in the Pi\'s database. Keys are never shown again, only their last four characters.' : 'Connecting to the Pi…' }}
     </p>
     <p v-if="notice" class="notice" role="status">{{ notice }}</p>
-    <div class="layout">
-      <GettingStartedPanel v-if="session" :welcome="session.welcome" :disabled="link !== 'connected'" @send="send" />
-      <PlayersPanel />
-      <UsbPanel :usb="status?.usb ?? []" :release="status?.health.release ?? null" />
-      <InventoryPanel :inventory="status?.inventory" :status="status" :disabled="link !== 'connected'" @send="send" />
-      <MusicKeyboardPanel v-if="status?.midi" :midi="status.midi" :disabled="link !== 'connected'" @send="send" />
-      <PaperPanel kind="printer" :paper="status?.paper" :world="session?.world" :title="session ? roomOf(session.people, 'en') : 'Machine Room'" :disabled="link !== 'connected'" @send="send" />
-      <PaperPanel kind="scanner" :paper="status?.paper" :world="session?.world" :title="session ? roomOf(session.people, 'en') : 'Machine Room'" :disabled="link !== 'connected'" @send="send" />
-      <FamilyArtPanel :family-art="status?.familyArt" :disabled="link !== 'connected'" />
-      <VoicePanel v-if="session" :language="session.language" :setting="session.voice" :status="status?.voice" :disabled="link !== 'connected'" @send="send" />
-      <SetupPanel :status="status?.setup" :phone-urls="phoneUrls" :disabled="link !== 'connected'" @send="send" />
-      <PhoneSetupPanel :phone-urls="phoneUrls" />
-      <GamekeeperSetupPanel :status="status?.gamekeeper" :disabled="link !== 'connected'" @send="send" />
-      <StorySetupPanel :story="status?.story" :disabled="link !== 'connected'" @send="send" />
-    </div>
+    <GettingStartedPanel v-if="session" class="setup-intro" :welcome="session.welcome" :disabled="link !== 'connected'" @send="send" />
+    <section class="setup-group" aria-labelledby="setup-people">
+      <h2 id="setup-people" class="group-heading">People and voices</h2>
+      <div class="setup-grid">
+        <PlayersPanel />
+        <VoicePanel v-if="session" :language="session.language" :setting="session.voice" :status="status?.voice" :disabled="link !== 'connected'" @send="send" />
+        <FamilyArtPanel :family-art="status?.familyArt" :disabled="link !== 'connected'" />
+      </div>
+    </section>
+    <section class="setup-group" aria-labelledby="setup-devices">
+      <h2 id="setup-devices" class="group-heading">Devices</h2>
+      <div class="setup-grid">
+        <UsbPanel :usb="status?.usb ?? []" :release="status?.health.release ?? null" />
+        <PaperPanel kind="printer" :paper="status?.paper" :world="session?.world" :title="title" :disabled="link !== 'connected'" @send="send" />
+        <PaperPanel kind="scanner" :paper="status?.paper" :world="session?.world" :title="title" :disabled="link !== 'connected'" @send="send" />
+        <PhoneSetupPanel :phone-urls="phoneUrls" />
+        <MusicKeyboardPanel v-if="status?.midi" :midi="status.midi" :disabled="link !== 'connected'" @send="send" />
+        <InventoryPanel :inventory="status?.inventory" :status="status" :disabled="link !== 'connected'" @send="send" />
+      </div>
+    </section>
+    <section class="setup-group" aria-labelledby="setup-services">
+      <h2 id="setup-services" class="group-heading">Services and keys</h2>
+      <div class="setup-grid">
+        <SetupPanel :status="status?.setup" :phone-urls="phoneUrls" :disabled="link !== 'connected'" @send="send" />
+        <StorySetupPanel :story="status?.story" :disabled="link !== 'connected'" @send="send" />
+        <GamekeeperSetupPanel :status="status?.gamekeeper" :disabled="link !== 'connected'" @send="send" />
+      </div>
+    </section>
   </div>
 </template>
