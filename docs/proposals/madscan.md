@@ -1,6 +1,6 @@
 # Madscan: a searcher with a camera, a sitter who knows what to find
 
-Status: **decided in part** (decision 91), not built. Written by the model (Claude) on 2026-10-14 from the user's brief, with virtual things only the TV can see added at the user's request: an Easter egg hunt using a live phone-to-TV connection, where one player (the searcher) goes through the house with a camera looking for specific things, but only the sitter at the TV knows what they are, and must shout directions. The user named it Madscan, allowed the live picture on the terms below, chose WebRTC, egg cards as the first targets and the camera view on the searcher's screen (decision 91), then chose virtual things on printed cards, read by the TV, in place of real targets (decision 92). The rest of the rules and devices are the model's design and not decided. The open questions are at the end.
+Status: **decided in part** (decision 91), not built. Written by the model (Claude) on 2026-10-14 from the user's brief, with virtual things only the TV can see added at the user's request: an Easter egg hunt using a live phone-to-TV connection, where one player (the searcher) goes through the house with a camera looking for specific things, but only the sitter at the TV knows what they are, and must shout directions. The user named it Madscan, allowed the live picture on the terms below, chose WebRTC, egg cards as the first targets and the camera view on the searcher's screen (decision 91), then chose virtual things on printed cards, read by the TV, in place of real targets (decision 92), and js-aruco2 as the marker reader (decision 95). The rest of the rules and devices are the model's design and not decided. The open questions are at the end.
 
 ## Experience goal
 
@@ -121,6 +121,4 @@ Whether the sitter can tell from the picture where the searcher is; whether the 
 
 ## Questions for the user
 
-Answered in decisions 91 and 92: the live picture (allowed, on the terms above), the transport (WebRTC first), the first targets (egg cards), the searcher's screen (the camera view), the name (Madscan), where the cards are read (on the TV, from the live picture) and that virtual things replace real targets. Still open:
-
-1. **The marker library**: js-aruco (MIT) is the model's candidate; its licence, upkeep and speed on the Pi are to be checked in the link test, and the choice comes back to the user before it is added.
+Answered in decisions 91 and 92: the live picture (allowed, on the terms above), the transport (WebRTC first), the first targets (egg cards), the searcher's screen (the camera view), the name (Madscan), where the cards are read (on the TV, from the live picture) and that virtual things replace real targets. The marker library is answered in decision 95 (js-aruco2). Nothing else is open.

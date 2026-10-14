@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { FETCH_OBJECTS, GAMES, GAME_TITLES, LIGHTS, PART_COLOURS, TIMES_OF_DAY, WEATHERS } from '#shared/protocol.ts';
 import type { Command, Look, Session, Status } from '#shared/protocol.ts';
-import { PAGE_LAYOUTS, PICO_PATTERNS, SCREEN_TESTS, type Lab, type PageLayout } from '#shared/lab.ts';
+import { PAGE_LAYOUTS, PAGE_TITLES, PICO_PATTERNS, SCREEN_TESTS, type Lab } from '#shared/lab.ts';
 import { noteName } from '#shared/midi-profile.ts';
 import { roomOf } from '#shared/i18n.ts';
 import { drawPage, printPage } from './paper-page.ts';
@@ -14,7 +14,6 @@ const send = (command: Command) => emit('send', command);
 
 const SCREEN_WORDS = { edges: 'Edges and safe area', colours: 'Colour bars', worlds: 'Every world', motion: 'Motion' } as const;
 const PATTERN_WORDS = { off: 'off', solid: 'steady', blink: 'blinking', chase: 'chasing' } as const;
-const PAGE_WORDS: Record<PageLayout, string> = { test: 'Test page', drawing: 'Drawing sheet', cards: 'Cards to cut out' };
 
 const setLook = (change: Partial<Look>) => send({ type: 'lab-visual', visual: { ...props.lab.visual, look: { ...props.lab.visual.look, ...change } } });
 const title = ref('');
@@ -27,7 +26,7 @@ const printing = ref(false);
 async function print() {
   printing.value = true;
   printed.value = '';
-  try { printed.value = await printPage(drawPage(props.lab.page, props.session.world, roomOf(props.session.people, 'en')), `${roomOf(props.session.people, 'en')} ${PAGE_WORDS[props.lab.page]}`); } catch { printed.value = 'The Pi could not be reached.'; }
+  try { printed.value = await printPage(drawPage(props.lab.page, props.session.world, roomOf(props.session.people, 'en')), `${roomOf(props.session.people, 'en')} ${PAGE_TITLES[props.lab.page]}`); } catch { printed.value = 'The Pi could not be reached.'; }
   printing.value = false;
 }
 </script>
@@ -135,7 +134,7 @@ async function print() {
       <fieldset class="choices" :disabled="disabled">
         <legend>Page on the TV</legend>
         <label v-for="layout in PAGE_LAYOUTS" :key="layout">
-          <input type="radio" name="page" :checked="lab.page === layout" @change="send({ type: 'lab-page', layout })"> {{ PAGE_WORDS[layout] }}
+          <input type="radio" name="page" :checked="lab.page === layout" @change="send({ type: 'lab-page', layout })"> {{ PAGE_TITLES[layout] }}
         </label>
       </fieldset>
       <div class="levers">

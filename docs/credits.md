@@ -75,7 +75,7 @@ Shipped in the server's Docker image (`yarn install --production`):
 | p-queue, p-timeout, p-finally | 6.6.2, 3.2.0, 1.0.0 | MIT |
 | pkg-prebuilds | 1.1.0 | MIT |
 
-Bundled into the built pages or server: Vue 3.5.43 (MIT), Tone.js 15.1.22 (MIT, by Yotam Mann) with standardized-audio-context 25.3.77 (MIT), ws 8.22.0 (MIT), @anthropic-ai/sdk 0.129.0 (MIT), openai 7.25.0 (Apache-2.0), qrcode-generator 2.0.4 (MIT, by Kazuhiko Arase; "QR Code" is a registered trademark of DENSO WAVE). Build tools: Vite 8.3.4 and @vitejs/plugin-vue 6.0.10 (MIT), Node.js.
+Bundled into the built pages or server: Vue 3.5.43 (MIT), Tone.js 15.1.22 (MIT, by Yotam Mann) with standardized-audio-context 25.3.77 (MIT), ws 8.22.0 (MIT), @anthropic-ai/sdk 0.129.0 (MIT), openai 7.25.0 (Apache-2.0), qrcode-generator 2.0.4 (MIT, by Kazuhiko Arase; "QR Code" is a registered trademark of DENSO WAVE), js-aruco2 2.0.0 (MIT, by Damiano Falcioni and Juan Mellado, a port of ArUco by Rafael Muñoz Salinas, BSD; it carries notices from ArUco and OpenCV, BSD) for Madscan's anchor cards. Build tools: Vite 8.3.4 and @vitejs/plugin-vue 6.0.10 (MIT), Node.js.
 
 Built into the Docker image for voice (downloads pinned and checked in `app/docker/Dockerfile`):
 

@@ -93,8 +93,9 @@ export const PICO_PATTERNS = ['off', 'solid', 'blink', 'chase'] as const;
 export type PicoPattern = typeof PICO_PATTERNS[number];
 export type PicoLab = { colour: string; pattern: PicoPattern; buzz: number };
 
-export const PAGE_LAYOUTS = ['test', 'drawing', 'cards'] as const;
+export const PAGE_LAYOUTS = ['test', 'drawing', 'cards', 'anchor-cards'] as const;
 export type PageLayout = typeof PAGE_LAYOUTS[number];
+export const PAGE_TITLES: Record<PageLayout, string> = { test: 'Test page', drawing: 'Drawing sheet', cards: 'Cards to cut out', 'anchor-cards': 'Madscan cards 1 and 2' };
 
 // What the parent is asked to confirm, as when a parent stands in for a camera. `n` grows with each ask; the answer
 // stays with the ask until the next one.

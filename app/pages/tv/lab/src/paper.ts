@@ -1,12 +1,10 @@
 // The printer and the scanner, each its own experiment. The printer's page is shown as it will print; a scan is
 // shown from the Pi's memory and is thrown away unless a parent keeps it on the Dev lab page.
-import type { Lab } from '#shared/lab.ts';
+import { PAGE_TITLES, type Lab } from '#shared/lab.ts';
 import type { Session } from '#shared/protocol.ts';
 import { drawPage } from '../../../director/src/paper-page.ts';
 import { roomOf } from '#shared/i18n.ts';
 import { el, type Context, type Experiment } from './kit.ts';
-
-const PAGE_WORDS = { test: 'Test page', drawing: 'Drawing sheet', cards: 'Cards to cut out' } as const;
 
 export function printerExperiment(): Experiment {
   const root = el('section', 'experiment paper');
@@ -21,7 +19,7 @@ export function printerExperiment(): Experiment {
       const key = `${lab.page}:${session.world.id}:${roomOf(session.people, 'en')}`;
       if (key === drawn) return;
       drawn = key;
-      page.replaceChildren(drawPage(lab.page, session.world, roomOf(session.people, 'en')), el('figcaption', '', `${PAGE_WORDS[lab.page]}, as it will print`));
+      page.replaceChildren(drawPage(lab.page, session.world, roomOf(session.people, 'en')), el('figcaption', '', `${PAGE_TITLES[lab.page]}, as it will print`));
     },
     status(status) {
       const printer = status.paper.printer;

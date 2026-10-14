@@ -1,14 +1,20 @@
 // The live picture from a phone (decision 91, docs/proposals/madscan.md): the phone sends its camera straight to this
 // page over WebRTC, and the Pi only passes on how the two find each other. The picture is shown and never recorded,
 // kept or sent on. The Dev lab page can ask for the delay to be timed with a flashing square the phone films.
+// Madscan's anchor cards in the picture are outlined with their numbers, to see how far away they can be read.
 import type { Lab, PictureSignal } from '#shared/lab.ts';
-import { Counter, el, type Context, type Experiment } from './kit.ts';
+import { centre, createCardReader, type SeenCard } from '#shared/anchor-cards.ts';
+import { Counter, el, readColours, type Context, type Experiment } from './kit.ts';
 import { brightness, DelayTimer, type Shade } from './picture-delay.ts';
 
 const FLASHES = 14;
 const FLASH_GAP_MS = 700;
 const FLASH_JITTER_MS = 400;
 const STATS_MS = 1000;
+// Cards are read ten times a second, from the picture made at most this wide.
+const READ_EVERY_MS = 100;
+const READ_WIDTH = 640;
+const READ_TIMES_KEPT = 30;
 
 type VideoWithFrames = HTMLVideoElement & { requestVideoFrameCallback?: (callback: (now: number) => void) => number };
 
@@ -22,9 +28,13 @@ export function livePictureExperiment(context: Context): Experiment {
   const state = el('p', 'how', 'Waiting for a phone. On the phone, press "Send my camera to the TV".');
   const numbers = el('p', 'how');
   const timing = el('p', 'how');
-  facts.append(state, numbers, timing);
+  const cardsLine = el('p', 'how');
+  facts.append(state, numbers, timing, cardsLine);
+  const overlay = el('canvas', 'cards-seen');
+  const picture = el('div', 'live-frame');
+  picture.append(video, overlay);
   const side = el('div', 'live-side');
-  side.append(video, facts);
+  side.append(picture, facts);
   root.append(square, side);
 
   const sample = document.createElement('canvas');
@@ -38,6 +48,11 @@ export function livePictureExperiment(context: Context): Experiment {
   let timer: DelayTimer | undefined;
   let flashTimer: ReturnType<typeof setTimeout> | undefined;
   let watching = false;
+  const readCards = createCardReader();
+  const still = document.createElement('canvas');
+  const stillContext = still.getContext('2d', { willReadFrequently: true })!;
+  let lastRead = 0;
+  const readTimes: number[] = [];
 
   const send = (signal: PictureSignal) => context.link.send({ type: 'lab-picture-signal', signal });
 
@@ -47,6 +62,8 @@ export function livePictureExperiment(context: Context): Experiment {
     connection = undefined;
     video.srcObject = null;
     numbers.textContent = '';
+    cardsLine.textContent = '';
+    overlay.getContext('2d')!.clearRect(0, 0, overlay.width, overlay.height);
     state.textContent = say;
   }
 
@@ -118,12 +135,54 @@ export function livePictureExperiment(context: Context): Experiment {
         sampleContext.drawImage(video, (video.videoWidth - size) / 2, (video.videoHeight - size) / 2, size, size, 0, 0, sample.width, sample.height);
         const delay = timer.sample(brightness(sampleContext.getImageData(0, 0, sample.width, sample.height).data), now);
         if (delay !== undefined) timing.textContent = `Flash ${timer.delays.length}: ${Math.round(delay)} ms`;
+      } else if (video.videoWidth && now - lastRead >= READ_EVERY_MS) {
+        lastRead = now;
+        lookForCards();
       }
       if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(look);
       else requestAnimationFrame(look);
     };
     if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(look);
     else requestAnimationFrame(look);
+  }
+
+  function lookForCards() {
+    const scale = Math.min(1, READ_WIDTH / video.videoWidth);
+    const [width, height] = [Math.round(video.videoWidth * scale), Math.round(video.videoHeight * scale)];
+    if (still.width !== width || still.height !== height) [still.width, still.height] = [width, height];
+    stillContext.drawImage(video, 0, 0, width, height);
+    const started = performance.now();
+    const seen = readCards(stillContext.getImageData(0, 0, width, height));
+    readTimes.push(performance.now() - started);
+    if (readTimes.length > READ_TIMES_KEPT) readTimes.shift();
+    outline(seen, width, height);
+    const middle = [...readTimes].sort((a, b) => a - b)[Math.floor(readTimes.length / 2)];
+    cardsLine.textContent = `${seen.length ? `Madscan cards seen: ${seen.map(card => card.card).sort((a, b) => a - b).join(', ')}` : 'No Madscan card seen'} · read in ${Math.round(middle)} ms at ${width} × ${height}`;
+  }
+
+  // The overlay has the picture's size and is fitted the same way, so its outlines sit on the cards.
+  function outline(seen: SeenCard[], width: number, height: number) {
+    if (overlay.width !== width || overlay.height !== height) [overlay.width, overlay.height] = [width, height];
+    const ctx = overlay.getContext('2d')!;
+    ctx.clearRect(0, 0, width, height);
+    const { accent } = readColours();
+    ctx.strokeStyle = ctx.fillStyle = accent;
+    ctx.lineWidth = Math.max(2, width / 200);
+    ctx.font = `bold ${Math.round(width / 16)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const card of seen) {
+      ctx.beginPath();
+      card.corners.forEach((corner, i) => (i ? ctx.lineTo(corner.x, corner.y) : ctx.moveTo(corner.x, corner.y)));
+      ctx.closePath();
+      ctx.stroke();
+      // The printed top left, so a turned card shows which way up it is.
+      ctx.beginPath();
+      ctx.arc(card.corners[0].x, card.corners[0].y, ctx.lineWidth * 2, 0, Math.PI * 2);
+      ctx.fill();
+      const { x, y } = centre(card);
+      ctx.fillText(String(card.card), x, y);
+    }
   }
 
   function timeDelay() {

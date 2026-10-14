@@ -2,6 +2,7 @@
 import { PAGE } from '#shared/paper.ts';
 import type { World } from '#shared/worlds.ts';
 import type { PageLayout } from '#shared/lab.ts';
+import { CODE_CELLS, cardCode } from '#shared/anchor-cards.ts';
 
 const FONT = '"URW Gothic", "Century Gothic", "Avenir Next", sans-serif';
 const INK = '#1d1a24';
@@ -30,11 +31,44 @@ function cornerMarks(ctx: CanvasRenderingContext2D, mm: number) {
   }
 }
 
-// The lab's page layouts: the test page, a sheet to draw on, and a sheet of cards to cut out.
-// `title` is the room's name after the family, at the top of the test page.
+// The lab's page layouts: the test page, a sheet to draw on, a sheet of cards to cut out, and Madscan's first two
+// anchor cards. `title` is the room's name after the family, at the top of the test page.
 export function drawPage(layout: PageLayout, world: World, title = 'Machine Room'): HTMLCanvasElement {
   if (layout === 'test') return drawTestPage(world, title);
+  if (layout === 'anchor-cards') return drawAnchorCards([1, 2]);
   return layout === 'drawing' ? drawDrawingSheet(world) : drawCardSheet(world);
+}
+
+// Madscan's anchor cards, two to a page, as large as the page allows so the TV can read them from further away.
+// Each is the code in a black ring on a white edge, inside a border to cut along and colour in.
+export function drawAnchorCards(cards: [number] | [number, number]): HTMLCanvasElement {
+  const { canvas, ctx, mm } = blankPage();
+  // Whole pixels, so neighbouring cells meet without a seam.
+  const cell = Math.round(11 * mm);
+  const square = (CODE_CELLS + 4) * cell;
+  cards.forEach((card, i) => {
+    const top = i * (PAGE.height / 2);
+    const [left, y] = [Math.round((PAGE.width - square) / 2), Math.round(top + 10 * mm)];
+    ctx.setLineDash([2 * mm, 2 * mm]);
+    ctx.strokeStyle = '#999999';
+    ctx.lineWidth = 0.4 * mm;
+    ctx.strokeRect(left - 12 * mm, top + 4 * mm, square + 24 * mm, PAGE.height / 2 - 8 * mm);
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(left + cell, y + cell, square - 2 * cell, square - 2 * cell);
+    ctx.fillStyle = '#ffffff';
+    cardCode(card).forEach((row, r) => row.forEach((white, c) => {
+      if (white) ctx.fillRect(left + (c + 2) * cell, y + (r + 2) * cell, cell, cell);
+    }));
+    ctx.fillStyle = INK;
+    ctx.textAlign = 'center';
+    ctx.font = `bold ${7 * mm}px ${FONT}`;
+    ctx.fillText(`Madscan card ${card}`, PAGE.width / 2, y + square + 9 * mm);
+    ctx.font = `${3.5 * mm}px ${FONT}`;
+    ctx.fillText('Colour the border, never the white edge or the code.', PAGE.width / 2, y + square + 15 * mm);
+    ctx.fillText('Hang it flat, where it can be seen.', PAGE.width / 2, y + square + 20 * mm);
+  });
+  return canvas;
 }
 
 // A frame to draw in, with the world's name at the top, and corner marks so a scan can be lined up.

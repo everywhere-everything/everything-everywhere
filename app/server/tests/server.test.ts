@@ -674,7 +674,8 @@ test('in the lab the Pico panel\'s presses are shown on the TV and repair nothin
   const inputs: unknown[] = [];
   tv.socket.on('message', data => { const message = JSON.parse(String(data)); if (message.type === 'cockpit-input') inputs.push(message); });
 
-  const press = nextMessage(tv.socket, 'lab-event');
+  // The Pi's answer to opening the lab may still be on its way, so wait for the panel's own event.
+  const press = nextMessage(tv.socket, 'lab-event', message => message.event.source === 'pico-panel');
   panel.socket.send(JSON.stringify({ type: 'cockpit-repair', action: { kind: 'tighten', colour: 'green' } }));
   const event = await press;
 
