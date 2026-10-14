@@ -1,6 +1,6 @@
 import { GAME_PATHS, SOCKET_PATH, WELCOME_PATH } from './protocol.ts';
 import { LAB_PATH } from './lab.ts';
-import { setLanguage } from './i18n.ts';
+import { roomOf, setLanguage, translate, type MessageKey } from './i18n.ts';
 import { paintPage } from './worlds.ts';
 import type { CockpitInput, Command, Game, ServerMessage, Session } from './protocol.ts';
 
@@ -48,6 +48,7 @@ export class DirectorLink {
       // A new world reaches the page the moment the director picks it.
       paintPage(message.session.world);
       document.documentElement.lang = message.session.language;
+      showRoomName(this.page, message.session);
       this.directorUrls = message.directorUrls;
       this.phoneUrls = message.phoneUrls;
       this.onSession(message.session);
@@ -80,4 +81,12 @@ export function pageFor(session: Session): TvPage | 'welcome' {
   if (session.lab) return 'lab';
   if (session.welcome === 'showing') return 'welcome';
   return session.game;
+}
+
+// The room's name after the family ("Max & Finn's Machine Room") on the start screen and in the tab's title.
+function showRoomName(page: TvPage, session: Session) {
+  const room = roomOf(session.people, session.language);
+  const label = document.getElementById('room-name');
+  if (label) label.textContent = room;
+  document.title = `${page === 'lab' ? 'Lab' : translate(session.language, `tv.title.${page}` as MessageKey)} · ${room}`;
 }

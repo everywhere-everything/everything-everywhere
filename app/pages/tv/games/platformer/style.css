@@ -22,3 +22,4 @@ p { line-height: 1.5; }
 #diagnostics { position: absolute; inset: 60px 16px 16px; overflow: auto; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 18px; padding: 16px; }
 .tools { display: flex; flex-wrap: wrap; gap: 8px; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; border: 1.5px solid var(--ink); border-radius: 10px; padding: 12px; max-height: 40vh; overflow: auto; font-size: 12px; }
+.room-name { margin: 0; font-weight: bold; opacity: 0.8; }

@@ -7,7 +7,7 @@ import { drawTestPage, printPage } from './paper-page.ts';
 
 // The family's printer, or their scanner, on the home network: find or type it, then print a test page or scan a
 // page. Each is its own device with its own panel; one search of the network finds both.
-const props = defineProps<{ kind: PaperKind; paper: PaperStatus | undefined; world: World | undefined; disabled: boolean }>();
+const props = defineProps<{ kind: PaperKind; paper: PaperStatus | undefined; world: World | undefined; title: string; disabled: boolean }>();
 const emit = defineEmits<{ send: [command: Command] }>();
 const typed = ref('');
 const printing = ref(false);
@@ -34,7 +34,7 @@ async function testPage() {
   if (!props.world) return;
   printing.value = true;
   printed.value = '';
-  try { printed.value = await printPage(drawTestPage(props.world), 'Machine Room test page'); } catch { printed.value = 'The Pi could not be reached.'; }
+  try { printed.value = await printPage(drawTestPage(props.world, props.title), `${props.title} test page`); } catch { printed.value = 'The Pi could not be reached.'; }
   printing.value = false;
 }
 function scan() {

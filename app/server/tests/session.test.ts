@@ -411,3 +411,23 @@ test('lab commands from a page are checked like any other', () => {
   assert.equal(badColour, undefined);
   assert.equal(badNote, undefined);
 });
+
+test('the people who may play are cleaned, kept once each, and come back after a restart', () => {
+  const parsed = parseCommand({ type: 'people-set', people: [{ name: ' Max ', title: 'in-title' }, { name: 'max', title: 'in-title' }, { name: '', title: 'in-title' }, { name: 'Mum', title: 'not-in-title' }] });
+  const session = applyCommand(createSession(), parsed!);
+
+  const restored = restoreSession(familyOf(session));
+
+  assert.deepEqual(parsed, { type: 'people-set', people: [{ name: 'Max', title: 'in-title' }, { name: 'Mum', title: 'not-in-title' }] });
+  assert.deepEqual(restored.people, session.people);
+});
+
+test('choosing another game keeps the people and who sits in each slot', () => {
+  const withPeople = applyCommand(createSession(), { type: 'people-set', people: [{ name: 'Finn', title: 'in-title' }] });
+  const seated = applyCommand(withPeople, { type: 'rename', slot: 1, name: 'Finn' });
+
+  const cockpit = applyCommand(seated, { type: 'select-game', game: 'cockpit' });
+
+  assert.deepEqual(cockpit.people, [{ name: 'Finn', title: 'in-title' }]);
+  assert.equal(cockpit.names[1], 'Finn');
+});

@@ -18,6 +18,7 @@ export function describeCommand(command: Command, before: Session, after: Sessio
     case 'lab-close': return after !== before ? { kind: 'system', message: 'Lab closed: the TV shows the games' } : undefined;
     case 'stop': return before.phase !== 'waiting' ? { kind: 'game', message: `Round ${before.round} stopped` } : undefined;
     case 'rename': return after !== before ? { kind: 'game', message: `Player ${command.slot + 1} renamed` } : undefined;
+    case 'people-set': return after !== before ? { kind: 'setup', message: `People who may play: ${command.people.length}` } : undefined;
     case 'voice-narrator': return after !== before ? { kind: 'voice', message: `Narrator ${command.narrator}` } : undefined;
     case 'voice-engine': return after !== before ? { kind: 'voice', message: `Narrator voice: ${command.engine === 'piper' ? 'Piper' : 'ElevenLabs'}` } : undefined;
     case 'welcome': return after !== before ? { kind: 'setup', message: command.welcome === 'done' ? 'Getting started done: the TV shows the games' : 'The TV shows the welcome screen' } : undefined;

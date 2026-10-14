@@ -39,7 +39,7 @@ const nl = (): Record<string, string> => ({
   ...perColour('firefly-only', COLOURS.nl.firefly, name => `Vang alleen de ${name} vuurvliegjes!`),
   'firefly-any': 'Alle kleuren mogen weer.',
   'firefly-full': 'De pot is vol! Wat een licht!',
-  'voice-test': 'Hallo! Ik ben de verteller van de Machine Room.',
+  'voice-test': 'Hallo! Ik ben de verteller van de machinekamer.',
 });
 
 const en = (): Record<string, string> => ({

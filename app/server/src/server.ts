@@ -294,7 +294,7 @@ export async function startServer({
     if (pathname.startsWith('/voice/line/')) {
       const line = storyLines.get(pathname.slice('/voice/line/'.length));
       if (!line) return send(response, 404, 'No such line');
-      return void (speech?.line(line, session.voice.engine, session.names.filter(Boolean), session.language) ?? Promise.resolve(undefined)).then(audio => sendAudio(request, response, audio));
+      return void (speech?.line(line, session.voice.engine, [...session.names, ...session.people.map(person => person.name)].filter(Boolean), session.language) ?? Promise.resolve(undefined)).then(audio => sendAudio(request, response, audio));
     }
     if (pathname === '/voice/say') {
       return void (speech?.say(url.searchParams.get('text') ?? '', session.language) ?? Promise.resolve(undefined)).then(audio => sendAudio(request, response, audio));

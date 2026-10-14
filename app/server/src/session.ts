@@ -1,5 +1,5 @@
-import { FIREFLY_COLOURS, GAMES, GAME_EVENTS, LIGHTS, FETCH_OBJECTS, MAX_MALFUNCTION, TIMES_OF_DAY, USUAL_LOOK, WEATHERS, MAX_NAME_LENGTH, MAX_PLAYERS, PART_COLOURS, SEATS, TRACK_URI } from '#shared/protocol.ts';
-import type { CockpitView, Command, Look, RepairAction, Session, Song, TvStatus } from '#shared/protocol.ts';
+import { FIREFLY_COLOURS, GAMES, GAME_EVENTS, LIGHTS, FETCH_OBJECTS, MAX_MALFUNCTION, TIMES_OF_DAY, USUAL_LOOK, WEATHERS, MAX_NAME_LENGTH, MAX_PEOPLE, MAX_PLAYERS, PART_COLOURS, SEATS, TRACK_URI } from '#shared/protocol.ts';
+import type { CockpitView, Command, Look, Person, RepairAction, Session, Song, TvStatus } from '#shared/protocol.ts';
 import { CLIENT_ID, DEFAULT_DEVICE } from './spotify.ts';
 import { DEVICE_KINDS, type Inventory } from '#shared/capabilities.ts';
 import { checkPlan } from '#shared/plans.ts';
@@ -16,7 +16,7 @@ const secret = (value: unknown) => (typeof value === 'string' && /^[A-Za-z0-9_\-
 
 export function createSession(): Session {
   return {
-    game: 'platformer', phase: 'waiting', round: 0, names: Array(MAX_PLAYERS).fill(''),
+    game: 'platformer', phase: 'waiting', round: 0, names: Array(MAX_PLAYERS).fill(''), people: [],
     firefly: { rain: false, owl: false, only: null, releases: 0 },
     cockpit: { pilot: 'left', breaks: 0, fixes: 0, swaps: 0 },
     jamback: freshJamback(),
@@ -30,6 +30,18 @@ export function createSession(): Session {
     welcome: 'showing',
     lab: null,
   };
+}
+
+// The people list from the setup page or the database: names cleaned, empty ones and repeats dropped.
+export function parsePeople(raw: unknown): Person[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const people: Person[] = [];
+  for (const item of raw.slice(0, MAX_PEOPLE * 2)) {
+    const name = cleanName((item as Record<string, unknown> | null)?.name);
+    if (!name || people.some(person => person.name.toLowerCase() === name.toLowerCase())) continue;
+    people.push({ name, title: (item as Record<string, unknown>).title === 'not-in-title' ? 'not-in-title' : 'in-title' });
+  }
+  return people.slice(0, MAX_PEOPLE);
 }
 
 // Names come from any device on the home network; keep them short, printable and on one line.
@@ -56,6 +68,10 @@ export function parseCommand(raw: unknown): Command | undefined {
   if (message.type === 'preflight-ack') {
     const part = CHECKED_PARTS.find(item => item === message.part);
     if (part) return { type: 'preflight-ack', part };
+  }
+  if (message.type === 'people-set') {
+    const people = parsePeople(message.people);
+    if (people) return { type: 'people-set', people };
   }
   if (message.type === 'rename' && Number.isInteger(message.slot) && typeof message.name === 'string') {
     const slot = message.slot as number;
@@ -462,8 +478,8 @@ export function applyCommand(session: Session, command: Command): Session {
     // A new game starts at its own waiting screen, with the director's levers reset; names and settings stay.
     case 'select-game': {
       if (session.game === command.game) return session;
-      const { names, round, voice, music, world, language, welcome, lab } = session;
-      return { ...createSession(), game: command.game, names, round, voice, music, world, language, welcome, lab };
+      const { names, people, round, voice, music, world, language, welcome, lab } = session;
+      return { ...createSession(), game: command.game, names, people, round, voice, music, world, language, welcome, lab };
     }
     case 'firefly-release': return { ...session, firefly: { ...session.firefly, releases: session.firefly.releases + 1 } };
     case 'firefly-rain': return session.firefly.rain === command.on ? session : { ...session, firefly: { ...session.firefly, rain: command.on } };
@@ -500,6 +516,7 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'lab-midi-note':
     case 'lab-midi-chime':
     case 'lab-speaker-time': return session;
+    case 'people-set': return { ...session, people: command.people };
     case 'rename': {
       if (session.names[command.slot] === command.name) return session;
       const names = session.names.with(command.slot, command.name);
@@ -511,11 +528,11 @@ export function applyCommand(session: Session, command: Command): Session {
 // The family's part of the session (game, names, voice and music settings) is kept in the database;
 // a restart begins at the waiting screen with those restored. Anything odd is ignored.
 export function familyOf(session: Session) {
-  return { game: session.game, names: session.names, language: session.language, voice: session.voice, music: session.music, plan: session.plan, world: session.world.id, welcome: session.welcome };
+  return { game: session.game, names: session.names, people: session.people, language: session.language, voice: session.voice, music: session.music, plan: session.plan, world: session.world.id, welcome: session.welcome };
 }
 
 // `worlds` is the shelf the saved world id is looked up on.
-export function restoreSession(saved: { game: string; names: string[]; language?: unknown; voice: unknown; music: unknown; plan?: unknown; world?: unknown; welcome?: unknown } | undefined, worlds: World[] = BUILT_IN_WORLDS): Session {
+export function restoreSession(saved: { game: string; names: string[]; people?: unknown; language?: unknown; voice: unknown; music: unknown; plan?: unknown; world?: unknown; welcome?: unknown } | undefined, worlds: World[] = BUILT_IN_WORLDS): Session {
   const fresh = createSession();
   if (!saved) return fresh;
   const game = GAMES.find(item => item === saved.game) ?? fresh.game;
@@ -523,7 +540,7 @@ export function restoreSession(saved: { game: string; names: string[]; language?
   const voice = saved.voice as Record<string, unknown> | null;
   const music = saved.music as Record<string, unknown> | null;
   return {
-    ...fresh, game, names,
+    ...fresh, game, names, people: parsePeople(saved.people) ?? [],
     language: isLanguage(saved.language) ? saved.language : fresh.language,
     voice: {
       narrator: voice?.narrator === 'off' ? 'off' : 'on',

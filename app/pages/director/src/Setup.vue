@@ -13,6 +13,7 @@ import GettingStartedPanel from './GettingStartedPanel.vue';
 import UsbPanel from './UsbPanel.vue';
 import PaperPanel from './PaperPanel.vue';
 import PlayersPanel from './PlayersPanel.vue';
+import { roomOf } from '#shared/i18n.ts';
 
 // The parent's one-off set-up, a page of its own: credentials for ElevenLabs and Spotify.
 const { link, session, status, phoneUrls, send } = inject<Connection>('connection')!;
@@ -35,8 +36,8 @@ if (spotifyResult) history.replaceState(null, '', location.pathname);
       <UsbPanel :usb="status?.usb ?? []" :release="status?.health.release ?? null" />
       <InventoryPanel :inventory="status?.inventory" :status="status" :disabled="link !== 'connected'" @send="send" />
       <MusicKeyboardPanel v-if="status?.midi" :midi="status.midi" :disabled="link !== 'connected'" @send="send" />
-      <PaperPanel kind="printer" :paper="status?.paper" :world="session?.world" :disabled="link !== 'connected'" @send="send" />
-      <PaperPanel kind="scanner" :paper="status?.paper" :world="session?.world" :disabled="link !== 'connected'" @send="send" />
+      <PaperPanel kind="printer" :paper="status?.paper" :world="session?.world" :title="session ? roomOf(session.people, 'en') : 'Machine Room'" :disabled="link !== 'connected'" @send="send" />
+      <PaperPanel kind="scanner" :paper="status?.paper" :world="session?.world" :title="session ? roomOf(session.people, 'en') : 'Machine Room'" :disabled="link !== 'connected'" @send="send" />
       <FamilyArtPanel :family-art="status?.familyArt" :disabled="link !== 'connected'" />
       <VoicePanel v-if="session" :language="session.language" :setting="session.voice" :status="status?.voice" :disabled="link !== 'connected'" @send="send" />
       <SetupPanel :status="status?.setup" :phone-urls="phoneUrls" :disabled="link !== 'connected'" @send="send" />

@@ -1,6 +1,6 @@
 import { GAME_PATHS, SOCKET_PATH, type ServerMessage } from '#shared/protocol.ts';
 import { LAB_PATH } from '#shared/lab.ts';
-import { setLanguage, t } from '#shared/i18n.ts';
+import { roomOf, setLanguage, t } from '#shared/i18n.ts';
 import { paintPage } from '#shared/worlds.ts';
 import { qrPath } from '../../../director/src/qr.ts';
 
@@ -14,8 +14,11 @@ export function setupUrl(directorUrls: string[]): string | undefined {
   return url && `${url}setup`;
 }
 
+// Once the family has listed who plays, the welcome is to their room by name.
+let room: string | undefined;
 function show(url: string | undefined) {
-  element('title').textContent = t('welcome.title');
+  element('title').textContent = room ? t('welcome.titleNamed', { room }) : t('welcome.title');
+  document.title = room ?? t('room.name');
   element('scan').textContent = t('welcome.scan');
   element('after').textContent = t('welcome.after');
   element('address').textContent = url ?? '';
@@ -46,6 +49,7 @@ function connect() {
     setLanguage(message.session.language);
     document.documentElement.lang = message.session.language;
     paintPage(message.session.world);
+    room = message.session.people.some(person => person.title === 'in-title') ? roomOf(message.session.people) : undefined;
     show(setupUrl(message.directorUrls));
   };
   socket.onclose = () => { clearInterval(report); setTimeout(connect, 1500); };

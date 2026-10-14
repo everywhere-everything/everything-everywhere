@@ -1,48 +1,51 @@
 <script setup lang="ts">
-import { inject, ref, watch } from 'vue';
-import { MAX_NAME_LENGTH, MAX_PLAYERS } from '#shared/protocol.ts';
+import { computed, inject, ref } from 'vue';
+import { MAX_NAME_LENGTH, MAX_PEOPLE, type Person } from '#shared/protocol.ts';
+import { roomOf } from '#shared/i18n.ts';
 import type { Connection } from '#shared/connection.ts';
+import PlayerSlots from './PlayerSlots.vue';
 
-// The people playing, by player number. The same names as on the Live page; they stay on the Pi and never go to
-// a cloud service.
+// Everyone who may play, and who plays now. The people stay on the Pi: the narrator says their names with Piper on
+// the Pi, and they never go to ElevenLabs or another cloud service.
 const { link, session, send } = inject<Connection>('connection')!;
-const drafts = ref<string[]>(Array(MAX_PLAYERS).fill(''));
-const editing = ref<number>();
-const saved = ref<number>();
+const people = computed(() => session.value?.people ?? []);
+const adding = ref('');
 
-// Names typed elsewhere show up here, except in the field being edited.
-watch(session, value => {
-  if (!value) return;
-  drafts.value = value.names.map((name, slot) => (slot === editing.value ? drafts.value[slot] : name));
-}, { immediate: true });
-
-function rename(slot: number) {
-  editing.value = undefined;
-  send({ type: 'rename', slot, name: drafts.value[slot] });
-  saved.value = slot;
+const save = (next: Person[]) => send({ type: 'people-set', people: next });
+function add() {
+  const name = adding.value.trim();
+  if (!name) return;
+  save([...people.value, { name, title: 'in-title' }]);
+  adding.value = '';
 }
+// Someone removed from the list also leaves any slot they were in.
+function remove(person: Person) {
+  save(people.value.filter(item => item !== person));
+  session.value?.names.forEach((name, slot) => { if (name === person.name) send({ type: 'rename', slot, name: '' }); });
+}
+const setTitle = (person: Person, title: Person['title']) => save(people.value.map(item => (item === person ? { ...item, title } : item)));
+const title = computed(() => (session.value ? roomOf(session.value.people, 'en') : ''));
 </script>
 
 <template>
   <section class="panel" aria-labelledby="players-heading">
     <h2 id="players-heading">Players</h2>
     <fieldset :disabled="link !== 'connected'">
-      <legend>Who is playing</legend>
-      <label v-for="(_, slot) in drafts" :key="slot" class="assign">
-        <span>Player {{ slot + 1 }}</span>
-        <input
-          v-model="drafts[slot]"
-          :maxlength="MAX_NAME_LENGTH"
-          :placeholder="String(slot + 1)"
-          autocomplete="off"
-          @focus="editing = slot"
-          @change="rename(slot)"
-        >
-      </label>
+      <legend>People who may play</legend>
+      <ul class="people">
+        <li v-for="person in people" :key="person.name">
+          <strong>{{ person.name }}</strong>
+          <label><input type="checkbox" :checked="person.title === 'in-title'" @change="setTitle(person, ($event.target as HTMLInputElement).checked ? 'in-title' : 'not-in-title')"> in the room's name</label>
+          <button type="button" class="small" @click="remove(person)">Remove</button>
+        </li>
+      </ul>
+      <form v-if="people.length < MAX_PEOPLE" class="inline" @submit.prevent="add">
+        <label>Name <input v-model="adding" :maxlength="MAX_NAME_LENGTH" autocomplete="off" placeholder="Max"></label>
+        <button type="submit" class="small" :disabled="!adding.trim()">Add</button>
+      </form>
     </fieldset>
-    <p v-if="saved !== undefined && session?.names[saved] === drafts[saved]" class="hint" role="status">
-      {{ drafts[saved] ? `Player ${saved + 1} is ${drafts[saved]}.` : `Player ${saved + 1} shows as ${saved + 1}.` }}
-    </p>
-    <p class="hint">Controllers take the player numbers in the order they connect; empty names show the number. Names stay on the Pi: the narrator says them with Piper on the Pi, and they never go to ElevenLabs or another cloud service. They can also be changed on the Live page.</p>
+    <p class="hint">The title screens say <strong>{{ title }}</strong>{{ session?.language === 'nl' ? ` (on the TV and phones: ${roomOf(session.people, 'nl')})` : '' }}.</p>
+    <PlayerSlots />
+    <p class="hint">Names stay on the Pi: the narrator says them with Piper on the Pi, and they never go to ElevenLabs or another cloud service.</p>
   </section>
 </template>

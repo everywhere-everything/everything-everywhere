@@ -19,6 +19,7 @@ export const LANGUAGE_NAMES: Record<Language, string> = { en: 'English', nl: 'Ne
 const en = {
   'link.connecting': 'Finding the Machine Room…',
   'link.lost': 'Lost the Machine Room. Trying again…',
+  'room.name': 'Machine Room',
 
   'seat.which': 'Which seat are you in?',
   'seat.left': '◀ Left seat',
@@ -170,6 +171,7 @@ const en = {
   'hearing.nothing': 'I heard nothing.',
 
   'welcome.title': 'Welcome to the Machine Room',
+  'welcome.titleNamed': 'Welcome to {room}',
   'welcome.scan': 'To set it up, scan this with a phone, or open the address on a laptop on the same Wi-Fi.',
   'welcome.after': 'The games appear here once setting up is done.',
 };
@@ -178,8 +180,9 @@ export type MessageKey = keyof typeof en;
 type Messages = Record<MessageKey, string>;
 
 const nl: Messages = {
-  'link.connecting': 'De Machine Room zoeken…',
-  'link.lost': 'De Machine Room kwijt. We proberen het opnieuw…',
+  'link.connecting': 'De machinekamer zoeken…',
+  'link.lost': 'De machinekamer kwijt. We proberen het opnieuw…',
+  'room.name': 'Machinekamer',
 
   'seat.which': 'In welke stoel zit jij?',
   'seat.left': '◀ Linkerstoel',
@@ -330,7 +333,8 @@ const nl: Messages = {
   'hearing.heard': 'Ik hoorde: “{text}”',
   'hearing.nothing': 'Ik hoorde niets.',
 
-  'welcome.title': 'Welkom in de Machinekamer',
+  'welcome.title': 'Welkom in de machinekamer',
+  'welcome.titleNamed': 'Welkom in {room}',
   'welcome.scan': 'Scan dit met een telefoon om alles in te stellen, of open het adres op een laptop op hetzelfde wifi.',
   'welcome.after': 'De spellen verschijnen hier zodra alles is ingesteld.',
 };
@@ -351,6 +355,29 @@ let current: Language = DEFAULT_LANGUAGE;
 export const setLanguage = (language: Language): void => { current = language; };
 export const getLanguage = (): Language => current;
 export const t = (key: MessageKey, params?: Params): string => translate(current, key, params);
+
+// The room as the family's title screens call it, after the players: "Max & Finn's Machine Room" in English, "Max &
+// Finns machinekamer" in Dutch. Without names it is the Machine Room, or the machinekamer. Names stay on screen and
+// on the Pi; nothing here is sent anywhere.
+export function roomName(names: readonly string[], language: Language = current): string {
+  const named = names.map(name => name.trim()).filter(Boolean);
+  if (!named.length) return translate(language, 'room.name');
+  const together = named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} & ${named.at(-1)}`;
+  return language === 'nl' ? `${dutchPossessive(together)} machinekamer` : `${englishPossessive(together)} Machine Room`;
+}
+
+// The room's name from the people list: only those the family put in the title.
+export const roomOf = (people: readonly { name: string; title: 'in-title' | 'not-in-title' }[], language: Language = current): string =>
+  roomName(people.filter(person => person.title === 'in-title').map(person => person.name), language);
+
+const englishPossessive = (name: string) => (/s$/i.test(name) ? `${name}’` : `${name}’s`);
+// Dutch: an apostrophe alone after a hissing sound (Max', Thomas'), an apostrophe and s after a long vowel (Anna's,
+// Timo's), and a plain s otherwise (Finns, Sannes).
+function dutchPossessive(name: string): string {
+  if (/(s|x|z|sch|ce)$/i.test(name)) return `${name}’`;
+  if (/[^aeiou][aiouy]$/i.test(name)) return `${name}’s`;
+  return `${name}s`;
+}
 
 // A colour's name in the current language, for sentences on screen.
 // An object's name with its article, in the current language, for sentences on screen.

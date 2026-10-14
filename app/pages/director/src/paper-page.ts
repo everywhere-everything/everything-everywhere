@@ -31,8 +31,9 @@ function cornerMarks(ctx: CanvasRenderingContext2D, mm: number) {
 }
 
 // The lab's page layouts: the test page, a sheet to draw on, and a sheet of cards to cut out.
-export function drawPage(layout: PageLayout, world: World): HTMLCanvasElement {
-  if (layout === 'test') return drawTestPage(world);
+// `title` is the room's name after the family, at the top of the test page.
+export function drawPage(layout: PageLayout, world: World, title = 'Machine Room'): HTMLCanvasElement {
+  if (layout === 'test') return drawTestPage(world, title);
   return layout === 'drawing' ? drawDrawingSheet(world) : drawCardSheet(world);
 }
 
@@ -78,7 +79,7 @@ export function drawCardSheet(world: World): HTMLCanvasElement {
 
 // The test page: the world's name and colours, the four colours the games use, and the corner marks that drawing
 // sheets will carry so a scan can be lined up again.
-export function drawTestPage(world: World): HTMLCanvasElement {
+export function drawTestPage(world: World, title = 'Machine Room'): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = PAGE.width;
   canvas.height = PAGE.height;
@@ -99,7 +100,7 @@ export function drawTestPage(world: World): HTMLCanvasElement {
   ctx.textAlign = 'center';
   ctx.fillStyle = '#1d1a24';
   ctx.font = `bold ${16 * mm}px "URW Gothic", "Century Gothic", "Avenir Next", sans-serif`;
-  ctx.fillText('Machine Room', PAGE.width / 2, 60 * mm);
+  ctx.fillText(title, PAGE.width / 2, 60 * mm);
   ctx.font = `${7 * mm}px "URW Gothic", "Century Gothic", "Avenir Next", sans-serif`;
   ctx.fillText('The Pi can print.', PAGE.width / 2, 78 * mm);
   ctx.fillText(world.name, PAGE.width / 2, 90 * mm);

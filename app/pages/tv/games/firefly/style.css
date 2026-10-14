@@ -18,3 +18,4 @@ button:focus-visible { outline: 3px dashed #ffcd46; outline-offset: 2px; }
 .actions { display: flex; gap: 12px; }
 #diagnostics { position: absolute; inset: 60px 16px 16px; overflow: auto; background: color-mix(in srgb, var(--paper) 95%, transparent); color: var(--ink); border: 2px solid var(--ink); border-radius: 18px; padding: 16px; }
 pre { white-space: pre-wrap; font-size: 13px; }
+.room-name { margin: 0; font-weight: bold; opacity: 0.8; }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { provide, ref } from 'vue';
+import { computed, provide, ref, watchEffect } from 'vue';
 import { useConnection } from '#shared/connection.ts';
 import WorldBand from './WorldBand.vue';
 import Director from './Director.vue';
@@ -10,6 +10,7 @@ import Setup from './Setup.vue';
 import Dev from './Dev.vue';
 import LaptopFlash from './LaptopFlash.vue';
 import { readySoundOnTouch } from '#shared/tune.ts';
+import { roomOf } from '#shared/i18n.ts';
 
 // One page, six routes, sharing one socket to the Pi.
 type Page = 'director' | 'worlds' | 'games' | 'activity' | 'setup' | 'dev';
@@ -31,6 +32,12 @@ const connection = useConnection();
 provide('connection', connection);
 const { session } = connection;
 const page = ref<Page>(pageAt());
+// The family's room by name once people are listed on the setup page; the director's own pages stay in English.
+const title = computed(() => {
+  const room = session.value?.people.some(person => person.title === 'in-title') ? roomOf(session.value.people, 'en') : 'Machine room';
+  return `${room} director`;
+});
+watchEffect(() => { document.title = title.value; });
 function navigate(next: Page) {
   history.pushState(null, '', PAGES.find(item => item.page === next)!.path);
   page.value = next;
@@ -41,7 +48,7 @@ window.addEventListener('popstate', () => { page.value = pageAt(); });
 
 <template>
   <main>
-    <WorldBand title="Machine room director" :world="session?.world">
+    <WorldBand :title="title" :world="session?.world">
       <nav class="top-nav" aria-label="Pages">
         <a
           v-for="item in PAGES" :key="item.page" :href="item.path" :aria-current="page === item.page ? 'page' : undefined"

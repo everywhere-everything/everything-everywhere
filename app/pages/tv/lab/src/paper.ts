@@ -3,6 +3,7 @@
 import type { Lab } from '#shared/lab.ts';
 import type { Session } from '#shared/protocol.ts';
 import { drawPage } from '../../../director/src/paper-page.ts';
+import { roomOf } from '#shared/i18n.ts';
 import { el, type Context, type Experiment } from './kit.ts';
 
 const PAGE_WORDS = { test: 'Test page', drawing: 'Drawing sheet', cards: 'Cards to cut out' } as const;
@@ -17,10 +18,10 @@ export function printerExperiment(): Experiment {
   return {
     root,
     update(lab: Lab, session: Session) {
-      const key = `${lab.page}:${session.world.id}`;
+      const key = `${lab.page}:${session.world.id}:${roomOf(session.people, 'en')}`;
       if (key === drawn) return;
       drawn = key;
-      page.replaceChildren(drawPage(lab.page, session.world), el('figcaption', '', `${PAGE_WORDS[lab.page]}, as it will print`));
+      page.replaceChildren(drawPage(lab.page, session.world, roomOf(session.people, 'en')), el('figcaption', '', `${PAGE_WORDS[lab.page]}, as it will print`));
     },
     status(status) {
       const printer = status.paper.printer;

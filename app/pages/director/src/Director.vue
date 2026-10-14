@@ -1,23 +1,15 @@
 <script setup lang="ts">
-import { computed, inject, ref, watch } from 'vue';
-import { GAMES, MAX_NAME_LENGTH, MAX_PLAYERS } from '#shared/protocol.ts';
+import { computed, inject } from 'vue';
+import { GAMES } from '#shared/protocol.ts';
 import { gameTitle } from '#shared/worlds.ts';
 import type { Connection } from '#shared/connection.ts';
 import DeviceStatus from './DeviceStatus.vue';
 import LivePanel from './LivePanel.vue';
 import ChatPanel from './ChatPanel.vue';
 import GamekeeperBar from './GamekeeperBar.vue';
+import PlayerSlots from './PlayerSlots.vue';
 
 const { link, session, status: report, phoneUrls, send } = inject<Connection>('connection')!;
-const drafts = ref<string[]>(Array(MAX_PLAYERS).fill(''));
-const editing = ref<number>();
-
-
-// Names typed on another director laptop show up here, except in the field being edited.
-watch(session, value => {
-  if (!value) return;
-  drafts.value = value.names.map((name, slot) => (slot === editing.value ? drafts.value[slot] : name));
-});
 
 const playing = computed(() => session.value?.phase === 'playing');
 const preflight = computed(() => session.value?.phase === 'preflight');
@@ -34,15 +26,7 @@ const status = computed(() => {
 // A plan switches the TV to its game with its settings; "no plan" keeps the game as it is.
 const choosePlan = (id: string) => send(id ? { type: 'plan-activate', id } : { type: 'plan-clear' });
 
-function rename(slot: number) {
-  editing.value = undefined;
-  send({ type: 'rename', slot, name: drafts.value[slot] });
-}
-
-function start() {
-  drafts.value.forEach((name, slot) => send({ type: 'rename', slot, name }));
-  send({ type: 'start' });
-}
+const start = () => send({ type: 'start' });
 </script>
 
 <template>
@@ -74,21 +58,7 @@ function start() {
           </select>
         </label>
         <ul v-if="session?.plan?.checklist.length" class="hint checklist"><li v-for="item in session.plan.checklist" :key="item">{{ item }}</li></ul>
-        <fieldset :disabled="link !== 'connected'">
-          <legend>Players</legend>
-          <label v-for="(_, slot) in drafts" :key="slot">
-            <span>Player {{ slot + 1 }}</span>
-            <input
-              v-model="drafts[slot]"
-              :maxlength="MAX_NAME_LENGTH"
-              :placeholder="String(slot + 1)"
-              autocomplete="off"
-              @focus="editing = slot"
-              @change="rename(slot)"
-            >
-          </label>
-          <p class="hint">Controllers take the player numbers in the order they connect. Empty names show the number.</p>
-        </fieldset>
+        <PlayerSlots />
       </form>
       <LivePanel />
     </div>

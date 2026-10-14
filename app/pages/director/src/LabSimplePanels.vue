@@ -5,6 +5,7 @@ import { FETCH_OBJECTS, GAMES, GAME_TITLES, LIGHTS, PART_COLOURS, TIMES_OF_DAY, 
 import type { Command, Look, Session, Status } from '#shared/protocol.ts';
 import { PAGE_LAYOUTS, PICO_PATTERNS, SCREEN_TESTS, type Lab, type PageLayout } from '#shared/lab.ts';
 import { noteName } from '#shared/midi-profile.ts';
+import { roomOf } from '#shared/i18n.ts';
 import { drawPage, printPage } from './paper-page.ts';
 
 // The Dev lab page's controls for each experiment that needs only a few: one section shows, the open experiment's.
@@ -27,7 +28,7 @@ const printing = ref(false);
 async function print() {
   printing.value = true;
   printed.value = '';
-  try { printed.value = await printPage(drawPage(props.lab.page, props.session.world), `Machine Room ${PAGE_WORDS[props.lab.page]}`); } catch { printed.value = 'The Pi could not be reached.'; }
+  try { printed.value = await printPage(drawPage(props.lab.page, props.session.world, roomOf(props.session.people, 'en')), `${roomOf(props.session.people, 'en')} ${PAGE_WORDS[props.lab.page]}`); } catch { printed.value = 'The Pi could not be reached.'; }
   printing.value = false;
 }
 </script>

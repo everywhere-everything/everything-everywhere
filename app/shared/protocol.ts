@@ -13,6 +13,11 @@ import type { DualSenseOutput } from './dualsense.ts';
 // Messages between the Pi's session server, the TV, the director, the phones and the Pico panel.
 export const MAX_PLAYERS = 4;
 export const MAX_NAME_LENGTH = 16;
+// Everyone who may play, set on the setup page; each round some of them take the player slots.
+export const MAX_PEOPLE = 12;
+// `title` says whether the room is named after this person on the title screens ("Max & Finn's Machine Room").
+export type PersonTitle = 'in-title' | 'not-in-title';
+export type Person = { name: string; title: PersonTitle };
 
 export const GAMES = ['platformer', 'firefly', 'cockpit', 'jamback'] as const;
 export type Game = typeof GAMES[number];
@@ -137,6 +142,8 @@ export type Session = { game: Game; phase: Phase; round: number; names: string[]
   preflight: Preflight | null;
   // A new Machine Room shows the welcome screen on the TV until the family marks onboarding done.
   welcome: Welcome;
+  // Everyone who may play; `names` are the ones in the player slots now.
+  people: Person[];
   // Set while the director's Dev lab page has the lab open; the TV then shows the lab instead of any game. Never saved.
   lab: Lab | null;
 };
@@ -155,6 +162,7 @@ export type Command =
   | { type: 'start' }
   | { type: 'stop' }
   | { type: 'rename'; slot: number; name: string }
+  | { type: 'people-set'; people: Person[] }
   | { type: 'select-game'; game: Game }
   | { type: 'firefly-release' }
   | { type: 'firefly-rain'; on: boolean }
