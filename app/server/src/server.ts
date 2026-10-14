@@ -319,7 +319,8 @@ export async function startServer({
   };
   const server = createServer(handle);
   const secure = tls ? createSecureServer({ key: tls.key, cert: tls.cert }, handle) : undefined;
-  const sockets = new WebSocketServer({ noServer: true, maxPayload: 4096 });
+  // Commands are small; the largest is a camera's connection description for the live picture (up to 20 000 characters).
+  const sockets = new WebSocketServer({ noServer: true, maxPayload: 32 * 1024 });
   const message = (): string => JSON.stringify({
     type: 'session', session: { ...session, world: localised(session.world, session.language) }, directorUrls: directorUrls(actualPort), phoneUrls: phoneUrls(securePort),
   } satisfies ServerMessage);
@@ -987,6 +988,8 @@ export async function startServer({
   server.on('upgrade', upgrade);
   secure?.on('upgrade', upgrade);
   sockets.on('connection', (client: WebSocket) => {
+    // A message over the limit, or a broken connection, closes that socket only.
+    client.on('error', () => client.terminate());
     client.send(message());
     void status().then(text => { if (watchers(client) && client.readyState === client.OPEN) client.send(text); });
     if (view) client.send(JSON.stringify({ type: 'cockpit-view', view } satisfies ServerMessage));

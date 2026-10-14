@@ -719,3 +719,21 @@ test('every Dev lab button gets an answer from the Pi, even when nothing can hap
   assert.match(openAnswer.event.text, /no TV/);
   assert.deepEqual(buzzAnswer.event, { source: 'dev-lab', outcome: 'not-possible', text: 'No Pico panel is connected.' });
 });
+
+test('a message over the size limit closes only that socket, and a camera\'s offer fits', async t => {
+  const { running, cleanup } = await fixture(undefined, { store: setUpStore() });
+  t.after(cleanup);
+  const greedy = await connect(running.port);
+  const director = await connect(running.port);
+  t.after(() => director.socket.close());
+
+  const closed = once(greedy.socket, 'close');
+  greedy.socket.send('x'.repeat(64 * 1024));
+  await closed;
+  const opened = nextMessage(director.socket, 'session', message => message.session.lab?.experiment === 'live-picture');
+  director.socket.send(JSON.stringify({ type: 'lab-open', experiment: 'live-picture', padding: 'x'.repeat(8000) }));
+  const later = await connect(running.port);
+  later.socket.close();
+
+  assert.equal((await opened).session.lab.experiment, 'live-picture');
+});
