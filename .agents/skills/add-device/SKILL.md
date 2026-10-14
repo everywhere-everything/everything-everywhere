@@ -5,7 +5,7 @@ description: Add support for a new kind of hardware to Machine Room, usually sta
 
 # Adding a device
 
-Read [hardware](../../../docs/hardware.md), [mix and match](../../../docs/proposals/mix-and-match.md) and the non-negotiables in `AGENTS.md` first, rule 5 especially: keep what is special about the device, never flatten it into generic buttons. The music keyboard is the worked example: commits `c9275f7` (the device) and `57fd17c` (learning each keyboard from what is played), decisions 77 and 78.
+Read [hardware](../../../docs/hardware.md), [mix and match](../../../docs/proposals/mix-and-match.md) and the non-negotiables in `AGENTS.md` first, rule 5 especially: keep what is special about the device, never flatten it into generic buttons. The music keyboard is the worked example: commits `3ca1284` (the device) and `d2ece93` (learning each keyboard from what is played), decisions 77 and 78.
 
 ## Before writing code
 
