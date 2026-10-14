@@ -110,6 +110,8 @@ export function parseCommand(raw: unknown): Command | undefined {
     return { type: 'music-forget', uri: message.uri, list: message.list };
   }
   if (message.type === 'music-auto' && (message.auto === 'on' || message.auto === 'off')) return { type: 'music-auto', auto: message.auto };
+  if (message.type === 'midi-sound' && (message.sound === 'yes' || message.sound === 'no')) return { type: 'midi-sound', sound: message.sound };
+  if (message.type === 'midi-chime' || message.type === 'midi-forget') return { type: message.type };
   if (message.type === 'setup-elevenlabs-forget' || message.type === 'setup-spotify-forget' || message.type === 'activity-request'
     || message.type === 'gamekeeper-history' || message.type === 'gamekeeper-clear' || message.type === 'setup-anthropic-forget' || message.type === 'setup-openai-forget') {
     return { type: message.type };
@@ -305,6 +307,9 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'setup-elevenlabs-forget':
     case 'setup-spotify':
     case 'setup-spotify-forget':
+    case 'midi-chime':
+    case 'midi-sound':
+    case 'midi-forget':
     case 'activity-request':
     case 'gamekeeper-ask':
     case 'gamekeeper-confirm':

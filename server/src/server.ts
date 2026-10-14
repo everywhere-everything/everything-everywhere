@@ -28,7 +28,8 @@ import { bindCockpit } from '../../shared/binding.ts';
 import { BUILT_IN_PLANS, checkPlan, type GamePlan } from '../../shared/plans.ts';
 import { BUILT_IN_WORLDS, checkWorld, gameTitle, localised, summary, type World } from '../../shared/worlds.ts';
 import { startDeck, type Deck } from './deck.ts';
-import { startMidi, type Midi, type MidiLibrary } from './midi.ts';
+import { startMidi, type Midi, type MidiLibrary, type Profiles } from './midi.ts';
+import { checkProfile, describeProfile } from '../../shared/midi-profile.ts';
 import { answer, currentPart, planPreflight, startPreflight, type PreflightReport } from '../../shared/preflight.ts';
 import { DEFAULT_ELEVENLABS_MODEL, applyCommand, familyOf, parseCommand, restoreSession } from './session.ts';
 
@@ -357,7 +358,7 @@ export async function startServer({
       tv && age < TV_STALE_SECONDS
         ? `TV: ${tv.status.game}, ${tv.status.state}, ${tv.status.players} playing, ${tv.status.score}, ${tv.status.fps} fps, ${tv.status.controllers.length} controller(s), sound ${tv.status.sound}.`
         : 'TV: not responding.',
-      `Devices: ${[deck?.status()?.model, midi?.status() ? `music keyboard (${midi.status()!.name})` : '', phones.length ? `phones (${phones.join(', ')})` : '', [...devices.values()].some(item => item.device === 'panel') ? 'Pico panel' : ''].filter(Boolean).join(', ') || 'none besides the TV'}.`,
+      `Devices: ${[deck?.status()?.model, midi?.status() ? `music keyboard (${[midi.status()!.name, ...describeProfile(midi.status()!.profile)].join('; ')})` : '', phones.length ? `phones (${phones.join(', ')})` : '', [...devices.values()].some(item => item.device === 'panel') ? 'Pico panel' : ''].filter(Boolean).join(', ') || 'none besides the TV'}.`,
       `Voice: narrator ${session.voice.narrator} (${session.voice.engine}). Music: ${music?.status().spotify ?? 'not set up'}.`,
       `Pi: ${health.temperatureC === null ? 'temperature unknown' : `${health.temperatureC.toFixed(0)} °C`}, load ${health.load.map(value => value.toFixed(2)).join(' ')}, `
         + `${Math.round((1 - health.memory.availableBytes / health.memory.totalBytes) * 100)}% memory used`
@@ -656,6 +657,9 @@ export async function startServer({
         note(describeCommand(command, session, session)!);
         return pushStatus();
       }
+      case 'midi-chime': return midi?.chime();
+      case 'midi-sound': midi?.setSound(command.sound); return;
+      case 'midi-forget': midi?.forget(); return;
       case 'inventory-set':
         store?.set('inventory', command.inventory);
         note(describeCommand(command, session, session)!);
@@ -752,7 +756,13 @@ export async function startServer({
   const deckIsColourPanel = () => bindCockpit(store?.get('inventory') ?? STARTING_INVENTORY, connected(), session.plan?.game === 'cockpit' ? session.plan.parameters.faults : undefined)
     .some(item => item.role === 'repairer' && item.capability === 'pick-colour' && item.kind === 'stream-deck');
   deck = useDeck ? await startDeck({ session: () => session, colourPanel: deckIsColourPanel, apply, stepMs: () => Date.now() - stepStartedAt, onChange: () => void status().then(text => broadcast(text, watchers)) }) : undefined;
-  midi = useMidi === 'off' ? undefined : await startMidi({ session: () => session, apply, library: useMidi === 'on' ? undefined : useMidi, onChange: () => void status().then(text => broadcast(text, watchers)) });
+  const profiles: Profiles = {
+    get: name => { const saved = store?.get('midi.profiles')?.[name]; return saved === undefined ? undefined : checkProfile(saved); },
+    set: (name, profile) => store?.set('midi.profiles', { ...store.get('midi.profiles'), [name]: profile }),
+  };
+  midi = useMidi === 'off' ? undefined : await startMidi({
+    session: () => session, apply, profiles, library: useMidi === 'on' ? undefined : useMidi, onChange: () => void status().then(text => broadcast(text, watchers)),
+  });
   // Health is read only while someone is watching.
   note({ kind: 'system', message: 'Server started' });
   const watcher = setInterval(() => { noticeChanges(); storyteller?.tick(); }, 5000);

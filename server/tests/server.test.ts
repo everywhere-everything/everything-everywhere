@@ -13,6 +13,7 @@ import { createListener } from '../src/listen.ts';
 import { openStore } from '../src/store.ts';
 import { createSpotify } from '../src/spotify.ts';
 import type { MidiLibrary } from '../src/midi.ts';
+import { emptyProfile } from '../../shared/midi-profile.ts';
 
 async function fixture(tls?: Tls, extra: Partial<Options> = {}) {
   const dist = await mkdtemp(path.join(tmpdir(), 'machine-room-'));
@@ -231,13 +232,13 @@ test('a music keyboard shows in Device status, answers the preflight and turns t
   const director = await selectCockpit(running.port);
   const tv = await connect(running.port);
 
-  const status = nextMessage(director.socket, 'status');
+  const status = await nextMessage(director.socket, 'status');
   const answered = nextMessage(tv.socket, 'session', message => message.session.preflight?.results['music-keyboard'] === 'answered');
   director.socket.send(JSON.stringify({ type: 'start' }));
   const dial = nextMessage(tv.socket, 'cockpit-input');
-  keyboard.play([0xb0, 1, 127]);
+  keyboard.play([0xb0, 1, 0]); keyboard.play([0xb0, 1, 64]); keyboard.play([0xb0, 1, 127]);
 
-  assert.deepEqual((await status).status.midi, { name: 'Keystation 49 MK3', output: 'present' });
+  assert.deepEqual(status.status.midi, { name: 'Keystation 49 MK3', output: 'present', profile: emptyProfile() });
   assert.ok(await answered);
   assert.deepEqual((await dial).input, { kind: 'repair', action: { kind: 'dial', level: 1 } });
   director.socket.close(); tv.socket.close();

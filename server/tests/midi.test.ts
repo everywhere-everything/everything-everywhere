@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dialLevel, readMessage, startMidi, type MidiLibrary } from '../src/midi.ts';
+import { dialLevel, startMidi, type MidiLibrary, type Profiles } from '../src/midi.ts';
 import { applyCommand, createSession } from '../src/session.ts';
+import { IDENTITY_REQUEST, emptyProfile, learn, readMessage, type MidiProfile } from '../../shared/midi-profile.ts';
 import type { Command, Session } from '../../shared/protocol.ts';
 
 const KEYSTATION = 'Keystation 49 MK3:Keystation 49 MK3 MIDI 1 20:0';
@@ -17,58 +18,98 @@ function fakeKeyboard(name: string, output: 'present' | 'absent') {
     openInput: (_name, onMessage) => { state.play = onMessage; return { close: () => {} }; },
     openOutput: () => ({ send: bytes => { sent.push(bytes); }, close: () => {} }),
   };
-  return { library, sent, play: (bytes: number[]) => state.play(bytes), unplug: () => { state.plugged = false; } };
+  return { library, sent, play: (...messages: number[][]) => messages.forEach(bytes => state.play(bytes)), unplug: () => { state.plugged = false; } };
+}
+
+function memoryProfiles(saved: Record<string, MidiProfile> = {}): Profiles & { saved: Record<string, MidiProfile> } {
+  return { saved, get: name => saved[name], set: (name, profile) => { saved[name] = profile; } };
+}
+
+function played(...messages: number[][]): MidiProfile {
+  return messages.reduce((profile, bytes) => learn(profile, readMessage(bytes)!), emptyProfile());
 }
 
 function cockpit(): Session {
   return applyCommand(createSession(), { type: 'select-game', game: 'cockpit' });
 }
 
-test('pressed keys and moved controls are read on any channel; releases are not', () => {
-  assert.deepEqual(readMessage([0x93, 60, 100]), { kind: 'key', note: 60, velocity: 100 });
-  assert.deepEqual(readMessage([0xb0, 1, 64]), { kind: 'control', number: 1, value: 64 });
-  assert.equal(readMessage([0x90, 60, 0]), undefined);
-  assert.equal(readMessage([0x80, 60, 0]), undefined);
-  assert.equal(readMessage([0xe0, 0, 64]), undefined);
+const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+test('a knob sets the dial only once it is known to be a knob, and buttons and pedals never do', () => {
+  const profile = played([0xb0, 1, 0], [0xb0, 1, 50], [0xb0, 1, 127], [0xb0, 20, 127], [0xb0, 64, 127]);
+
+  assert.equal(dialLevel({ kind: 'control', channel: 0, number: 1, value: 127 }, profile), 1);
+  assert.equal(dialLevel({ kind: 'control', channel: 0, number: 20, value: 127 }, profile), undefined);
+  assert.equal(dialLevel({ kind: 'control', channel: 0, number: 64, value: 127 }, profile), undefined);
+  assert.equal(dialLevel({ kind: 'control', channel: 0, number: 2, value: 127 }, profile), undefined);
 });
 
-test('the mod wheel and knobs set the dial, pedals do not, and keys spread it from low to high', () => {
-  assert.equal(dialLevel({ kind: 'control', number: 1, value: 127 }), 1);
-  assert.equal(dialLevel({ kind: 'control', number: 74, value: 0 }), 0);
-  assert.equal(dialLevel({ kind: 'control', number: 64, value: 127 }), undefined);
-  assert.equal(dialLevel({ kind: 'key', note: 66, velocity: 90 }), 0.5);
-  assert.equal(dialLevel({ kind: 'key', note: 21, velocity: 90 }), 0);
-  assert.equal(dialLevel({ kind: 'key', note: 108, velocity: 90 }), 1);
+test('keys spread the dial over C2 to C7 at first, then over the keys learnt', () => {
+  const learnt = played([0x90, 48, 80], [0x90, 72, 80]);
+
+  assert.equal(dialLevel({ kind: 'key', channel: 0, note: 66, velocity: 90 }, emptyProfile()), 0.5);
+  assert.equal(dialLevel({ kind: 'key', channel: 0, note: 60, velocity: 90 }, learnt), 0.5);
+  assert.equal(dialLevel({ kind: 'key', channel: 9, note: 36, velocity: 90 }, played([0x99, 36, 90])), undefined);
 });
 
-test('a keyboard is found, skipping the loopback port, and its loss is noticed', async () => {
-  const keyboard = fakeKeyboard(KEYSTATION, 'absent');
+test('a keyboard is found, skipping the loopback port, asked who it is, and its loss is noticed', async () => {
+  const keyboard = fakeKeyboard(KEYSTATION, 'present');
   const changes: string[] = [];
   const midi = await startMidi({ session: cockpit, apply: () => {}, onChange: () => changes.push('change'), library: keyboard.library, scanMs: 5 });
 
   const found = midi.status();
   keyboard.unplug();
-  await new Promise(resolve => setTimeout(resolve, 20));
+  await wait(20);
   midi.close();
 
-  assert.deepEqual(found, { name: 'Keystation 49 MK3', output: 'absent' });
+  assert.deepEqual(found, { name: 'Keystation 49 MK3', output: 'present', profile: emptyProfile() });
+  assert.deepEqual(keyboard.sent, [IDENTITY_REQUEST]);
   assert.equal(midi.status(), null);
   assert.deepEqual(changes, ['change', 'change']);
 });
 
-test('in the cockpit the mod wheel turns the pressure dial, and a fast turn sends only the latest level', async () => {
+test('what is played is learnt, saved by the keyboard\'s name and found again next time', async () => {
+  const keyboard = fakeKeyboard(KEYSTATION, 'absent');
+  const profiles = memoryProfiles();
+  const first = await startMidi({ session: createSession, apply: () => {}, onChange: () => {}, library: keyboard.library, profiles });
+
+  keyboard.play([0x90, 36, 40], [0x90, 84, 110], [0xb0, 64, 127]);
+  first.close();
+  const second = await startMidi({ session: createSession, apply: () => {}, onChange: () => {}, library: keyboard.library, profiles });
+
+  assert.deepEqual(profiles.saved['Keystation 49 MK3'].notes, [36, 84]);
+  assert.deepEqual(second.status()?.profile, profiles.saved['Keystation 49 MK3']);
+  second.close();
+});
+
+test('the parent\'s answer about sound is kept, and learning again starts from nothing', async () => {
+  const keyboard = fakeKeyboard(KEYSTATION, 'present');
+  const midi = await startMidi({ session: createSession, apply: () => {}, onChange: () => {}, library: keyboard.library });
+
+  keyboard.play([0x90, 60, 100]);
+  midi.setSound('yes');
+  const answered = midi.status()?.profile;
+  midi.forget();
+  const forgotten = midi.status()?.profile;
+  midi.close();
+
+  assert.equal(answered?.sound, 'yes');
+  assert.deepEqual(answered?.notes, [60]);
+  assert.deepEqual(forgotten, emptyProfile());
+  assert.deepEqual(keyboard.sent, [IDENTITY_REQUEST, IDENTITY_REQUEST]);
+});
+
+test('in the cockpit a turning knob moves the dial, and a fast turn sends only the latest level', async () => {
   const keyboard = fakeKeyboard(KEYSTATION, 'absent');
   const commands: Command[] = [];
   const midi = await startMidi({ session: cockpit, apply: command => commands.push(command), onChange: () => {}, library: keyboard.library });
 
-  keyboard.play([0xb0, 1, 0]);
-  keyboard.play([0xb0, 1, 64]);
-  keyboard.play([0xb0, 1, 127]);
-  await new Promise(resolve => setTimeout(resolve, 80));
+  keyboard.play([0xb0, 1, 0], [0xb0, 1, 1], [0xb0, 1, 2], [0xb0, 1, 64], [0xb0, 1, 127]);
+  await wait(80);
   midi.close();
 
   assert.deepEqual(commands, [
-    { type: 'cockpit-repair', action: { kind: 'dial', level: 0 } },
+    { type: 'cockpit-repair', action: { kind: 'dial', level: 2 / 127 } },
     { type: 'cockpit-repair', action: { kind: 'dial', level: 1 } },
   ]);
 });
@@ -89,7 +130,7 @@ test('a keyboard that takes notes back plays a rising chime, then lets the notes
   const midi = await startMidi({ session: cockpit, apply: () => {}, onChange: () => {}, library: keyboard.library });
 
   midi.chime();
-  await new Promise(resolve => setTimeout(resolve, 1400));
+  await wait(1400);
   midi.close();
 
   assert.deepEqual(keyboard.sent.filter(bytes => bytes[0] === 0x90).map(bytes => bytes[1]), [60, 64, 67, 72]);

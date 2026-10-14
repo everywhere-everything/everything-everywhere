@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { DEVICE_KINDS, MANIFESTS } from '../../shared/capabilities.ts';
+import { describeProfile } from '../../shared/midi-profile.ts';
 import type { Connected, DeviceKind, Inventory, Place } from '../../shared/capabilities.ts';
 import type { Command, Status } from '../../shared/protocol.ts';
 
@@ -50,7 +51,7 @@ function details(kind: DeviceKind): string[] {
     case 'phone': return status.devices.phones.map(seat => `${seat} seat`);
     case 'pico-panel': return [`${status.devices.panels} connected`];
     case 'stream-deck': return status.deck ? [status.deck.model] : [];
-    case 'music-keyboard': return status.midi ? [status.midi.name, status.midi.output === 'present' ? 'takes notes back' : 'keys and controls only'] : [];
+    case 'music-keyboard': return status.midi ? [status.midi.name, ...describeProfile(status.midi.profile)] : [];
     case 'wiim': return [status.music.device ?? 'Spotify device', status.music.volume === null ? '' : `volume ${status.music.volume}%`].filter(Boolean);
     case 'tv': return status.tv ? [status.tv.viewport, `${status.tv.fps} fps`, `sound ${status.tv.sound}`] : [];
     case 'pi': {

@@ -27,6 +27,8 @@ export type Stored = {
   'plans': GamePlan[];
   // Worlds made or changed by the family or the world builder; the built-in ones live in shared/worlds.ts.
   'worlds': World[];
+  // What was learnt about each music keyboard, by its name; checked when read (shared/midi-profile.ts).
+  'midi.profiles': Record<string, unknown>;
 };
 export type Store = {
   get: <K extends keyof Stored>(key: K) => Stored[K] | undefined;

@@ -3,6 +3,7 @@ import type { GamePlan, Parameters } from './plans.ts';
 import type { World, WorldSummary } from './worlds.ts';
 import type { CheckedPart, Preflight, PreflightReport } from './preflight.ts';
 import type { Language } from './i18n.ts';
+import type { MidiProfile, Sound } from './midi-profile.ts';
 
 // Messages between the Pi's session server, the TV, the director, the kids' phones and the Pico panel.
 export const MAX_PLAYERS = 4;
@@ -181,6 +182,10 @@ export type Command =
   | { type: 'plan-set'; plan: ActivePlan | null }
   // What the family owns and where they play (setup page).
   | { type: 'inventory-set'; inventory: Inventory }
+  // The music keyboard: play the test chime, say whether it was heard, or learn the keyboard again from nothing.
+  | { type: 'midi-chime' }
+  | { type: 'midi-sound'; sound: Exclude<Sound, 'unknown'> }
+  | { type: 'midi-forget' }
   // The shelf of worlds: make one the active world, save one made or changed by the parent, or delete one.
   | { type: 'world-activate'; id: string }
   | { type: 'world-save'; world: World }
@@ -217,8 +222,8 @@ export type Health = {
 // A Stream Deck plugged into the Pi, if any.
 export type DeckStatus = { model: string } | null;
 // A music keyboard or other MIDI controller plugged into the Pi, if any. `output` says whether it takes notes back,
-// which a keyboard with its own sound plays.
-export type MidiStatus = { name: string; output: 'present' | 'absent' } | null;
+// which a keyboard with its own sound plays; `profile` is what has been learnt about it (shared/midi-profile.ts).
+export type MidiStatus = { name: string; output: 'present' | 'absent'; profile: MidiProfile } | null;
 // `tv` is null when no TV has reported recently; `tvSeenSecondsAgo` says how stale the last report is.
 export type Devices = { phones: Seat[]; panels: number };
 export type EngineState = 'ready' | 'missing' | 'not-set-up' | 'failing';
