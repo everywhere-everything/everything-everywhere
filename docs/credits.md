@@ -48,6 +48,7 @@ None ship yet. Images found with the [NASA public-domain skill](../.agents/skill
 
 - **DualSense USB reports** (`shared/dualsense.ts`): written in our own code from the publicly documented layout. The model's knowledge of it comes from community reverse-engineering, such as the Linux kernel's `hid-playstation` driver, SDL's PS5 support and projects like `dualsensectl`. No code was copied. Byte layouts are still to be confirmed on a controller.
 - **Stream Deck**: driven through Elgato's `@elgato-stream-deck` library (below).
+- **Music keyboard**: read through `@julusian/midi` (below). The MIDI messages read (note on, control change) follow the public MIDI 1.0 specification; which control numbers count as knobs is the model's choice.
 - **Pi health**: Raspberry Pi firmware's `get_throttled` bits, as documented by Raspberry Pi.
 
 ## Software
@@ -59,6 +60,8 @@ Shipped in the server's Docker image (`yarn install --production`):
 | @elgato-stream-deck/node, core, node-lib | 7.8.0 | MIT |
 | node-hid | 3.4.0 | MIT or X11 |
 | better-sqlite3 | 13.0.3 | MIT; bundles SQLite (public domain) |
+| @julusian/midi | 3.8.1 | MIT; bundles RtMidi by Gary P. Scavone (MIT-style) |
+| node-addon-api (for @julusian/midi) | 6.1.0 | MIT |
 | node-addon-api | 8.9.2 | MIT |
 | jpeg-js | 0.4.4 | BSD-3-Clause |
 | eventemitter3 | 5.0.4 | MIT |

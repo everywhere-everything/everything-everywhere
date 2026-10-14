@@ -37,6 +37,8 @@ Since the PS5 system update of 17 September 2025, a DualSense stores up to four 
 
 **Stream Deck Mini, from the server** with `@elgato-stream-deck/node` and its native `node-hid`. Six 80×80 LCD keys whose icons follow the game and the director's levers (`server/src/deck-layout.ts`, `deck-icons.ts`). The container gets the host's `/dev` but may only open hidraw devices, and udev gives the `plugdev` group access to Elgato devices only.
 
+**Music keyboard (MIDI), from the server** (decision 77) with `@julusian/midi` (RtMidi over the ALSA sequencer). Any class-compliant USB keyboard or controller; the first one found is used (`server/src/midi.ts`). In the cockpit the mod wheel, a knob or a fader sets the pressure dial, and so does a key, by its place from C2 to C7. In the preflight it plays a rising C major chime back to the keyboard, which only a keyboard with its own sound makes heard. The container reaches `/dev/snd/seq` through the `audio` group and a device rule for ALSA's major number. Not yet tried on the Pi; the family's keyboard model is not yet known.
+
 **Phones, from the browser** (decision 49): the [phone app](phone.md) over HTTPS on port 8443 with a home certificate authority, touch controls and the rear camera reading a colour on the phone.
 
 **Pico WH panel** (decision 49): MicroPython in [`pico/`](../pico/README.md), buttons, NeoPixels and an optional vibration motor, on a battery pack, over Wi-Fi to the server's WebSocket.

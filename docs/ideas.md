@@ -71,3 +71,17 @@ Raised 2026-10-13, after the user liked the pressure dial. Today the repairer tu
 - **Cover the lens or shine a torch:** the needle follows the brightness the camera sees, for a "cool it down" or "warm it up" job. Only an average brightness is read.
 - Where they would fit: a new fault kind per idea, or a second way to fix the pressure fault. The binding solver in `shared/binding.ts` would cast them by capability (microphone level, tilt, a physical knob), so a kit without one leaves that fault out, as a kit without a camera leaves out worn parts.
 - Next, if wanted: pick one. The microphone is the cheapest, since the phone app already has the permissions flow and the TV already shows a gauge.
+
+## More uses for the music keyboard
+
+Raised 2026-10-14, when the family's MIDI keyboard was added (decision 77). Only the cockpit's pressure dial and the preflight chime are built. These are ideas the model suggested; none is built.
+
+- **Velocity as strength:** in the platformer a soft touch tiptoes and a hard strike leaps.
+- **Musical locks:** the TV (or the keyboard itself, if it has sound) plays three or four notes and the children play them back to open a door.
+- **A jammed frequency:** a new cockpit fault where the repairer finds a tone by playing up and down, with the pilot saying "higher, lower".
+- **Fireflies from keys:** in Firefly Jar each key releases a firefly; low keys make big slow ones, high keys small quick ones.
+- **The parent's sound-effect board:** the low octave is thunder and wind, the high octave birds and the owl, and velocity sets the volume.
+- **A duet or a tug of war:** two children on one keyboard, left half against right half.
+- **Colour stickers:** four white keys with coloured stickers become a colour picker for the cockpit's repairs.
+- **The sustain pedal** as a brake or a boost.
+- What it needs: the keyboard's model, to know whether it has its own sound, lit keys, pads or a pedal. Most of these would add capabilities such as playing a pitch or striking with force to `shared/capabilities.ts`.

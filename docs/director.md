@@ -24,7 +24,7 @@ Its tab in the navigation bar is called **Live**; the address stays `/director/`
 - **Live**: the game being played and its levers (the cockpit's kit and stand-in, Firefly Jar's levers), what the TV looks like now, and, while the gamekeeper runs a story, the chapter, what it said and did, and a line to steer it.
 - **Gamekeeper**, beside them once a model is set up: the chat, the story's Run, Pause and Off, and the latest game proposal with **Use this plan**. Ask it for tonight's game in plain words; the game designer and storyteller work behind it rather than as panels of their own.
 
-Under them, full width, **Device status**: the TV, the Raspberry Pi, other connected devices (controllers, Stream Deck, Pico panel), the music the gamekeeper chose (stop, resume, volume), the last preflight (which devices answered, and whether it ran to the end or was skipped) and the phones' QR code.
+Under them, full width, **Device status**: the TV, the Raspberry Pi, other connected devices (controllers, Stream Deck, music keyboard, Pico panel), the music the gamekeeper chose (stop, resume, volume), the last preflight (which devices answered, and whether it ran to the end or was skipped) and the phones' QR code.
 
 ## Status dashboard
 
@@ -49,7 +49,7 @@ Once a model is set up, the [gamekeeper](gamekeeper.md)'s chat sits beside the d
 
 ## What the director shows
 
-Only the Pi and the TV are required (decision 55). The director page shows only what is there: the Phones panel once the Pi has its HTTPS certificate, Music once Spotify is linked, and in the Raspberry Pi panel only the sensors and devices that answer (Stream Deck, phones, Pico panel). The TV is always shown, because it is required.
+Only the Pi and the TV are required (decision 55). The director page shows only what is there: the Phones panel once the Pi has its HTTPS certificate, Music once Spotify is linked, and in the Raspberry Pi panel only the sensors and devices that answer (Stream Deck, music keyboard, phones, Pico panel). The TV is always shown, because it is required.
 
 ## Setup page
 

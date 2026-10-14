@@ -41,7 +41,7 @@ The cockpit casts its two roles onto whatever is there (`shared/binding.ts`, [mi
 
 | The pilot steers with | The repairer tightens and sets the pressure with | New parts are fitted with |
 | --- | --- | --- |
-| A DualSense (stick or d-pad); any other gamepad; a phone tilted like a yoke ("Steer by tilting" on the pilot's phone); the arrow keys | The Pico panel; the repairer's phone; a second DualSense (△ ○ ✕ □ for green, red, blue, yellow; L2 as the dial); the Stream Deck, which becomes four colour keys when nothing better is there; keys 1–4 and [ ] | The repairer's phone camera; a second DualSense (R1 + colour, on trust); the parent on the director ("New red part") |
+| A DualSense (stick or d-pad); any other gamepad; a phone tilted like a yoke ("Steer by tilting" on the pilot's phone); the arrow keys | The Pico panel; the repairer's phone; a second DualSense (△ ○ ✕ □ for green, red, blue, yellow; L2 as the dial); a music keyboard (as the dial); the Stream Deck, which becomes four colour keys when nothing better is there; keys 1–4 and [ ] | The repairer's phone camera; a second DualSense (R1 + colour, on trust); the parent on the director ("New red part") |
 
 The smallest kit is the TV, the Pi, one keyboard and a parent.
 
@@ -60,6 +60,7 @@ Each start screen on the TV says what the game is for before anyone presses star
 | Repairer phone | Four spanners, pressure dial and "Tilt to set the pressure" (the dial follows the engine's dial, so a new flight or seat starts without a jump), camera "fit a new part" and "show an object"; a line saying the kind of job (never which part or object: the pilot says that); a message after every attempt (fixed, one turn done, or that did nothing); the camera screens say whether they look for a colour (four colour dots, the one seen lights up) or an object (the ten objects, the one seen lights up); Better/Worse pop-ups; the screen shakes while malfunctioning |
 | Pico panel | Coloured buttons (tighten), NeoPixels (waiting, running, something broken, malfunction level, landed, crashed), optional vibration motor each time the malfunction gets worse |
 | Stream Deck | Start, swap seats, horn, switch game |
+| Music keyboard (MIDI) | The mod wheel, a knob or a fader sets the pressure dial; a key sets it by its place from low to high |
 
 Player 1's name is the left seat's, player 2's the right's.
 
