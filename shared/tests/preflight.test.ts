@@ -9,9 +9,9 @@ test('a Pi and a TV alone get the screen', () => {
 });
 
 test('every device that is here takes part', () => {
-  const parts = planPreflight({ tv: 1, 'stream-deck': 1, 'pico-panel': 1, phone: 2, parent: 1, dualsense: 2, gamepad: 1 }, 'ready');
+  const parts = planPreflight({ tv: 1, 'stream-deck': 1, 'music-keyboard': 1, 'pico-panel': 1, phone: 2, parent: 1, dualsense: 2, gamepad: 1 }, 'ready');
 
-  assert.deepEqual(parts, ['tv', 'stream-deck', 'pico-panel', 'phone', 'laptop', 'controllers', 'speaker']);
+  assert.deepEqual(parts, ['tv', 'stream-deck', 'music-keyboard', 'pico-panel', 'phone', 'laptop', 'controllers', 'speaker']);
 });
 
 test('all devices show their part together, then the finale', () => {

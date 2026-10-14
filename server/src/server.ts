@@ -28,16 +28,18 @@ import { bindCockpit } from '../../shared/binding.ts';
 import { BUILT_IN_PLANS, checkPlan, type GamePlan } from '../../shared/plans.ts';
 import { BUILT_IN_WORLDS, checkWorld, gameTitle, localised, summary, type World } from '../../shared/worlds.ts';
 import { startDeck, type Deck } from './deck.ts';
+import { startMidi, type Midi, type MidiLibrary } from './midi.ts';
 import { answer, currentPart, planPreflight, startPreflight, type PreflightReport } from '../../shared/preflight.ts';
 import { DEFAULT_ELEVENLABS_MODEL, applyCommand, familyOf, parseCommand, restoreSession } from './session.ts';
 
-// `deck` looks for a Stream Deck; tests leave it off so they never touch real USB devices.
+// `deck` looks for a Stream Deck and `midi` for a music keyboard; tests leave them off so they never touch real USB
+// devices, or pass a fake MIDI library.
 // `tls` adds an HTTPS port for the phones, whose browsers only open the camera on a secure page;
 // `ca` is the public certificate phones install to trust it, offered at /ca.crt.
 export type Tls = { key: Buffer; cert: Buffer; ca: Buffer; port: number };
 // `speech`, `listener` and `music` are optional, so the server runs (and tests run) without Piper, whisper or Spotify.
 export type Options = {
-  dist: string; port: number; host?: string; statusEveryMs?: number; healthRoot?: string; deck?: boolean; tls?: Tls;
+  dist: string; port: number; host?: string; statusEveryMs?: number; healthRoot?: string; deck?: boolean; midi?: 'on' | 'off' | MidiLibrary; tls?: Tls;
   speech?: Speech; listener?: Listener; music?: Music; spotify?: Spotify; musicEveryMs?: number;
   // The Pi's database; without one (in most tests) nothing survives a restart.
   store?: Store;
@@ -144,7 +146,7 @@ export const STARTING_INVENTORY: Inventory = { items: [{ kind: 'tv', count: 1, n
 const noUsage = () => ({ calls: 0, costUsd: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, byLayer: { 0: 0, 1: 0, 2: 0 } });
 
 export async function startServer({
-  dist, port, host, statusEveryMs = 2000, healthRoot = '/', deck: useDeck = false, tls, speech, listener, music, spotify, musicEveryMs = 10_000, store, ai: rawAi,
+  dist, port, host, statusEveryMs = 2000, healthRoot = '/', deck: useDeck = false, midi: useMidi = 'off', tls, speech, listener, music, spotify, musicEveryMs = 10_000, store, ai: rawAi,
   preflightPace = 1,
 }: Options): Promise<Running> {
   // Built-in worlds first, then the family's own (checked again, as anything read back from storage is).
@@ -156,6 +158,7 @@ export async function startServer({
   let tv: { status: TvStatus; at: number } | undefined;
   let view: CockpitView | undefined;
   let deck: Deck | undefined;
+  let midi: Midi | undefined;
   let heard: { text: string; at: number } | undefined;
   // What each phone or panel said it is. Other clients (the TV, directors) get the health reports.
   const profile = tls ? mobileConfig(tls.ca) : undefined;
@@ -265,6 +268,7 @@ export async function startServer({
     add('phone', known.filter(item => item.device === 'phone').length);
     add('pico-panel', known.filter(item => item.device === 'panel').length);
     if (deck?.status()) add('stream-deck');
+    if (midi?.status()) add('music-keyboard');
     if (music?.status().spotify === 'ready' && music.status().device) add('wiim');
     add('parent', [...sockets.clients].filter(client => watchers(client) && !tvSockets.has(client)).length);
     return now;
@@ -277,6 +281,7 @@ export async function startServer({
       tv: tv && age !== null && age < TV_STALE_SECONDS ? tv.status : null,
       tvSeenSecondsAgo: age === null ? null : Math.round(age),
       deck: deck?.status() ?? null,
+      midi: midi?.status() ?? null,
       devices: {
         phones: known.flatMap(item => (item.device === 'phone' ? [item.seat] : [])),
         panels: known.filter(item => item.device === 'panel').length,
@@ -352,7 +357,7 @@ export async function startServer({
       tv && age < TV_STALE_SECONDS
         ? `TV: ${tv.status.game}, ${tv.status.state}, ${tv.status.players} playing, ${tv.status.score}, ${tv.status.fps} fps, ${tv.status.controllers.length} controller(s), sound ${tv.status.sound}.`
         : 'TV: not responding.',
-      `Devices: ${[deck?.status()?.model, phones.length ? `phones (${phones.join(', ')})` : '', [...devices.values()].some(item => item.device === 'panel') ? 'Pico panel' : ''].filter(Boolean).join(', ') || 'none besides the TV'}.`,
+      `Devices: ${[deck?.status()?.model, midi?.status() ? `music keyboard (${midi.status()!.name})` : '', phones.length ? `phones (${phones.join(', ')})` : '', [...devices.values()].some(item => item.device === 'panel') ? 'Pico panel' : ''].filter(Boolean).join(', ') || 'none besides the TV'}.`,
       `Voice: narrator ${session.voice.narrator} (${session.voice.engine}). Music: ${music?.status().spotify ?? 'not set up'}.`,
       `Pi: ${health.temperatureC === null ? 'temperature unknown' : `${health.temperatureC.toFixed(0)} °C`}, load ${health.load.map(value => value.toFixed(2)).join(' ')}, `
         + `${Math.round((1 - health.memory.availableBytes / health.memory.totalBytes) * 100)}% memory used`
@@ -513,7 +518,7 @@ export async function startServer({
     const voice = speech?.status() ?? { piper: 'missing' as const, elevenlabs: 'not-set-up' as const };
     const musicNow = music?.status();
     return {
-      tv: tv && age < TV_STALE_SECONDS ? tv.status.game : null, deck: deck?.status()?.model ?? null,
+      tv: tv && age < TV_STALE_SECONDS ? tv.status.game : null, deck: deck?.status()?.model ?? null, midi: midi?.status()?.name ?? null,
       piper: voice.piper, elevenlabs: voice.elevenlabs, whisper: listener?.status() ?? 'missing',
       spotify: musicNow?.spotify ?? 'not-set-up', spotifyError: musicNow?.error ?? null,
     };
@@ -550,6 +555,11 @@ export async function startServer({
     clearInterval(preflightTicker);
     // The Stream Deck's keys light one after another, so the deck is redrawn through the preflight.
     if (currentPart(preflight) === 'together' && preflight.parts.includes('stream-deck') && deck?.status()) apply({ type: 'preflight-ack', part: 'stream-deck' });
+    // The music keyboard plays a rising chime, which a keyboard with its own sound makes heard.
+    if (currentPart(preflight) === 'together' && preflight.parts.includes('music-keyboard') && midi?.status()) {
+      midi.chime();
+      apply({ type: 'preflight-ack', part: 'music-keyboard' });
+    }
     preflightTicker = setInterval(() => { deck?.render(); checkSpeaker(); }, 120);
     deck?.render();
     preflightTimer = setTimeout(() => {
@@ -742,6 +752,7 @@ export async function startServer({
   const deckIsColourPanel = () => bindCockpit(store?.get('inventory') ?? STARTING_INVENTORY, connected(), session.plan?.game === 'cockpit' ? session.plan.parameters.faults : undefined)
     .some(item => item.role === 'repairer' && item.capability === 'pick-colour' && item.kind === 'stream-deck');
   deck = useDeck ? await startDeck({ session: () => session, colourPanel: deckIsColourPanel, apply, stepMs: () => Date.now() - stepStartedAt, onChange: () => void status().then(text => broadcast(text, watchers)) }) : undefined;
+  midi = useMidi === 'off' ? undefined : await startMidi({ session: () => session, apply, library: useMidi === 'on' ? undefined : useMidi, onChange: () => void status().then(text => broadcast(text, watchers)) });
   // Health is read only while someone is watching.
   note({ kind: 'system', message: 'Server started' });
   const watcher = setInterval(() => { noticeChanges(); storyteller?.tick(); }, 5000);
@@ -791,6 +802,7 @@ export async function startServer({
       clearInterval(watcher);
       storyteller?.stop();
       void deck?.close();
+      midi?.close();
       for (const client of sockets.clients) client.terminate();
       sockets.close();
       secure?.close();

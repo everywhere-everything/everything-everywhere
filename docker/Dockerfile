@@ -3,7 +3,7 @@
 FROM node:26.11.1-trixie-slim AS modules
 WORKDIR /app
 COPY package.json yarn.lock ./
-# Only runtime dependencies: the Stream Deck library and its native HID addon, which ships prebuilt for linux-arm64.
+# Only runtime dependencies: the Stream Deck and MIDI libraries, whose native addons ship prebuilt for linux-arm64.
 RUN npx --yes yarn@1.22.22 install --production --frozen-lockfile --ignore-scripts --non-interactive && rm -rf /root/.npm /usr/local/share/.cache
 
 # Speech: Piper speaks Dutch and English offline, whisper.cpp recognises both. Every download is pinned and checked.
@@ -35,8 +35,9 @@ RUN curl -fsSL -o /opt/whisper/ggml-base-q5_1.bin https://huggingface.co/ggergan
  && echo "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898  /opt/whisper/ggml-base-q5_1.bin" | sha256sum -c -
 
 FROM node:26.11.1-trixie-slim
-# node-hid's prebuilt Linux addon links against libusb and libudev, which the slim image leaves out.
-RUN apt-get update && apt-get install --yes --no-install-recommends libusb-1.0-0 libudev1 && rm -rf /var/lib/apt/lists/*
+# node-hid's prebuilt Linux addon links against libusb and libudev, and the MIDI addon against ALSA's libasound,
+# which the slim image leaves out.
+RUN apt-get update && apt-get install --yes --no-install-recommends libusb-1.0-0 libudev1 libasound2t64 && rm -rf /var/lib/apt/lists/*
 COPY --from=voice /opt/piper /opt/piper
 COPY --from=voice /opt/piper-voices /opt/piper-voices
 COPY --from=voice /opt/whisper /opt/whisper

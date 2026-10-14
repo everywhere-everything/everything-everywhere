@@ -43,16 +43,21 @@ import os
 import subprocess
 image, container, release, tls_dir = {IMAGE!r}, {CONTAINER!r}, {release!r}, os.path.expanduser({tls_dir!r})
 data_dir = os.path.expanduser({data_dir!r})
-def stream_deck_access():
-    # The Stream Deck appears as /dev/hidrawN, numbered on plug-in, so the container sees the host's /dev
-    # but may only open hidraw devices (by major number); udev gives plugdev access to Elgato's alone.
-    try:
-        majors = [line.split()[0] for line in open('/proc/devices') if line.split()[1:] == ['hidraw']]
-        plugdev = grp.getgrnam('plugdev').gr_gid
-    except (OSError, KeyError):
-        return []
-    rules = [f'--device-cgroup-rule=c {{major}}:* rw' for major in majors]
-    return ['--volume', '/dev:/dev', '--volume', '/run/udev:/run/udev:ro', '--group-add', str(plugdev), *rules] if rules else []
+def device_access():
+    # USB devices appear under /dev with numbers given on plug-in, so the container sees the host's /dev but may only
+    # open some kinds, by major number. The Stream Deck is a hidraw device, and udev gives plugdev access to Elgato's
+    # alone; a music keyboard is reached through the ALSA sequencer (/dev/snd/seq), which the audio group may open.
+    rules, groups = [], []
+    for kind, group in (('hidraw', 'plugdev'), ('alsa', 'audio')):
+        try:
+            majors = [line.split()[0] for line in open('/proc/devices') if line.split()[1:] == [kind]]
+            gid = grp.getgrnam(group).gr_gid
+        except (OSError, KeyError):
+            continue
+        if majors:
+            rules += [f'--device-cgroup-rule=c {{major}}:* rw' for major in majors]
+            groups += ['--group-add', str(gid)]
+    return ['--volume', '/dev:/dev', '--volume', '/run/udev:/run/udev:ro', *groups, *rules] if rules else []
 def tls_access():
     # The phones' HTTPS port (8443) needs the certificate from scripts/tls/make-certs.sh, read-only.
     if not os.path.isfile(os.path.join(tls_dir, 'server.key')):
@@ -83,7 +88,7 @@ if release:
 docker('rm', '--force', container, check=False)
 docker('run', '--detach', '--name', container, '--restart', 'unless-stopped', '--network', 'host',
        '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--log-driver', 'none',
-       '--env', 'PORT=8080', *stream_deck_access(), *tls_access(), *data_access(), *helper_access(), f'{{image}}:current')
+       '--env', 'PORT=8080', *device_access(), *tls_access(), *data_access(), *helper_access(), f'{{image}}:current')
 docker('image', 'prune', '--force')
 print('Active image:', target[:19])
 '''

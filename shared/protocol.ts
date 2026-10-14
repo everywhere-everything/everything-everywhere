@@ -216,6 +216,9 @@ export type Health = {
 };
 // A Stream Deck plugged into the Pi, if any.
 export type DeckStatus = { model: string } | null;
+// A music keyboard or other MIDI controller plugged into the Pi, if any. `output` says whether it takes notes back,
+// which a keyboard with its own sound plays.
+export type MidiStatus = { name: string; output: 'present' | 'absent' } | null;
 // `tv` is null when no TV has reported recently; `tvSeenSecondsAgo` says how stale the last report is.
 export type Devices = { phones: Seat[]; panels: number };
 export type EngineState = 'ready' | 'missing' | 'not-set-up' | 'failing';
@@ -298,7 +301,7 @@ export type GamekeeperStatus = {
 };
 // `detail` holds longer text, such as what a model was asked and answered.
 export type ActivityEntry = { id: number; at: string; kind: ActivityKind; message: string; detail?: string | null };
-export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: number | null; deck: DeckStatus; devices: Devices;
+export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: number | null; deck: DeckStatus; midi: MidiStatus; devices: Devices;
   voice: VoiceStatus; music: MusicStatus; setup: SetupStatus; gamekeeper: GamekeeperStatus; story: StoryStatus;
   inventory: Inventory & { connected: Connected };
   plans: GamePlan[];

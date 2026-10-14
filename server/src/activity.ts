@@ -49,7 +49,7 @@ export function describeCommand(command: Command, before: Session, after: Sessio
 
 // What the server can see of the hardware and services, compared every few seconds.
 export type Snapshot = {
-  tv: Game | null; deck: string | null;
+  tv: Game | null; deck: string | null; midi: string | null;
   piper: EngineState; elevenlabs: EngineState; whisper: EngineState;
   spotify: EngineState; spotifyError: string | null;
 };
@@ -60,6 +60,7 @@ export function describeChanges(before: Snapshot, after: Snapshot): Note[] {
     notes.push({ kind: 'device', message: after.tv ? `TV showing ${GAME_TITLES[after.tv]}` : 'TV stopped responding' });
   }
   if (before.deck !== after.deck) notes.push({ kind: 'device', message: after.deck ? `${after.deck} connected` : `${before.deck} disconnected` });
+  if (before.midi !== after.midi) notes.push({ kind: 'device', message: after.midi ? `Music keyboard ${after.midi} connected` : `Music keyboard ${before.midi} disconnected` });
   for (const engine of ['piper', 'elevenlabs', 'whisper'] as const) {
     if (before[engine] !== after[engine]) {
       const name = { piper: 'Piper', elevenlabs: 'ElevenLabs', whisper: 'Speech recognition' }[engine];

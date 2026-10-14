@@ -12,6 +12,7 @@ import { createSpeech } from '../src/speech.ts';
 import { createListener } from '../src/listen.ts';
 import { openStore } from '../src/store.ts';
 import { createSpotify } from '../src/spotify.ts';
+import type { MidiLibrary } from '../src/midi.ts';
 
 async function fixture(tls?: Tls, extra: Partial<Options> = {}) {
   const dist = await mkdtemp(path.join(tmpdir(), 'machine-room-'));
@@ -209,6 +210,37 @@ test('repairs from the panel reach the TV, and feedback from the pilot reaches t
   assert.deepEqual((await repair).input, { kind: 'repair', action: { kind: 'tighten', colour: 'blue' } });
   assert.deepEqual((await feedback).input, { kind: 'feedback', feeling: 'better' });
   for (const client of [director, tv, panel, phone]) client.socket.close();
+});
+
+// A keyboard plugged in before the server starts, in place of @julusian/midi.
+function fakeKeyboard() {
+  const name = 'Keystation 49 MK3:Keystation 49 MK3 MIDI 1 20:0';
+  const state = { play: (_bytes: number[]) => {} };
+  const library: MidiLibrary = {
+    inputs: () => [name], outputs: () => [name],
+    openInput: (_name, onMessage) => { state.play = onMessage; return { close: () => {} }; },
+    openOutput: () => ({ send: () => {}, close: () => {} }),
+  };
+  return { library, play: (bytes: number[]) => state.play(bytes) };
+}
+
+test('a music keyboard shows in Device status, answers the preflight and turns the cockpit\'s dial', async t => {
+  const keyboard = fakeKeyboard();
+  const { running, cleanup } = await fixture(undefined, { midi: keyboard.library });
+  t.after(cleanup);
+  const director = await selectCockpit(running.port);
+  const tv = await connect(running.port);
+
+  const status = nextMessage(director.socket, 'status');
+  const answered = nextMessage(tv.socket, 'session', message => message.session.preflight?.results['music-keyboard'] === 'answered');
+  director.socket.send(JSON.stringify({ type: 'start' }));
+  const dial = nextMessage(tv.socket, 'cockpit-input');
+  keyboard.play([0xb0, 1, 127]);
+
+  assert.deepEqual((await status).status.midi, { name: 'Keystation 49 MK3', output: 'present' });
+  assert.ok(await answered);
+  assert.deepEqual((await dial).input, { kind: 'repair', action: { kind: 'dial', level: 1 } });
+  director.socket.close(); tv.socket.close();
 });
 
 test('the phone recogniser\'s WebAssembly is served as WebAssembly', async t => {

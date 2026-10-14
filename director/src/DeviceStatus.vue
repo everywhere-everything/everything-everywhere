@@ -107,6 +107,7 @@ const others = computed<Row[]>(() => {
   return [
     { label: 'Controllers', value: status.tv?.controllers.join(', ') ?? '', level: status.tv?.controllers.length ? 'ok' : 'unknown' },
     { label: 'Stream Deck', value: status.deck?.model ?? '', level: status.deck ? 'ok' : 'unknown' },
+    { label: 'Music keyboard', value: status.midi?.name ?? '', level: status.midi ? 'ok' : 'unknown' },
     { label: 'Pico panel', value: 'connected', level: status.devices.panels ? 'ok' : 'unknown' },
   ].filter(row => row.level !== 'unknown') as Row[];
 });

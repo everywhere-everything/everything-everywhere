@@ -50,6 +50,7 @@ function details(kind: DeviceKind): string[] {
     case 'phone': return status.devices.phones.map(seat => `${seat} seat`);
     case 'pico-panel': return [`${status.devices.panels} connected`];
     case 'stream-deck': return status.deck ? [status.deck.model] : [];
+    case 'music-keyboard': return status.midi ? [status.midi.name, status.midi.output === 'present' ? 'takes notes back' : 'keys and controls only'] : [];
     case 'wiim': return [status.music.device ?? 'Spotify device', status.music.volume === null ? '' : `volume ${status.music.volume}%`].filter(Boolean);
     case 'tv': return status.tv ? [status.tv.viewport, `${status.tv.fps} fps`, `sound ${status.tv.sound}`] : [];
     case 'pi': {

@@ -6,7 +6,7 @@ export const CAPABILITIES = [
 export type Capability = typeof CAPABILITIES[number];
 
 export const DEVICE_KINDS = [
-  'tv', 'pi', 'dualsense', 'gamepad', 'keyboard', 'mouse', 'phone', 'pico-panel', 'stream-deck', 'wiim', 'webcam', 'parent',
+  'tv', 'pi', 'dualsense', 'gamepad', 'keyboard', 'mouse', 'phone', 'pico-panel', 'stream-deck', 'music-keyboard', 'wiim', 'webcam', 'parent',
 ] as const;
 export type DeviceKind = typeof DEVICE_KINDS[number];
 
@@ -51,6 +51,10 @@ export const MANIFESTS: Record<DeviceKind, Manifest> = {
   },
   'pico-panel': { name: 'Pico button panel', detected: 'server', needs: 'Wi-Fi and a battery pack', offers: [{ capability: 'pick-colour', quality: 3, notes: 'real buttons' }, { capability: 'light', quality: 3, notes: 'NeoPixels' }, { capability: 'haptic', quality: 1, notes: 'vibration motor, if fitted' }] },
   'stream-deck': { name: 'Stream Deck', detected: 'server', needs: 'USB to the Pi', offers: [{ capability: 'press', quality: 3 }, { capability: 'pick-colour', quality: 2, notes: 'four keys turn into colours' }] },
+  'music-keyboard': {
+    name: 'Music keyboard (MIDI)', detected: 'server', needs: 'USB to the Pi',
+    offers: [{ capability: 'dial', quality: 3, notes: 'a knob or the mod wheel, or a key from low to high' }],
+  },
   wiim: { name: 'Spotify speaker', detected: 'server', needs: 'Spotify linked', offers: [{ capability: 'music', quality: 3 }] },
   webcam: { name: 'Webcam', detected: 'declared', offers: [{ capability: 'sense-colour', quality: 2, notes: 'not wired up yet' }] },
   parent: { name: 'A parent at the director', detected: 'server', offers: [{ capability: 'parent', quality: 1 }, { capability: 'sense-colour', quality: 1, notes: 'confirms what was shown' }, { capability: 'sense-object', quality: 1, notes: 'confirms what was shown' }, { capability: 'press', quality: 1 }] },
