@@ -25,7 +25,9 @@ export function listeningExperiment(context: Context): Experiment {
     if (now === 'listening') { startedAt = performance.now(); state.textContent = 'Listening…'; context.tell('Listening…'); return; }
     if (now === 'thinking') { state.textContent = 'Working out what was said…'; return; }
     state.textContent = text ? `“${text}”` : 'Nothing heard';
-    context.tell(text ? `Heard “${text}”.` : 'Heard nothing. Is a controller with a microphone plugged in?');
+    // The words stay on the TV: what a child said never goes into the activity log.
+    const words = (text ?? '').split(/\s+/).filter(Boolean).length;
+    context.tell(text ? `Heard ${words} ${words === 1 ? 'word' : 'words'}; they show on the TV.` : 'Heard nothing. Is a controller with a microphone plugged in?');
     if (text) log.add(text);
   };
   how.textContent = talk.available ? `Language: the family's, as set on the setup page` : 'This browser cannot record';

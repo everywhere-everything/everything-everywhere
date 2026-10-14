@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { describeChanges, describeCommand, type Snapshot } from '../src/activity.ts';
+import { describeChanges, describeCommand, describeLabEvent, type Snapshot } from '../src/activity.ts';
 import { applyCommand, createSession } from '../src/session.ts';
 import { openStore, KEEP_ACTIVITY } from '../src/store.ts';
 import type { Command } from '#shared/protocol.ts';
@@ -25,6 +25,21 @@ test('the log says what happened without names or keys', () => {
 test('nothing is logged for commands that change nothing', () => {
   assert.equal(describe({ type: 'stop' }), undefined);
   assert.equal(describe({ type: 'select-game', game: 'platformer' }), undefined);
+});
+
+test('what happens in the lab is described, leaving out movements and the live picture', () => {
+  const notes = [
+    describeLabEvent({ source: 'stream-deck', key: 2 }),
+    describeLabEvent({ source: 'music-keyboard', bytes: [0x90, 60, 100] }),
+    describeLabEvent({ source: 'phone', seat: 'left', report: { kind: 'delay', ms: 42 } }),
+    describeLabEvent({ source: 'dev-lab', outcome: 'not-possible', text: 'No printer answered.' }),
+  ];
+
+  assert.deepEqual(notes.map(note => note && `${note.kind}: ${note.message}`), [
+    'lab: Stream Deck: key 3 pressed', 'lab: Music keyboard: C4 at velocity 100', 'lab: left phone: 42 ms to the Pi and back', 'lab: Pi: No printer answered.',
+  ]);
+  assert.equal(describeLabEvent({ source: 'phone', seat: 'left', report: { kind: 'tilt', sideways: 0, forwards: 0 } }), undefined);
+  assert.equal(describeLabEvent({ source: 'live-picture', signal: { kind: 'hang-up' } }), undefined);
 });
 
 test('hardware and services coming and going are described', () => {

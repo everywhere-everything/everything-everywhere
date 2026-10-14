@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import LabFeedback from './LabFeedback.vue';
 import { DECK_PICTURES, type DeckKey, type DeckLab, type DeckPicture } from '#shared/lab.ts';
 import type { Command, DeckStatus } from '#shared/protocol.ts';
 
@@ -32,6 +31,5 @@ const choice = (key: DeckKey) => (key.kind === 'picture' ? key.picture : key.kin
     </label>
     <label class="volume">Brightness <input type="range" min="0" max="100" :value="deck.brightness" :disabled="disabled" @change="emit('send', { type: 'lab-deck-brightness', percent: Number(($event.target as HTMLInputElement).value) })"></label>
     <p class="hint">Keys are drawn without fonts on the Pi, so they hold colours and pictures, not words.</p>
-    <LabFeedback />
   </section>
 </template>

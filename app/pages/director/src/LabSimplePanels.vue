@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import LabFeedback from './LabFeedback.vue';
 import { ref } from 'vue';
 import { FETCH_OBJECTS, GAMES, GAME_TITLES, LIGHTS, PART_COLOURS, TIMES_OF_DAY, WEATHERS } from '#shared/protocol.ts';
 import type { Command, Look, Session, Status } from '#shared/protocol.ts';
@@ -176,6 +175,5 @@ async function print() {
       </template>
       <p class="hint">As in a game without a camera: the TV asks, the children show it, and you confirm. The TV shows how long it took.</p>
     </template>
-    <LabFeedback />
   </section>
 </template>

@@ -2,7 +2,8 @@
 // child said: a rename says which player, not the new name.
 import { GAME_TITLES } from '#shared/protocol.ts';
 import { LANGUAGE_NAMES } from '#shared/i18n.ts';
-import { EXPERIMENT_TITLES } from '#shared/lab.ts';
+import { EXPERIMENT_TITLES, type LabEvent } from '#shared/lab.ts';
+import { noteName } from '#shared/midi-profile.ts';
 import type { ActivityKind, Command, EngineState, Game, Session } from '#shared/protocol.ts';
 
 export type Note = { kind: ActivityKind; message: string };
@@ -81,4 +82,32 @@ export function describeChanges(before: Snapshot, after: Snapshot): Note[] {
     notes.push({ kind: 'music', message: after.spotifyError ? `Spotify: ${after.spotifyError}` : `Spotify: ${ENGINE_WORDS[after.spotify]}` });
   }
   return notes;
+}
+
+// What a device, the Pi or the TV did in the lab. Movements, touches and the live picture's connection details are left out.
+export function describeLabEvent(event: LabEvent): Note | undefined {
+  const lab = (message: string): Note => ({ kind: 'lab', message });
+  switch (event.source) {
+    case 'pico-panel': return lab(`Pico panel: ${event.colour} pressed`);
+    case 'stream-deck': return lab(`Stream Deck: key ${event.key + 1} pressed`);
+    case 'music-keyboard': {
+      const [status = 0, first = 0, second = 0] = event.bytes;
+      const type = status & 0xf0;
+      if (type === 0x90 && second > 0) return lab(`Music keyboard: ${noteName(first)} at velocity ${second}`);
+      return type === 0xb0 ? lab(`Music keyboard: control ${first} at ${second}`) : undefined;
+    }
+    case 'phone': {
+      const seat = event.seat ? `${event.seat} phone` : 'Phone';
+      const report = event.report;
+      if (report.kind === 'delay') return lab(`${seat}: ${report.ms} ms to the Pi and back`);
+      if (report.kind === 'colour' && report.colour) return lab(`${seat}: camera sees ${report.colour}`);
+      if (report.kind === 'object' && report.label) return lab(`${seat}: camera sees ${report.label}`);
+      return undefined;
+    }
+    case 'speaker': return lab(`Speaker: ${event.step} after ${(event.ms / 1000).toFixed(1)} s`);
+    case 'parent': return lab(`Parent: ${event.ask.answer} after ${(event.ms / 1000).toFixed(1)} s`);
+    case 'dev-lab': return lab(`Pi: ${event.text}`);
+    case 'tv': return lab(`TV: ${event.text}`);
+    case 'live-picture': return undefined;
+  }
 }

@@ -47,6 +47,7 @@ button[type="submit"] { background: var(--accent); color: var(--paper); }
 button:disabled { opacity: 0.45; cursor: default; }
 :focus-visible { outline: 3px dashed var(--accent); outline-offset: 2px; }
 .games, .choices { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.choices.stacked { flex-direction: column; } .choices.stacked label:has(input:disabled) { opacity: 0.55; } .choices.stacked label { align-items: first baseline; } .choices.stacked label span { width: auto; flex: 1; } .choices.stacked .hint { display: block; }
 .games label, .colours label, .choices label { margin: 4px 0; gap: 8px; }
 .games input, .colours input, .choices input, .assign input[type="checkbox"] { flex: none; }
 .levers { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
@@ -81,7 +82,7 @@ a.button.disabled, label.button.disabled { opacity: 0.45; pointer-events: none; 
 .log details summary { cursor: pointer; }
 .log .detail { margin: 6px 0 0; padding: 8px 10px; max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; border-radius: var(--radius-field); background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .log .kind { font-size: 13px; font-weight: bold; color: var(--muted); }
-.log .kind.setup { color: var(--warn); } .log .kind.device { color: var(--info); } .log .kind.game { color: var(--ok); }
+.log .kind.setup { color: var(--warn); } .log .kind.device { color: var(--info); } .log .kind.game { color: var(--ok); } .log .kind.lab { color: var(--info); }
 .phones .qr + .url { margin-top: 6px; }
 .director.with-chat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); gap: 20px; align-items: start; }
 @media (max-width: 900px) { .director.with-chat { grid-template-columns: 1fr; } }
@@ -242,13 +243,6 @@ details summary { cursor: pointer; font-weight: bold; margin: 8px 0; }
 .family-art .scans { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
 .family-art .scans img { max-width: 140px; }
 .panel .assign .sentence { min-width: 0; flex: 1; }
-.lab-events { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow: auto; } .lab-events time { opacity: 0.6; margin-right: 0.5em; }
-.lab-feedback { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; min-height: 1.5em; }
-.lab-feedback li { opacity: 0.6; }
-.lab-feedback li.newest { opacity: 1; animation: lab-answer 900ms ease-out; border-radius: var(--radius-field); }
-.lab-feedback li.warn { color: var(--warn, #c2410c); }
-@keyframes lab-answer { from { background: color-mix(in srgb, var(--accent) 35%, transparent); } to { background: transparent; } }
-@media (prefers-reduced-motion: reduce) { .lab-feedback li.newest { animation: none; } }
 .panel button:active:not(:disabled) { transform: scale(0.96); }
 .people { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; } .people li { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .people strong { min-width: 6em; }
 /* The setup page in groups. Panels are at least wide enough for a label beside its field; a row's panels share its

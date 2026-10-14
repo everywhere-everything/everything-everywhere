@@ -346,7 +346,7 @@ export type SetupStatus = {
   spotify: { clientId: string | null; linked: 'linked' | 'not-linked'; deviceName: string };
 };
 // The activity log kept in the Pi's database. Messages never hold keys, names or what a child said.
-export type ActivityKind = 'system' | 'game' | 'setup' | 'device' | 'voice' | 'music' | 'gamekeeper';
+export type ActivityKind = 'system' | 'game' | 'setup' | 'device' | 'voice' | 'music' | 'gamekeeper' | 'lab';
 
 // What the TV games tell the storyteller. `won` ends a chapter.
 export const GAME_EVENTS: Record<Game, readonly string[]> = {

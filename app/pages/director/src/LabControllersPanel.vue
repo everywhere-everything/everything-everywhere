@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import LabFeedback from './LabFeedback.vue';
 import { QUIET_OUTPUT, type DualSenseOutput, type MicLed, type TriggerEffect } from '#shared/dualsense.ts';
 import type { Command } from '#shared/protocol.ts';
 
@@ -74,6 +73,5 @@ const setField = (trigger: Trigger, key: string, value: number) => set({ [trigge
       <button type="button" :disabled="disabled" @click="emit('send', { type: 'lab-pad', output: QUIET_OUTPUT })">All quiet</button>
     </div>
     <p class="hint">The TV shows every controller it can see. Plug a DualSense into the Pi with a USB cable; over Bluetooth it is not read yet. The trigger effects follow community notes and are not yet checked on a real controller.</p>
-    <LabFeedback />
   </section>
 </template>

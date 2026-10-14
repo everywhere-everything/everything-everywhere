@@ -17,7 +17,7 @@ import { MAX_RECORDING_BYTES, type Listener } from './listen.ts';
 import type { Music } from './music.ts';
 import { DEFAULT_DEVICE, type Spotify } from './spotify.ts';
 import type { Store } from './store.ts';
-import { describeChanges, describeCommand, type Note, type Snapshot } from './activity.ts';
+import { describeChanges, describeCommand, describeLabEvent, type Note, type Snapshot } from './activity.ts';
 import { createGamekeeper, DEFAULT_SETTINGS, type Gamekeeper } from './gamekeeper/gamekeeper.ts';
 import type { Provider } from './gamekeeper/provider.ts';
 import { createHelper, type Helper } from './helper.ts';
@@ -720,7 +720,19 @@ export async function startServer({
   // The lab: what devices do goes to the TV and the Dev lab page as it happens.
   let parentAskedAt = 0;
   let picturePhone: WebSocket | undefined;
-  const labEvent = (event: LabEvent) => broadcast(JSON.stringify({ type: 'lab-event', event, at: Date.now() } satisfies ServerMessage), watchers);
+  // Each phone camera reports several times a second; the log keeps a reading only when it changes.
+  const lastSeen = new Map<string, string>();
+  function labEvent(event: LabEvent) {
+    broadcast(JSON.stringify({ type: 'lab-event', event, at: Date.now() } satisfies ServerMessage), watchers);
+    const described = describeLabEvent(event);
+    if (!described) return;
+    if (event.source === 'phone' && event.report.kind !== 'delay') {
+      const seat = event.seat ?? 'unknown';
+      if (lastSeen.get(seat) === described.message) return;
+      lastSeen.set(seat, described.message);
+    }
+    note(described);
+  }
   // How long Spotify takes to answer a play, and to say the speaker is playing. Hearing it can take longer still.
   const SPEAKER_WAIT_MS = 10_000;
   const SPEAKER_POLL_MS = 250;
