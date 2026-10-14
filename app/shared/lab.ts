@@ -3,7 +3,7 @@ import type { DeviceKind } from './capabilities.ts';
 import type { DualSenseOutput, MicLed, TriggerEffect } from './dualsense.ts';
 import { LANGUAGES, type Language } from './i18n.ts';
 import { isPhrase } from './phrases.ts';
-import { FETCH_OBJECTS, GAMES, PART_COLOURS, SEATS, USUAL_LOOK } from './protocol.ts';
+import { FETCH_OBJECTS, PART_COLOURS, SEATS, USUAL_LOOK } from './protocol.ts';
 import type { FetchObject, Game, Look, PartColour, Seat, VoiceEngine } from './protocol.ts';
 
 export const LAB_PATH = '/tv/lab/';
@@ -76,8 +76,11 @@ export type LabCue = { n: number; sound: LabSound };
 export const SCREEN_TESTS = ['edges', 'colours', 'worlds', 'motion'] as const;
 export type ScreenTest = typeof SCREEN_TESTS[number];
 
-// A game's scene under a look of the lab's own; the family's look stays as it is.
-export type Visual = { scene: Game; look: Look };
+// A game's scene under a look of the lab's own; the family's look stays as it is. Madscan has no drawn scene: its
+// picture is the live one from a phone.
+export const SCENES = ['platformer', 'firefly', 'cockpit', 'jamback'] as const satisfies readonly Game[];
+export type Scene = typeof SCENES[number];
+export type Visual = { scene: Scene; look: Look };
 
 // What a Stream Deck key shows in the lab: nothing, a colour filling the key, or one of the deck's pictures.
 // The deck's keys are drawn without fonts, so there are no words.
@@ -284,4 +287,4 @@ export function parsePictureSignal(raw: unknown): PictureSignal | undefined {
 }
 
 export const isSeat = (value: unknown): value is Seat => SEATS.includes(value as Seat);
-export const isGame = (value: unknown): value is Game => GAMES.includes(value as Game);
+export const isScene = (value: unknown): value is Scene => SCENES.includes(value as Scene);

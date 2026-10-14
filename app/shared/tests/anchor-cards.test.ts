@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CARD_COUNT, cardCode, centre, createCardReader, side, type Frame } from '../anchor-cards.ts';
+import { cardCode, createCardReader, type Frame } from '../anchor-cards.ts';
+import { CARD_COUNT, centre, side } from '../card-geometry.ts';
 
 const WIDTH = 640;
 const HEIGHT = 480;

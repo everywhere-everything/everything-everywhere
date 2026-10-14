@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Madscan · Machine Room</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="stage" aria-label="Madscan">
+    <section class="picture" aria-label="The searcher's camera">
+      <div class="frame">
+        <video id="live" muted playsinline></video>
+        <canvas id="eggs-layer" aria-hidden="true"></canvas>
+      </div>
+      <p id="picture-note" class="picture-note"></p>
+      <p id="flash" class="flash" role="status" hidden></p>
+    </section>
+    <aside class="side">
+      <h1 id="title">Madscan</h1>
+      <p id="live-badge" class="live-badge" hidden></p>
+      <p id="clock" class="clock"></p>
+      <h2 id="find-title"></h2>
+      <ol id="eggs" class="eggs"></ol>
+      <p id="searcher" class="small"></p>
+      <p id="out-of-bounds" class="small"></p>
+    </aside>
+    <div id="overlay" class="overlay" hidden>
+      <p id="room-name" class="room-name"></p>
+      <h2 id="overlay-title">Madscan</h2>
+      <p id="overlay-message"></p>
+      <div class="actions">
+        <button id="continue" aria-label="Start">▶</button>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

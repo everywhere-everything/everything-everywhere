@@ -13,6 +13,7 @@ import FamilyArtPanel from './FamilyArtPanel.vue';
 import GettingStartedPanel from './GettingStartedPanel.vue';
 import PaperPanel from './PaperPanel.vue';
 import PlayersPanel from './PlayersPanel.vue';
+import MadscanSetupPanel from './MadscanSetupPanel.vue';
 import { roomOf } from '#shared/i18n.ts';
 
 // The parent's one-off set-up, a page of its own: credentials for ElevenLabs and Spotify.
@@ -45,6 +46,7 @@ const title = computed(() => (session.value ? roomOf(session.value.people, 'en')
         <PaperPanel kind="printer" :paper="status?.paper" :world="session?.world" :title="title" :disabled="link !== 'connected'" @send="send" />
         <PaperPanel kind="scanner" :paper="status?.paper" :world="session?.world" :title="title" :disabled="link !== 'connected'" @send="send" />
         <PhoneSetupPanel :phone-urls="phoneUrls" />
+        <MadscanSetupPanel v-if="session" :madscan="session.madscan" :disabled="link !== 'connected'" @send="send" />
         <MusicKeyboardPanel v-if="status?.midi" :midi="status.midi" :disabled="link !== 'connected'" @send="send" />
         <InventoryPanel :inventory="status?.inventory" :status="status" :usb="status?.usb ?? []" :release="status?.health.release ?? null" :disabled="link !== 'connected'" @send="send" />
       </div>

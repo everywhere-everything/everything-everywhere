@@ -9,6 +9,7 @@ import type { UsbDevice } from './usb.ts';
 import type { PaperKind, PaperStatus } from './paper.ts';
 import type { DeckKey, Experiment, Lab, LabEvent, LabSound, PageLayout, PhoneReport, PicoPattern, PictureSignal, ScreenTest, Visual } from './lab.ts';
 import type { DualSenseOutput } from './dualsense.ts';
+import type { CameraPermission, Egg, GrabOutcome, MadscanDirection } from './madscan.ts';
 
 // Messages between the Pi's session server, the TV, the director, the phones and the Pico panel.
 export const MAX_PLAYERS = 4;
@@ -19,12 +20,12 @@ export const MAX_PEOPLE = 12;
 export type PersonTitle = 'in-title' | 'not-in-title';
 export type Person = { name: string; title: PersonTitle };
 
-export const GAMES = ['platformer', 'firefly', 'cockpit', 'jamback'] as const;
+export const GAMES = ['platformer', 'firefly', 'cockpit', 'jamback', 'madscan'] as const;
 export type Game = typeof GAMES[number];
 // Where the TV opens each game.
 export const TV_PATH = '/tv';
-export const GAME_PATHS: Record<Game, string> = { platformer: '/tv/games/platformer/', firefly: '/tv/games/firefly/', cockpit: '/tv/games/cockpit/', 'jamback': '/tv/games/jamback/' };
-export const GAME_TITLES: Record<Game, string> = { platformer: 'Platformer', firefly: 'Firefly Jar', cockpit: 'Cockpit', 'jamback': 'Jamback' };
+export const GAME_PATHS: Record<Game, string> = { platformer: '/tv/games/platformer/', firefly: '/tv/games/firefly/', cockpit: '/tv/games/cockpit/', 'jamback': '/tv/games/jamback/', madscan: '/tv/games/madscan/' };
+export const GAME_TITLES: Record<Game, string> = { platformer: 'Platformer', firefly: 'Firefly Jar', cockpit: 'Cockpit', 'jamback': 'Jamback', madscan: 'Madscan' };
 
 export const FIREFLY_COLOURS = ['gold', 'blue', 'pink', 'green'] as const;
 export type FireflyColour = typeof FIREFLY_COLOURS[number];
@@ -125,7 +126,7 @@ export type Look = {
 export const USUAL_LOOK: Look = { timeOfDay: 'usual', weather: 'clear', light: 'neutral', title: null };
 // Firefly Jar's rain is a game lever, so its look never adds drizzle.
 export const LOOK_WEATHERS: Record<Game, readonly Look['weather'][]> = {
-  platformer: WEATHERS, firefly: ['clear', 'mist', 'snow', 'stars'], cockpit: WEATHERS, 'jamback': WEATHERS,
+  platformer: WEATHERS, firefly: ['clear', 'mist', 'snow', 'stars'], cockpit: WEATHERS, 'jamback': WEATHERS, madscan: WEATHERS,
 };
 
 // `preflight` is the show that runs through every device before each round (app/shared/preflight.ts).
@@ -133,6 +134,7 @@ export type Phase = 'waiting' | 'preflight' | 'playing';
 // `round` grows on every start, so the TV can tell a fresh start from a repeated state message.
 export type Session = { game: Game; phase: Phase; round: number; names: string[]; firefly: FireflyDirection; cockpit: CockpitDirection;
   jamback: JambackDirection;
+  madscan: MadscanDirection;
   voice: VoiceSetting; music: MusicSetting; look: Look; plan: ActivePlan | null;
   // The language of the phones and the TV, and of the narrator's fixed sentences.
   language: Language;
@@ -185,6 +187,17 @@ export type Command =
   // A row of things lined up in front of a phone's camera, or set on the director, for one thing slot.
   | { type: 'jamback-row'; slot: ThingSlot; steps: ThingStep[] }
   | { type: 'jamback-clear'; slot: ThingSlot }
+  // Madscan: a parent allows the phone's camera on the TV and names rooms out of bounds (setup page), and places eggs
+  // on cards or finds one on trust (director). The searcher's phone grabs; the TV says what the grab caught. The live
+  // picture's connection details pass between the searcher's phone and the TV, during a round only.
+  | { type: 'madscan-camera'; camera: CameraPermission }
+  | { type: 'madscan-out-of-bounds'; places: string[] }
+  | { type: 'madscan-place'; card: number; egg: Egg | null }
+  | { type: 'madscan-found'; card: number }
+  | { type: 'madscan-swap' }
+  | { type: 'madscan-grab' }
+  | { type: 'madscan-grabbed'; outcome: GrabOutcome; card: number | null }
+  | { type: 'madscan-signal'; signal: PictureSignal }
   | { type: 'voice-narrator'; narrator: 'on' | 'off' }
   | { type: 'voice-engine'; engine: VoiceEngine }
   | { type: 'set-language'; language: Language }
@@ -356,6 +369,7 @@ export const GAME_EVENTS: Record<Game, readonly string[]> = {
   firefly: ['catch', 'wrong-colour', 'hoot', 'won'],
   cockpit: ['fault', 'fixed', 'crash', 'ring', 'missed', 'won'],
   'jamback': ['colour', 'thing'],
+  madscan: ['found', 'missed', 'won', 'time-up'],
 };
 export type StoryMode = 'on' | 'paused' | 'off';
 // The music the art director asks for: carry on, stop, or these songs (looked up on Spotify by the Pi).
@@ -436,6 +450,8 @@ export type ServerMessage =
   // A storyteller line for the TV to play; `url` serves it in the narrator's voice.
   | { type: 'narrate'; url: string; text: string }
   // Something a device did in the lab, for the TV and the Dev lab page. `at` is the server's clock in milliseconds.
-  | { type: 'lab-event'; event: LabEvent; at: number };
+  | { type: 'lab-event'; event: LabEvent; at: number }
+  // Madscan's live picture: connection details between the searcher's phone and the TV.
+  | { type: 'madscan-signal'; signal: PictureSignal };
 
 export const SOCKET_PATH = '/socket';

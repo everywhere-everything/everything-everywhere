@@ -11,6 +11,7 @@ import PreflightFlash from './PreflightFlash.vue';
 import JambackScreen from './JambackScreen.vue';
 import LabScreen from './LabScreen.vue';
 import LivePicture from './LivePicture.vue';
+import MadscanScreen from './MadscanScreen.vue';
 import { readySoundOnTouch } from '#shared/tune.ts';
 import { provideTranslate } from '#shared/i18n-vue.ts';
 import { GAME_TITLES, roomOf } from '#shared/i18n.ts';
@@ -24,7 +25,7 @@ function remembered(): Seat | undefined {
   try { return SEATS.find(item => item === localStorage.getItem(SEAT_KEY)); } catch { return undefined; }
 }
 const seat = ref<Seat | undefined>(remembered());
-const { link, session, view, phoneUrls, send, onInput, onLabEvent } = useConnection(
+const { link, session, view, phoneUrls, send, onInput, onLabEvent, onPictureSignal } = useConnection(
   () => (seat.value ? { type: 'hello', device: 'phone', seat: seat.value } : undefined),
 );
 
@@ -73,6 +74,8 @@ onInput(input => {
     <LabScreen v-else-if="session?.lab?.experiment === 'phone'" :lab="session.lab" :listen="onLabEvent" @send="send" />
 
     <LivePicture v-else-if="session?.lab?.experiment === 'live-picture'" :listen="onLabEvent" @send="send" />
+
+    <MadscanScreen v-else-if="session?.game === 'madscan'" :madscan="session.madscan" :seat="seat" :playing="session.phase === 'playing'" :listen="onPictureSignal" @send="send" />
 
     <JambackScreen v-else-if="session?.game === 'jamback'" :box="session.jamback" :seat="seat" :playing="session.phase === 'playing'" @send="send" />
 

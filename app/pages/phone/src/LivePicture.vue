@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { PictureSender, type SenderProblem, type SenderState } from './picture-sender.ts';
 import type { Command } from '#shared/protocol.ts';
 import type { LabEvent, PictureSignal } from '#shared/lab.ts';
 
@@ -15,61 +16,24 @@ type Size = keyof typeof SIZES;
 
 const video = ref<HTMLVideoElement>();
 const size = ref<Size>('small');
-const state = ref<'off' | 'starting' | 'connecting' | 'live' | 'failed'>('off');
+const state = ref<SenderState>('off');
 const problem = ref('');
-let stream: MediaStream | undefined;
-let connection: RTCPeerConnection | undefined;
-let settled: Promise<void> = Promise.resolve();
-
-async function start() {
-  state.value = 'starting';
-  problem.value = '';
-  try {
-    const wanted = SIZES[size.value];
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: wanted.width }, height: { ideal: wanted.height } }, audio: false });
-  } catch {
-    state.value = 'failed';
-    problem.value = 'The camera did not start. It needs the home certificate (see the setup page).';
-    return;
-  }
-  video.value!.srcObject = stream;
-  void video.value!.play();
-  const made = new RTCPeerConnection({ iceServers: [] });
-  connection = made;
-  for (const track of stream.getTracks()) made.addTrack(track, stream);
-  made.onicecandidate = event => signal({ kind: 'candidate', candidate: event.candidate?.candidate ?? '', mid: event.candidate?.sdpMid ?? null, line: event.candidate?.sdpMLineIndex ?? null });
-  // Some phone browsers report only the network side of the connection, so both are watched.
-  const changed = () => {
-    if (connection !== made) return;
-    const ice = made.iceConnectionState;
-    if (made.connectionState === 'connected' || ice === 'connected' || ice === 'completed') state.value = 'live';
-    if (made.connectionState === 'failed' || ice === 'failed') { stop(); state.value = 'failed'; problem.value = 'The phone and the TV could not reach each other on the Wi-Fi.'; }
-  };
-  made.onconnectionstatechange = changed;
-  made.oniceconnectionstatechange = changed;
-  state.value = 'connecting';
-  await made.setLocalDescription(await made.createOffer());
-  signal({ kind: 'offer', sdp: made.localDescription!.sdp });
-}
-
+const PROBLEMS: Record<SenderProblem, string> = {
+  'no-camera': 'The camera did not start. It needs the home certificate (see the setup page).',
+  unreachable: 'The phone and the TV could not reach each other on the Wi-Fi.',
+};
+const sender = new PictureSender(signal, (now, why) => {
+  state.value = now;
+  problem.value = why ? PROBLEMS[why] : '';
+});
+const start = () => void sender.start(video.value!, SIZES[size.value]);
 function stop() {
-  if (connection) signal({ kind: 'hang-up' });
-  connection?.close();
-  connection = undefined;
-  for (const track of stream?.getTracks() ?? []) track.stop();
-  stream = undefined;
-  if (video.value) video.value.srcObject = null;
+  sender.stop();
   state.value = 'off';
 }
 
 props.listen(event => {
-  if (event.source !== 'live-picture' || !connection) return;
-  const made = connection;
-  const received = event.signal;
-  if (received.kind === 'answer') settled = made.setRemoteDescription({ type: 'answer', sdp: received.sdp }).catch(() => {});
-  else if (received.kind === 'candidate') {
-    settled = settled.then(() => made.addIceCandidate(received.candidate ? { candidate: received.candidate, sdpMid: received.mid, sdpMLineIndex: received.line } : null)).catch(() => {});
-  } else if (received.kind === 'hang-up') stop();
+  if (event.source === 'live-picture') sender.signal(event.signal);
 });
 
 // The camera turns off as soon as the page is hidden.

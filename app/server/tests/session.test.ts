@@ -451,3 +451,75 @@ test('choosing another game keeps the people and who sits in each slot', () => {
   assert.deepEqual(cockpit.people, [{ name: 'Finn', title: 'in-title' }]);
   assert.equal(cockpit.names[1], 'Finn');
 });
+
+// A Madscan session, waiting, with eggs on cards 2 and 5 and the camera allowed.
+function madscanSession() {
+  const chosen = applyCommand(createSession(), { type: 'select-game', game: 'madscan' });
+  const allowed = applyCommand(chosen, { type: 'madscan-camera', camera: 'allowed' });
+  const two = applyCommand(allowed, { type: 'madscan-place', card: 2, egg: 'golden' });
+  return applyCommand(two, { type: 'madscan-place', card: 5, egg: 'striped' });
+}
+
+test('Madscan commands from a page are checked like any other', () => {
+  const accepted = [
+    parseCommand({ type: 'madscan-place', card: 3, egg: 'starry' }),
+    parseCommand({ type: 'madscan-place', card: 3, egg: null }),
+    parseCommand({ type: 'madscan-grabbed', outcome: 'nothing', card: 4 }),
+    parseCommand({ type: 'madscan-out-of-bounds', places: ['bathroom'] }),
+  ];
+  const refused = [
+    parseCommand({ type: 'madscan-place', card: 0, egg: 'starry' }),
+    parseCommand({ type: 'madscan-place', card: 3, egg: 'dragon' }),
+    parseCommand({ type: 'madscan-camera', camera: 'sometimes' }),
+    parseCommand({ type: 'madscan-found', card: 'two' }),
+    parseCommand({ type: 'madscan-signal', signal: { kind: 'offer', sdp: 'not a description' } }),
+  ];
+
+  assert.deepEqual(accepted, [
+    { type: 'madscan-place', card: 3, egg: 'starry' },
+    { type: 'madscan-place', card: 3, egg: null },
+    { type: 'madscan-grabbed', outcome: 'nothing', card: null },
+    { type: 'madscan-out-of-bounds', places: ['bathroom'] },
+  ]);
+  assert.deepEqual(refused, [undefined, undefined, undefined, undefined, undefined]);
+});
+
+test('in a Madscan round a grab counts, the TV\'s answer marks the egg found, and a new round starts afresh', () => {
+  const playing = applyCommand(madscanSession(), { type: 'start' });
+  const grabbed = applyCommand(playing, { type: 'madscan-grab' });
+
+  const caught = applyCommand(grabbed, { type: 'madscan-grabbed', outcome: 'found', card: 5 });
+  const next = applyCommand(applyCommand(caught, { type: 'stop' }), { type: 'start' });
+
+  assert.equal(grabbed.madscan.grabs, 1);
+  assert.deepEqual(caught.madscan.grab, { n: 1, outcome: 'found' });
+  assert.deepEqual(caught.madscan.found, [5]);
+  assert.deepEqual(next.madscan.found, []);
+  assert.equal(next.madscan.placements.length, 2);
+});
+
+test('outside a round nothing can be grabbed or found', () => {
+  const waiting = madscanSession();
+
+  const grabbed = applyCommand(waiting, { type: 'madscan-grab' });
+  const found = applyCommand(waiting, { type: 'madscan-found', card: 2 });
+
+  assert.equal(grabbed, waiting);
+  assert.equal(found, waiting);
+});
+
+test('Madscan\'s permission, rooms and eggs are kept with the family, and come back after a restart', () => {
+  const set = applyCommand(madscanSession(), { type: 'madscan-out-of-bounds', places: ['bedrooms'] });
+
+  const restored = restoreSession(JSON.parse(JSON.stringify(familyOf(set))));
+
+  assert.equal(restored.madscan.camera, 'allowed');
+  assert.deepEqual(restored.madscan.outOfBounds, ['bedrooms']);
+  assert.deepEqual(restored.madscan.placements, [{ card: 2, egg: 'golden' }, { card: 5, egg: 'striped' }]);
+});
+
+test('a family saved before Madscan starts with the camera not allowed', () => {
+  const restored = restoreSession({ game: 'cockpit', names: [], voice: {}, music: {} });
+
+  assert.equal(restored.madscan.camera, 'not-allowed');
+});

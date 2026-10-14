@@ -1,6 +1,6 @@
 # Phone app
 
-Status: **decided for the prototype** (decision 49). The kids' companion: a web page on any phone on the home Wi-Fi, served by the Pi at `https://<pi>:8443/phone/`. It is an input like the controllers, with a touch screen and a camera. Used by the [cockpit](game-modes/cockpit.md) and [Jamback](game-modes/jamback.md) (show a colour, line things up as a row); other games show "waiting". The repairer's phone can also set the pressure by tilting ("Tilt to set the pressure": forwards for more, back for less). The pilot's phone can also steer by tilting, like a yoke ("Steer by tilting", landscape works best; "Level here" sets the neutral position). iPhones ask for motion permission the first time.
+Status: **decided for the prototype** (decision 49). The kids' companion: a web page on any phone on the home Wi-Fi, served by the Pi at `https://<pi>:8443/phone/`. It is an input like the controllers, with a touch screen and a camera. Used by the [cockpit](game-modes/cockpit.md), [Jamback](game-modes/jamback.md) (show a colour, line things up as a row) and [Madscan](game-modes/madscan.md) (the searcher's camera and "Grab!"); other games show "waiting". The repairer's phone can also set the pressure by tilting ("Tilt to set the pressure": forwards for more, back for less). The pilot's phone can also steer by tilting, like a yoke ("Steer by tilting", landscape works best; "Level here" sets the neutral position). iPhones ask for motion permission the first time.
 
 ## Opening it
 
@@ -30,7 +30,7 @@ While the [preflight](proposals/system-check.md) runs, the phone's screen floods
 
 The camera only runs while "Fit a new part" is open, and stops when the page is hidden. Each tenth of a second the phone averages the colours in the middle square of the picture and keeps only the name of the colour (red, yellow, green, blue or none). No picture is stored, sent or shown anywhere but the phone's own screen. The server never receives camera data. Seat choice is the only thing stored on the phone.
 
-Decided but not built (decision 91): in [Madscan](proposals/madscan.md), with a parent's permission, the searcher's camera picture goes live to the TV over WebRTC, phone to TV, and is never recorded or stored. Until that is built, the picture never leaves the phone.
+In [Madscan](game-modes/madscan.md) (decisions 91 and 96), once a parent allows it on the setup page, the searcher's camera picture goes live to the TV over WebRTC, phone to TV, during a round only, after the searcher turns the camera on; the phone shows "The TV can see this" while it does. It is never recorded or stored. Otherwise the picture never leaves the phone.
 
 ## Code
 

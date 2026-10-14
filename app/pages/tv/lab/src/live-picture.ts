@@ -2,8 +2,10 @@
 // page over WebRTC, and the Pi only passes on how the two find each other. The picture is shown and never recorded,
 // kept or sent on. The Dev lab page can ask for the delay to be timed with a flashing square the phone films.
 // Madscan's anchor cards in the picture are outlined with their numbers, to see how far away they can be read.
-import type { Lab, PictureSignal } from '#shared/lab.ts';
-import { centre, createCardReader, type SeenCard } from '#shared/anchor-cards.ts';
+import type { Lab } from '#shared/lab.ts';
+import { PictureReceiver, type PictureState } from '#shared/picture-receiver.ts';
+import { createCardReader } from '#shared/anchor-cards.ts';
+import { centre, type SeenCard } from '#shared/card-geometry.ts';
 import { Counter, el, readColours, type Context, type Experiment } from './kit.ts';
 import { brightness, DelayTimer, type Shade } from './picture-delay.ts';
 
@@ -16,16 +18,22 @@ const READ_EVERY_MS = 100;
 const READ_WIDTH = 640;
 const READ_TIMES_KEPT = 30;
 
+const WORDS: Record<PictureState, string> = {
+  waiting: 'Waiting for a phone. On the phone, press "Send my camera to the TV".',
+  connecting: 'A phone is connecting…',
+  live: 'Live: the TV can see the phone\'s camera.',
+  dropped: 'The phone dropped out.',
+  failed: 'The phone and the TV could not reach each other.',
+};
+
 type VideoWithFrames = HTMLVideoElement & { requestVideoFrameCallback?: (callback: (now: number) => void) => number };
 
 export function livePictureExperiment(context: Context): Experiment {
   const root = el('section', 'experiment live-picture');
   const square = el('div', 'flash dark');
   const video = el('video', 'live') as VideoWithFrames;
-  video.muted = true;
-  video.playsInline = true;
   const facts = el('div', 'facts');
-  const state = el('p', 'how', 'Waiting for a phone. On the phone, press "Send my camera to the TV".');
+  const state = el('p', 'how', WORDS.waiting);
   const numbers = el('p', 'how');
   const timing = el('p', 'how');
   const cardsLine = el('p', 'how');
@@ -41,10 +49,7 @@ export function livePictureExperiment(context: Context): Experiment {
   sample.width = sample.height = 16;
   const sampleContext = sample.getContext('2d', { willReadFrequently: true })!;
   const asked = new Counter();
-  let connection: RTCPeerConnection | undefined;
   let statsTimer: ReturnType<typeof setInterval> | undefined;
-  // Candidates that arrive before the offer is set wait their turn.
-  let settled: Promise<void> = Promise.resolve();
   let timer: DelayTimer | undefined;
   let flashTimer: ReturnType<typeof setTimeout> | undefined;
   let watching = false;
@@ -54,52 +59,24 @@ export function livePictureExperiment(context: Context): Experiment {
   let lastRead = 0;
   const readTimes: number[] = [];
 
-  const send = (signal: PictureSignal) => context.link.send({ type: 'lab-picture-signal', signal });
+  const receiver = new PictureReceiver(video, signal => context.link.send({ type: 'lab-picture-signal', signal }), changed);
 
-  function hangUp(say: string) {
-    clearInterval(statsTimer);
-    connection?.close();
-    connection = undefined;
-    video.srcObject = null;
-    numbers.textContent = '';
-    cardsLine.textContent = '';
-    overlay.getContext('2d')!.clearRect(0, 0, overlay.width, overlay.height);
-    state.textContent = say;
-  }
-
-  async function answer(sdp: string) {
-    hangUp('A phone is connecting…');
-    const made = new RTCPeerConnection({ iceServers: [] });
-    connection = made;
-    made.onicecandidate = event => send({ kind: 'candidate', candidate: event.candidate?.candidate ?? '', mid: event.candidate?.sdpMid ?? null, line: event.candidate?.sdpMLineIndex ?? null });
-    made.ontrack = event => {
-      video.srcObject = event.streams[0] ?? new MediaStream([event.track]);
-      void video.play();
+  function changed(now: PictureState) {
+    state.textContent = WORDS[now];
+    if (now !== 'waiting' && now !== 'connecting') context.tell(WORDS[now]);
+    if (now === 'live') {
+      clearInterval(statsTimer);
+      const made = receiver.connection;
+      if (made) statsTimer = setInterval(() => void showStats(made), STATS_MS);
       watchFrames();
-    };
-    made.onconnectionstatechange = () => {
-      if (connection !== made) return;
-      const words: Partial<Record<RTCPeerConnectionState, string>> = {
-        connected: 'Live: the TV can see the phone\'s camera.', failed: 'The phone and the TV could not reach each other.', disconnected: 'The phone dropped out.',
-      };
-      const said = words[made.connectionState];
-      if (!said) return;
-      state.textContent = said;
-      context.tell(said);
-      if (made.connectionState === 'failed') hangUp(said);
-    };
-    await made.setRemoteDescription({ type: 'offer', sdp });
-    await made.setLocalDescription(await made.createAnswer());
-    send({ kind: 'answer', sdp: made.localDescription!.sdp });
-    statsTimer = setInterval(() => void showStats(made), STATS_MS);
-  }
-
-  function signal(received: PictureSignal) {
-    if (received.kind === 'offer') settled = answer(received.sdp).catch(() => hangUp('The phone\'s offer could not be answered.'));
-    else if (received.kind === 'candidate') {
-      const made = connection;
-      settled = settled.then(() => made?.addIceCandidate(received.candidate ? { candidate: received.candidate, sdpMid: received.mid, sdpMLineIndex: received.line } : null)).catch(() => {});
-    } else if (received.kind === 'hang-up') hangUp('The phone stopped sending its camera.');
+    }
+    if (now === 'dropped') return;
+    if (now !== 'live') {
+      clearInterval(statsTimer);
+      numbers.textContent = '';
+      cardsLine.textContent = '';
+      overlay.getContext('2d')!.clearRect(0, 0, overlay.width, overlay.height);
+    }
   }
 
   async function showStats(made: RTCPeerConnection) {
@@ -186,7 +163,7 @@ export function livePictureExperiment(context: Context): Experiment {
   }
 
   function timeDelay() {
-    if (!connection || !video.srcObject) {
+    if (!receiver.connection || !video.srcObject) {
       timing.textContent = 'Nothing to time: no phone is sending its camera.';
       context.tell('Nothing to time: no phone is sending its camera.');
       return;
@@ -226,13 +203,12 @@ export function livePictureExperiment(context: Context): Experiment {
       if (asked.isNew(lab.pictureDelay)) timeDelay();
     },
     event(event) {
-      if (event.source === 'live-picture') signal(event.signal);
+      if (event.source === 'live-picture') receiver.signal(event.signal);
     },
     leave() {
       clearTimeout(flashTimer);
       timer = undefined;
-      if (connection) send({ kind: 'hang-up' });
-      hangUp('Waiting for a phone. On the phone, press "Send my camera to the TV".');
+      receiver.hangUp();
     },
   };
 }

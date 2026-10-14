@@ -117,6 +117,12 @@ export function drawIcon(icon: Icon, size: number): Uint8Array {
         canvas.circle(0.52, 0.36, 0.07, PALETTE.eye);
         canvas.line(0.585, 0.36, 0.585, 0.12, 0.035, PALETTE.eye);
         canvas.triangle([[0.585, 0.12], [0.7, 0.18], [0.585, 0.22]], PALETTE.eye);
+      } else if (icon.next === 'madscan') {
+        // A golden egg with a stripe, and a sparkle.
+        canvas.circle(0.5, 0.6, 0.22, [240, 190, 60]);
+        canvas.circle(0.5, 0.44, 0.17, [240, 190, 60]);
+        canvas.rect(0.29, 0.55, 0.71, 0.61, PALETTE.red);
+        canvas.circle(0.78, 0.22, 0.04, PALETTE.paper);
       } else if (icon.next === 'firefly') {
         // A jar with a firefly in it.
         canvas.rect(0.3, 0.32, 0.7, 0.8, [70, 90, 110]);

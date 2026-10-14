@@ -6,8 +6,9 @@ import { checkPlan } from '#shared/plans.ts';
 import { BUILT_IN_WORLDS, DEFAULT_WORLD, checkWorld, type World } from '#shared/worlds.ts';
 import { CHECKED_PARTS } from '#shared/preflight.ts';
 import { DEFAULT_LANGUAGE, isLanguage } from '#shared/i18n.ts';
-import { EXPERIMENTS, MAX_DECK_KEYS, MAX_TV_NOTE, PAGE_LAYOUTS, PICO_PATTERNS, SCREEN_TESTS, hexColour, isGame, openLab, parseDeckKey, parseLabSound, parsePadOutput, parsePhoneReport, parsePictureSignal } from '#shared/lab.ts';
+import { EXPERIMENTS, MAX_DECK_KEYS, MAX_TV_NOTE, PAGE_LAYOUTS, PICO_PATTERNS, SCREEN_TESTS, hexColour, isScene, openLab, parseDeckKey, parseLabSound, parsePadOutput, parsePhoneReport, parsePictureSignal } from '#shared/lab.ts';
 import { QUIET_OUTPUT } from '#shared/dualsense.ts';
+import { freshMadscan, isCard, isEgg, markFound, newRound, parseOutOfBounds, place, restoreMadscan, savedMadscan } from '#shared/madscan.ts';
 import { bandSlot, bringThing, clearThing, freshJamback, setRow, setSlot, songColour, songPart, thingRow, thingSlot, thingSound } from '#shared/jamback.ts';
 
 export const DEFAULT_ELEVENLABS_MODEL = 'eleven_multilingual_v2';
@@ -20,6 +21,7 @@ export function createSession(): Session {
     firefly: { rain: false, owl: false, only: null, releases: 0 },
     cockpit: { pilot: 'left', breaks: 0, fixes: 0, swaps: 0 },
     jamback: freshJamback(),
+    madscan: freshMadscan(),
     voice: { narrator: 'on', engine: 'elevenlabs' },
     language: DEFAULT_LANGUAGE,
     music: { auto: 'on' },
@@ -114,6 +116,21 @@ export function parseCommand(raw: unknown): Command | undefined {
     const slot = thingSlot(message.slot);
     if (slot) return { type: 'jamback-clear', slot };
   }
+  if (message.type === 'madscan-camera' && (message.camera === 'allowed' || message.camera === 'not-allowed')) return { type: 'madscan-camera', camera: message.camera };
+  if (message.type === 'madscan-out-of-bounds') {
+    const places = parseOutOfBounds(message.places);
+    if (places) return { type: 'madscan-out-of-bounds', places };
+  }
+  if (message.type === 'madscan-place' && isCard(message.card) && (message.egg === null || isEgg(message.egg))) return { type: 'madscan-place', card: message.card, egg: message.egg };
+  if (message.type === 'madscan-found' && isCard(message.card)) return { type: 'madscan-found', card: message.card };
+  if (message.type === 'madscan-swap' || message.type === 'madscan-grab') return { type: message.type };
+  if (message.type === 'madscan-grabbed' && (message.outcome === 'found' || message.outcome === 'nothing') && (message.card === null || isCard(message.card))) {
+    return { type: 'madscan-grabbed', outcome: message.outcome, card: message.outcome === 'found' ? message.card : null };
+  }
+  if (message.type === 'madscan-signal') {
+    const signal = parsePictureSignal(message.signal);
+    if (signal) return { type: 'madscan-signal', signal };
+  }
   if (message.type === 'tv-status') {
     const status = parseTvStatus(message.status);
     if (status) return { type: 'tv-status', status };
@@ -164,7 +181,7 @@ export function parseCommand(raw: unknown): Command | undefined {
   if (message.type === 'lab-visual') {
     const visual = message.visual as Record<string, unknown> | null;
     const look = parseLook(visual?.look);
-    if (look && isGame(visual?.scene)) return { type: 'lab-visual', visual: { scene: visual.scene, look } };
+    if (look && isScene(visual?.scene)) return { type: 'lab-visual', visual: { scene: visual.scene, look } };
   }
   if (message.type === 'lab-deck-key' && Number.isInteger(message.index) && (message.index as number) >= 0 && (message.index as number) < MAX_DECK_KEYS) {
     const key = parseDeckKey(message.key);
@@ -410,7 +427,10 @@ export function applyCommand(session: Session, command: Command): Session {
       // The lab's own preflight ends back in the lab; a start closes the lab and begins a round.
       if (session.lab && command.type === 'preflight-done') return { ...session, phase: 'waiting', preflight: null };
       const fresh = createSession();
-      return { ...session, lab: null, phase: 'playing', preflight: null, round: session.round + 1, firefly: fresh.firefly, cockpit: { ...fresh.cockpit, pilot: session.cockpit.pilot }, jamback: fresh.jamback };
+      return {
+        ...session, lab: null, phase: 'playing', preflight: null, round: session.round + 1, firefly: fresh.firefly, cockpit: { ...fresh.cockpit, pilot: session.cockpit.pilot },
+        jamback: fresh.jamback, madscan: newRound(session.madscan),
+      };
     }
     case 'preflight-set': return { ...session, phase: 'preflight', preflight: command.preflight };
     case 'preflight-ack': return session;
@@ -489,8 +509,8 @@ export function applyCommand(session: Session, command: Command): Session {
     // A new game starts at its own waiting screen, with the director's levers reset; names and settings stay.
     case 'select-game': {
       if (session.game === command.game) return session;
-      const { names, people, round, voice, music, world, language, welcome, lab } = session;
-      return { ...createSession(), game: command.game, names, people, round, voice, music, world, language, welcome, lab };
+      const { names, people, round, voice, music, world, language, welcome, lab, madscan } = session;
+      return { ...createSession(), game: command.game, names, people, round, voice, music, world, language, welcome, lab, madscan: newRound(madscan) };
     }
     case 'firefly-release': return { ...session, firefly: { ...session.firefly, releases: session.firefly.releases + 1 } };
     case 'firefly-rain': return session.firefly.rain === command.on ? session : { ...session, firefly: { ...session.firefly, rain: command.on } };
@@ -524,6 +544,19 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'lab-page': return session.lab ? { ...session, lab: { ...session.lab, page: command.layout } } : session;
     case 'lab-parent-ask': return session.lab ? { ...session, lab: { ...session.lab, ask: { ...command.ask, n: (session.lab.ask?.n ?? 0) + 1, answer: 'waiting' } } } : session;
     case 'lab-parent-answer': return session.lab?.ask?.answer === 'waiting' ? { ...session, lab: { ...session.lab, ask: { ...session.lab.ask, answer: command.answer } } } : session;
+    case 'madscan-camera': return session.madscan.camera === command.camera ? session : { ...session, madscan: { ...session.madscan, camera: command.camera } };
+    case 'madscan-out-of-bounds': return { ...session, madscan: { ...session.madscan, outOfBounds: command.places } };
+    case 'madscan-place': return { ...session, madscan: place(session.madscan, command.card, command.egg) };
+    case 'madscan-found': return session.phase === 'playing' ? { ...session, madscan: markFound(session.madscan, command.card) } : session;
+    // The players swap places in the room: the other seat's phone becomes the searcher's.
+    case 'madscan-swap': return { ...session, madscan: { ...session.madscan, searcher: session.madscan.searcher === 'left' ? 'right' : 'left', swaps: session.madscan.swaps + 1 } };
+    case 'madscan-grab': return session.phase === 'playing' ? { ...session, madscan: { ...session.madscan, grabs: session.madscan.grabs + 1 } } : session;
+    case 'madscan-grabbed': {
+      if (session.phase !== 'playing') return session;
+      const madscan = { ...session.madscan, grab: { n: session.madscan.grabs, outcome: command.outcome } };
+      return { ...session, madscan: command.card === null ? madscan : markFound(madscan, command.card) };
+    }
+    case 'madscan-signal': return session;
     case 'lab-phone-report':
     case 'lab-tv-note':
     case 'lab-midi-note':
@@ -541,11 +574,11 @@ export function applyCommand(session: Session, command: Command): Session {
 // The family's part of the session (game, names, voice and music settings) is kept in the database;
 // a restart begins at the waiting screen with those restored. Anything odd is ignored.
 export function familyOf(session: Session) {
-  return { game: session.game, names: session.names, people: session.people, language: session.language, voice: session.voice, music: session.music, plan: session.plan, world: session.world.id, welcome: session.welcome };
+  return { game: session.game, names: session.names, people: session.people, language: session.language, voice: session.voice, music: session.music, plan: session.plan, world: session.world.id, welcome: session.welcome, madscan: savedMadscan(session.madscan) };
 }
 
 // `worlds` is the shelf the saved world id is looked up on.
-export function restoreSession(saved: { game: string; names: string[]; people?: unknown; language?: unknown; voice: unknown; music: unknown; plan?: unknown; world?: unknown; welcome?: unknown } | undefined, worlds: World[] = BUILT_IN_WORLDS): Session {
+export function restoreSession(saved: { game: string; names: string[]; people?: unknown; language?: unknown; voice: unknown; music: unknown; plan?: unknown; world?: unknown; welcome?: unknown; madscan?: unknown } | undefined, worlds: World[] = BUILT_IN_WORLDS): Session {
   const fresh = createSession();
   if (!saved) return fresh;
   const game = GAMES.find(item => item === saved.game) ?? fresh.game;
@@ -564,6 +597,7 @@ export function restoreSession(saved: { game: string; names: string[]; people?: 
     world: worlds.find(world => world.id === saved.world) ?? fresh.world,
     // A family saved before the welcome screen existed is already set up.
     welcome: saved.welcome === 'showing' ? 'showing' : 'done',
+    madscan: restoreMadscan(saved.madscan),
   };
 }
 

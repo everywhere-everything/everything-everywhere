@@ -91,14 +91,24 @@ test('while Jamback plays, each key is one member of the band and switches it th
   assert.deepEqual(keys[1].command, { type: 'jamback-slot', slot: 'bass', state: 'on' });
 });
 
-test('waiting in Jamback, the deck starts the song or returns to the platformer', () => {
+test('waiting in Jamback, the deck starts the song or moves on to Madscan', () => {
   const jamback = applyCommand(createSession(), { type: 'select-game', game: 'jamback' });
 
   const keys = deckLayout(jamback);
 
   assert.deepEqual(keys[0].command, { type: 'start' });
-  assert.deepEqual(keys[5].command, { type: 'select-game', game: 'platformer' });
+  assert.deepEqual(keys[5].command, { type: 'select-game', game: 'madscan' });
   assert.equal(drawIcon(keys[5].icon, 72).length, 72 * 72 * 3);
+});
+
+test('in Madscan, the deck starts a round, swaps the searcher and returns to the platformer', () => {
+  const madscan = applyCommand(createSession(), { type: 'select-game', game: 'madscan' });
+
+  const keys = deckLayout(madscan);
+
+  assert.deepEqual(keys[0].command, { type: 'start' });
+  assert.deepEqual(keys[1].command, { type: 'madscan-swap' });
+  assert.deepEqual(keys[5].command, { type: 'select-game', game: 'platformer' });
 });
 
 test('as the repairer\'s colour panel, the cockpit deck tightens parts in four colours', () => {

@@ -37,9 +37,11 @@ export const MOVES: Record<Game, readonly string[]> = {
   firefly: ['none', 'release', 'rain-on', 'rain-off', 'owl-on', 'owl-off', 'any-colour', ...FIREFLY_COLOURS.map(colour => `only-${colour}`)],
   cockpit: ['none', 'break', 'fix', 'swap'],
   'jamback': ['none', ...SONG_COLOURS, ...SONG_PARTS],
+  madscan: ['none', 'swap'],
 };
 export function moveCommand(game: Game, move: string): Command | undefined {
   if (!MOVES[game].includes(move) || move === 'none') return undefined;
+  if (game === 'madscan') return { type: 'madscan-swap' };
   if (game === 'cockpit') return { type: move === 'break' ? 'cockpit-break' : move === 'fix' ? 'cockpit-fix' : 'cockpit-swap' };
   if (game === 'jamback') {
     const colour = SONG_COLOURS.find(item => item === move);
@@ -59,7 +61,9 @@ const GAME_RULES = `The games on the TV:
 - firefly (Firefly Jar): the players swing motion controllers like nets to catch fireflies into a shared jar (20 fill it).
   Levers: release more fireflies; rain on/off (harder, slower); owl awake/asleep (while awake, any swing frees a firefly, so everyone freezes); a colour challenge (only one colour counts) or any colour.
 - cockpit: a spacecraft. One player flies through glowing rings (12 to dock at the space station) while the other repairs the engine in the back; the longer a fault is left open the harder the craft shakes and the less the stick can do, and hitting an asteroid ends the flight.
-  Levers: break an engine part, fix everything, ask the players to swap seats (they swap in the room; nothing changes on the devices).`;
+  Levers: break an engine part, fix everything, ask the players to swap seats (they swap in the room; nothing changes on the devices).
+- madscan: an egg hunt. One player (the searcher) walks the house with a phone's camera; only the sitter at the TV sees the virtual eggs on printed cards and shouts directions. A round ends when every egg is found or the time runs out.
+  Levers: ask the players to swap places (the other phone becomes the searcher's).`;
 
 // The language the storyteller speaks, named for the model, and how it addresses players without names.
 export const SPOKEN: Record<Language, { name: string; everyone: string }> = {
@@ -257,7 +261,8 @@ Write the updated summary and the next chapter.`;
     try {
       const levers = current.game === 'firefly' ? `Levers now: rain ${current.firefly.rain ? 'on' : 'off'}, owl ${current.firefly.owl ? 'awake' : 'asleep'}, colour challenge ${current.firefly.only ?? 'none'}.`
         : current.game === 'cockpit' ? `The ${current.cockpit.pilot} seat is flying.`
-        : current.game === 'jamback' ? `The song is ${current.jamback.colour}, in its ${current.jamback.part}.` : '';
+        : current.game === 'jamback' ? `The song is ${current.jamback.colour}, in its ${current.jamback.part}.`
+        : current.game === 'madscan' ? `The ${current.madscan.searcher} seat is searching; ${current.madscan.found.length} of ${current.madscan.placements.length} eggs found.` : '';
       const prompt = `Chapter ${chapter.number}: "${chapter.title}" in ${chapter.game}. Goal: ${chapter.goal}
 Your plan for this round: ${chapter.beats.join(' / ')}
 The round has run for ${Math.round((now() - roundStartedAt) / 1000)} seconds. ${levers}

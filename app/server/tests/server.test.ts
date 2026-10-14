@@ -720,6 +720,36 @@ test('every Dev lab button gets an answer from the Pi, even when nothing can hap
   assert.deepEqual(buzzAnswer.event, { source: 'dev-lab', outcome: 'not-possible', text: 'No Pico panel is connected.' });
 });
 
+test('Madscan\'s live picture passes between the searcher\'s phone and the TV only during a round', async t => {
+  const store = openStore(':memory:');
+  store.set('family', { game: 'madscan', names: [], voice: null, music: null, welcome: 'done', madscan: { camera: 'allowed', outOfBounds: [], placements: [{ card: 1, egg: 'golden' }] } });
+  const { running, cleanup } = await fixture(undefined, { store, preflightPace: 0.01 });
+  t.after(cleanup);
+  const tv = await connect(running.port);
+  const searcher = await connect(running.port);
+  const sitter = await connect(running.port);
+  t.after(() => { tv.socket.close(); searcher.socket.close(); sitter.socket.close(); });
+  searcher.socket.send(JSON.stringify({ type: 'hello', device: 'phone', seat: 'left' }));
+  sitter.socket.send(JSON.stringify({ type: 'hello', device: 'phone', seat: 'right' }));
+  tv.socket.send(JSON.stringify({ type: 'tv-status', status: { game: 'madscan', state: 'waiting', players: 0, score: '', controllers: [], fps: 60, viewport: '1920×1080', sound: 'on' } }));
+  const atTv = nextMessage(tv.socket, 'madscan-signal');
+  searcher.socket.send(JSON.stringify({ type: 'madscan-signal', signal: { kind: 'offer', sdp: 'v=0 before the round' } }));
+  const playing = nextMessage(tv.socket, 'session', message => message.session.phase === 'playing');
+  tv.socket.send(JSON.stringify({ type: 'start' }));
+  tv.socket.send(JSON.stringify({ type: 'start' }));
+  await playing;
+
+  sitter.socket.send(JSON.stringify({ type: 'madscan-signal', signal: { kind: 'offer', sdp: 'v=0 from the sitter' } }));
+  searcher.socket.send(JSON.stringify({ type: 'madscan-signal', signal: { kind: 'offer', sdp: 'v=0 from the searcher' } }));
+  const offer = await atTv;
+  const atSearcher = nextMessage(searcher.socket, 'madscan-signal');
+  tv.socket.send(JSON.stringify({ type: 'madscan-signal', signal: { kind: 'answer', sdp: 'v=0 from the TV' } }));
+  const answer = await atSearcher;
+
+  assert.deepEqual(offer.signal, { kind: 'offer', sdp: 'v=0 from the searcher' });
+  assert.deepEqual(answer.signal, { kind: 'answer', sdp: 'v=0 from the TV' });
+});
+
 test('a message over the size limit closes only that socket, and a camera\'s offer fits', async t => {
   const { running, cleanup } = await fixture(undefined, { store: setUpStore() });
   t.after(cleanup);

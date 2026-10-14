@@ -54,6 +54,15 @@ export const MODULES: Record<Game, Module> = {
     parameters: [],
     levers: ['red', 'yellow', 'green', 'blue', 'verse', 'chorus', 'break'],
   },
+  madscan: {
+    game: 'madscan', title: 'Madscan', summary: 'One player searches the house with a phone\'s camera; only the sitter at the TV can see the eggs on the cards, and shouts the way.',
+    roles: [
+      { id: 'searcher', name: 'Searcher', needs: [{ capability: 'roam-camera', required: 'required', why: 'show the TV the house' }] },
+      { id: 'sitter', name: 'Sitter', needs: [{ capability: 'press', required: 'optional', why: 'say found it' }] },
+    ],
+    parameters: [{ name: 'seconds', label: 'Seconds to find the eggs', kind: 'number', min: 60, max: 900, default: 300 }],
+    levers: ['swap'],
+  },
 };
 
 export type GamePlan = {
@@ -136,5 +145,10 @@ export const BUILT_IN_PLANS: GamePlan[] = [
     id: 'jamback-jam', title: 'Jamback', game: 'jamback', by: 'built-in', summary: MODULES['jamback'].summary,
     parameters: defaults('jamback'), levers: [...MODULES['jamback'].levers], story: { premise: '', artBrief: '' },
     checklist: ['The TV\'s sound turned up', 'A keyboard, the Stream Deck or the director to switch the band on'],
+  },
+  {
+    id: 'madscan-eggs', title: 'Madscan: the egg hunt', game: 'madscan', by: 'built-in', summary: MODULES.madscan.summary,
+    parameters: defaults('madscan'), levers: [...MODULES.madscan.levers], story: { premise: '', artBrief: '' },
+    checklist: ['The phone camera allowed on the setup page', 'Madscan cards printed and hung around the house', 'Eggs placed on the cards from the director', 'A phone in the searcher\'s seat'],
   },
 ];

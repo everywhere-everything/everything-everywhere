@@ -721,6 +721,8 @@ export async function startServer({
   // The lab: what devices do goes to the TV and the Dev lab page as it happens.
   let parentAskedAt = 0;
   let picturePhone: WebSocket | undefined;
+  // Madscan's searcher phone that offered its camera last.
+  let searchPhone: WebSocket | undefined;
   // Each phone camera reports several times a second; the log keeps a reading only when it changes.
   const lastSeen = new Map<string, string>();
   function labEvent(event: LabEvent) {
@@ -879,6 +881,21 @@ export async function startServer({
         if (devices.get(from)?.device !== 'phone') return;
         if (command.signal.kind === 'offer') picturePhone = from;
         if (from === picturePhone) broadcast(message, client => tvSockets.has(client));
+        return;
+      }
+      // Madscan's live picture (decision 91): only during a round, once a parent has allowed it, and only between the
+      // searcher's phone and the TV. The Pi passes on how the two find each other and never sees the picture.
+      case 'madscan-signal': {
+        if (!from || session.game !== 'madscan' || session.phase !== 'playing' || session.madscan.camera !== 'allowed' || session.lab) return;
+        const message = JSON.stringify({ type: 'madscan-signal', signal: command.signal } satisfies ServerMessage);
+        if (tvSockets.has(from)) {
+          if (searchPhone?.readyState === searchPhone?.OPEN) searchPhone?.send(message);
+          return;
+        }
+        const known = devices.get(from);
+        if (known?.device !== 'phone' || known.seat !== session.madscan.searcher) return;
+        if (command.signal.kind === 'offer') searchPhone = from;
+        if (from === searchPhone) broadcast(message, client => tvSockets.has(client));
         return;
       }
       // The TV's own account of what it did, passed on to the Dev lab page.

@@ -22,6 +22,11 @@ export function deckLayout(session: Session, mode: 'controls' | 'colour-panel' =
     const blank: Key = { icon: { kind: 'blank' }, command: undefined };
     return [start, { icon: { kind: 'stop' }, command: playing ? { type: 'stop' } : undefined }, game, blank, blank, blank];
   }
+  if (session.game === 'madscan') {
+    // The players swap places between rounds: the other seat's phone becomes the searcher's.
+    const blank: Key = { icon: { kind: 'blank' }, command: undefined };
+    return [start, { icon: { kind: 'swap', pilot: session.madscan.searcher }, command: { type: 'madscan-swap' } }, blank, blank, blank, game];
+  }
   if (session.game === 'cockpit' && mode === 'colour-panel') {
     const colour = (value: PartColour): Key => ({ icon: { kind: 'colour', colour: value }, command: playing ? { type: 'cockpit-repair', action: { kind: 'tighten', colour: value } } : undefined });
     return [colour('red'), colour('yellow'), colour('green'), colour('blue'), { icon: { kind: 'swap', pilot: session.cockpit.pilot }, command: { type: 'cockpit-swap' } }, start];

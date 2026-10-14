@@ -4,6 +4,8 @@ export const CAPABILITIES = [
   'steer2d', 'press', 'pick-colour', 'dial', 'sense-colour', 'sense-object', 'private-screen', 'haptic', 'light', 'speak', 'listen', 'music', 'parent',
   // Paper the children can hold, and paper into the games.
   'print', 'scan',
+  // A camera a player carries around the house, its picture shown on the TV (Madscan, decision 91).
+  'roam-camera',
 ] as const;
 export type Capability = typeof CAPABILITIES[number];
 
@@ -48,6 +50,7 @@ export const MANIFESTS: Record<DeviceKind, Manifest> = {
       { capability: 'private-screen', quality: 3 }, { capability: 'pick-colour', quality: 2, notes: 'big colour buttons' },
       { capability: 'dial', quality: 3, notes: 'slider' }, { capability: 'sense-colour', quality: 3, notes: 'camera, read on the phone' },
       { capability: 'sense-object', quality: 3, notes: 'camera, recognised on the phone' },
+      { capability: 'roam-camera', quality: 3, notes: 'camera to the TV, once a parent allows it' },
       { capability: 'steer2d', quality: 2, notes: 'tilt the phone' }, { capability: 'haptic', quality: 1, notes: 'vibration, not on iPhone' },
     ],
   },

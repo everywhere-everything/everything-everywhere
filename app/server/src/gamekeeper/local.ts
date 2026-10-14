@@ -9,6 +9,7 @@ const GAME_WORDS: [RegExp, Game][] = [
   [/^(firefly( jar)?|vuurvlieg(jes|en)?)$/, 'firefly'],
   [/^(cockpit|ruimteschip|spaceship|ruimte)$/, 'cockpit'],
   [/^(jamback|jam back|music box|musicbox|speeldoos|muziekdoos)$/, 'jamback'],
+  [/^(madscan|mad scan|eggs?|egg hunt|eieren|eierenjacht|paaseieren)$/, 'madscan'],
 ];
 
 export function answerLocally(text: string): LocalAnswer | undefined {
