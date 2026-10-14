@@ -30,6 +30,8 @@ While the [preflight](proposals/system-check.md) runs, the phone's screen floods
 
 The camera only runs while "Fit a new part" is open, and stops when the page is hidden. Each tenth of a second the phone averages the colours in the middle square of the picture and keeps only the name of the colour (red, yellow, green, blue or none). No picture is stored, sent or shown anywhere but the phone's own screen. The server never receives camera data. Seat choice is the only thing stored on the phone.
 
+Decided but not built (decision 91): in [Madscan](proposals/madscan.md), with a parent's permission, the searcher's camera picture goes live to the TV over WebRTC, phone to TV, and is never recorded or stored. Until that is built, the picture never leaves the phone.
+
 ## Code
 
 Vue 3 + Vite in `app/pages/phone/`; the socket code is shared with the director (`app/shared/connection.ts`). Colour recognition is in `app/pages/phone/src/colour.ts`, with tests.

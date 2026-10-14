@@ -1,6 +1,6 @@
-# Hunt: a searcher with a camera, a sitter who knows what to find
+# Madscan: a searcher with a camera, a sitter who knows what to find
 
-Status: **proposed**, for the user to review. Written by the model (Claude) on 2026-10-14 from the user's brief, with virtual things only the TV can see added at the user's request: an Easter egg hunt using a live phone-to-TV connection, where one player (the searcher) goes through the house with a camera looking for specific things, but only the sitter at the TV knows what they are, and must shout directions. "Hunt" is a working title. The rules, devices and transport below are the model's design; nothing is decided or built. The questions are at the end.
+Status: **decided in part** (decision 91), not built. Written by the model (Claude) on 2026-10-14 from the user's brief, with virtual things only the TV can see added at the user's request: an Easter egg hunt using a live phone-to-TV connection, where one player (the searcher) goes through the house with a camera looking for specific things, but only the sitter at the TV knows what they are, and must shout directions. The user named it Madscan, allowed the live picture on the terms below, chose WebRTC, egg cards as the first targets and the camera view on the searcher's screen. The rest of the rules and devices are the model's design and not decided. The open questions are at the end.
 
 ## Experience goal
 
@@ -29,7 +29,7 @@ The searcher never sees the target; the sitter never leaves the sofa. Roles swap
 ## A round
 
 1. The TV shows a list of three to five things to find, as pictures and words: an everyday object ("a cup"), a colour ("something yellow") or, later, one of the family's eggs. Only the TV and the director show it.
-2. The searcher's phone shows the camera's view (or nothing, for a harder round), the sitter's arrows and the found count. It never shows the list.
+2. The searcher's phone shows the camera's view (decision 91), the sitter's arrows and the found count. It never shows the list.
 3. The TV shows the live picture from the searcher's phone, big, with the list beside it.
 4. When the phone recognises a thing on the list in the picture and holds it for about a second, the TV and phone celebrate and it is ticked off. Recognition works as now: the phone reports every steady thing it sees (by name), and the TV decides whether it is on the list, so the phone never knows the target.
 5. The round ends when the list is done or the time runs out (a plan parameter, five minutes by default). The score is how many were found; the best is kept, like the cockpit's rings.
@@ -52,7 +52,7 @@ A searcher out of earshot still needs directions, so the sitter has buttons as w
 | --- | --- | --- |
 | Everyday objects (cup, teddy bear, banana, book...) | The phone's object detector (EfficientDet-Lite0, as in decision 71) | Yes |
 | Colours ("something red") | The phone's colour reading | Yes |
-| The family's eggs | Printed egg cards, each with a big code in a coloured egg shape, hidden by a parent; read by a small code reader on the phone (such as jsQR, MIT, a new dependency) | Later; the real Easter egg hunt |
+| The family's eggs | Printed egg cards, each with a big code in a coloured egg shape, hidden by a parent; read by a small code reader on the phone (such as jsQR, MIT, a new dependency) | First (decision 91); the real Easter egg hunt |
 | Anything else | The sitter or the parent presses "Found it" (on trust) | Yes |
 
 Chocolate eggs cannot be told apart by a camera, so the egg cards stand in for them. Or the card says where the chocolate is.
@@ -85,9 +85,9 @@ Step 1 (the link test) is unchanged. Step 5 becomes "anchor cards and virtual th
 
 ## The live picture
 
-Today the camera picture never leaves the phone (decision 71, [phone app](../phone.md#privacy)). The hunt needs it on the TV, so this changes a rule the user set. Proposed terms:
+Today the camera picture never leaves the phone (decision 71, [phone app](../phone.md#privacy)). Madscan needs it on the TV, so this changes a rule the user set. The user allowed it on these terms (decision 91):
 
-- **Off until a parent allows it** on the setup page ("Show the phone's camera on the TV"), and on only during a Hunt round, while the searcher's screen is open.
+- **Off until a parent allows it** on the setup page ("Show the phone's camera on the TV"), and on only during a Madscan round, while the searcher's screen is open.
 - **Phone to TV, nothing in between.** The picture goes straight from the phone to the TV over the home Wi-Fi (WebRTC). The Pi's server only introduces the two (it passes their connection details over the existing WebSocket) and never receives the picture. Nothing is recorded, stored, logged or sent outside the house. No still is ever kept, not even of a found thing. The gamekeeper and storyteller never see it.
 - **Everyone can tell.** The phone shows a red "the TV can see this" dot; the TV shows that it is live.
 - **Out of bounds.** The parent names rooms that are out of the game (bathrooms, bedrooms), and the rules on the TV say so. The camera faces away from the searcher, but other people will appear in the picture.
@@ -115,10 +115,11 @@ Smallest kit: TV, Pi, one phone, voices.
 ## Building it, in steps
 
 1. **The link test**: phone to TV video over WebRTC on the Pi, with the delay measured on an iPhone and an Android phone. Recorded in the runbook.
-2. **Hunt mode on the TV**: a new game with the live picture, the list, the found count and the timer; the searcher's phone screen; recognised objects and colours ticked off; "Found it" for the parent and sitter.
+2. **Madscan on the TV, with egg cards**: a new game with the live picture, the list of eggs, the found count and the timer; the searcher's phone screen with the camera view; printable egg cards (printed from the director on the family's printer, decision 85) and the code reader; "Found it" for the parent and sitter.
 3. **Directions**: arrows and warmer/colder from the Stream Deck, DualSense, Pico panel and keyboard to the phone, with buzz.
-4. **Plans and the storyteller**: list length, time, kinds of target, the searcher's screen on or dark; the storyteller may pick targets that fit the story.
-5. **Egg cards**: printable cards and the code reader, for a real Easter egg hunt.
+4. **Everyday objects and colours** as targets alongside the eggs, recognised as in decision 71.
+5. **Plans and the storyteller**: list length, time, kinds of target; the storyteller may pick targets that fit the story.
+6. **Anchor cards and virtual things**, as above.
 
 ## To watch for in a play test
 
@@ -126,9 +127,7 @@ Whether the sitter can tell from the picture where the searcher is; whether the 
 
 ## Questions for the user
 
-1. **The live picture**: may the phone's camera be shown on the TV, on the terms above? This changes decision 71.
-2. **Transport**: WebRTC first (recommended), with pictures over the WebSocket only as a fallback?
-3. **First targets**: everyday objects and colours (they work now), or printed egg cards first for Easter?
-4. **The searcher's screen**: the camera view (easier), dark (harder, more shouting), or a choice per round?
-5. **The name**: "Hunt" is a working title.
-6. **Virtual things**: printed anchor cards first (recommended), the children's drawings as anchors, or both later? And should virtual things replace real targets, or play alongside them?
+Answered in decision 91: the live picture (allowed, on the terms above), the transport (WebRTC first), the first targets (egg cards), the searcher's screen (the camera view) and the name (Madscan). Still open:
+
+1. **The code reader**: egg cards read on the phone (a QR reader such as jsQR, MIT), or on the TV from the live picture with the same markers as the anchor cards (such as js-aruco, MIT)? The model recommends the TV: one kind of card and one new dependency for both, and the phone never learns which card is which. It depends on the link test showing the Pi can read markers fast enough. Either is a new dependency, so it needs the user's choice.
+2. **Virtual things**: printed anchor cards were chosen ("printed things ftw"). Should virtual things replace real targets, or play alongside them?
