@@ -38,11 +38,15 @@ async function start() {
   connection = made;
   for (const track of stream.getTracks()) made.addTrack(track, stream);
   made.onicecandidate = event => signal({ kind: 'candidate', candidate: event.candidate?.candidate ?? '', mid: event.candidate?.sdpMid ?? null, line: event.candidate?.sdpMLineIndex ?? null });
-  made.onconnectionstatechange = () => {
+  // Some phone browsers report only the network side of the connection, so both are watched.
+  const changed = () => {
     if (connection !== made) return;
-    if (made.connectionState === 'connected') state.value = 'live';
-    if (made.connectionState === 'failed') { stop(); state.value = 'failed'; problem.value = 'The phone and the TV could not reach each other on the Wi-Fi.'; }
+    const ice = made.iceConnectionState;
+    if (made.connectionState === 'connected' || ice === 'connected' || ice === 'completed') state.value = 'live';
+    if (made.connectionState === 'failed' || ice === 'failed') { stop(); state.value = 'failed'; problem.value = 'The phone and the TV could not reach each other on the Wi-Fi.'; }
   };
+  made.onconnectionstatechange = changed;
+  made.oniceconnectionstatechange = changed;
   state.value = 'connecting';
   await made.setLocalDescription(await made.createOffer());
   signal({ kind: 'offer', sdp: made.localDescription!.sdp });
