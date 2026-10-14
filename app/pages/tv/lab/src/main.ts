@@ -18,20 +18,23 @@ import { deckExperiment } from './deck.ts';
 import { keyboardExperiment } from './keyboard.ts';
 import { speakerExperiment } from './speaker.ts';
 import { webcamExperiment } from './webcam.ts';
-import { paperExperiment } from './paper.ts';
+import { printerExperiment, scannerExperiment } from './paper.ts';
 import { parentExperiment } from './parent.ts';
 
 const pads = new DualSenses();
 const link = new DirectorLink('lab');
 const preflight = new PreflightShow(link, () => pads.pads);
 let latestStatus: Status | undefined;
-const context: Context = { link, pads, preflightActive: () => preflight.active(), status: () => latestStatus };
+const context: Context = {
+  link, pads, preflightActive: () => preflight.active(), status: () => latestStatus,
+  tell: text => link.send({ type: 'lab-tv-note', text }),
+};
 
 const MAKERS: Record<Name, (context: Context) => Experiment> = {
   controllers: controllersExperiment, 'preflight-sound': soundExperiment, screen: screenExperiment, visuals: visualsExperiment,
   listening: listeningExperiment, 'keyboard-mouse': keysExperiment, phone: phoneExperiment, 'pico-panel': picoExperiment,
   'stream-deck': deckExperiment, 'music-keyboard': keyboardExperiment, speaker: speakerExperiment, webcam: webcamExperiment,
-  paper: paperExperiment, parent: parentExperiment,
+  printer: printerExperiment, scanner: scannerExperiment, parent: parentExperiment,
 };
 const stage = document.getElementById('stage')!;
 const made = new Map<Name, Experiment>();

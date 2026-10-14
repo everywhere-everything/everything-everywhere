@@ -22,9 +22,10 @@ export function listeningExperiment(context: Context): Experiment {
   let stopTimer: ReturnType<typeof setTimeout> | undefined;
 
   talk.onChange = (now, text) => {
-    if (now === 'listening') { startedAt = performance.now(); state.textContent = 'Listening…'; return; }
+    if (now === 'listening') { startedAt = performance.now(); state.textContent = 'Listening…'; context.tell('Listening…'); return; }
     if (now === 'thinking') { state.textContent = 'Working out what was said…'; return; }
     state.textContent = text ? `“${text}”` : 'Nothing heard';
+    context.tell(text ? `Heard “${text}”.` : 'Heard nothing. Is a controller with a microphone plugged in?');
     if (text) log.add(text);
   };
   how.textContent = talk.available ? `Language: the family's, as set on the setup page` : 'This browser cannot record';

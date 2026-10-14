@@ -6,7 +6,7 @@ import { checkPlan } from '#shared/plans.ts';
 import { BUILT_IN_WORLDS, DEFAULT_WORLD, checkWorld, type World } from '#shared/worlds.ts';
 import { CHECKED_PARTS } from '#shared/preflight.ts';
 import { DEFAULT_LANGUAGE, isLanguage } from '#shared/i18n.ts';
-import { EXPERIMENTS, MAX_DECK_KEYS, PAGE_LAYOUTS, PICO_PATTERNS, SCREEN_TESTS, hexColour, isGame, openLab, parseDeckKey, parseLabSound, parsePadOutput, parsePhoneReport } from '#shared/lab.ts';
+import { EXPERIMENTS, MAX_DECK_KEYS, MAX_TV_NOTE, PAGE_LAYOUTS, PICO_PATTERNS, SCREEN_TESTS, hexColour, isGame, openLab, parseDeckKey, parseLabSound, parsePadOutput, parsePhoneReport } from '#shared/lab.ts';
 import { QUIET_OUTPUT } from '#shared/dualsense.ts';
 import { bandSlot, bringThing, clearThing, freshJamback, setRow, setSlot, songColour, songPart, thingRow, thingSlot, thingSound } from '#shared/jamback.ts';
 
@@ -164,6 +164,9 @@ export function parseCommand(raw: unknown): Command | undefined {
   }
   if (message.type === 'lab-pico-buzz' || message.type === 'lab-phone-buzz' || message.type === 'lab-listen' || message.type === 'lab-midi-chime' || message.type === 'lab-speaker-time') {
     return { type: message.type };
+  }
+  if (message.type === 'lab-tv-note' && typeof message.text === 'string' && message.text.trim()) {
+    return { type: 'lab-tv-note', text: text(message.text, MAX_TV_NOTE).replace(/[\p{C}]+/gu, ' ').trim() };
   }
   if (message.type === 'lab-phone-report') {
     const report = parsePhoneReport(message.report);
@@ -493,6 +496,7 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'lab-parent-ask': return session.lab ? { ...session, lab: { ...session.lab, ask: { ...command.ask, n: (session.lab.ask?.n ?? 0) + 1, answer: 'waiting' } } } : session;
     case 'lab-parent-answer': return session.lab?.ask?.answer === 'waiting' ? { ...session, lab: { ...session.lab, ask: { ...session.lab.ask, answer: command.answer } } } : session;
     case 'lab-phone-report':
+    case 'lab-tv-note':
     case 'lab-midi-note':
     case 'lab-midi-chime':
     case 'lab-speaker-time': return session;

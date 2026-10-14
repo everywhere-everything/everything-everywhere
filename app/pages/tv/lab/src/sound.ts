@@ -3,9 +3,9 @@
 import { phraseText } from '#shared/phrases.ts';
 import { playTune } from '#shared/tune.ts';
 import type { LabCue } from '#shared/lab.ts';
-import { Counter, el, type Experiment } from './kit.ts';
+import { Counter, el, type Context, type Experiment } from './kit.ts';
 
-export function soundExperiment(): Experiment {
+export function soundExperiment(context: Context): Experiment {
   const root = el('section', 'experiment');
   const what = el('p', 'said', 'Waiting for a sound from the Dev lab page');
   const how = el('p', 'how');
@@ -17,13 +17,18 @@ export function soundExperiment(): Experiment {
     const { sound } = cue;
     if (sound.kind === 'tune' || sound.kind === 'finale') {
       playTune(sound.kind);
+      context.tell(`Played the ${sound.kind === 'tune' ? 'wake-up tune' : 'finale'}.`);
       return show(sound.kind === 'tune' ? 'The wake-up tune' : 'The finale', 'Synthesised on the TV');
     }
     const words = phraseText(sound.language, sound.id) ?? sound.id;
     const voice = sound.engine === 'piper' ? 'Piper on the Pi' : 'ElevenLabs, or Piper when it is not available';
     show(`“${words}”`, `${voice}, ${sound.language === 'nl' ? 'Dutch' : 'English'}`);
     const audio = new Audio(`/voice/phrase/${encodeURIComponent(sound.id)}?language=${sound.language}&engine=${sound.engine}`);
-    audio.play().catch(() => show(`“${words}”`, 'No voice answered: check Voice on the setup page'));
+    audio.addEventListener('ended', () => context.tell(`Spoke “${words}”.`));
+    audio.play().catch(() => {
+      show(`“${words}”`, 'No voice answered: check Voice on the setup page');
+      context.tell(`Could not speak “${words}”: no voice answered. Check Voice on the setup page.`);
+    });
   }
 
   return {

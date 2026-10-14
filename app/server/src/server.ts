@@ -7,6 +7,7 @@ import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { GAMES, GAME_PATHS, SOCKET_PATH, TV_PATH, WELCOME_PATH } from '#shared/protocol.ts';
 import { LAB_PATH, type LabEvent } from '#shared/lab.ts';
+import { labAck, roomAck, type Room } from './lab-ack.ts';
 import { isLanguage } from '#shared/i18n.ts';
 import type { CockpitView, Command, Health, MusicChoice, Seat, ServerMessage, Session, Status, TvStatus, WifiBand } from '#shared/protocol.ts';
 import { parseBand, readHealth } from './health.ts';
@@ -692,6 +693,15 @@ export async function startServer({
   const relay = (input: Extract<ServerMessage, { type: 'cockpit-input' }>['input']) => {
     if (session.game === 'cockpit') broadcast(JSON.stringify({ type: 'cockpit-input', input } satisfies ServerMessage));
   };
+  // What the Pi knows of the room when a Dev lab button is pressed (app/server/src/lab-ack.ts).
+  function labRoom(): Room {
+    const known = [...devices.values()];
+    return {
+      lab: session.lab ? 'open' : 'closed', tv: tv && (Date.now() - tv.at) / 1000 < TV_STALE_SECONDS ? 'seen' : 'not-seen',
+      phones: known.filter(item => item.device === 'phone').length, panels: known.filter(item => item.device === 'panel').length,
+      deck: deck?.status() ?? null, midi: midi?.status() ?? null, spotify: music?.status().spotify ?? 'not-set-up', paper: paper.status(),
+    };
+  }
   // The lab: what devices do goes to the TV and the Dev lab page as it happens.
   let parentAskedAt = 0;
   const labEvent = (event: LabEvent) => broadcast(JSON.stringify({ type: 'lab-event', event, at: Date.now() } satisfies ServerMessage), watchers);
@@ -825,6 +835,8 @@ export async function startServer({
         if (command.report.kind === 'ping') return void from?.send(JSON.stringify({ type: 'lab-event', event, at: Date.now() } satisfies ServerMessage));
         return labEvent(event);
       }
+      // The TV's own account of what it did, passed on to the Dev lab page.
+      case 'lab-tv-note': if (session.lab && from && tvSockets.has(from)) labEvent({ source: 'tv', text: command.text }); return;
       case 'lab-midi-note': if (session.lab) midi?.play(command.note); return;
       case 'lab-midi-chime': if (session.lab) midi?.chime(); return;
       case 'lab-speaker-time': if (session.lab) void timeSpeaker(); return;
@@ -928,7 +940,12 @@ export async function startServer({
       let raw: unknown;
       try { raw = JSON.parse(String(data)); } catch { return; }
       const command = parseCommand(raw);
-      if (command) apply(command, client);
+      if (!command) return;
+      // Measured before the command, so opening the lab still counts as a lab button and closing it as well.
+      const room = labRoom();
+      apply(command, client);
+      const ack = labAck(command, room) ?? roomAck(command, room);
+      if (ack) labEvent({ source: 'dev-lab', ...ack });
     });
     client.on('close', () => {
       const known = devices.get(client);

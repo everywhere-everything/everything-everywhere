@@ -204,6 +204,8 @@ export type Command =
   | { type: 'lab-midi-chime' }
   // Asks Spotify to play and times how long until the speaker says it is playing.
   | { type: 'lab-speaker-time' }
+  // The TV says what it did in the lab, for the Dev lab page.
+  | { type: 'lab-tv-note'; text: string }
   // Music is chosen by the gamekeeper; the parent can resume, stop, change the volume, and shape each world's songs.
   | { type: 'music-resume' }
   | { type: 'music-pause' }

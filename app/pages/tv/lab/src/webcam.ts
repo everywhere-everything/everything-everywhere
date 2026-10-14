@@ -2,11 +2,11 @@
 // stays in this page: it is never recorded, kept or sent.
 import type { Lab } from '#shared/lab.ts';
 import { averageColour, classifyColour } from '../../../phone/src/colour.ts';
-import { el, type Experiment } from './kit.ts';
+import { el, type Context, type Experiment } from './kit.ts';
 
 const SAMPLE_MS = 300;
 
-export function webcamExperiment(): Experiment {
+export function webcamExperiment(context: Context): Experiment {
   const root = el('section', 'experiment');
   const video = el('video', 'webcam');
   video.muted = true;
@@ -45,8 +45,10 @@ export function webcamExperiment(): Experiment {
       timer = setInterval(look, SAMPLE_MS);
       const label = stream.getVideoTracks()[0]?.label;
       if (label) say(label);
+      context.tell(`The webcam is on${label ? `: ${label}` : ''}.`);
     } catch {
       say('No webcam answered. Plug one into the Pi; the kiosk needs --setup run again to be allowed the camera.');
+      context.tell('No webcam answered: plug one into the Pi, and run the deploy with --setup once so the TV may use it.');
     }
   }
 
@@ -63,7 +65,7 @@ export function webcamExperiment(): Experiment {
       if (lab.webcam === wanted) return;
       wanted = lab.webcam;
       if (wanted === 'on') void start();
-      else { stop(); say('The webcam is off'); }
+      else { stop(); say('The webcam is off'); context.tell('The webcam is off.'); }
     },
     leave() {
       wanted = 'off';

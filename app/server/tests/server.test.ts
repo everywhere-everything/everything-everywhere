@@ -634,3 +634,21 @@ test('a parent\'s answer in the lab reaches the TV with how long it took', async
   assert.equal(event.event.ask.answer, 'yes');
   assert.ok(event.event.ms >= 0);
 });
+
+test('every Dev lab button gets an answer from the Pi, even when nothing can happen', async t => {
+  const { running, cleanup } = await fixture(undefined, { store: setUpStore() });
+  t.after(cleanup);
+  const director = await connect(running.port);
+  t.after(() => director.socket.close());
+
+  const opened = nextMessage(director.socket, 'lab-event', message => message.event.source === 'dev-lab');
+  director.socket.send(JSON.stringify({ type: 'lab-open', experiment: 'pico-panel' }));
+  const openAnswer = await opened;
+  const buzzed = nextMessage(director.socket, 'lab-event', message => message.event.source === 'dev-lab');
+  director.socket.send(JSON.stringify({ type: 'lab-pico-buzz' }));
+  const buzzAnswer = await buzzed;
+
+  assert.equal(openAnswer.event.outcome, 'not-possible');
+  assert.match(openAnswer.event.text, /no TV/);
+  assert.deepEqual(buzzAnswer.event, { source: 'dev-lab', outcome: 'not-possible', text: 'No Pico panel is connected.' });
+});

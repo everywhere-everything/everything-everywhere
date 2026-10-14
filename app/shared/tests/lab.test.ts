@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEVICE_KINDS } from '../capabilities.ts';
-import { EXPERIMENTS, LAB_DEVICES, parseDeckKey, parseLabSound, parsePadOutput, parsePhoneReport } from '../lab.ts';
+import { EXPERIMENTS, LAB_DEVICES, offeredExperiments, setUpKinds, parseDeckKey, parseLabSound, parsePadOutput, parsePhoneReport } from '../lab.ts';
 import { QUIET_OUTPUT } from '../dualsense.ts';
 
 test('every kind of device has a part in the lab, built or still to build', () => {
@@ -64,4 +64,16 @@ test('a phone reports only short words and numbers', () => {
   assert.deepEqual(object, { kind: 'object', label: 'teddy bearscript', object: 'teddy-bear', score: 0.8 });
   assert.deepEqual(tilt, { kind: 'tilt', sideways: 180, forwards: -12.34 });
   assert.equal(colour, undefined);
+});
+
+test('the Dev lab offers experiments only for devices that are set up', () => {
+  const kinds = setUpKinds({ items: [{ kind: 'stream-deck', count: 1 }, { kind: 'printer', count: 0 }] }, { phone: 2 });
+
+  const offered = offeredExperiments(kinds);
+
+  assert.ok(offered.includes('stream-deck'));
+  assert.ok(offered.includes('phone'));
+  assert.ok(offered.includes('screen'));
+  assert.ok(!offered.includes('printer'));
+  assert.ok(!offered.includes('music-keyboard'));
 });

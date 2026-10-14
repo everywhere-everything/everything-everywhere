@@ -10,14 +10,14 @@ export const LAB_PATH = '/tv/lab/';
 
 export const EXPERIMENTS = [
   'controllers', 'preflight-sound', 'screen', 'visuals', 'listening', 'keyboard-mouse', 'phone', 'pico-panel', 'stream-deck',
-  'music-keyboard', 'speaker', 'webcam', 'paper', 'parent',
+  'music-keyboard', 'speaker', 'webcam', 'printer', 'scanner', 'parent',
 ] as const;
 export type Experiment = typeof EXPERIMENTS[number];
 export const EXPERIMENT_TITLES: Record<Experiment, string> = {
   controllers: 'Controllers', 'preflight-sound': 'Preflight and sound', screen: 'TV screen', visuals: 'Scenes and looks',
   listening: 'Listening', 'keyboard-mouse': 'Keyboard and mouse', phone: 'Phones', 'pico-panel': 'Pico button panel',
   'stream-deck': 'Stream Deck', 'music-keyboard': 'Music keyboard', speaker: 'Spotify speaker', webcam: 'Webcam',
-  paper: 'Printer and scanner', parent: 'Parent stand-in',
+  printer: 'Printer', scanner: 'Scanner', parent: 'Parent stand-in',
 };
 
 // Every kind of device has a part in the lab (decision 86): the experiment that tries it, or what is still to build.
@@ -35,10 +35,33 @@ export const LAB_DEVICES: Record<DeviceKind, LabPart> = {
   'music-keyboard': { state: 'built', experiment: 'music-keyboard' },
   wiim: { state: 'built', experiment: 'speaker' },
   webcam: { state: 'built', experiment: 'webcam' },
-  printer: { state: 'built', experiment: 'paper' },
-  scanner: { state: 'built', experiment: 'paper' },
+  printer: { state: 'built', experiment: 'printer' },
+  scanner: { state: 'built', experiment: 'scanner' },
   parent: { state: 'built', experiment: 'parent' },
 };
+
+// The devices an experiment tries; `always` is for the TV and the Pi, which every Machine Room has, and for what
+// needs no device. The Dev lab page offers an experiment only when one of its devices is set up.
+export const EXPERIMENT_NEEDS: Record<Experiment, readonly DeviceKind[] | 'always'> = {
+  controllers: ['dualsense', 'gamepad'], 'preflight-sound': 'always', screen: 'always', visuals: 'always', listening: ['dualsense'],
+  'keyboard-mouse': ['keyboard', 'mouse'], phone: ['phone'], 'pico-panel': ['pico-panel'], 'stream-deck': ['stream-deck'],
+  'music-keyboard': ['music-keyboard'], speaker: ['wiim'], webcam: ['webcam'], printer: ['printer'], scanner: ['scanner'], parent: 'always',
+};
+
+// A device is set up when the family listed it in the inventory or it is connected now.
+export function setUpKinds(inventory: { items: { kind: DeviceKind; count: number }[] }, connected: Partial<Record<DeviceKind, number>>): Set<DeviceKind> {
+  const kinds = new Set<DeviceKind>(['tv', 'pi', 'parent']);
+  for (const item of inventory.items) if (item.count > 0) kinds.add(item.kind);
+  for (const [kind, count] of Object.entries(connected)) if (count) kinds.add(kind as DeviceKind);
+  return kinds;
+}
+
+export function offeredExperiments(setUp: Set<DeviceKind>): Experiment[] {
+  return EXPERIMENTS.filter(experiment => {
+    const needs = EXPERIMENT_NEEDS[experiment];
+    return needs === 'always' || needs.some(kind => setUp.has(kind));
+  });
+}
 
 // A sound the Dev lab page asks the TV to play. A phrase is one of the narrator's fixed sentences, in the language and
 // with the voice the Dev lab page chose rather than the family's settings.
@@ -121,7 +144,13 @@ export type LabEvent =
   | { source: 'music-keyboard'; bytes: number[] }
   | { source: 'phone'; seat: Seat | null; report: PhoneReport }
   | { source: 'speaker'; step: 'answered' | 'playing' | 'gave-up' | 'not-set-up'; ms: number }
-  | { source: 'parent'; ask: ParentAsk; ms: number };
+  | { source: 'parent'; ask: ParentAsk; ms: number }
+  // The Pi's answer to each Dev lab button: what it did, or why nothing could happen.
+  | { source: 'dev-lab'; outcome: LabOutcome; text: string }
+  // What the TV did, in its own words: a sound played or failed, the webcam started, what was heard.
+  | { source: 'tv'; text: string };
+export type LabOutcome = 'done' | 'not-possible';
+export const MAX_TV_NOTE = 160;
 
 const unit = (value: unknown): number | undefined => (typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : undefined);
 const byte = (value: unknown): number | undefined => (typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.max(0, Math.min(255, value))) : undefined);

@@ -11,6 +11,8 @@ export type Context = {
   preflightActive: () => boolean;
   // The latest status the Pi sent, with its devices, music and paper.
   status: () => Status | undefined;
+  // Tells the Dev lab page what the TV did.
+  tell: (text: string) => void;
 };
 
 // An experiment draws into its own `root`. It is made the first time it is opened and kept while the page is open.
