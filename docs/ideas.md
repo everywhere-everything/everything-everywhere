@@ -14,14 +14,14 @@ Raised 2026-10-12. The kids have Alecto walkie-talkies (model not yet known). Th
 - PMR446 is not private: anyone nearby on the channel hears everything, and privacy codes only filter what your own radios play. A handheld left at the Pi as a fixed station is common but a grey area in the rules; never add antennas or power.
 - Nothing above is tested. Next: the Alecto model number, and whether the user wants talking to the kids only or two-way.
 
-## Music and sound on the WiiM Pro
+## The Pi's own sounds on the WiiM Pro
 
-Raised 2026-10-12. Spotify control is now built (decision 53, [music](music.md)); playing the Pi's own sounds on the WiiM is still an idea.
+Raised 2026-10-12. Music on the WiiM is built: the gamekeeper picks songs and the Pi plays them over Spotify Connect (decisions 53 and 65, [music](music.md)). What is still an idea is playing the Pi's own sounds there.
 
-- **Spotify Connect** makes the WiiM a *receiver*: the Spotify app (or anything holding the account's permission) tells it what to play from Spotify. The Pi cannot send its own sounds that way. It can **control** Spotify through the Spotify Web API: start a playlist on the WiiM, pause, change volume, for example an "adventure music" key on the Stream Deck. That needs Spotify Premium, a registered Spotify developer app and an OAuth token kept on the Pi; check Spotify's developer terms for home use.
+- Spotify Connect only lets the Pi say what Spotify should play, so it cannot send its own audio that way.
 - To play the Pi's own audio (game sounds, the family's voice takes, generated narration), the WiiM also accepts AirPlay 2, Google Cast and UPnP/DLNA, and has a documented HTTP API (`httpapi.asp?command=setPlayerCmd:play:<url>`) that plays a URL. The Pi would serve the audio file over HTTP and ask the WiiM to play it. Simplest of the options; untested on this unit.
-- Streams to the WiiM arrive a second or more late, so it suits music and ambience; quick game sounds stay on the TV.
-- Next: the WiiM's address and firmware, and whether the user wants Spotify control, the Pi's own sounds, or both.
+- Streams to the WiiM arrive a second or more late, so it suits narration and ambience; quick game sounds stay on the TV. Playing a file would also interrupt the Spotify music, which would then need resuming.
+- Next, if wanted: the WiiM's address and firmware, and one test of the HTTP API with a file served by the Pi.
 
 ## Nintendo Switch controllers
 
@@ -61,20 +61,19 @@ Raised 2026-10-13. The family has a Zwift Ride frame with a Zwift Cog (a smart t
 
 ## More ways to set the cockpit's pressure
 
-Raised 2026-10-13, after the user liked the pressure dial. Today the repairer turns a phone slider (or a DualSense's L2) until the needle sits in the green zone for a second, while the pilot says "more, less, stop". Each idea below is another way to move the same needle, so a fault can ask for a different movement. None is built.
+Raised 2026-10-13, after the user liked the pressure dial. Today the repairer turns a phone slider, tilts the phone (decision 76), squeezes a DualSense's L2 or turns a learnt knob on the music keyboard (decisions 77 and 78) until the needle sits in the green zone for a second, while the pilot says "more, less, stop". Each idea below is another way to move the same needle, so a fault can ask for a different movement. None is built.
 
 - **Blow or hum into the phone:** the needle follows how loud the microphone hears. Only a loudness number is read, never a recording or any speech, in line with the rule on children's voices. Needs the secure address and the microphone permission, as the camera does.
-- **Tilt to an angle:** hold the phone at the angle the pilot calls out. It reuses the tilt sensing the pilot's yoke already has.
 - **A real knob and a servo gauge on the Pico panel:** a potentiometer on the panel sets the dial, and a micro servo shows the needle's position as a physical gauge the pilot can see. Needs a servo and a potentiometer wired to the Pico, so a hardware decision.
 - **Hold to charge:** hold a button or a Stream Deck key for a set time, so the needle rises while it is held and falls when it is let go. Overshooting costs nothing, in line with decision 75.
 - **Shake to a rhythm:** shake the phone at the pace the pilot claps, with the needle showing how close the pace is.
 - **Cover the lens or shine a torch:** the needle follows the brightness the camera sees, for a "cool it down" or "warm it up" job. Only an average brightness is read.
-- Where they would fit: a new fault kind per idea, or a second way to fix the pressure fault. The binding solver in `shared/binding.ts` would cast them by capability (microphone level, tilt, a physical knob), so a kit without one leaves that fault out, as a kit without a camera leaves out worn parts.
+- Where they would fit: a new fault kind per idea, or a second way to fix the pressure fault. The binding solver in `shared/binding.ts` would cast them by capability (microphone level, a physical knob), so a kit without one leaves that fault out, as a kit without a camera leaves out worn parts.
 - Next, if wanted: pick one. The microphone is the cheapest, since the phone app already has the permissions flow and the TV already shows a gauge.
 
 ## More uses for the music keyboard
 
-Raised 2026-10-14, when the family's MIDI keyboard was added (decision 77). Only the cockpit's pressure dial and the preflight chime are built. These are ideas the model suggested; none is built.
+Raised 2026-10-14, when the family's MIDI keyboard was added (decision 77). Built so far: the cockpit's pressure dial, the preflight chime, and learning what each keyboard has (decision 78). These are ideas the model suggested; none is built.
 
 - **Velocity as strength:** in the platformer a soft touch tiptoes and a hard strike leaps.
 - **Musical locks:** the TV (or the keyboard itself, if it has sound) plays three or four notes and the children play them back to open a door.
@@ -84,4 +83,26 @@ Raised 2026-10-14, when the family's MIDI keyboard was added (decision 77). Only
 - **A duet or a tug of war:** two children on one keyboard, left half against right half.
 - **Colour stickers:** four white keys with coloured stickers become a colour picker for the cockpit's repairs.
 - **The sustain pedal** as a brake or a boost.
-- What it needs: the keyboard's model, to know whether it has its own sound, lit keys, pads or a pedal. Most of these would add capabilities such as playing a pitch or striking with force to `shared/capabilities.ts`.
+- What it needs: the Pi now learns each keyboard's size, knobs, pads, pedals, touch sensitivity and whether it makes sound (decision 78), so a game can check what is there. Most of these ideas would add capabilities such as playing a pitch or striking with force to `shared/capabilities.ts`; capabilities stay as declared until a game uses them.
+
+## More devices to support
+
+Raised 2026-10-14, while MIDI support was being built. These are ideas the model suggested; none is built or tested, and the family owns none of them as far as the docs say. Each would be optional, like every device (decision 55).
+
+- **Smart lights (a WLED LED strip, or Philips Hue):** the first device that lights the room itself. The room glows red while a cockpit fault is open, takes the world's accent colour in the preflight and dims when a round ends. WLED takes a JSON request over Wi-Fi and Hue has a local REST API, so the server can drive either without a native library.
+- **Buzz! quiz buzzers (PS2/PS3, USB):** four handsets on one dongle, each with a big red button that lights up and four coloured buttons. They are ordinary HID devices, so the server could read them with `node-hid` as it does the Stream Deck. They suit team rounds, "first to answer" moments, and the parent lighting one child's buzzer to pick them. Cheap second-hand.
+- **NFC tags and a reader:** a USB reader (such as the ACR122U) on the server, or a PN532 board on the Pico panel. Stickers on toys, cards or the children's drawings make tapping one a key, a spare part or a spell. It could do the cockpit's "needs swapping" job without a camera, which keeps pictures out of it entirely.
+- **LEGO Powered Up hubs (Bluetooth):** output to the physical world, the game moving the family's own LEGO model: a door that opens when a level is cleared, a ship that spins up on launch. The `node-poweredup` library talks to the hubs from Node. The Pi 5 shares one radio between Bluetooth and 2.4 GHz Wi-Fi (see [hardware](hardware.md)), and a motor near small children needs the same safety thought as the Pico's circuits.
+- **A dance mat or USB foot pedals:** whole-body input, stamping to jump in the platformer or two children sharing one mat. Most USB dance mats appear as ordinary gamepads, so the "Other gamepad" kind may already work; the cheapest of these to try.
+- **A thermal receipt printer (USB or Bluetooth):** paper the children can hold, such as a treasure map, a clue, the repairer's parts list or a pilot's licence at the end of a round. Cheap printers that speak ESC/POS are easy to drive from Node.
+- **A Wii Balance Board and Wii Remote:** lean on the board to steer the cockpit; the Remote's motion and pointer suit Firefly Jar. Linux reads both with its `hid-wiimote` driver, but the browser cannot, so the server would read them.
+- **A BBC micro:bit:** buttons, motion, a compass and a 5×5 grid of lights, and micro:bits can radio each other. Children could program their own controller for a game. It connects over USB or Bluetooth.
+- **Zigbee sensors through a USB dongle and Zigbee2MQTT:** one cheap dongle brings door and drawer sensors, motion and vibration sensors and wireless buttons. Opening the real cupboard finds the spare part, a button hidden in another room starts a quest: the house becomes part of the game.
+- **A drawing tablet (Wacom, XP-Pen):** the children draw straight into the game with pressure, or trace a sigil to cast a spell. The browser reads the pen and its pressure without extra drivers; it fits the family's drawings.
+- **A smart plug with a local API (Shelly):** switches an ordinary fan or bubble machine, so there is wind when the ship flies fast and bubbles when a level is won. Shelly plugs take simple requests over Wi-Fi. Anything on mains near children needs a safety decision.
+- **A Bluetooth kitchen scale:** weighing becomes a puzzle ("load exactly 300 grams of cargo" with toys from the room). Many scales send their readings over Bluetooth, but the protocols differ by make.
+- **A Sphero or another small Bluetooth robot:** the game drives a robot across the floor, fleeing in a chase or searching for a lost firefly. Sphero's protocol has been worked out by others, and open libraries exist.
+- **An old telephone handset:** a phone in the hall rings and a character gives a private clue to whoever picks up. It needs a USB sound card for the handset, and a hook switch and bell wired to the Pico. A physical form of the headphones idea in [hardware](hardware.md).
+- **A projector as a second screen:** the floor or a wall beside the TV, with lava to jump over or stars across the ceiling during flight. It is another browser page like `/tv/`, so mostly a display question.
+- Some of these sense the children (the scale, the Zigbee motion sensors), and the same privacy rules as the camera apply: only what the game needs, kept on the Pi.
+- Next, if wanted: pick one. The dance mat needs no code to try; the lights are the smallest new device kind.
