@@ -137,7 +137,7 @@ export type Session = { game: Game; phase: Phase; round: number; names: string[]
   preflight: Preflight | null;
   // A new Machine Room shows the welcome screen on the TV until the family marks onboarding done.
   welcome: Welcome;
-  // Set while the director's Dev page has the lab open; the TV then shows the lab instead of any game. Never saved.
+  // Set while the director's Dev lab page has the lab open; the TV then shows the lab instead of any game. Never saved.
   lab: Lab | null;
 };
 export type Welcome = 'showing' | 'done';
@@ -181,7 +181,7 @@ export type Command =
   | { type: 'voice-engine'; engine: VoiceEngine }
   | { type: 'set-language'; language: Language }
   | { type: 'welcome'; welcome: Welcome }
-  // The lab, from the director's Dev page: open an experiment, close the lab, set what the controllers show, play a sound.
+  // The lab, from the director's Dev lab page: open an experiment, close the lab, set what the controllers show, play a sound.
   | { type: 'lab-open'; experiment: Experiment }
   | { type: 'lab-close' }
   | { type: 'lab-pad'; output: DualSenseOutput }

@@ -164,7 +164,7 @@ function stick(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number,
   text(ctx, `${label} ${at.x.toFixed(2)}, ${at.y.toFixed(2)}`, cx, cy + r + r * 0.25, r * 0.22, colours, 'center');
 }
 
-// `effect` is the adaptive trigger effect the Dev page set, shown under the trigger's name.
+// `effect` is the adaptive trigger effect the Dev lab page set, shown under the trigger's name.
 function trigger(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, value: number, label: string, effect: TriggerEffect['mode'], colours: Colours) {
   ctx.strokeStyle = colours.ink;
   ctx.lineWidth = 2;

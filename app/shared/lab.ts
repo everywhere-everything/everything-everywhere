@@ -1,4 +1,4 @@
-// The lab (docs/proposals/lab.md): the TV tries one experiment at a time, driven from the director's Dev page.
+// The lab (docs/proposals/lab.md): the TV tries one experiment at a time, driven from the director's Dev lab page.
 import type { DeviceKind } from './capabilities.ts';
 import type { DualSenseOutput, MicLed, TriggerEffect } from './dualsense.ts';
 import { LANGUAGES, type Language } from './i18n.ts';
@@ -21,7 +21,7 @@ export const LAB_DEVICES: Record<DeviceKind, LabPart> = {
   keyboard: { state: 'todo', plan: 'every key the TV receives, with the keys the games use marked' },
   mouse: { state: 'todo', plan: 'a pointer trail and clicks on the TV' },
   phone: { state: 'todo', plan: 'tilt, touch, vibration, camera colour and object boxes, and the delay to the TV' },
-  'pico-panel': { state: 'todo', plan: 'every press on the TV, each light set from the Dev page' },
+  'pico-panel': { state: 'todo', plan: 'every press on the TV, each light set from the Dev lab page' },
   'stream-deck': { state: 'todo', plan: 'every key press on the TV, a colour, word or picture on any key' },
   'music-keyboard': { state: 'todo', plan: 'notes, knobs, pedals and bend live on the TV against the learnt profile' },
   wiim: { state: 'todo', plan: 'play, pause, volume, and the delay between asking and hearing' },
@@ -31,8 +31,8 @@ export const LAB_DEVICES: Record<DeviceKind, LabPart> = {
   parent: { state: 'todo', plan: 'the confirmations a parent stands in for, without a round' },
 };
 
-// A sound the Dev page asks the TV to play. A phrase is one of the narrator's fixed sentences, in the language and
-// with the voice the Dev page chose rather than the family's settings.
+// A sound the Dev lab page asks the TV to play. A phrase is one of the narrator's fixed sentences, in the language and
+// with the voice the Dev lab page chose rather than the family's settings.
 export type LabSound =
   | { kind: 'tune' } | { kind: 'finale' }
   | { kind: 'phrase'; id: string; language: Language; engine: VoiceEngine };

@@ -19,7 +19,7 @@ const PAGES: { page: Page; path: string; label: string }[] = [
   { page: 'games', path: '/director/games', label: 'Games' },
   { page: 'activity', path: '/director/activity', label: 'Activity' },
   { page: 'setup', path: '/director/setup', label: 'Setup' },
-  { page: 'dev', path: '/director/dev', label: 'Dev' },
+  { page: 'dev', path: '/director/dev', label: 'Dev lab' },
 ];
 const pageAt = (): Page => {
   const last = location.pathname.replace(/\/$/, '').split('/').pop();

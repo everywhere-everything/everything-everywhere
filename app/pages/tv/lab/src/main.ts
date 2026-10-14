@@ -1,4 +1,4 @@
-// The TV's lab page (docs/proposals/lab.md): one experiment at a time, chosen and driven from the director's Dev page.
+// The TV's lab page (docs/proposals/lab.md): one experiment at a time, chosen and driven from the director's Dev lab page.
 // The TV comes here from any game while the lab is open, and goes back to the chosen game when it closes.
 import { DirectorLink } from '#shared/director-link.ts';
 import { DualSenses } from '#shared/dualsense-hid.ts';
@@ -69,7 +69,7 @@ function gamepads(): PadCard[] {
     }));
 }
 
-// Plain gamepads rumble through the Gamepad API in short pulses, renewed while the Dev page asks for it.
+// Plain gamepads rumble through the Gamepad API in short pulses, renewed while the Dev lab page asks for it.
 let rumbleAt = 0;
 function rumbleGamepads(time: number) {
   const output = link.session?.lab?.pad;
