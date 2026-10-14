@@ -20,7 +20,7 @@ const speak = (id: string) => emit('send', { type: 'lab-sound', sound: { kind: '
   <section class="panel" aria-labelledby="lab-sound-heading">
     <h2 id="lab-sound-heading">Preflight and sound</h2>
     <div class="levers">
-      <button type="button" :disabled="disabled" @click="emit('send', { type: 'start' })">
+      <button type="button" :disabled="disabled" @click="emit('send', { type: 'lab-preflight' })">
         {{ session.phase === 'preflight' ? 'Skip the rest' : 'Run the preflight' }}
       </button>
       <button type="button" :disabled="disabled" @click="emit('send', { type: 'lab-sound', sound: { kind: 'tune' } })">Wake-up tune</button>

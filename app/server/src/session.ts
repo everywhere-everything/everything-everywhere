@@ -148,7 +148,7 @@ export function parseCommand(raw: unknown): Command | undefined {
     const experiment = EXPERIMENTS.find(item => item === message.experiment);
     if (experiment) return { type: 'lab-open', experiment };
   }
-  if (message.type === 'lab-close') return { type: 'lab-close' };
+  if (message.type === 'lab-close' || message.type === 'lab-preflight') return { type: message.type };
   if (message.type === 'lab-pad') {
     const output = parsePadOutput(message.output);
     if (output) return { type: 'lab-pad', output };
@@ -407,10 +407,10 @@ export function applyCommand(session: Session, command: Command): Session {
   switch (command.type) {
     case 'start':
     case 'preflight-done': {
-      // The lab tries the preflight on its own; it never starts a round.
-      if (session.lab) return { ...session, phase: 'waiting', preflight: null };
+      // The lab's own preflight ends back in the lab; a start closes the lab and begins a round.
+      if (session.lab && command.type === 'preflight-done') return { ...session, phase: 'waiting', preflight: null };
       const fresh = createSession();
-      return { ...session, phase: 'playing', preflight: null, round: session.round + 1, firefly: fresh.firefly, cockpit: { ...fresh.cockpit, pilot: session.cockpit.pilot }, jamback: fresh.jamback };
+      return { ...session, lab: null, phase: 'playing', preflight: null, round: session.round + 1, firefly: fresh.firefly, cockpit: { ...fresh.cockpit, pilot: session.cockpit.pilot }, jamback: fresh.jamback };
     }
     case 'preflight-set': return { ...session, phase: 'preflight', preflight: command.preflight };
     case 'preflight-ack': return session;
@@ -508,6 +508,7 @@ export function applyCommand(session: Session, command: Command): Session {
       // Switching experiments keeps the lab's other settings; the controllers go quiet again.
       return { ...session, phase: 'waiting', preflight: null, lab: session.lab ? { ...session.lab, experiment: command.experiment, pad: QUIET_OUTPUT } : openLab(command.experiment, QUIET_OUTPUT) };
     case 'lab-close': return session.lab ? { ...session, lab: null } : session;
+    case 'lab-preflight': return session;
     case 'lab-pad': return session.lab ? { ...session, lab: { ...session.lab, pad: command.output } } : session;
     case 'lab-sound': return session.lab ? { ...session, lab: { ...session.lab, cue: { n: (session.lab.cue?.n ?? 0) + 1, sound: command.sound } } } : session;
     case 'lab-screen': return session.lab ? { ...session, lab: { ...session.lab, screen: command.test } } : session;

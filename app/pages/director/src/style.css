@@ -202,6 +202,9 @@ details summary { cursor: pointer; font-weight: bold; margin: 8px 0; }
 .control-bar > button { font-size: 28px; font-weight: bold; min-height: 76px; padding: 0 36px; }
 .start-big { background: var(--accent); color: var(--paper); }
 .stop-big { min-width: 160px; }
+.lab-switch { min-width: 260px; }
+.lab-switch.on { background: var(--accent); color: var(--paper); }
+.control-bar .lab-state { flex: 1 1 240px; align-self: center; margin: 0; font-size: 18px; }
 .gamekeeper-bar { flex: 1 1 320px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 10px 16px; border: 2px solid var(--line); border-radius: var(--radius-panel); }
 .gamekeeper-bar p { margin: 0; }
 .gamekeeper-bar .state { display: flex; align-items: center; gap: 8px; font-size: 20px; }

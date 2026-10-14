@@ -192,6 +192,8 @@ export type Command =
   // The lab, from the director's Dev lab page: open an experiment, close the lab, set what the controllers show, play a sound.
   | { type: 'lab-open'; experiment: Experiment }
   | { type: 'lab-close' }
+  // The lab's own try of the preflight, which ends back in the lab; a `start` closes the lab and begins a round.
+  | { type: 'lab-preflight' }
   | { type: 'lab-pad'; output: DualSenseOutput }
   | { type: 'lab-sound'; sound: LabSound }
   | { type: 'lab-screen'; test: ScreenTest }

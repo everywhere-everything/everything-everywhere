@@ -558,7 +558,7 @@ test('the Spotify speaker can be changed without a new login, and a long speaker
   director.socket.close();
 });
 
-test('while the lab is open the TV is sent there, and a start runs only the preflight', async t => {
+test('while the lab is open the TV is sent there, and the lab\'s preflight comes back to the lab', async t => {
   const { running, cleanup } = await fixture(undefined, { store: setUpStore(), preflightPace: 0.01 });
   t.after(cleanup);
   const director = await connect(running.port);
@@ -570,13 +570,32 @@ test('while the lab is open the TV is sent there, and a start runs only the pref
   const tv = await fetch(`http://127.0.0.1:${running.port}/tv/`, { redirect: 'manual' });
   const preflight = nextMessage(director.socket, 'session', message => message.session.phase === 'preflight');
   const back = nextMessage(director.socket, 'session', message => message.session.phase === 'waiting');
-  director.socket.send(JSON.stringify({ type: 'start' }));
+  director.socket.send(JSON.stringify({ type: 'lab-preflight' }));
   await preflight;
   const after = await back;
 
   assert.equal(tv.headers.get('location'), '/tv/lab/');
   assert.equal(after.session.round, 0);
   assert.equal(after.session.lab.experiment, 'preflight-sound');
+});
+
+test('a start while the lab is open closes the lab and begins a round', async t => {
+  const { running, cleanup } = await fixture(undefined, { store: setUpStore(), preflightPace: 0.01 });
+  t.after(cleanup);
+  const director = await connect(running.port);
+  t.after(() => director.socket.close());
+  const opened = nextMessage(director.socket, 'session', message => message.session.lab !== null);
+  director.socket.send(JSON.stringify({ type: 'lab-open', experiment: 'screen' }));
+  await opened;
+
+  const playing = nextMessage(director.socket, 'session', message => message.session.phase === 'playing');
+  director.socket.send(JSON.stringify({ type: 'start' }));
+  const after = await playing;
+  const tv = await fetch(`http://127.0.0.1:${running.port}/tv/`, { redirect: 'manual' });
+
+  assert.equal(after.session.lab, null);
+  assert.equal(after.session.round, 1);
+  assert.notEqual(tv.headers.get('location'), '/tv/lab/');
 });
 
 test('the lab can hear a sentence in another language and voice than the family\'s', async t => {

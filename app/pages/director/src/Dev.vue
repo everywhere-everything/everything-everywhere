@@ -34,27 +34,32 @@ function needs(experiment: Experiment): string {
 </script>
 
 <template>
-  <div v-if="session" class="layout">
-    <section class="panel" aria-labelledby="lab-heading">
-      <h2 id="lab-heading">Lab</h2>
-      <p>{{ session.lab ? `The TV shows the lab: ${EXPERIMENT_TITLES[session.lab.experiment]}.` : 'The TV shows the games.' }}</p>
-      <fieldset class="choices stacked" :disabled="link !== 'connected'">
-        <legend>Experiment on the TV</legend>
-        <label v-for="experiment in EXPERIMENTS" :key="experiment">
-          <input type="radio" name="experiment" :checked="session.lab?.experiment === experiment" :disabled="!choosable(experiment)" @change="send({ type: 'lab-open', experiment })">
-          <span>{{ EXPERIMENT_TITLES[experiment] }}<small v-if="!choosable(experiment)" class="hint">{{ needs(experiment) }}</small></span>
-        </label>
-      </fieldset>
-      <div class="levers">
-        <button type="button" :disabled="link !== 'connected' || !session.lab" @click="send({ type: 'lab-close' })">Close the lab</button>
-      </div>
-      <p class="hint">Opening the lab stops a round in play. The lab is not saved: after a restart the TV shows the games.</p>
-    </section>
-    <LabControllersPanel v-if="session.lab?.experiment === 'controllers'" :output="session.lab.pad" :disabled="link !== 'connected'" @send="send" />
-    <LabSoundPanel v-if="session.lab?.experiment === 'preflight-sound'" :session="session" :disabled="link !== 'connected'" @send="send" />
-    <LabDeckPanel v-if="session.lab?.experiment === 'stream-deck'" :deck="session.lab.deck" :status="status?.deck" :disabled="link !== 'connected'" @send="send" />
-    <LabSimplePanels v-if="session.lab && !OWN_PANELS.includes(session.lab.experiment)" :lab="session.lab" :session="session" :status="status" :disabled="link !== 'connected'" @send="send" />
-    <ActivityPanel :entries="activity" />
+  <div v-if="session">
+    <div class="control-bar">
+      <button type="button" role="switch" class="lab-switch" :class="{ on: session.lab }" :aria-checked="session.lab !== null" :disabled="link !== 'connected'"
+        @click="send(session.lab ? { type: 'lab-close' } : { type: 'lab-open', experiment: 'screen' })">
+        {{ session.lab ? 'Dev lab on' : 'Dev lab off' }}
+      </button>
+      <p class="lab-state">{{ session.lab ? `The TV shows the lab: ${EXPERIMENT_TITLES[session.lab.experiment]}. Press to send it back to the games.` : 'The TV shows the games. Press to open the lab on the TV.' }}</p>
+    </div>
+    <div class="layout">
+      <section class="panel" aria-labelledby="lab-heading">
+        <h2 id="lab-heading">Lab</h2>
+        <fieldset class="choices stacked" :disabled="link !== 'connected'">
+          <legend>Experiment on the TV</legend>
+          <label v-for="experiment in EXPERIMENTS" :key="experiment">
+            <input type="radio" name="experiment" :checked="session.lab?.experiment === experiment" :disabled="!choosable(experiment)" @change="send({ type: 'lab-open', experiment })">
+            <span>{{ EXPERIMENT_TITLES[experiment] }}<small v-if="!choosable(experiment)" class="hint">{{ needs(experiment) }}</small></span>
+          </label>
+        </fieldset>
+        <p class="hint">Opening the lab stops a round in play, and starting a round closes it. The lab is not saved: after a restart the TV shows the games.</p>
+      </section>
+      <LabControllersPanel v-if="session.lab?.experiment === 'controllers'" :output="session.lab.pad" :disabled="link !== 'connected'" @send="send" />
+      <LabSoundPanel v-if="session.lab?.experiment === 'preflight-sound'" :session="session" :disabled="link !== 'connected'" @send="send" />
+      <LabDeckPanel v-if="session.lab?.experiment === 'stream-deck'" :deck="session.lab.deck" :status="status?.deck" :disabled="link !== 'connected'" @send="send" />
+      <LabSimplePanels v-if="session.lab && !OWN_PANELS.includes(session.lab.experiment)" :lab="session.lab" :session="session" :status="status" :disabled="link !== 'connected'" @send="send" />
+      <ActivityPanel :entries="activity" />
+    </div>
   </div>
   <p v-else class="status">Connecting to the Pi…</p>
 </template>

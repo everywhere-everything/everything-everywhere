@@ -326,6 +326,16 @@ test('a preflight in the lab ends back at waiting, without starting a round', ()
   assert.equal(done.preflight, null);
 });
 
+test('a start skipping the lab\'s preflight closes the lab and begins a round', () => {
+  const lab = applyCommand(createSession(), { type: 'lab-open', experiment: 'preflight-sound' });
+
+  const started = applyCommand(lab, { type: 'start' });
+
+  assert.equal(started.lab, null);
+  assert.equal(started.phase, 'playing');
+  assert.equal(started.round, 1);
+});
+
 test('choosing another game keeps the lab open and does not bring back the welcome screen', () => {
   const setUp = applyCommand(createSession(), { type: 'welcome', welcome: 'done' });
   const lab = applyCommand(setUp, { type: 'lab-open', experiment: 'controllers' });

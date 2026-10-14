@@ -34,6 +34,7 @@ export function labAck(command: Command, room: Room): Ack | undefined {
     case 'lab-page': return onTv('The page changed');
     case 'lab-parent-ask': return onTv('The room is asked');
     case 'lab-parent-answer': return done(`You said ${command.answer}.`);
+    case 'lab-preflight': return done('The preflight runs; the lab comes back after it.');
     case 'lab-deck-key':
     case 'lab-deck-brightness':
       return room.deck ? done(`The ${room.deck.model} shows it.`) : notPossible('No Stream Deck is plugged into the Pi.');
@@ -63,7 +64,7 @@ export function roomAck(command: Command, room: Room): Ack | undefined {
     case 'music-pause':
     case 'music-volume':
       return room.spotify === 'not-set-up' ? notPossible('Spotify is not set up.') : done(`Asked Spotify to ${command.type === 'music-resume' ? 'play' : command.type === 'music-pause' ? 'pause' : `set the volume to ${command.percent}%`}.`);
-    case 'start': return room.lab === 'open' ? done('The preflight runs; the lab comes back after it.') : undefined;
+    case 'start': return room.lab === 'open' ? done('A round starts, so the lab closes.') : undefined;
     default: return undefined;
   }
 }

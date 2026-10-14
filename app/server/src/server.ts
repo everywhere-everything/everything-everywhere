@@ -885,6 +885,11 @@ export async function startServer({
       case 'lab-midi-note': if (session.lab) midi?.play(command.note); return;
       case 'lab-midi-chime': if (session.lab) midi?.chime(); return;
       case 'lab-speaker-time': if (session.lab) void timeSpeaker(); return;
+      case 'lab-preflight':
+        if (!session.lab) return;
+        if (session.phase === 'waiting') return beginPreflight();
+        if (session.phase === 'preflight') return endPreflight('skipped');
+        return;
       case 'lab-parent-ask': parentAskedAt = Date.now(); break;
       case 'lab-parent-answer': {
         const ask = session.lab?.ask;
@@ -916,7 +921,9 @@ export async function startServer({
       case 'music-keep': music?.keep(command.song); note(describeCommand(command, session, session)!); return pushStatus();
       case 'music-forget': music?.forget(command.uri, command.list); return pushStatus();
       // A start from the waiting screen runs the preflight first; a start during it skips the rest.
+      // Whoever presses start (the Live page, the TV, the deck, the gamekeeper) wants a round, so the lab closes first.
       case 'start':
+        if (session.lab) apply({ type: 'lab-close' });
         if (session.phase === 'waiting') return beginPreflight();
         if (session.phase === 'preflight') return endPreflight('skipped');
         // Each round starts with music for its game and world, unless a story chapter brings its own.
