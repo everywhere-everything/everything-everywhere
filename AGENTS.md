@@ -20,6 +20,7 @@ You are collaborating on an **open-source family adventure platform**. The repos
 - Read `docs/vision.md`, `docs/decisions.md`, `docs/principles.md` and the relevant mode spec before editing.
 - Begin with a short plan and the files you expect to touch.
 - Prefer small, independently testable changes and explicit acceptance criteria.
+- Do not add `Co-Authored-By` lines for Claude, Codex or any other agent to commit messages or pull requests.
 - Record major choices in `docs/decisions.md` (or add an ADR).
 - When code is introduced, add tests and a reproducible local setup. Report commands run and results accurately.
 - Never claim hardware compatibility, platform/browser permissions, model prices or third-party APIs are verified without testing or current documentation.

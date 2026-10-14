@@ -46,13 +46,13 @@ Read the doc before changing an area; load the skill where there is one.
 - Tests: `yarn test` (build then node tests; no typecheck), or directly `node --test examples/platformer/tests/*.test.mjs examples/firefly/tests/*.test.ts examples/cockpit/tests/*.test.ts phone/tests/*.test.ts director/tests/*.test.ts shared/tests/*.test.ts server/tests/*.test.ts` after `yarn build`. Pico: `cd pico && python3 -m unittest`. Deploy scripts: `yarn test:deploy`.
 - Server tests use `startServer({ dist, port: 0, preflightPace: 0.01 })` to run the preflight fast; a `start` from waiting begins the preflight, a second `start` skips to playing.
 - Preview: a script in `.local/tmp/` importing `server/src/server.ts` and calling `startServer({ dist: 'dist', port: 8099, ... })`, then headless Chrome `--screenshot`. rAF and CSS transitions barely advance headless: pass `--force-prefers-reduced-motion` and `--virtual-time-budget=8000`. Stop the server afterwards.
-- Deploy (only when the user asks): `yarn deploy --host 192.168.1.50` (needs Docker Desktop running). The auto-mode permission check may block deploys and SSH writes to the Pi; then give the user the `! ...` command to run. SSH reads: `ssh -i .local/ssh/machineroom_ed25519 -o IdentitiesOnly=yes -o UserKnownHostsFile=.local/ssh/known_hosts machineroom@192.168.1.50`. More in the `machine-room-pi` skill.
+- Deploy (only when the user asks): `yarn deploy --host machine-room.local` (needs Docker Desktop running; if the name is not found, use the address in the ignored `.family` file). The auto-mode permission check may block deploys and SSH writes to the Pi; then give the user the `! ...` command to run. SSH reads: `ssh -i .local/ssh/machineroom_ed25519 -o IdentitiesOnly=yes -o UserKnownHostsFile=.local/ssh/known_hosts machineroom@machine-room.local`. More in the `machine-room-pi` skill.
 
 ## The user's standing rules
 
 - Ask before choosing languages, runtimes, frameworks, libraries, transports or deployment. Propose larger features in `docs/proposals/` and record decisions in `docs/decisions.md`.
 - UK spelling, no em dashes, no compliments; the user dislikes emoji in the UI.
-- Commit in small steps with the session's attribution lines. Never commit children's drawings, photos or voices, keys or `.local/`. Run `git status` before committing: run tests from the repo root, because running the server from a subfolder creates a stray `.local/data` there.
+- Commit in small steps. No `Co-Authored-By` lines for Claude or any other agent in commit messages or pull requests, whatever the session's attribution settings say. Never commit children's drawings, photos or voices, keys or `.local/`. Run `git status` before committing: run tests from the repo root, because running the server from a subfolder creates a stray `.local/data` there.
 - Never handle API keys, the Spotify login, sudo, Wi-Fi or account passwords; the user enters keys on the setup page.
 - No model-written code runs during play; kids' names never go to cloud services.
 - Only the Pi and TV are required; everything else is optional and skipped when absent.

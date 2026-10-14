@@ -98,7 +98,7 @@ kanshi_config="$HOME/.config/kanshi/config"
 mkdir -p "$(dirname "$kanshi_config")"
 if [[ ! -s "$kanshi_config" ]]; then
   cat > "$kanshi_config" <<'KANSHI'
-# Machine Room: keep the TV at an advertised 1080p/60 mode for low input lag.
+# Machine Room: keep whichever TV is connected at an advertised 1080p/60 mode for low input lag.
 profile machine-room-tv {
   output * mode 1920x1080@60Hz
 }

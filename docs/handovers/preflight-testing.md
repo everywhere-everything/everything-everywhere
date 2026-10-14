@@ -25,17 +25,17 @@ Verified so far, on the Mac only: 207 Node tests and 18 Pico tests pass, and a h
 ## Before testing
 
 1. The user deletes the stray `pico/.local/` (a test database from running the server inside `pico/`; untracked, not ignored): `! rm -r pico/.local`.
-2. The user deploys, or approves you doing it: `yarn deploy --host 192.168.1.50` (Docker Desktop must be running). The auto-mode permission check may block deploys and any SSH writes to the Pi. Then give the user the `! ...` command instead.
+2. The user deploys, or approves you doing it: `yarn deploy --host machine-room.local` (Docker Desktop must be running). The auto-mode permission check may block deploys and any SSH writes to the Pi. Then give the user the `! ...` command instead.
 3. Check the release and the TV browser over SSH (reads are allowed):
    ```
-   ssh -i .local/ssh/machineroom_ed25519 -o IdentitiesOnly=yes -o UserKnownHostsFile=.local/ssh/known_hosts machineroom@192.168.1.50 \
+   ssh -i .local/ssh/machineroom_ed25519 -o IdentitiesOnly=yes -o UserKnownHostsFile=.local/ssh/known_hosts machineroom@machine-room.local \
      'docker inspect machine-room --format "{{range .Config.Env}}{{println .}}{{end}}" | grep RELEASE; systemctl --user show machine-room-tv -p ActiveState -p NRestarts; vcgencmd measure_temp; vcgencmd get_throttled'
    ```
 4. Check the fan is still found: `cat /proc/device-tree/cooling_fan/status` should read `okay`. Without it the Pi stopped at about 80 °C on 13 October.
 
 ## What to test, with the family
 
-Start from the director (`http://192.168.1.50:8080/director/`) with the cockpit selected, the DualSense on USB, at least one phone joined, and the Stream Deck plugged in.
+Start from the director (`http://machine-room.local:8080/director/`) with the cockpit selected, the DualSense on USB, at least one phone joined, and the Stream Deck plugged in.
 
 1. **The TV.** The sky fades in over the game, Piper says "<world>, wake up!", and the tune plays from the TV, not the controller. Is the text readable from the sofa? Is the frame rate still fine? The TV reports fps in Device status.
 2. **The Stream Deck.** The keys light one after another in the world's colour, glow softly, then go full at the finale. Afterwards they return to the game's keys.

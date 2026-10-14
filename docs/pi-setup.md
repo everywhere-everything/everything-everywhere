@@ -20,16 +20,16 @@ Open <http://localhost:8080/tv/> for the TV and <http://localhost:8080/director/
 
 ## SSH and deployment
 
-Pi: `machine-room`, account `machineroom`. Observed LAN address: `192.168.1.50`; DHCP may change it. Key and host trust file are in ignored `.local/ssh/`. Never commit that directory or copy it to the Pi.
+Pi: `machine-room`, account `machineroom`. The family's LAN address is in the ignored `.family` file; DHCP may change it. Key and host trust file are in ignored `.local/ssh/`. Never commit that directory or copy it to the Pi.
 
 ```sh
-yarn deploy --host 192.168.1.50 --check
+yarn deploy --host machine-room.local --check
 # First setup: installs Docker and the TV services (asks for the sudo password), then deploys.
-yarn deploy --host 192.168.1.50 --setup
+yarn deploy --host machine-room.local --setup
 # Later updates: build the image, ship it over SSH, retag and restart the container and TV.
-yarn deploy --host 192.168.1.50
+yarn deploy --host machine-room.local
 # Return to the previous image (requires a previous deployment).
-yarn deploy --host 192.168.1.50 --rollback
+yarn deploy --host machine-room.local --rollback
 ```
 
 First setup requests the Pi account's sudo password interactively. The installer sets desktop auto-login and disables display blanking, preserves existing labwc desktop startup, and adds a TV startup hook. No reboot is automatic. The user has requested and approved this Pi setup; further deployment remains an explicit action, not a background workflow.
@@ -37,7 +37,7 @@ First setup requests the Pi account's sudo password interactively. The installer
 For an already running desktop, start the installed TV service:
 
 ```sh
-ssh -i .local/ssh/machineroom_ed25519 -o UserKnownHostsFile=.local/ssh/known_hosts machineroom@192.168.1.50 'systemctl --user start machine-room-tv.service'
+ssh -i .local/ssh/machineroom_ed25519 -o UserKnownHostsFile=.local/ssh/known_hosts machineroom@machine-room.local 'systemctl --user start machine-room-tv.service'
 ```
 
 The game and director are served by the `machine-room` container on port 8080 of every Pi network interface (host networking), so anyone on the home Wi-Fi can open the director. The image is built for arm64 on the Mac from `dist/` only and loaded with `docker save | ssh docker load`; it contains the family art and voices, so it must never be pushed to a registry. The Pi keeps `machine-room:current` and `machine-room:previous`; Docker's `--restart unless-stopped` brings the container back after reboots. The container runs read-only, without capabilities and with logging disabled. The kiosk account is in the `docker` group, which is root-equivalent, so deploys need no sudo. Desktop startup imports the display environment before launching kiosk Chromium. Current desktop sessions normally already provide that environment. Application request logging is disabled; controller diagnostics are in-memory and visible only when opened. The dedicated game-only Chromium profile uses `--password-store=basic` to avoid a desktop keyring creation prompt on auto-login. Do not use this profile for accounts or saved credentials.
@@ -88,9 +88,9 @@ Update 22:35: the cockpit game, the phone app, the Pico panel code, HTTPS for th
 
 ### Phones and the Pico panel
 
-- Make the certificate once on the Mac: `scripts/tls/make-certs.sh` (default names `machine-room.local` and `192.168.1.50`; pass others if the address changes). `ca.key` stays in `.local/tls/`; `yarn deploy` copies only `server.key`, `server.crt` and `ca.crt` to `~/machine-room/tls/` and the container serves HTTPS on port 8443. The container reads the key as uid 1000; if HTTPS does not start, the server says "No HTTPS for the phones" and carries on without it (logs are off, so run the image by hand to see it).
+- Make the certificate once on the Mac: `scripts/tls/make-certs.sh` (default name `machine-room.local`; `yarn setup` adds the Pi's address, and runs it again if the address changes). `ca.key` stays in `.local/tls/`; `yarn deploy` copies only `server.key`, `server.crt` and `ca.crt` to `~/machine-room/tls/` and the container serves HTTPS on port 8443. The container reads the key as uid 1000; if HTTPS does not start, the server says "No HTTPS for the phones" and carries on without it (logs are off, so run the image by hand to see it).
 - Install the certificate on each phone from the director's Phones panel, then open the phone app from the second QR code. See [phone app](phone.md).
-- The Pico panel: see [`pico/README.md`](../pico/README.md). It connects to `ws://192.168.1.50:8080/socket`; update `config.py` if the Pi's address changes.
+- The Pico panel: see [`pico/README.md`](../pico/README.md). It connects to `machine-room.local` on port 8080, or to `SERVER_HOST` in `wifi_secrets.py`.
 
 Update 22:41: the user ran `--setup` from a Terminal window (the agent's `!` prompt has no TTY, so sudo cannot ask for the password there). It installed Docker 26.1.5, the Chromium WebHID policy and the udev rule, but the deploy step stopped because Docker Desktop was not running on the Mac. After starting it, `yarn deploy` loaded the image and started the container. The Stream Deck was not found at first: node-hid's prebuilt addon needs `libusb-1.0.so.0`, missing from the slim image, so the Dockerfile now installs `libusb-1.0-0` and `libudev1`. With release `20261012T204011Z-54155` the dashboard shows "Stream Deck Mini" connected, Wi-Fi at -32 dBm, and the phone app answers over HTTPS on 8443 with the home certificate (checked with `curl --cacert` from the Mac). Inside the container the firmware throttle flags read as unknown. The TV service was inactive and the Pi had not been rebooted after setup. The Pi read 76-79 °C while nearly idle, `throttled=0xe0000` (frequency capped, throttled and soft temperature limit since boot), and no fan or cooling device was registered in `/sys/class/thermal`: check that the Active Cooler is fitted and plugged into the fan header.
 

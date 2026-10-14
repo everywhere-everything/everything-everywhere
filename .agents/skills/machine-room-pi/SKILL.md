@@ -9,7 +9,7 @@ Read [the Pi runbook](../../../docs/pi-setup.md) for commands and measured hardw
 
 ## Deploy
 
-- `yarn deploy --host 192.168.1.50` runs `scripts/pi/deploy.py`: it builds an arm64 image from `dist/` (games, director, phone, the server bundled into one file by `vite.server.config.ts`), pipes `docker save` over SSH into `docker load`, retags `machine-room:current`/`previous` and recreates the container with `--restart unless-stopped`. Rollback swaps the tags. Needs Docker Desktop running on the Mac.
+- `yarn deploy --host machine-room.local` runs `scripts/pi/deploy.py`: it builds an arm64 image from `dist/` (games, director, phone, the server bundled into one file by `vite.server.config.ts`), pipes `docker save` over SSH into `docker load`, retags `machine-room:current`/`previous` and recreates the container with `--restart unless-stopped`. Rollback swaps the tags. Needs Docker Desktop running on the Mac.
 - The image contains family art and voices: never push it to a registry. No CI deployment or reboot hooks.
 - The image installs only the runtime dependencies in `package.json` (`@elgato-stream-deck/node`, `@julusian/midi`, `better-sqlite3`) with `npx yarn@1.22.22 install --production --ignore-scripts`, since the Node image has no yarn; the native addons ship linux-arm64 prebuilds. Vue and `ws` are bundled, so they are dev dependencies.
 - The container needs `--tmpfs /tmp` and `/data` (deploy adds them); the SQLite database there holds keys and family state.
@@ -18,7 +18,7 @@ Read [the Pi runbook](../../../docs/pi-setup.md) for commands and measured hardw
 
 ## SSH and secrets
 
-- Identity and host keys in ignored `.local/ssh/`: `ssh -i .local/ssh/machineroom_ed25519 -o IdentitiesOnly=yes -o UserKnownHostsFile=.local/ssh/known_hosts machineroom@192.168.1.50`. Keep the private key out of commits, logs, artifacts and the Pi.
+- Identity and host keys in ignored `.local/ssh/`: `ssh -i .local/ssh/machineroom_ed25519 -o IdentitiesOnly=yes -o UserKnownHostsFile=.local/ssh/known_hosts machineroom@machine-room.local`. Keep the private key out of commits, logs, artifacts and the Pi.
 - Never ask for or handle the sudo, account or Wi-Fi password, the Spotify login or API keys. Pi administration from the gamekeeper goes only through the allowlisted helper (`scripts/pi/machine-room-helper.py`).
 - Power: a polkit rule from `install-kiosk.sh` lets the desktop account `systemctl poweroff` or reboot over SSH. Without it the command fails with `Interactive authentication required`.
 
