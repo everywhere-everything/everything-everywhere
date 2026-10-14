@@ -54,6 +54,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .colours { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .colours label .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--ink); }
 .swatch.gold { background: #ffcd46; } .swatch.blue { background: #6eb4ff; } .swatch.pink { background: #ff82c8; } .swatch.green { background: #96eb6e; }
+.swatch.red { background: #d6403a; } .swatch.yellow { background: #f0be32; }
 .phones .qr { display: block; width: min(260px, 100%); height: auto; margin: 0 auto; }
 .phones .url { text-align: center; overflow-wrap: anywhere; font-size: 14px; }
 .panel fieldset + fieldset, .panel fieldset + .levers { margin-top: 10px; }

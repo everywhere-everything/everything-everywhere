@@ -1,4 +1,4 @@
-import { FIREFLY_COLOURS, GAMES } from '#shared/protocol.ts';
+import { BAND_SLOTS, FIREFLY_COLOURS, GAMES } from '#shared/protocol.ts';
 import type { PartColour } from '#shared/protocol.ts';
 import type { Command, Session } from '#shared/protocol.ts';
 import type { Icon } from './deck-icons.ts';
@@ -32,6 +32,22 @@ export function deckLayout(session: Session, mode: 'controls' | 'colour-panel' =
       { icon: { kind: 'horn' }, command: playing ? { type: 'cockpit-horn' } : undefined },
       blank, blank, game,
     ];
+  }
+  if (session.game === 'music-box') {
+    // While the song plays, each key is one member of the band: press to let it play or rest.
+    if (!playing) {
+      const blank: Key = { icon: { kind: 'blank' }, command: undefined };
+      return [start, blank, blank, blank, blank, game];
+    }
+    const { slots, things, colour } = session.musicBox;
+    return BAND_SLOTS.map(slot => {
+      const row = slot === 'thing-1' || slot === 'thing-2' ? things[slot] : null;
+      const thing = row?.find(step => step !== 'rest') ?? null;
+      return {
+        icon: { kind: 'band', slot, state: slots[slot], colour, thing, steps: row?.length ?? 0 },
+        command: { type: 'music-box-slot', slot, state: slots[slot] === 'on' ? 'off' : 'on' },
+      };
+    });
   }
   const { rain, owl, only } = session.firefly;
   // The colour key steps through each colour, then back to "any colour".

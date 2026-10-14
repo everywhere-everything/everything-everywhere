@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Music Box · Machine Room</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="stage" aria-label="Music Box">
+    <canvas id="game" width="1280" height="720" tabindex="0" aria-label="Music Box. A song the room plays together."></canvas>
+    <div id="overlay" class="overlay" hidden>
+      <h2 id="overlay-title">Music Box</h2>
+      <p id="overlay-message"></p>
+      <div class="actions">
+        <button id="continue" aria-label="Start">▶</button>
+      </div>
+    </div>
+    <section id="diagnostics" hidden>
+      <p>Enter starts; M mutes. 1–4 change the colour (red, yellow, green, blue). Q W E R T Y switch the beat, bass, chords, tune and the two things on and off. A S D F G bring in a thing that rings, thumps, snaps, bounces or boings. Z X C choose the verse, chorus or break. Every change is heard from the next bar.</p>
+    </section>
+  </main>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

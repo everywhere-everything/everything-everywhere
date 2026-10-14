@@ -34,14 +34,15 @@ export const WORD_SLOTS = {
   cockpit: { craft: 'spacecraft', pilot: 'Pilot', repairer: 'Repairer', rings: 'rings', station: 'space station' },
   firefly: { critters: 'fireflies', jar: 'jar' },
   platformer: { gems: 'diamonds', flag: 'flag' },
-} as const satisfies Record<Game, Record<string, string>>;
+} as const satisfies Partial<Record<Game, Record<string, string>>>;
 // The same, in Dutch, for worlds that give no words of their own.
 export const WORD_SLOTS_NL: Words = {
   cockpit: { craft: 'ruimteschip', pilot: 'Piloot', repairer: 'Monteur', rings: 'ringen', station: 'ruimtestation' },
   firefly: { critters: 'vuurvliegjes', jar: 'pot' },
   platformer: { gems: 'diamanten', flag: 'vlag' },
 };
-export type Words = { [G in Game]: { [K in keyof typeof WORD_SLOTS[G]]: string } };
+// Music Box has no things of its own to name yet.
+export type Words = { [G in keyof typeof WORD_SLOTS]: { [K in keyof typeof WORD_SLOTS[G]]: string } };
 
 // A world's name, kind and words in another language. The English ones are the world's own fields.
 export type Translation = { name: string; theme: string; words: Words };

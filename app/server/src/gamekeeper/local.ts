@@ -8,6 +8,7 @@ const GAME_WORDS: [RegExp, Game][] = [
   [/^(platformer|platform|springspel)$/, 'platformer'],
   [/^(firefly( jar)?|vuurvlieg(jes|en)?)$/, 'firefly'],
   [/^(cockpit|ruimteschip|spaceship|ruimte)$/, 'cockpit'],
+  [/^(music box|musicbox|speeldoos|muziekdoos)$/, 'music-box'],
 ];
 
 export function answerLocally(text: string): LocalAnswer | undefined {

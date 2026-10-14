@@ -21,7 +21,7 @@ TV kiosk Chromium ── /tv/ ────┘    holds the session: phase, round
 Its tab in the navigation bar is called **Live**; the address stays `/director/`. The page has three parts (decision 65):
 
 - **Tonight**: the game (by its name in the active world), the plan, the players, Start and Stop. Start runs the [preflight](proposals/system-check.md) first (decision 68); while it runs, Start becomes **Skip preflight** and Stop goes back to waiting.
-- **Live**: the game being played and its levers (the cockpit's kit and stand-in, Firefly Jar's levers), what the TV looks like now, and, while the gamekeeper runs a story, the chapter, what it said and did, and a line to steer it.
+- **Live**: the game being played and its levers (the cockpit's kit and stand-in, Firefly Jar's levers, Music Box's colour, part, band and things), what the TV looks like now, and, while the gamekeeper runs a story, the chapter, what it said and did, and a line to steer it.
 - **Gamekeeper**, beside them once a model is set up: the chat, the story's Run, Pause and Off, and the latest game proposal with **Use this plan**. Ask it for tonight's game in plain words; the game designer and storyteller work behind it rather than as panels of their own.
 
 Under them, full width, **Device status**: the TV, the Raspberry Pi, other connected devices (controllers, Stream Deck, music keyboard, Pico panel), the music the gamekeeper chose (stop, resume, volume), the last preflight (which devices answered, and whether it ran to the end or was skipped) and the phones' QR code.
@@ -37,7 +37,7 @@ Sensors that cannot be read show as unknown. On a Mac they all are; on the Pi, w
 
 ## Games and the Stream Deck
 
-The director picks the game (Platformer, [Firefly Jar](game-modes/firefly-jar.md) or [Cockpit](game-modes/cockpit.md)); the TV opens that game's page and waits at its start screen. In Firefly Jar, a panel offers the same levers as the Stream Deck. A Stream Deck plugged into the Pi shows six keys: Start (Start again while playing), then Stop and Switch game in the platformer, Release, Rain, Owl, Colour and Switch game in Firefly Jar, or Swap seats, Toot and Switch game in the cockpit. In the cockpit a panel offers "Ask them to swap seats", Break something and Fix everything. Key icons are drawn by the server as pixels, bold and wordless so children can read them too.
+The director picks the game (Platformer, [Firefly Jar](game-modes/firefly-jar.md), [Cockpit](game-modes/cockpit.md) or [Music Box](game-modes/music-box.md)); the TV opens that game's page and waits at its start screen. In Firefly Jar, a panel offers the same levers as the Stream Deck. A Stream Deck plugged into the Pi shows six keys: Start (Start again while playing), then Stop and Switch game in the platformer, Release, Rain, Owl, Colour and Switch game in Firefly Jar, or Swap seats, Toot and Switch game in the cockpit. In Music Box, waiting, it shows Start and Switch game; while the song plays, each key is one member of the band, in the song's colour, and switches it on or off. In the cockpit a panel offers "Ask them to swap seats", Break something and Fix everything. Key icons are drawn by the server as pixels, bold and wordless so children can read them too.
 
 ## Game plans
 

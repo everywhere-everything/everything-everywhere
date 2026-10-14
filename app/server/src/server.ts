@@ -60,7 +60,7 @@ export type Running = { server: Server; port: number; securePort: number | undef
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ogg': 'audio/ogg', '.wav': 'audio/wav',
+  '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ogg': 'audio/ogg', '.wav': 'audio/wav',
   '.ico': 'image/x-icon', '.wasm': 'application/wasm',
 };
 // Where each built folder is served. The TV's games live under /tv/games/; /tv/ itself opens the chosen game.

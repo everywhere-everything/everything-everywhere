@@ -1,6 +1,6 @@
 // Stream Deck key images, drawn as RGB pixels so the server needs no image library.
 // Shapes are kept bold and wordless, in the picture-book palette, so children can read them.
-import type { FireflyColour, Game, PartColour, Seat } from '#shared/protocol.ts';
+import type { BandSlot, FireflyColour, Game, PartColour, Seat, SlotState, SongColour, ThingSound } from '#shared/protocol.ts';
 
 export type Rgb = [number, number, number];
 export const PALETTE = {
@@ -23,6 +23,9 @@ export type Icon =
   | { kind: 'rain'; on: boolean }
   | { kind: 'owl'; awake: boolean }
   | { kind: 'only'; colour: FireflyColour | null }
+  // A member of Music Box's band, in the song's colour while it plays; `thing` is what plays in a thing slot.
+  // A row of more than one thing shows its first thing with a dot per step underneath.
+  | { kind: 'band'; slot: BandSlot; state: SlotState; colour: SongColour; thing: ThingSound | null; steps: number }
   // The preflight's light: the world's colour at `level` 1 (soft) to 4 (full).
   | { kind: 'glow'; colour: Rgb; level: number }
   | { kind: 'blank' };
@@ -105,6 +108,13 @@ export function drawIcon(icon: Icon, size: number): Uint8Array {
         canvas.triangle([[0.58, 0.56], [0.58, 0.74], [0.68, 0.74]], PALETTE.red);
         canvas.circle(0.5, 0.46, 0.05, PALETTE.sky);
         canvas.triangle([[0.45, 0.72], [0.55, 0.72], [0.5, 0.88]], PALETTE.eye);
+      } else if (icon.next === 'music-box') {
+        // A box with its lid open and a note rising out of it.
+        canvas.rect(0.22, 0.52, 0.78, 0.8, PALETTE.owl);
+        canvas.triangle([[0.22, 0.52], [0.78, 0.52], [0.7, 0.3]], [120, 85, 55]);
+        canvas.circle(0.52, 0.36, 0.07, PALETTE.eye);
+        canvas.line(0.585, 0.36, 0.585, 0.12, 0.035, PALETTE.eye);
+        canvas.triangle([[0.585, 0.12], [0.7, 0.18], [0.585, 0.22]], PALETTE.eye);
       } else if (icon.next === 'firefly') {
         // A jar with a firefly in it.
         canvas.rect(0.3, 0.32, 0.7, 0.8, [70, 90, 110]);
@@ -198,6 +208,15 @@ export function drawIcon(icon: Icon, size: number): Uint8Array {
       }
       return canvas.pixels;
     }
+    case 'band': {
+      const rgb: Record<SongColour, Rgb> = { red: [214, 64, 58], yellow: [240, 190, 50], green: [80, 165, 95], blue: [70, 110, 210] };
+      const on = icon.state === 'on' && (icon.thing !== null || (icon.slot !== 'thing-1' && icon.slot !== 'thing-2'));
+      const canvas = new Canvas(size, on ? rgb[icon.colour] : PALETTE.night);
+      const ink: Rgb = on ? PALETTE.paper : [90, 98, 120];
+      drawBandShape(canvas, icon.slot, icon.thing, ink);
+      if (icon.steps > 1) for (let i = 0; i < icon.steps; i++) canvas.circle(0.5 + (i - (icon.steps - 1) / 2) * 0.1, 0.92, 0.03, ink);
+      return canvas.pixels;
+    }
     case 'glow': {
       const canvas = new Canvas(size, [0, 0, 0]);
       canvas.circle(0.5, 0.5, 0.48, icon.colour, icon.level / 4);
@@ -206,5 +225,49 @@ export function drawIcon(icon: Icon, size: number): Uint8Array {
     }
     case 'blank':
       return new Canvas(size, [0, 0, 0]).pixels;
+  }
+}
+
+// Each member of the band as one bold shape: a drum, a speaker, keys, a note, or the thing's kind of sound.
+function drawBandShape(canvas: Canvas, slot: BandSlot, thing: ThingSound | null, ink: Rgb) {
+  if (slot === 'beat') {
+    canvas.rect(0.26, 0.42, 0.74, 0.76, ink);
+    canvas.circle(0.5, 0.42, 0.24, ink);
+    canvas.line(0.3, 0.12, 0.46, 0.34, 0.04, ink);
+    canvas.line(0.7, 0.12, 0.54, 0.34, 0.04, ink);
+  } else if (slot === 'bass') {
+    canvas.circle(0.5, 0.5, 0.32, ink);
+    canvas.circle(0.5, 0.5, 0.2, PALETTE.ink, 0.45);
+    canvas.circle(0.5, 0.5, 0.08, ink);
+  } else if (slot === 'chords') {
+    for (const y of [0.3, 0.5, 0.7]) canvas.rect(0.2, y - 0.06, 0.8, y + 0.06, ink);
+  } else if (slot === 'tune') {
+    canvas.circle(0.42, 0.68, 0.12, ink);
+    canvas.line(0.52, 0.68, 0.52, 0.2, 0.05, ink);
+    canvas.triangle([[0.52, 0.2], [0.72, 0.3], [0.52, 0.38]], ink);
+  } else if (thing === 'ring') {
+    canvas.triangle([[0.5, 0.18], [0.24, 0.68], [0.76, 0.68]], ink);
+    canvas.circle(0.5, 0.74, 0.07, ink);
+  } else if (thing === 'thump') {
+    canvas.circle(0.5, 0.56, 0.3, ink);
+  } else if (thing === 'snap') {
+    canvas.triangle([[0.18, 0.3], [0.5, 0.5], [0.18, 0.7]], ink);
+    canvas.triangle([[0.82, 0.3], [0.5, 0.5], [0.82, 0.7]], ink);
+  } else if (thing === 'bounce') {
+    canvas.circle(0.5, 0.3, 0.13, ink);
+    canvas.line(0.2, 0.78, 0.8, 0.78, 0.05, ink);
+    canvas.line(0.36, 0.62, 0.42, 0.5, 0.03, ink);
+    canvas.line(0.64, 0.62, 0.58, 0.5, 0.03, ink);
+  } else if (thing === 'mystery') {
+    canvas.circle(0.5, 0.36, 0.17, ink);
+    canvas.circle(0.5, 0.36, 0.08, PALETTE.ink, 0.6);
+    canvas.rect(0.46, 0.5, 0.54, 0.64, ink);
+    canvas.circle(0.5, 0.76, 0.05, ink);
+  } else {
+    // An empty thing slot: a dotted ring waiting for something from the room.
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      canvas.circle(0.5 + Math.cos(a) * 0.28, 0.5 + Math.sin(a) * 0.28, 0.035, ink);
+    }
   }
 }

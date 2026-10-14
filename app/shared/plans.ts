@@ -42,6 +42,18 @@ export const MODULES: Record<Game, Module> = {
     ],
     levers: ['break', 'fix', 'swap'],
   },
+  'music-box': {
+    game: 'music-box', title: 'Music Box', summary: 'Make a song together: switch the band on one by one and change its colour, and the song changes with it.',
+    roles: [
+      { id: 'colour-giver', name: 'Colour giver', needs: [
+        { capability: 'pick-colour', required: 'required', why: 'change the song' },
+        { capability: 'sense-colour', required: 'optional', why: 'show a real colour' },
+      ] },
+      { id: 'band-leader', name: 'Band leader', needs: [{ capability: 'press', required: 'required', why: 'switch the band on and off' }] },
+    ],
+    parameters: [],
+    levers: ['red', 'yellow', 'green', 'blue', 'verse', 'chorus', 'break'],
+  },
 };
 
 export type GamePlan = {
@@ -119,5 +131,10 @@ export const BUILT_IN_PLANS: GamePlan[] = [
     summary: 'A quick flight for the youngest or for the end of the evening: one minute and gentle breakdowns.',
     parameters: { ...defaults('cockpit'), seconds: 60, faultGapMin: 25, faultGapMax: 40, faults: ['loose'] }, levers: ['fix', 'swap'], story: { premise: '', artBrief: '' },
     checklist: ['Two seats in front of the TV'],
+  },
+  {
+    id: 'music-box-jam', title: 'Music Box', game: 'music-box', by: 'built-in', summary: MODULES['music-box'].summary,
+    parameters: defaults('music-box'), levers: [...MODULES['music-box'].levers], story: { premise: '', artBrief: '' },
+    checklist: ['The TV\'s sound turned up', 'A keyboard, the Stream Deck or the director to switch the band on'],
   },
 ];

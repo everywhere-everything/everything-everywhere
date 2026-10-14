@@ -69,7 +69,7 @@ test('the Firefly Jar game key moves on to the cockpit, whose swap key asks the 
   assert.equal(swapped.cockpit.swaps, 1);
 });
 
-test('the cockpit deck draws every key, and its game key returns to the platformer', () => {
+test('the cockpit deck draws every key, and its game key moves on to Music Box', () => {
   const cockpit = press(press(createSession(), 2), 5);
   const keys = deckLayout(applyCommand(cockpit, { type: 'start' }));
 
@@ -77,7 +77,28 @@ test('the cockpit deck draws every key, and its game key returns to the platform
 
   assert.deepEqual(sizes, keys.map(() => 72 * 72 * 3));
   assert.deepEqual(keys[2].command, { type: 'cockpit-horn' });
+  assert.deepEqual(keys[5].command, { type: 'select-game', game: 'music-box' });
+});
+
+test('while Music Box plays, each key is one member of the band and switches it the other way', () => {
+  const musicBox = applyCommand(applyCommand(createSession(), { type: 'select-game', game: 'music-box' }), { type: 'start' });
+
+  const keys = deckLayout(musicBox);
+  const sizes = keys.map(key => drawIcon(key.icon, 72).length);
+
+  assert.deepEqual(sizes, keys.map(() => 72 * 72 * 3));
+  assert.deepEqual(keys[0].command, { type: 'music-box-slot', slot: 'beat', state: 'off' });
+  assert.deepEqual(keys[1].command, { type: 'music-box-slot', slot: 'bass', state: 'on' });
+});
+
+test('waiting in Music Box, the deck starts the song or returns to the platformer', () => {
+  const musicBox = applyCommand(createSession(), { type: 'select-game', game: 'music-box' });
+
+  const keys = deckLayout(musicBox);
+
+  assert.deepEqual(keys[0].command, { type: 'start' });
   assert.deepEqual(keys[5].command, { type: 'select-game', game: 'platformer' });
+  assert.equal(drawIcon(keys[5].icon, 72).length, 72 * 72 * 3);
 });
 
 test('as the repairer\'s colour panel, the cockpit deck tightens parts in four colours', () => {

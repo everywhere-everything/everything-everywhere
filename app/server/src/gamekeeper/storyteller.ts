@@ -3,7 +3,7 @@
 // during a round the fast model makes small moves now and then: a line for the TV, and at most one of the
 // game's own levers, checked like any director button. It sees only game events: no names, no voices.
 import type { Chapter, Command, Game, MusicChoice, Session, StoryMode, StoryStatus } from '#shared/protocol.ts';
-import { FIREFLY_COLOURS, GAMES, GAME_TITLES } from '#shared/protocol.ts';
+import { FIREFLY_COLOURS, GAMES, GAME_TITLES, SONG_COLOURS, SONG_PARTS } from '#shared/protocol.ts';
 import type { Store } from '../store.ts';
 import { pickProvider } from './budget.ts';
 import type { Provider } from './provider.ts';
@@ -36,10 +36,16 @@ export const MOVES: Record<Game, readonly string[]> = {
   platformer: ['none'],
   firefly: ['none', 'release', 'rain-on', 'rain-off', 'owl-on', 'owl-off', 'any-colour', ...FIREFLY_COLOURS.map(colour => `only-${colour}`)],
   cockpit: ['none', 'break', 'fix', 'swap'],
+  'music-box': ['none', ...SONG_COLOURS, ...SONG_PARTS],
 };
 export function moveCommand(game: Game, move: string): Command | undefined {
   if (!MOVES[game].includes(move) || move === 'none') return undefined;
   if (game === 'cockpit') return { type: move === 'break' ? 'cockpit-break' : move === 'fix' ? 'cockpit-fix' : 'cockpit-swap' };
+  if (game === 'music-box') {
+    const colour = SONG_COLOURS.find(item => item === move);
+    const part = SONG_PARTS.find(item => item === move);
+    return colour ? { type: 'music-box-colour', colour } : part ? { type: 'music-box-part', part } : undefined;
+  }
   if (move === 'release') return { type: 'firefly-release' };
   if (move === 'rain-on' || move === 'rain-off') return { type: 'firefly-rain', on: move === 'rain-on' };
   if (move === 'owl-on' || move === 'owl-off') return { type: 'firefly-owl', on: move === 'owl-on' };
@@ -250,7 +256,8 @@ Write the updated summary and the next chapter.`;
     changed();
     try {
       const levers = current.game === 'firefly' ? `Levers now: rain ${current.firefly.rain ? 'on' : 'off'}, owl ${current.firefly.owl ? 'awake' : 'asleep'}, colour challenge ${current.firefly.only ?? 'none'}.`
-        : current.game === 'cockpit' ? `The ${current.cockpit.pilot} seat is flying.` : '';
+        : current.game === 'cockpit' ? `The ${current.cockpit.pilot} seat is flying.`
+        : current.game === 'music-box' ? `The song is ${current.musicBox.colour}, in its ${current.musicBox.part}.` : '';
       const prompt = `Chapter ${chapter.number}: "${chapter.title}" in ${chapter.game}. Goal: ${chapter.goal}
 Your plan for this round: ${chapter.beats.join(' / ')}
 The round has run for ${Math.round((now() - roundStartedAt) / 1000)} seconds. ${levers}

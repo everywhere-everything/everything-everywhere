@@ -8,6 +8,8 @@ import { averageColour, classifyColour, steady } from './colour.ts';
 
 // Looks at the middle of the camera picture until one part colour holds steady. Frames are read
 // on the phone and thrown away: nothing is recorded, stored or sent, only the colour's name.
+// `hint` says what to hold up; the cockpit asks for a new part.
+const props = defineProps<{ hint?: string }>();
 const emit = defineEmits<{ part: [colour: PartColour]; close: [] }>();
 const t = useTranslate();
 const video = ref<HTMLVideoElement>();
@@ -68,7 +70,7 @@ onBeforeUnmount(() => {
       <video ref="video" muted playsinline />
       <span class="target" aria-hidden="true" />
     </div>
-    <p class="hint">{{ seen ? t('camera.looksLike', { colour: colourName(seen) }) : t('camera.hold') }}</p>
+    <p class="hint">{{ seen ? t('camera.looksLike', { colour: colourName(seen) }) : props.hint ?? t('camera.hold') }}</p>
     <button type="button" class="big" @click="emit('close')">{{ t('camera.back') }}</button>
   </div>
 </template>
