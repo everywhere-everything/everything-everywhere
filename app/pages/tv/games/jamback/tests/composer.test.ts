@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { composeBar, midi, stepTime, STYLES, tuneNotes } from '../src/composer.ts';
-import { freshMusicBox } from '#shared/music-box.ts';
+import { freshJamback } from '#shared/jamback.ts';
 import { SONG_COLOURS } from '#shared/protocol.ts';
-import type { BandSlot, MusicBoxDirection, SongColour, SongPart, ThingSound, ThingStep } from '#shared/protocol.ts';
+import type { BandSlot, JambackDirection, SongColour, SongPart, ThingSound, ThingStep } from '#shared/protocol.ts';
 
 // A band with every member playing, in the given colour and part.
-function fullBand(colour: SongColour, part: SongPart = 'verse', things: [ThingSound | null, ThingSound | null] = ['ring', 'bounce']): MusicBoxDirection {
-  const box = freshMusicBox();
+function fullBand(colour: SongColour, part: SongPart = 'verse', things: [ThingSound | null, ThingSound | null] = ['ring', 'bounce']): JambackDirection {
+  const box = freshJamback();
   const slots = { beat: 'on', bass: 'on', chords: 'on', tune: 'on', 'thing-1': 'on', 'thing-2': 'on' } as const;
   const row = (thing: ThingSound | null) => (thing ? [thing] : null);
   return { ...box, colour, part, slots, things: { 'thing-1': row(things[0]), 'thing-2': row(things[1]) } };

@@ -8,7 +8,7 @@ import MotifSky from '#shared/MotifSky.vue';
 import PilotScreen from './PilotScreen.vue';
 import RepairScreen from './RepairScreen.vue';
 import PreflightFlash from './PreflightFlash.vue';
-import MusicBoxScreen from './MusicBoxScreen.vue';
+import JambackScreen from './JambackScreen.vue';
 import { readySoundOnTouch } from '#shared/tune.ts';
 import { provideTranslate } from '#shared/i18n-vue.ts';
 import { GAME_TITLES } from '#shared/i18n.ts';
@@ -67,7 +67,7 @@ onInput(input => {
 
     <PreflightFlash v-else-if="session?.phase === 'preflight' && session.preflight" :session="session" @send="send" />
 
-    <MusicBoxScreen v-else-if="session?.game === 'music-box'" :box="session.musicBox" :seat="seat" :playing="session.phase === 'playing'" @send="send" />
+    <JambackScreen v-else-if="session?.game === 'jamback'" :box="session.jamback" :seat="seat" :playing="session.phase === 'playing'" @send="send" />
 
     <section v-else-if="!inCockpit" class="idle">
       <MotifSky v-if="session" :motif="session.world.motif" :ink="session.world.palette.ink" :accent="session.world.palette.accent" />

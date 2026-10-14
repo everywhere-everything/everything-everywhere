@@ -246,17 +246,17 @@ test('getting started can be marked done and the welcome screen shown again', ()
   assert.equal(parseCommand({ type: 'welcome', welcome: 'maybe' }), undefined);
 });
 
-test('Music Box commands are accepted only with a known colour, part, member or thing', () => {
+test('Jamback commands are accepted only with a known colour, part, member or thing', () => {
   const messages = [
-    { type: 'music-box-colour', colour: 'blue' },
-    { type: 'music-box-part', part: 'break' },
-    { type: 'music-box-slot', slot: 'tune', state: 'on' },
-    { type: 'music-box-thing', sound: 'boing' },
-    { type: 'music-box-thing', sound: 'bounce' },
-    { type: 'music-box-clear', slot: 'thing-2' },
-    { type: 'music-box-slot', slot: 'tune', state: true },
-    { type: 'music-box-row', slot: 'thing-1', steps: ['ring', 'ring', 'bounce'] },
-    { type: 'music-box-row', slot: 'thing-3', steps: ['ring'] },
+    { type: 'jamback-colour', colour: 'blue' },
+    { type: 'jamback-part', part: 'break' },
+    { type: 'jamback-slot', slot: 'tune', state: 'on' },
+    { type: 'jamback-thing', sound: 'boing' },
+    { type: 'jamback-thing', sound: 'bounce' },
+    { type: 'jamback-clear', slot: 'thing-2' },
+    { type: 'jamback-slot', slot: 'tune', state: true },
+    { type: 'jamback-row', slot: 'thing-1', steps: ['ring', 'ring', 'bounce'] },
+    { type: 'jamback-row', slot: 'thing-3', steps: ['ring'] },
   ];
 
   const parsed = messages.map(message => parseCommand(message));
@@ -264,19 +264,19 @@ test('Music Box commands are accepted only with a known colour, part, member or 
   assert.deepEqual(parsed, [messages[0], messages[1], messages[2], undefined, messages[4], messages[5], undefined, messages[7], undefined]);
 });
 
-test('a new round of Music Box starts from the beat alone in yellow', () => {
-  const session = applyCommand(createSession(), { type: 'select-game', game: 'music-box' });
+test('a new round of Jamback starts from the beat alone in yellow', () => {
+  const session = applyCommand(createSession(), { type: 'select-game', game: 'jamback' });
   const changed = [
-    { type: 'music-box-colour', colour: 'red' },
-    { type: 'music-box-slot', slot: 'bass', state: 'on' },
-    { type: 'music-box-thing', sound: 'ring' },
+    { type: 'jamback-colour', colour: 'red' },
+    { type: 'jamback-slot', slot: 'bass', state: 'on' },
+    { type: 'jamback-thing', sound: 'ring' },
   ] as const;
   const played = changed.reduce((state, command) => applyCommand(state, command), applyCommand(session, { type: 'start' }));
 
   const again = applyCommand(played, { type: 'start' });
 
-  assert.equal(played.musicBox.colour, 'red');
-  assert.equal(again.musicBox.colour, 'yellow');
-  assert.equal(again.musicBox.slots.bass, 'off');
-  assert.equal(again.musicBox.things['thing-1'], null);
+  assert.equal(played.jamback.colour, 'red');
+  assert.equal(again.jamback.colour, 'yellow');
+  assert.equal(again.jamback.slots.bass, 'off');
+  assert.equal(again.jamback.things['thing-1'], null);
 });

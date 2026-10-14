@@ -1,6 +1,6 @@
-# Music Box
+# Jamback
 
-Status: **Jam mode built, first version** (decision 83), not yet tried on the Pi or with the family. The design and what comes next are in the [proposal](../proposals/music-box.md).
+Status: **Jam mode built, first version** (decision 83), not yet tried on the Pi or with the family. The design and what comes next are in the [proposal](../proposals/jamback.md).
 
 A song the room plays together. The TV plays a looping four-bar song; the family switches members of the band on and off, changes its colour and part, and brings in things. Every change is heard from the next bar, and every pitched note stays in the song's scale, so nothing sounds wrong.
 
@@ -37,4 +37,4 @@ Not yet: the music keyboard, the DualSense, the Pico panel, real sounds of thing
 
 ## Code
 
-`app/pages/tv/games/music-box/`: `composer.ts` (the notes of each bar, pure and seeded), `engine.ts` (Tone.js instruments, effects and the bar clock), `render.ts` (the drum and the band), `controls.ts` (keys), `main.ts`. The phone's row reading: `app/pages/phone/src/row.ts` and `RowScan.vue`; its screen `MusicBoxScreen.vue`. Shared state and its rules: `app/shared/music-box.ts`; commands in `app/shared/protocol.ts`.
+`app/pages/tv/games/jamback/`: `composer.ts` (the notes of each bar, pure and seeded), `engine.ts` (Tone.js instruments, effects and the bar clock), `render.ts` (the drum and the band), `controls.ts` (keys), `main.ts`. The phone's row reading: `app/pages/phone/src/row.ts` and `RowScan.vue`; its screen `JambackScreen.vue`. Shared state and its rules: `app/shared/jamback.ts`; commands in `app/shared/protocol.ts`.

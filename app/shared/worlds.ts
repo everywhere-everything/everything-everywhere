@@ -41,7 +41,7 @@ export const WORD_SLOTS_NL: Words = {
   firefly: { critters: 'vuurvliegjes', jar: 'pot' },
   platformer: { gems: 'diamanten', flag: 'vlag' },
 };
-// Music Box has no things of its own to name yet.
+// Jamback has no things of its own to name yet.
 export type Words = { [G in keyof typeof WORD_SLOTS]: { [K in keyof typeof WORD_SLOTS[G]]: string } };
 
 // A world's name, kind and words in another language. The English ones are the world's own fields.

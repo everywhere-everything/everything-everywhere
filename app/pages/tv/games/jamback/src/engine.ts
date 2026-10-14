@@ -3,9 +3,9 @@
 // is written, so every change lands on the next bar.
 import * as Tone from 'tone';
 import { composeBar, stepSeconds, stepTime, STEPS, STYLES, type Hit, type Voice } from './composer.ts';
-import type { BandSlot, MusicBoxDirection, SongColour, SongPart, ThingSound } from '#shared/protocol.ts';
+import type { BandSlot, JambackDirection, SongColour, SongPart, ThingSound } from '#shared/protocol.ts';
 
-type Box = Pick<MusicBoxDirection, 'colour' | 'part' | 'slots' | 'things'>;
+type Box = Pick<JambackDirection, 'colour' | 'part' | 'slots' | 'things'>;
 // A bar as written: when it starts on the audio clock, its colour, and the length of its sixteenths.
 type Bar = { bar: number; at: number; colour: SongColour; part: SongPart; step: number };
 export type Played = { slot: BandSlot; voice: Voice; at: number; velocity: number };

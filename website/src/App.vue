@@ -37,7 +37,7 @@ const games = computed(() => {
     { title: GAME_TITLES.cockpit, text: `One player flies ${the(cockpit.craft)} through ${the(cockpit.rings)} to ${the(cockpit.station)}. The other repairs the engine from the back of the room, out of sight of the screen, and sometimes has to show a phone's camera an everyday object to fix it. The flight lasts two minutes and the score is the rings gathered. They have to talk to get there.` },
     { title: GAME_TITLES.firefly, text: `Swing the controllers like nets to catch ${firefly.critters} in a shared ${firefly.jar.replace(/^the /i, '')}, while rain, a sleepy owl and colour challenges make it harder.` },
     { title: GAME_TITLES.platformer, text: `Run and jump with characters the children drew themselves, collect ${platformer.gems} and reach ${the(platformer.flag)} together.` },
-    { title: GAME_TITLES['music-box'], text: 'A song the room plays together. Switch the band on one by one, show the phone something red, yellow, green or blue to change the song, and line up cups and bananas in front of its camera to play them as a beat: cup, cup, banana.' },
+    { title: GAME_TITLES['jamback'], text: 'A song the room plays together. Switch the band on one by one, show the phone something red, yellow, green or blue to change the song, and line up cups and bananas in front of its camera to play them as a beat: cup, cup, banana.' },
   ];
 });
 
@@ -83,7 +83,7 @@ const KEEPERS = [
         <ul>
           <li><strong>Cards with codes</strong> for the camera to find: hidden around the house, they hold virtual things only the TV can see.</li>
           <li><strong>Sheets to draw on</strong>, with marks in the corners, so a drawn character or level can be scanned straight back in.</li>
-          <li><strong>Song sheets</strong> for the Music Box: colour in a box and that beat plays.</li>
+          <li><strong>Song sheets</strong> for Jamback: colour in a box and that beat plays.</li>
         </ul>
         <p class="note">Printing and scanning work today; the cards and sheets are next. Scans stay on the Pi.</p>
       </div>

@@ -6,7 +6,7 @@ import { checkPlan } from '#shared/plans.ts';
 import { BUILT_IN_WORLDS, DEFAULT_WORLD, checkWorld, type World } from '#shared/worlds.ts';
 import { CHECKED_PARTS } from '#shared/preflight.ts';
 import { DEFAULT_LANGUAGE, isLanguage } from '#shared/i18n.ts';
-import { bandSlot, bringThing, clearThing, freshMusicBox, setRow, setSlot, songColour, songPart, thingRow, thingSlot, thingSound } from '#shared/music-box.ts';
+import { bandSlot, bringThing, clearThing, freshJamback, setRow, setSlot, songColour, songPart, thingRow, thingSlot, thingSound } from '#shared/jamback.ts';
 
 export const DEFAULT_ELEVENLABS_MODEL = 'eleven_multilingual_v2';
 // Keys and IDs are single words of letters, digits and a few separators.
@@ -17,7 +17,7 @@ export function createSession(): Session {
     game: 'platformer', phase: 'waiting', round: 0, names: Array(MAX_PLAYERS).fill(''),
     firefly: { rain: false, owl: false, only: null, releases: 0 },
     cockpit: { pilot: 'left', breaks: 0, fixes: 0, swaps: 0 },
-    musicBox: freshMusicBox(),
+    jamback: freshJamback(),
     voice: { narrator: 'on', engine: 'elevenlabs' },
     language: DEFAULT_LANGUAGE,
     music: { auto: 'on' },
@@ -70,30 +70,30 @@ export function parseCommand(raw: unknown): Command | undefined {
     const colour = FIREFLY_COLOURS.find(item => item === message.colour);
     if (colour || message.colour === null) return { type: 'firefly-only', colour: colour ?? null };
   }
-  if (message.type === 'music-box-colour') {
+  if (message.type === 'jamback-colour') {
     const colour = songColour(message.colour);
-    if (colour) return { type: 'music-box-colour', colour };
+    if (colour) return { type: 'jamback-colour', colour };
   }
-  if (message.type === 'music-box-part') {
+  if (message.type === 'jamback-part') {
     const part = songPart(message.part);
-    if (part) return { type: 'music-box-part', part };
+    if (part) return { type: 'jamback-part', part };
   }
-  if (message.type === 'music-box-slot') {
+  if (message.type === 'jamback-slot') {
     const slot = bandSlot(message.slot);
-    if (slot && (message.state === 'on' || message.state === 'off')) return { type: 'music-box-slot', slot, state: message.state };
+    if (slot && (message.state === 'on' || message.state === 'off')) return { type: 'jamback-slot', slot, state: message.state };
   }
-  if (message.type === 'music-box-thing') {
+  if (message.type === 'jamback-thing') {
     const sound = thingSound(message.sound);
-    if (sound) return { type: 'music-box-thing', sound };
+    if (sound) return { type: 'jamback-thing', sound };
   }
-  if (message.type === 'music-box-row') {
+  if (message.type === 'jamback-row') {
     const slot = thingSlot(message.slot);
     const steps = thingRow(message.steps);
-    if (slot && steps) return { type: 'music-box-row', slot, steps };
+    if (slot && steps) return { type: 'jamback-row', slot, steps };
   }
-  if (message.type === 'music-box-clear') {
+  if (message.type === 'jamback-clear') {
     const slot = thingSlot(message.slot);
-    if (slot) return { type: 'music-box-clear', slot };
+    if (slot) return { type: 'jamback-clear', slot };
   }
   if (message.type === 'tv-status') {
     const status = parseTvStatus(message.status);
@@ -318,7 +318,7 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'start':
     case 'preflight-done': {
       const fresh = createSession();
-      return { ...session, phase: 'playing', preflight: null, round: session.round + 1, firefly: fresh.firefly, cockpit: { ...fresh.cockpit, pilot: session.cockpit.pilot }, musicBox: fresh.musicBox };
+      return { ...session, phase: 'playing', preflight: null, round: session.round + 1, firefly: fresh.firefly, cockpit: { ...fresh.cockpit, pilot: session.cockpit.pilot }, jamback: fresh.jamback };
     }
     case 'preflight-set': return { ...session, phase: 'preflight', preflight: command.preflight };
     case 'preflight-ack': return session;
@@ -403,12 +403,12 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'firefly-rain': return session.firefly.rain === command.on ? session : { ...session, firefly: { ...session.firefly, rain: command.on } };
     case 'firefly-owl': return session.firefly.owl === command.on ? session : { ...session, firefly: { ...session.firefly, owl: command.on } };
     case 'firefly-only': return session.firefly.only === command.colour ? session : { ...session, firefly: { ...session.firefly, only: command.colour } };
-    case 'music-box-colour': return session.musicBox.colour === command.colour ? session : { ...session, musicBox: { ...session.musicBox, colour: command.colour } };
-    case 'music-box-part': return session.musicBox.part === command.part ? session : { ...session, musicBox: { ...session.musicBox, part: command.part } };
-    case 'music-box-slot': return { ...session, musicBox: setSlot(session.musicBox, command.slot, command.state) };
-    case 'music-box-thing': return { ...session, musicBox: bringThing(session.musicBox, command.sound) };
-    case 'music-box-row': return { ...session, musicBox: setRow(session.musicBox, command.slot, command.steps) };
-    case 'music-box-clear': return { ...session, musicBox: clearThing(session.musicBox, command.slot) };
+    case 'jamback-colour': return session.jamback.colour === command.colour ? session : { ...session, jamback: { ...session.jamback, colour: command.colour } };
+    case 'jamback-part': return session.jamback.part === command.part ? session : { ...session, jamback: { ...session.jamback, part: command.part } };
+    case 'jamback-slot': return { ...session, jamback: setSlot(session.jamback, command.slot, command.state) };
+    case 'jamback-thing': return { ...session, jamback: bringThing(session.jamback, command.sound) };
+    case 'jamback-row': return { ...session, jamback: setRow(session.jamback, command.slot, command.steps) };
+    case 'jamback-clear': return { ...session, jamback: clearThing(session.jamback, command.slot) };
     case 'rename': {
       if (session.names[command.slot] === command.name) return session;
       const names = session.names.with(command.slot, command.name);

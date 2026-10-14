@@ -1,4 +1,4 @@
-// Reads things lined up in front of the phone's camera as a row for Music Box: left to right, a gap for a rest.
+// Reads things lined up in front of the phone's camera as a row for Jamback: left to right, a gap for a rest.
 // Only the names of the kinds of sound and their order leave the phone; the picture is thrown away.
 import { MAX_ROW } from '#shared/protocol.ts';
 import type { ThingSound, ThingStep } from '#shared/protocol.ts';

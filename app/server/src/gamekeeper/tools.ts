@@ -67,7 +67,7 @@ export const TOOLS: ToolDef[] = [
     },
   },
   {
-    name: 'select_game', layer: 1, schema: oneOf('game', GAMES, 'platformer, firefly (Firefly Jar), cockpit (the spacecraft) or music-box (Music Box, a song the room plays together).'),
+    name: 'select_game', layer: 1, schema: oneOf('game', GAMES, 'platformer, firefly (Firefly Jar), cockpit (the spacecraft) or jamback (Jamback, a song the room plays together).'),
     description: 'Switch the TV to another game. It waits at that game\'s start screen.',
     run: async (input, context) => {
       const game = pick(GAMES, input.game);

@@ -1,7 +1,7 @@
 // The song, as notes: given what the band holds, the colour and the part, which hits fall in a bar. Pure and
 // deterministic, so a replay of the same bars always plays the same song; the engine only turns hits into sound.
-import type { BandSlot, MusicBoxDirection, SongColour, ThingSound, ThingStep } from '#shared/protocol.ts';
-import { rowIndex } from '#shared/music-box.ts';
+import type { BandSlot, JambackDirection, SongColour, ThingSound, ThingStep } from '#shared/protocol.ts';
+import { rowIndex } from '#shared/jamback.ts';
 
 export const STEPS = 16;
 
@@ -194,7 +194,7 @@ function thingHits(slot: 'thing-1' | 'thing-2', row: ThingStep[], style: Style, 
 }
 
 // `barInPart` counts bars since the part began, for the crash that opens a chorus and the build in a break.
-export function composeBar(box: Pick<MusicBoxDirection, 'colour' | 'part' | 'slots' | 'things'>, bar: number, barInPart: number, seed: number): Hit[] {
+export function composeBar(box: Pick<JambackDirection, 'colour' | 'part' | 'slots' | 'things'>, bar: number, barInPart: number, seed: number): Hit[] {
   const style = STYLES[box.colour];
   const on = (slot: BandSlot) => box.slots[slot] === 'on';
   const hits: Hit[] = [];

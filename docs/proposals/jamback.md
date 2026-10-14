@@ -1,6 +1,6 @@
-# Music Box: a music game where everything can be played
+# Jamback: a music game where everything can be played
 
-Status: **proposed**, for the user to review. Written by the model (Claude) on 2026-10-14 at the user's request: a new game around music that uses every device, where the phone camera's colour changes the song and a recognised object becomes a sound. The user named it Music Box. The rules and the mappings are the model's design. **Jam mode is built** (step 1 below, decision 83, [spec](../game-modes/music-box.md)); the rest is proposed. Open questions are at the end.
+Status: **proposed**, for the user to review. Written by the model (Claude) on 2026-10-14 at the user's request: a new game around music that uses every device, where the phone camera's colour changes the song and a recognised object becomes a sound. The user named it Music Box, then renamed it Jamback the same day. The rules and the mappings are the model's design. **Jam mode is built** (step 1 below, decision 83, [spec](../game-modes/jamback.md)); the rest is proposed. Open questions are at the end.
 
 ## Experience goal
 
@@ -92,7 +92,7 @@ Each device is used for what only it can do (non-negotiable 5). All are optional
 | Voice | The narrator counts in ("een, twee, drie, vier") and names what arrived ("Het kopje speelt mee!") |
 | Director | The conductor's levers: next part (verse, chorus, drop), clear a slot, change colour, end with a big finish |
 | Computer keyboard | Fallback for all of it: number keys for colour, letters as pads |
-| WiiM speaker | Not used during play: Spotify pauses while Music Box runs |
+| WiiM speaker | Not used during play: Spotify pauses while Jamback runs |
 
 ### Two modes
 
@@ -124,10 +124,10 @@ The storyteller and designer get levers and plan parameters, never code: choose 
 
 ## How it would be built
 
-The rules are a pure `world.ts` (slots, colour, mood, tempo, part, requests, the creature's patience) with replay tests; the audio engine only reads the world. A new TV game at `app/pages/tv/games/music-box/` with Vite like the cockpit. Steps, each usable on its own:
+The rules are a pure `world.ts` (slots, colour, mood, tempo, part, requests, the creature's patience) with replay tests; the audio engine only reads the world. A new TV game at `app/pages/tv/games/jamback/` with Vite like the cockpit. Steps, each usable on its own:
 
 1. The song and the six slots on the TV, colour from computer keys and the director, Jam mode. **Built.**
-2. The phone's colour and object screens send to Music Box; family sounds per object; a row of things as a sequencer. **Built** (decision 84).
+2. The phone's colour and object screens send to Jamback; family sounds per object; a row of things as a sequencer. **Built** (decision 84).
 3. Music keyboard, DualSense, Stream Deck and Pico mappings, through new capabilities in `app/shared/capabilities.ts` and roles in `app/shared/binding.ts`.
 4. Recording a thing's real sound, if the user approves it.
 5. Requests mode, the creature, plan parameters and storyteller levers.

@@ -5,9 +5,9 @@ import { DirectorLink } from '#shared/director-link.ts';
 import { PreflightShow } from '#shared/preflight-show.ts';
 import { LookLayer } from '#shared/look.ts';
 import { t } from '#shared/i18n.ts';
-import { bringThing, clearThing, freshMusicBox, sameRow, setRow, setSlot } from '#shared/music-box.ts';
+import { bringThing, clearThing, freshJamback, sameRow, setRow, setSlot } from '#shared/jamback.ts';
 import { THING_SLOTS } from '#shared/protocol.ts';
-import type { Command, MusicBoxDirection, Session } from '#shared/protocol.ts';
+import type { Command, JambackDirection, Session } from '#shared/protocol.ts';
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = get<HTMLCanvasElement>('game');
@@ -15,13 +15,13 @@ canvas.width = WIDTH;
 canvas.height = HEIGHT;
 const ctx = canvas.getContext('2d')!;
 const engine = new SongEngine();
-const director = new DirectorLink('music-box');
+const director = new DirectorLink('jamback');
 new PreflightShow(director);
 const look = new LookLayer();
 const motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full';
 
 // Without a session server (a static preview) the TV keeps the band itself.
-let local: MusicBoxDirection = freshMusicBox();
+let local: JambackDirection = freshJamback();
 let localPlaying = false;
 let round: number | undefined;
 let startRequested = false;
@@ -31,11 +31,11 @@ let lastTime = 0;
 let lastReport = 0;
 let framesSinceReport = 0;
 
-const box = (): MusicBoxDirection => director.mode === 'standalone' ? local : director.session?.musicBox ?? local;
+const box = (): JambackDirection => director.mode === 'standalone' ? local : director.session?.jamback ?? local;
 const playing = () => director.mode === 'standalone' ? localPlaying : director.session?.phase === 'playing';
 
 director.onSession = (session: Session) => {
-  const before = director.session?.musicBox;
+  const before = director.session?.jamback;
   if (session.phase !== 'playing') {
     startRequested = false;
     if (engine.running) engine.stop();
@@ -44,16 +44,16 @@ director.onSession = (session: Session) => {
   if (session.round !== round) {
     round = session.round;
     startRequested = false;
-    void engine.start(session.musicBox, session.round * 7919 + (Date.now() % 1000));
+    void engine.start(session.jamback, session.round * 7919 + (Date.now() % 1000));
     look.roundStarted(performance.now());
     return;
   }
-  changed(before, session.musicBox);
+  changed(before, session.jamback);
 };
 director.connect();
 
 // What the room changed: the engine hears it from the next bar, a new thing plays at once, and the storyteller is told.
-function changed(before: MusicBoxDirection | undefined, after: MusicBoxDirection) {
+function changed(before: JambackDirection | undefined, after: JambackDirection) {
   engine.update(after);
   if (!before) return;
   if (after.arrivals > before.arrivals) {
@@ -68,7 +68,7 @@ function changed(before: MusicBoxDirection | undefined, after: MusicBoxDirection
 
 function startFromTv() {
   if (director.mode === 'standalone') {
-    local = freshMusicBox();
+    local = freshJamback();
     localPlaying = true;
     void engine.start(local, Date.now() >>> 0);
     return;
@@ -82,12 +82,12 @@ function startFromTv() {
 function apply(command: Command) {
   if (director.mode !== 'standalone') { director.send(command); return; }
   const before = local;
-  if (command.type === 'music-box-colour') local = { ...local, colour: command.colour };
-  if (command.type === 'music-box-part') local = { ...local, part: command.part };
-  if (command.type === 'music-box-slot') local = setSlot(local, command.slot, command.state);
-  if (command.type === 'music-box-thing') local = bringThing(local, command.sound);
-  if (command.type === 'music-box-row') local = setRow(local, command.slot, command.steps);
-  if (command.type === 'music-box-clear') local = clearThing(local, command.slot);
+  if (command.type === 'jamback-colour') local = { ...local, colour: command.colour };
+  if (command.type === 'jamback-part') local = { ...local, part: command.part };
+  if (command.type === 'jamback-slot') local = setSlot(local, command.slot, command.state);
+  if (command.type === 'jamback-thing') local = bringThing(local, command.sound);
+  if (command.type === 'jamback-row') local = setRow(local, command.slot, command.steps);
+  if (command.type === 'jamback-clear') local = clearThing(local, command.slot);
   changed(before, local);
 }
 
@@ -110,7 +110,7 @@ function report(time: number) {
   const pixels = (n: number) => Math.round(n * devicePixelRatio);
   const band = box();
   director.send({ type: 'tv-status', status: {
-    game: 'music-box', state: playing() ? 'playing' : 'waiting', players: 0,
+    game: 'jamback', state: playing() ? 'playing' : 'waiting', players: 0,
     score: `${band.colour}, ${band.part}, ${Object.values(band.slots).filter(state => state === 'on').length} playing`,
     controllers: [], fps, viewport: `${pixels(screen.width)}×${pixels(screen.height)}`, sound: engine.muted ? 'muted' : 'on',
   } });
@@ -120,8 +120,8 @@ function updateOverlay() {
   const show = !playing();
   get('overlay').hidden = !show;
   if (!show) return;
-  get('overlay-title').textContent = director.mode === 'connecting' ? '…' : t('tv.title.music-box');
-  get('overlay-message').textContent = `${t('tv.musicBox.goal')}\n\n${t('tv.waiting.pressStart')}`;
+  get('overlay-title').textContent = director.mode === 'connecting' ? '…' : t('tv.title.jamback');
+  get('overlay-message').textContent = `${t('tv.jamback.goal')}\n\n${t('tv.waiting.pressStart')}`;
 }
 
 function frame(time: number) {

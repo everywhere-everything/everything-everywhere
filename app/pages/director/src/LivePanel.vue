@@ -4,7 +4,7 @@ import type { Connection } from '#shared/connection.ts';
 import { gameTitle } from '#shared/worlds.ts';
 import CockpitPanel from './CockpitPanel.vue';
 import FireflyPanel from './FireflyPanel.vue';
-import MusicBoxPanel from './MusicBoxPanel.vue';
+import JambackPanel from './JambackPanel.vue';
 
 // What is happening on the TV right now, and the levers for the game being played. The story is in the Gamekeeper panel.
 const { link, session, status, send } = inject<Connection>('connection')!;
@@ -25,7 +25,7 @@ const usual = computed(() => !look.value || (look.value.timeOfDay === 'usual' &&
       :playing="playing" :disabled="disabled" @send="send"
     />
     <FireflyPanel v-else-if="session.game === 'firefly'" :direction="session.firefly" :playing="playing" :disabled="disabled" @send="send" />
-    <MusicBoxPanel v-else-if="session.game === 'music-box'" :direction="session.musicBox" :playing="playing" :disabled="disabled" @send="send" />
+    <JambackPanel v-else-if="session.game === 'jamback'" :direction="session.jamback" :playing="playing" :disabled="disabled" @send="send" />
 
     <p class="art">
       <strong>On the TV:</strong>

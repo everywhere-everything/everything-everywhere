@@ -23,7 +23,7 @@ export type Icon =
   | { kind: 'rain'; on: boolean }
   | { kind: 'owl'; awake: boolean }
   | { kind: 'only'; colour: FireflyColour | null }
-  // A member of Music Box's band, in the song's colour while it plays; `thing` is what plays in a thing slot.
+  // A member of Jamback's band, in the song's colour while it plays; `thing` is what plays in a thing slot.
   // A row of more than one thing shows its first thing with a dot per step underneath.
   | { kind: 'band'; slot: BandSlot; state: SlotState; colour: SongColour; thing: ThingSound | null; steps: number }
   // The preflight's light: the world's colour at `level` 1 (soft) to 4 (full).
@@ -108,7 +108,7 @@ export function drawIcon(icon: Icon, size: number): Uint8Array {
         canvas.triangle([[0.58, 0.56], [0.58, 0.74], [0.68, 0.74]], PALETTE.red);
         canvas.circle(0.5, 0.46, 0.05, PALETTE.sky);
         canvas.triangle([[0.45, 0.72], [0.55, 0.72], [0.5, 0.88]], PALETTE.eye);
-      } else if (icon.next === 'music-box') {
+      } else if (icon.next === 'jamback') {
         // A box with its lid open and a note rising out of it.
         canvas.rect(0.22, 0.52, 0.78, 0.8, PALETTE.owl);
         canvas.triangle([[0.22, 0.52], [0.78, 0.52], [0.7, 0.3]], [120, 85, 55]);

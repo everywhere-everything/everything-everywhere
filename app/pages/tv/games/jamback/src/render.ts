@@ -1,8 +1,8 @@
-// The TV's picture of the song: a turning music-box drum in the middle, the six members of the band around it,
+// The TV's picture of the song: a turning jamback drum in the middle, the six members of the band around it,
 // lit while they play and flashing on their notes, all in the song's colour.
 import { BAND_SLOTS } from '#shared/protocol.ts';
-import type { BandSlot, MusicBoxDirection, SongColour, ThingSound, ThingStep } from '#shared/protocol.ts';
-import { rowIndex } from '#shared/music-box.ts';
+import type { BandSlot, JambackDirection, SongColour, ThingSound, ThingStep } from '#shared/protocol.ts';
+import { rowIndex } from '#shared/jamback.ts';
 import { t } from '#shared/i18n.ts';
 import { STEPS } from './composer.ts';
 import type { Played } from './engine.ts';
@@ -64,7 +64,7 @@ export function stepView(view: View, colour: SongColour, fresh: Played[], second
   };
 }
 
-export function render(ctx: CanvasRenderingContext2D, view: View, box: MusicBoxDirection, position: { bar: number; step: number } | undefined, state: 'waiting' | 'playing') {
+export function render(ctx: CanvasRenderingContext2D, view: View, box: JambackDirection, position: { bar: number; step: number } | undefined, state: 'waiting' | 'playing') {
   const sky = ctx.createLinearGradient(0, 0, 0, HEIGHT);
   sky.addColorStop(0, css(view.deep));
   sky.addColorStop(1, css(mix(view.deep, view.bright, 0.55 + view.beat * 0.15)));
@@ -82,15 +82,15 @@ export function render(ctx: CanvasRenderingContext2D, view: View, box: MusicBoxD
   }
 }
 
-function drawHeader(ctx: CanvasRenderingContext2D, view: View, box: MusicBoxDirection) {
+function drawHeader(ctx: CanvasRenderingContext2D, view: View, box: JambackDirection) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = css(view.light);
   ctx.font = `bold 44px ${FONT}`;
-  ctx.fillText(t(`tv.musicBox.colour.${box.colour}`), CENTRE.x, 52);
+  ctx.fillText(t(`tv.jamback.colour.${box.colour}`), CENTRE.x, 52);
   ctx.font = `bold 24px ${FONT}`;
   ctx.fillStyle = css(view.light, 0.75);
-  ctx.fillText(t(`tv.musicBox.part.${box.part}`), CENTRE.x, 92);
+  ctx.fillText(t(`tv.jamback.part.${box.part}`), CENTRE.x, 92);
 }
 
 // The music box's drum: pins around the rim, one for each sixteenth, and a comb that lights the pin passing it.
@@ -130,7 +130,7 @@ function drawDrum(ctx: CanvasRenderingContext2D, view: View, position: { bar: nu
   }
 }
 
-function drawPod(ctx: CanvasRenderingContext2D, view: View, box: MusicBoxDirection, slot: BandSlot, position: { bar: number; step: number } | undefined) {
+function drawPod(ctx: CanvasRenderingContext2D, view: View, box: JambackDirection, slot: BandSlot, position: { bar: number; step: number } | undefined) {
   const { x, y } = podPlace(slot);
   const isThing = slot === 'thing-1' || slot === 'thing-2';
   const row = isThing ? box.things[slot] : null;
@@ -165,7 +165,7 @@ function drawPod(ctx: CanvasRenderingContext2D, view: View, box: MusicBoxDirecti
   ctx.textBaseline = 'middle';
   ctx.font = `bold 22px ${FONT}`;
   ctx.fillStyle = css(view.light, on ? 1 : 0.5);
-  ctx.fillText(t(`tv.musicBox.slot.${isThing ? 'thing' : slot}`), x, y + 92);
+  ctx.fillText(t(`tv.jamback.slot.${isThing ? 'thing' : slot}`), x, y + 92);
   if (row && row.length > 1) drawRow(ctx, view, row, playing, x, y, on);
 }
 

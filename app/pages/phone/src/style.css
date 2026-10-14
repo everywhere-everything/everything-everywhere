@@ -93,7 +93,7 @@ meter { width: 100%; height: 28px; }
 .chips li.seen { background: var(--green); font-weight: bold; }
 
 .big.active { background: var(--green); }
-.music-box { display: flex; flex-direction: column; align-items: stretch; gap: 14px; text-align: center; }
+.jamback { display: flex; flex-direction: column; align-items: stretch; gap: 14px; text-align: center; }
 .chips.row { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; }
 .chips.row li { flex: none; }
 .chips.row li.rest { border-style: dashed; background: transparent; }

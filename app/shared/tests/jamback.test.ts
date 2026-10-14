@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bringThing, clearThing, freshMusicBox, rowIndex, setRow, thingRow } from '../music-box.ts';
+import { bringThing, clearThing, freshJamback, rowIndex, setRow, thingRow } from '../jamback.ts';
 
 test('a round starts with only the beat playing', () => {
-  const box = freshMusicBox();
+  const box = freshJamback();
 
   assert.equal(box.slots.beat, 'on');
   assert.equal(box.slots.bass, 'off');
@@ -11,7 +11,7 @@ test('a round starts with only the beat playing', () => {
 });
 
 test('things fill the empty slots first, then the oldest leaves for the newest', () => {
-  const box = freshMusicBox();
+  const box = freshJamback();
 
   const one = bringThing(box, 'ring');
   const two = bringThing(one, 'thump');
@@ -24,7 +24,7 @@ test('things fill the empty slots first, then the oldest leaves for the newest',
 });
 
 test('a thing that arrives switches its slot on', () => {
-  const box = freshMusicBox();
+  const box = freshJamback();
   const silenced = { ...box, slots: { ...box.slots, 'thing-1': 'off' as const } };
 
   const after = bringThing(silenced, 'bounce');
@@ -33,7 +33,7 @@ test('a thing that arrives switches its slot on', () => {
 });
 
 test('a thing let go leaves its slot empty', () => {
-  const box = bringThing(freshMusicBox(), 'ring');
+  const box = bringThing(freshJamback(), 'ring');
 
   const after = clearThing(box, 'thing-1');
 
@@ -41,7 +41,7 @@ test('a thing let go leaves its slot empty', () => {
 });
 
 test('a row replaces what its slot held, and the same row again changes nothing', () => {
-  const box = freshMusicBox();
+  const box = freshJamback();
 
   const first = setRow(box, 'thing-2', ['ring', 'ring', 'bounce']);
   const again = setRow(first, 'thing-2', ['ring', 'ring', 'bounce']);

@@ -42,8 +42,8 @@ export const MODULES: Record<Game, Module> = {
     ],
     levers: ['break', 'fix', 'swap'],
   },
-  'music-box': {
-    game: 'music-box', title: 'Music Box', summary: 'Make a song together: switch the band on one by one and change its colour, and the song changes with it.',
+  'jamback': {
+    game: 'jamback', title: 'Jamback', summary: 'Make a song together: switch the band on one by one and change its colour, and the song changes with it.',
     roles: [
       { id: 'colour-giver', name: 'Colour giver', needs: [
         { capability: 'pick-colour', required: 'required', why: 'change the song' },
@@ -133,8 +133,8 @@ export const BUILT_IN_PLANS: GamePlan[] = [
     checklist: ['Two seats in front of the TV'],
   },
   {
-    id: 'music-box-jam', title: 'Music Box', game: 'music-box', by: 'built-in', summary: MODULES['music-box'].summary,
-    parameters: defaults('music-box'), levers: [...MODULES['music-box'].levers], story: { premise: '', artBrief: '' },
+    id: 'jamback-jam', title: 'Jamback', game: 'jamback', by: 'built-in', summary: MODULES['jamback'].summary,
+    parameters: defaults('jamback'), levers: [...MODULES['jamback'].levers], story: { premise: '', artBrief: '' },
     checklist: ['The TV\'s sound turned up', 'A keyboard, the Stream Deck or the director to switch the band on'],
   },
 ];

@@ -36,15 +36,15 @@ export const MOVES: Record<Game, readonly string[]> = {
   platformer: ['none'],
   firefly: ['none', 'release', 'rain-on', 'rain-off', 'owl-on', 'owl-off', 'any-colour', ...FIREFLY_COLOURS.map(colour => `only-${colour}`)],
   cockpit: ['none', 'break', 'fix', 'swap'],
-  'music-box': ['none', ...SONG_COLOURS, ...SONG_PARTS],
+  'jamback': ['none', ...SONG_COLOURS, ...SONG_PARTS],
 };
 export function moveCommand(game: Game, move: string): Command | undefined {
   if (!MOVES[game].includes(move) || move === 'none') return undefined;
   if (game === 'cockpit') return { type: move === 'break' ? 'cockpit-break' : move === 'fix' ? 'cockpit-fix' : 'cockpit-swap' };
-  if (game === 'music-box') {
+  if (game === 'jamback') {
     const colour = SONG_COLOURS.find(item => item === move);
     const part = SONG_PARTS.find(item => item === move);
-    return colour ? { type: 'music-box-colour', colour } : part ? { type: 'music-box-part', part } : undefined;
+    return colour ? { type: 'jamback-colour', colour } : part ? { type: 'jamback-part', part } : undefined;
   }
   if (move === 'release') return { type: 'firefly-release' };
   if (move === 'rain-on' || move === 'rain-off') return { type: 'firefly-rain', on: move === 'rain-on' };
@@ -257,7 +257,7 @@ Write the updated summary and the next chapter.`;
     try {
       const levers = current.game === 'firefly' ? `Levers now: rain ${current.firefly.rain ? 'on' : 'off'}, owl ${current.firefly.owl ? 'awake' : 'asleep'}, colour challenge ${current.firefly.only ?? 'none'}.`
         : current.game === 'cockpit' ? `The ${current.cockpit.pilot} seat is flying.`
-        : current.game === 'music-box' ? `The song is ${current.musicBox.colour}, in its ${current.musicBox.part}.` : '';
+        : current.game === 'jamback' ? `The song is ${current.jamback.colour}, in its ${current.jamback.part}.` : '';
       const prompt = `Chapter ${chapter.number}: "${chapter.title}" in ${chapter.game}. Goal: ${chapter.goal}
 Your plan for this round: ${chapter.beats.join(' / ')}
 The round has run for ${Math.round((now() - roundStartedAt) / 1000)} seconds. ${levers}

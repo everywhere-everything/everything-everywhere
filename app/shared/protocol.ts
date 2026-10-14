@@ -12,12 +12,12 @@ import type { PaperKind, PaperStatus } from './paper.ts';
 export const MAX_PLAYERS = 4;
 export const MAX_NAME_LENGTH = 16;
 
-export const GAMES = ['platformer', 'firefly', 'cockpit', 'music-box'] as const;
+export const GAMES = ['platformer', 'firefly', 'cockpit', 'jamback'] as const;
 export type Game = typeof GAMES[number];
 // Where the TV opens each game.
 export const TV_PATH = '/tv';
-export const GAME_PATHS: Record<Game, string> = { platformer: '/tv/games/platformer/', firefly: '/tv/games/firefly/', cockpit: '/tv/games/cockpit/', 'music-box': '/tv/games/music-box/' };
-export const GAME_TITLES: Record<Game, string> = { platformer: 'Platformer', firefly: 'Firefly Jar', cockpit: 'Cockpit', 'music-box': 'Music Box' };
+export const GAME_PATHS: Record<Game, string> = { platformer: '/tv/games/platformer/', firefly: '/tv/games/firefly/', cockpit: '/tv/games/cockpit/', 'jamback': '/tv/games/jamback/' };
+export const GAME_TITLES: Record<Game, string> = { platformer: 'Platformer', firefly: 'Firefly Jar', cockpit: 'Cockpit', 'jamback': 'Jamback' };
 
 export const FIREFLY_COLOURS = ['gold', 'blue', 'pink', 'green'] as const;
 export type FireflyColour = typeof FIREFLY_COLOURS[number];
@@ -73,7 +73,7 @@ export type CockpitView = {
 };
 export const MAX_MALFUNCTION = 3;
 
-// Music Box: a looping song the room plays together. The colour sets the song's mood, the part where it is in the
+// Jamback: a looping song the room plays together. The colour sets the song's mood, the part where it is in the
 // song, and each slot is one member of the band. A thing from the room plays in one of the two thing slots, sounding
 // as its kind of thing does. Every change is heard from the next bar.
 export const SONG_COLOURS = ['red', 'yellow', 'green', 'blue'] as const;
@@ -92,7 +92,7 @@ export type SlotState = 'on' | 'off';
 export type ThingStep = ThingSound | 'rest';
 export const MAX_ROW = 8;
 // `arrivals` grows each time a thing or row joins, so the TV can play it straight away even when it is the same as before.
-export type MusicBoxDirection = {
+export type JambackDirection = {
   colour: SongColour; part: SongPart; slots: Record<BandSlot, SlotState>; things: Record<ThingSlot, ThingStep[] | null>; arrivals: number;
 };
 
@@ -118,14 +118,14 @@ export type Look = {
 export const USUAL_LOOK: Look = { timeOfDay: 'usual', weather: 'clear', light: 'neutral', title: null };
 // Firefly Jar's rain is a game lever, so its look never adds drizzle.
 export const LOOK_WEATHERS: Record<Game, readonly Look['weather'][]> = {
-  platformer: WEATHERS, firefly: ['clear', 'mist', 'snow', 'stars'], cockpit: WEATHERS, 'music-box': WEATHERS,
+  platformer: WEATHERS, firefly: ['clear', 'mist', 'snow', 'stars'], cockpit: WEATHERS, 'jamback': WEATHERS,
 };
 
 // `preflight` is the show that runs through every device before each round (app/shared/preflight.ts).
 export type Phase = 'waiting' | 'preflight' | 'playing';
 // `round` grows on every start, so the TV can tell a fresh start from a repeated state message.
 export type Session = { game: Game; phase: Phase; round: number; names: string[]; firefly: FireflyDirection; cockpit: CockpitDirection;
-  musicBox: MusicBoxDirection;
+  jamback: JambackDirection;
   voice: VoiceSetting; music: MusicSetting; look: Look; plan: ActivePlan | null;
   // The language of the phones and the TV, and of the narrator's fixed sentences.
   language: Language;
@@ -165,14 +165,14 @@ export type Command =
   | { type: 'cockpit-horn' }
   | { type: 'cockpit-steer'; x: number; y: number }
   | { type: 'cockpit-view'; view: CockpitView }
-  // Music Box: change the song's colour or part, switch a member of the band on or off, bring in a thing or let one go.
-  | { type: 'music-box-colour'; colour: SongColour }
-  | { type: 'music-box-part'; part: SongPart }
-  | { type: 'music-box-slot'; slot: BandSlot; state: SlotState }
-  | { type: 'music-box-thing'; sound: ThingSound }
+  // Jamback: change the song's colour or part, switch a member of the band on or off, bring in a thing or let one go.
+  | { type: 'jamback-colour'; colour: SongColour }
+  | { type: 'jamback-part'; part: SongPart }
+  | { type: 'jamback-slot'; slot: BandSlot; state: SlotState }
+  | { type: 'jamback-thing'; sound: ThingSound }
   // A row of things lined up in front of a phone's camera, or set on the director, for one thing slot.
-  | { type: 'music-box-row'; slot: ThingSlot; steps: ThingStep[] }
-  | { type: 'music-box-clear'; slot: ThingSlot }
+  | { type: 'jamback-row'; slot: ThingSlot; steps: ThingStep[] }
+  | { type: 'jamback-clear'; slot: ThingSlot }
   | { type: 'voice-narrator'; narrator: 'on' | 'off' }
   | { type: 'voice-engine'; engine: VoiceEngine }
   | { type: 'set-language'; language: Language }
@@ -305,7 +305,7 @@ export const GAME_EVENTS: Record<Game, readonly string[]> = {
   platformer: ['diamond', 'fall', 'won'],
   firefly: ['catch', 'wrong-colour', 'hoot', 'won'],
   cockpit: ['fault', 'fixed', 'crash', 'ring', 'missed', 'won'],
-  'music-box': ['colour', 'thing'],
+  'jamback': ['colour', 'thing'],
 };
 export type StoryMode = 'on' | 'paused' | 'off';
 // The music the art director asks for: carry on, stop, or these songs (looked up on Spotify by the Pi).

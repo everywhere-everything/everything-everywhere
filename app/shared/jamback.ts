@@ -1,10 +1,10 @@
-// What the director, the storyteller, the phones and the TV's own keys can change in Music Box. The TV hears each
+// What the director, the storyteller, the phones and the TV's own keys can change in Jamback. The TV hears each
 // change from the next bar; this only keeps the state everyone agrees on.
 import { BAND_SLOTS, MAX_ROW, SONG_COLOURS, SONG_PARTS, THING_SLOTS, THING_SOUNDS } from './protocol.ts';
-import type { BandSlot, MusicBoxDirection, SongColour, ThingSlot, ThingSound, ThingStep } from './protocol.ts';
+import type { BandSlot, JambackDirection, SongColour, ThingSlot, ThingSound, ThingStep } from './protocol.ts';
 
 // A round starts with only the beat, so the room never starts in silence and every member joins audibly.
-export function freshMusicBox(): MusicBoxDirection {
+export function freshJamback(): JambackDirection {
   return {
     colour: 'yellow', part: 'verse',
     slots: { beat: 'on', bass: 'off', chords: 'off', tune: 'off', 'thing-1': 'on', 'thing-2': 'on' },
@@ -15,7 +15,7 @@ export function freshMusicBox(): MusicBoxDirection {
 
 // A single thing is a row of one. It takes the first empty thing slot; with both full, the oldest leaves and the
 // newest joins at the end.
-export function bringThing(box: MusicBoxDirection, sound: ThingSound): MusicBoxDirection {
+export function bringThing(box: JambackDirection, sound: ThingSound): JambackDirection {
   const [first, second] = THING_SLOTS;
   const target = box.things[first] === null ? first : second;
   const things = box.things[first] !== null && box.things[second] !== null
@@ -25,7 +25,7 @@ export function bringThing(box: MusicBoxDirection, sound: ThingSound): MusicBoxD
 }
 
 // A row replaces what its slot held. The same row again changes nothing, so a phone may keep sending what it sees.
-export function setRow(box: MusicBoxDirection, slot: ThingSlot, steps: ThingStep[]): MusicBoxDirection {
+export function setRow(box: JambackDirection, slot: ThingSlot, steps: ThingStep[]): JambackDirection {
   if (sameRow(box.things[slot], steps)) return box;
   return { ...box, things: { ...box.things, [slot]: steps }, slots: { ...box.slots, [slot]: 'on' }, arrivals: box.arrivals + 1 };
 }
@@ -33,11 +33,11 @@ export function setRow(box: MusicBoxDirection, slot: ThingSlot, steps: ThingStep
 export const sameRow = (a: ThingStep[] | null, b: ThingStep[] | null) =>
   a === b || (a !== null && b !== null && a.length === b.length && a.every((step, i) => step === b[i]));
 
-export function clearThing(box: MusicBoxDirection, slot: ThingSlot): MusicBoxDirection {
+export function clearThing(box: JambackDirection, slot: ThingSlot): JambackDirection {
   return box.things[slot] === null ? box : { ...box, things: { ...box.things, [slot]: null } };
 }
 
-export function setSlot(box: MusicBoxDirection, slot: BandSlot, state: 'on' | 'off'): MusicBoxDirection {
+export function setSlot(box: JambackDirection, slot: BandSlot, state: 'on' | 'off'): JambackDirection {
   return box.slots[slot] === state ? box : { ...box, slots: { ...box.slots, [slot]: state } };
 }
 
