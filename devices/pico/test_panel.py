@@ -1,6 +1,6 @@
 import unittest
 
-from panel import COLOURS, OFF, Debouncer, latest_preflight, latest_view, lights_for, preflight_lights, repair_message
+from panel import COLOURS, OFF, Debouncer, lab_lights, latest_lab, latest_preflight, latest_view, lights_for, preflight_lights, repair_message
 
 
 def press(debouncer, readings):
@@ -110,3 +110,45 @@ class PreflightTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def lab_session(pattern='solid', buzz=0, experiment='pico-panel'):
+    return {'type': 'session', 'session': {'lab': {'experiment': experiment, 'pico': {'colour': '#ff0000', 'pattern': pattern, 'buzz': buzz}}}}
+
+
+class LabTest(unittest.TestCase):
+    def test_the_lab_sets_the_strip_while_it_tries_the_panel(self):
+        lab = latest_lab([lab_session()], None)
+
+        lights = lab_lights(lab, 4, 0)
+
+        self.assertEqual(lights, [(255, 0, 0)] * 4)
+
+    def test_the_panel_leaves_the_lab_when_another_experiment_opens(self):
+        lab = latest_lab([lab_session()], None)
+
+        after = latest_lab([lab_session(experiment='controllers')], lab)
+
+        self.assertIsNone(after)
+
+    def test_a_chase_lights_one_pixel_at_a_time(self):
+        lab = latest_lab([lab_session(pattern='chase')], None)
+
+        lights = lab_lights(lab, 4, 160)
+
+        self.assertEqual(lights[2], (255, 0, 0))
+        self.assertEqual(sum(1 for light in lights if light == (255, 0, 0)), 1)
+
+    def test_a_press_still_flashes_its_colour_in_the_lab(self):
+        lab = latest_lab([lab_session(pattern='off')], None)
+
+        lights = lab_lights(lab, 2, 100, flash=('green', 150))
+
+        self.assertEqual(lights, [tuple(int(c * 0.6) for c in COLOURS['green'])] * 2)
+
+    def test_other_messages_keep_the_lab_as_it_was(self):
+        lab = latest_lab([lab_session(buzz=2)], None)
+
+        after = latest_lab([{'type': 'cockpit-view', 'view': {}}], lab)
+
+        self.assertEqual(after['buzz'], 2)

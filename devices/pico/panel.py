@@ -121,3 +121,34 @@ def preflight_lights(preflight, count, elapsed_ms):
     if preflight['reached']:
         return [scale(accent, 0.1)] * count
     return [OFF] * count
+
+
+def latest_lab(messages, lab):
+    """The lab's settings for the panel, from a batch of server messages: the strip's colour and pattern and how many
+    buzzes were asked for. None when the lab is not trying the panel."""
+    for message in messages:
+        if message.get('type') != 'session':
+            continue
+        running = message.get('session', {}).get('lab')
+        if not running or running.get('experiment') != 'pico-panel':
+            lab = None
+            continue
+        pico = running.get('pico', {})
+        lab = {'colour': hex_colour(pico.get('colour')), 'pattern': pico.get('pattern', 'off'), 'buzz': pico.get('buzz', 0)}
+    return lab
+
+
+def lab_lights(lab, count, now_ms, flash=None):
+    """The strip as the lab sets it. A press still flashes its colour, so the panel shows it was heard."""
+    if flash and now_ms < flash[1]:
+        return [scale(COLOURS[flash[0]], 0.6)] * count
+    colour = lab['colour']
+    pattern = lab['pattern']
+    if pattern == 'solid':
+        return [colour] * count
+    if pattern == 'blink':
+        return [colour if (now_ms // 300) % 2 == 0 else OFF] * count
+    if pattern == 'chase':
+        head = (now_ms // 80) % count
+        return [colour if i == head else scale(colour, 0.05) for i in range(count)]
+    return [OFF] * count

@@ -7,7 +7,7 @@ import network
 
 import config
 import wifi_secrets
-from panel import Debouncer, HELLO, PREFLIGHT_ACK, latest_preflight, latest_view, lights_for, preflight_lights, repair_message
+from panel import Debouncer, HELLO, PREFLIGHT_ACK, lab_lights, latest_lab, latest_preflight, latest_view, lights_for, preflight_lights, repair_message
 from ws import Client, Closed
 
 led = machine.Pin('LED', machine.Pin.OUT)
@@ -55,6 +55,7 @@ def run():
     led.on()
     view = None
     preflight = None
+    lab = None
     preflight_since = 0
     flash = None
     buzz_until = 0
@@ -66,6 +67,11 @@ def run():
         view = latest_view(messages, view)
         was = preflight['part'] if preflight else None
         preflight = latest_preflight(messages, preflight)
+        lab_before = lab
+        lab = latest_lab(messages, lab)
+        # The lab asks for a buzz by counting up; joining the lab part-way through does not buzz.
+        if lab and lab_before and lab['buzz'] > lab_before['buzz']:
+            buzz_until = now + 400
         # The room wakes up: a buzz, the lights fill, and the panel tells the server it answered.
         if preflight and preflight['reached'] and preflight['part'] == 'together' and was != 'together':
             preflight_since = now
@@ -82,6 +88,8 @@ def run():
                 flash = (colour, now + 150)
         if preflight:
             show(preflight_lights(preflight, config.NEOPIXEL_COUNT, time.ticks_diff(now, preflight_since)))
+        elif lab:
+            show(lab_lights(lab, config.NEOPIXEL_COUNT, now, flash))
         else:
             show(lights_for(view, config.NEOPIXEL_COUNT, now, flash))
         # Saying hello again now and then keeps the connection busy, so a dead link is noticed.
