@@ -12,7 +12,7 @@ The audience is a family in their living room: children of mixed ages, a parent 
 - The user decides rules. An agent proposes, explains the trade-off, and records the answer in `docs/decisions.md`. Larger features go in `docs/proposals/` first.
 - Say when an idea is the model's own, and list what it resembles (Keep Talking and Nobody Explodes, Spaceteam, a playground game). Record it in [credits](../../../docs/credits.md). Mechanics and genres are common ground; names, levels, art and text of other games are not ([ethics](../../../docs/ethics.md)).
 - A play-test report from the user outranks theory. Ask what the children did, said and laughed at before changing numbers.
-- When a request conflicts with a written principle, say so once and follow the user. Example: [ethics](../../../docs/ethics.md) says "no losing, no timers that punish", while the cockpit now has a two-minute flight and asteroid crashes because the user chose them after a play test (decisions 70 and 75). Keep consequences mild and quick to recover from (a crash keeps the rings, a new flight is one press away) rather than reverting the user's choice.
+- When a request conflicts with a written principle, say so once, follow the user, and offer to update the principle so the docs agree. Example: [ethics](../../../docs/ethics.md) once said "no losing, no timers that punish"; after the user chose a timed cockpit flight and asteroid crashes (decisions 70 and 75), it was changed to allow time limits and early endings with mild consequences (decision 78).
 
 ## What makes a Machine Room game work
 

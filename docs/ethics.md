@@ -28,7 +28,8 @@ AI models (Codex, Claude) write much of this project's code and design text, and
 
 ## Playing
 
-- Co-operative by default, with no timers that punish, no losing, no ads, no purchases, no streaks and nothing that nags to keep playing.
+- Co-operative by default: players win or lose together, never against each other. No ads, no purchases, no streaks and nothing that nags to keep playing.
+- A round may have a time limit or end early, as the cockpit's two-minute flight and asteroid crash do (decisions 70 and 75). The consequence stays mild: players keep what they gathered, nobody is out of the game, nobody is blamed, and the next round is one press away.
 - A parent can stop, pause or end any game at any time, from the TV, the director or the Stream Deck.
 - Motion games need space: remind players to hold controllers firmly and keep clear of each other and the TV.
 - Avoid rapid full-screen flashing. Light bar flashes and screen effects stay short and gentle.
