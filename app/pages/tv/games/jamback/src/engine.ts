@@ -18,6 +18,15 @@ const LEVEL = 0.7;
 
 const hz = (note: number) => 440 * 2 ** ((note - 69) / 12);
 
+// The Pi renders the song on one core, and at the usual 48 kHz it falls behind and the TV goes quiet. A third
+// fewer samples still keeps everything up to 16 kHz, above what the TV's speakers give back.
+export const SAMPLE_RATE = 32000;
+
+// The song's own audio clock, made before anything else asks Tone.js for one.
+export function useSongContext(): void {
+  Tone.setContext(new Tone.Context({ context: new AudioContext({ sampleRate: SAMPLE_RATE }) }), true);
+}
+
 // The mix for each colour: how hard the kick pumps the rest, how much echo and room, and how dirty the bass is.
 const MIX: Record<SongColour, { duck: number; reverb: number; delay: number; drive: number; kick: number }> = {
   red: { duck: 0.3, reverb: 0.18, delay: 0.22, drive: 0.35, kick: 31 },
@@ -268,7 +277,7 @@ function buildGraph() {
   const glue = new Tone.Compressor({ threshold: -16, ratio: 3, attack: 0.01, release: 0.18 }).connect(limiter);
   const tone = new Tone.Filter({ type: 'lowpass', frequency: 18000, rolloff: -24, Q: 0.7 }).connect(glue);
   const master = new Tone.Gain(0).connect(tone);
-  const reverb = new Tone.Reverb({ decay: 3.2, preDelay: 0.02, wet: 1 }).connect(master);
+  const reverb = new Tone.Reverb({ decay: 1.8, preDelay: 0.02, wet: 1 }).connect(master);
   const delay = new Tone.FeedbackDelay({ delayTime: 0.3, feedback: 0.38, wet: 1 }).connect(master);
   delay.connect(reverb);
   const reverbSend = new Tone.Gain(0.2).connect(reverb);
@@ -313,7 +322,6 @@ function buildGraph() {
 
   // The chords: supersaw stabs, plucked stabs, a marimba and soft electric keys.
   const chordBus = sendBoth(new Tone.Gain(1).connect(duck), 0.6, 0.2);
-  const chorus = new Tone.Chorus({ frequency: 0.6, delayTime: 3.5, depth: 0.6, wet: 0.5 }).start().connect(chordBus);
   const marimba = (volume: number) => new Tone.PolySynth(Tone.FMSynth, {
     harmonicity: 4, modulationIndex: 2.2, oscillator: { type: 'sine' }, modulation: { type: 'sine' },
     envelope: { attack: 0.001, decay: 0.55, sustain: 0, release: 0.4 }, modulationEnvelope: { attack: 0.001, decay: 0.12, sustain: 0, release: 0.1 }, volume,
@@ -327,11 +335,11 @@ function buildGraph() {
       envelope: { attack: 0.003, decay: 2.6, sustain: 0.25, release: 1.4 }, modulationEnvelope: { attack: 0.002, decay: 0.7, sustain: 0.1, release: 0.6 }, volume: -10,
     }),
   };
-  const chordTone = new Tone.Filter({ type: 'lowpass', frequency: 2600, rolloff: -12 }).connect(chorus);
+  const chordTone = new Tone.Filter({ type: 'lowpass', frequency: 2600, rolloff: -12 }).connect(chordBus);
   chords.red.connect(chordTone);
   chords.yellow.connect(chordTone);
   chords.green.connect(chordBus);
-  chords.blue.connect(chorus);
+  chords.blue.connect(chordBus);
 
   // The tune: a square arpeggio, a bright pluck, the marimba again, and a soft bell.
   const tuneBus = sendBoth(new Tone.Gain(1).connect(duck), 0.5, 0.7);

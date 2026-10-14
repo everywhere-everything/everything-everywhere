@@ -38,3 +38,9 @@ Not yet: the music keyboard, the DualSense, the Pico panel, real sounds of thing
 ## Code
 
 `app/pages/tv/games/jamback/`: `composer.ts` (the notes of each bar, pure and seeded), `engine.ts` (Tone.js instruments, effects and the bar clock), `render.ts` (the drum and the band), `controls.ts` (keys), `main.ts`. The phone's row reading: `app/pages/phone/src/row.ts` and `RowScan.vue`; its screen `JambackScreen.vue`. Shared state and its rules: `app/shared/jamback.ts`; commands in `app/shared/protocol.ts`.
+
+## On the Pi
+
+Chromium renders the song on one audio thread, and the Pi 5 does that about ten times slower than a recent Mac. First tried on the Pi on 2026-10-14, the song was silent: at 48 kHz, with a 3.2 s convolution reverb and a chorus on the chords, the audio clock ran at 0.81 of real time with only the beat and 0.64 with the whole band, so the device starved (Chromium logged "The AudioContext encountered an error from the audio device or the WebAudio renderer"). The song now runs in its own 32 kHz context with a 1.8 s reverb and no chorus; in headless Chromium on the Pi, beside the kiosk, the clock kept real time (1.02) with the whole band. Not yet heard by the family on the TV.
+
+What costs most, measured offline on the Mac at 48 kHz: the shared effects while nothing plays (about 9% of a core, half of it the reverb, which keeps processing even when silent), then the chords (6 to 11% depending on the colour, green's marimba the most). Instruments that are not playing cost almost nothing. A new instrument or effect should be checked on the Pi: watch `AudioContext.currentTime` against the wall clock through the kiosk's debugging port ([runbook](../pi-setup.md)); below 1.0 the TV goes quiet.

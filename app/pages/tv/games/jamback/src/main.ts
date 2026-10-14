@@ -1,4 +1,4 @@
-import { SongEngine } from './engine.ts';
+import { SongEngine, useSongContext } from './engine.ts';
 import { createView, render, stepView, HEIGHT, WIDTH } from './render.ts';
 import { keyCommand } from './controls.ts';
 import { DirectorLink } from '#shared/director-link.ts';
@@ -14,6 +14,7 @@ const canvas = get<HTMLCanvasElement>('game');
 canvas.width = WIDTH;
 canvas.height = HEIGHT;
 const ctx = canvas.getContext('2d')!;
+useSongContext();
 const engine = new SongEngine();
 const director = new DirectorLink('jamback');
 new PreflightShow(director);
