@@ -48,9 +48,10 @@ def join_wifi():
 
 
 def run():
-    client = Client(config.SERVER_HOST, config.SERVER_PORT)
+    host = getattr(wifi_secrets, 'SERVER_HOST', config.SERVER_HOST)
+    client = Client(host, config.SERVER_PORT)
     client.send(HELLO)
-    print('Connected to', config.SERVER_HOST)
+    print('Connected to', host)
     led.on()
     view = None
     preflight = None

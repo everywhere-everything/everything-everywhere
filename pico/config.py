@@ -1,6 +1,7 @@
 # Where the Pi is and how the panel is wired. Change these to match the box you build.
 
-SERVER_HOST = '192.168.1.50'
+# The Pi's name or address. A home's own address belongs in wifi_secrets.py as SERVER_HOST, which wins over this.
+SERVER_HOST = 'machine-room.local'
 SERVER_PORT = 8080
 
 # One push button per engine part: GPIO pin -> button -> GND. The Pico's internal pull-ups are used,

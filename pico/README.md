@@ -18,7 +18,7 @@ Keep the NeoPixels at the brightness in `panel.py` (at most about half): a full-
 
 1. Hold BOOTSEL while plugging the Pico WH into the Mac. Copy the MicroPython firmware for the **Pico W** (`RPI_PICO_W-*.uf2` from micropython.org) onto the `RPI-RP2` drive.
 2. Copy `pico/wifi_secrets.example.py` to `pico/wifi_secrets.py` and fill in the home Wi-Fi. It is ignored by git.
-3. Check `SERVER_HOST` in `config.py` (the Pi's address).
+3. The panel looks for the Pi as `machine-room.local`. Whether MicroPython finds `.local` names has not been tried; if the panel does not connect, add `SERVER_HOST = '<the Pi's address>'` to `wifi_secrets.py` (the director's Phones panel shows the address).
 4. Copy the files onto the Pico, for example with `mpremote` (`pip install mpremote`):
 
    ```sh
