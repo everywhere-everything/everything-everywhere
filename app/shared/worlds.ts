@@ -7,7 +7,8 @@ import type { Game } from './protocol.ts';
 import { MOTIFS, type Motif } from './motif.ts';
 import { GAME_TITLES, type Language } from './i18n.ts';
 
-export const TYPES = ['rounded', 'storybook', 'sturdy', 'typewriter'] as const;
+// Worlds never use a serif font; a stored world with a type no longer listed takes the default.
+export const TYPES = ['rounded', 'sturdy', 'typewriter'] as const;
 export type Type = typeof TYPES[number];
 export const SHAPES = ['wobbly', 'round', 'square'] as const;
 export type Shape = typeof SHAPES[number];
@@ -15,9 +16,8 @@ export type Shape = typeof SHAPES[number];
 // Font stacks start with what the Pi has (the URW base fonts), then what laptops and phones have.
 export const FONT_STACKS: Record<Type, string> = {
   rounded: '"URW Gothic", "Century Gothic", "Avenir Next", system-ui, sans-serif',
-  storybook: '"URW Bookman", "Bookman Old Style", "Iowan Old Style", Georgia, serif',
   sturdy: '"Nimbus Sans", "Helvetica Neue", Arial, system-ui, sans-serif',
-  typewriter: '"Nimbus Mono PS", "Courier Prime", "Courier New", monospace',
+  typewriter: '"DejaVu Sans Mono", Menlo, Consolas, "Liberation Mono", monospace',
 };
 // Corners for panels, buttons and fields.
 export const RADII: Record<Shape, { panel: string; button: string; field: string }> = {

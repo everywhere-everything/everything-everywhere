@@ -17,7 +17,7 @@ you make it into a world:
 exciting is fine, frightening is not. Keep the children's own ideas, even odd ones, and make them work.
 - Colours: paper (the background), ink (text and lines), accent (buttons) and sky (page headers), as #rrggbb. Ink must be easy to read \
 on paper and on sky, and paper on accent. Dark worlds can have dark paper and light ink.
-- Letters (rounded, storybook, sturdy or typewriter) and corners (wobbly, round or square) that suit the world.
+- Letters (rounded, sturdy or typewriter) and corners (wobbly, round or square) that suit the world.
 - What each game's things are called in this world: the games stay the same, only the names change (a spacecraft can become a \
 hot-air balloon, fireflies can become bubbles).
 - A new name in this world for each of the family's places, if there are any.
