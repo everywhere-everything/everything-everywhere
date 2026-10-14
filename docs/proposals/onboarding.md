@@ -1,6 +1,6 @@
 # Onboarding: a new family's first Machine Room
 
-Status: **first version built** (decision 80). Raised 2026-10-14.
+Status: **first version built** (decisions 80 and 81), not yet tried on a freshly flashed Pi. Raised 2026-10-14.
 
 A new family is an enthusiast parent (decision 21), probably working with a coding agent. Onboarding is making their own clone of the repository and setting up their own Pi from it. The same clone is where they contribute from, so the path from "my device is not here" to a reviewed pull request starts on day one.
 

@@ -45,4 +45,6 @@ Since the PS5 system update of 17 September 2025, a DualSense stores up to four 
 
 **Pico WH panel** (decision 49): MicroPython in [`pico/`](../pico/README.md), buttons, NeoPixels and an optional vibration motor, on a battery pack, over Wi-Fi to the server's WebSocket.
 
+**What is plugged in** (decision 80): the server reads the Pi's USB list from `/sys/bus/usb/devices` (vendor and product ids, the names the device gives itself, its interface classes; never serial numbers) and matches it against the manifests (`shared/usb.ts`). A gamepad is recognised when the TV's browser reports the same ids. The setup page lists the rest as unknown, with a device report to share. Reading sysfs inside the container is untested on the Pi.
+
 None of these has been tested with real hardware yet; record results in [the runbook](pi-setup.md). The family's other parts are listed in the ignored `.family` file.

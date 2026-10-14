@@ -14,6 +14,10 @@ Open <http://localhost:8080/tv/> for the TV and <http://localhost:8080/director/
 
 `yarn build` writes the game to `dist/platformer`, the director to `dist/director` and the bundled server to `dist/server/main.js`. Nothing is typechecked: the game uses Node's type stripping and Vite strips types too. The Pi runs Node only inside the container. The browser and game make no external asset or API requests.
 
+## First set-up of a new Pi
+
+`yarn setup [--host machine-room.local] [--user machineroom]` from a Terminal window (`scripts/pi/setup.py`): makes the SSH key in `.local/ssh/` if there is none and copies it to the Pi with `ssh-copy-id` (the Pi account password, typed by the person), makes the phones' certificate for the host name and the address it resolves to when the current one does not cover them, then runs `deploy.py --setup`. Until getting started is marked done on the setup page, the TV shows the welcome screen (`/tv/welcome/`). Not yet run against a freshly flashed Pi.
+
 ## SSH and deployment
 
 Pi: `machine-room`, account `machineroom`. Observed LAN address: `192.168.1.50`; DHCP may change it. Key and host trust file are in ignored `.local/ssh/`. Never commit that directory or copy it to the Pi.

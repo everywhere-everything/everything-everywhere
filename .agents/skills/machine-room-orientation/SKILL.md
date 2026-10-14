@@ -12,7 +12,9 @@ A family game room: a Raspberry Pi 5 runs a Node server in Docker; the TV (kiosk
 - `shared/protocol.ts`: the contract. `Session` (game, phase `waiting | preflight | playing`, world, plan, preflight) is broadcast to every client; `Command`s come back. Server-only commands (`plan-set`, `world-set`, `preflight-set`, `preflight-done`) are never accepted by `parseCommand` in `server/src/session.ts`.
 - `server/src/server.ts`: HTTP, WebSocket, the `apply()` switch (side effects first, then pure `applyCommand`), status for directors, preflight timeline, music. `server/src/gamekeeper/`: storyteller, designer, art director, world builder, chat tools (strict tool schemas: no `minimum`/`maximum`; a test guards this).
 - TV games: `examples/{platformer,firefly,cockpit}/`; served at `/tv/games/<game>/`, `/tv/` redirects to the chosen game, `/` and `/index.html` redirect to `/tv/` (old kiosk scripts poll `/index.html`). The platformer is built by type stripping (`scripts/build-platformer.mjs` copies `shared/*.ts` beside it, so shared file names must not clash with its own: hence `shared/worlds.ts`, not `world.ts`); the others use Vite.
-- `director/` (Vue SPA: Director, Worlds, Games, Setup), `phone/` (Vue, HTTPS 8443), `pico/` (MicroPython, tests run with CPython), `site/` (project website, repo only).
+- `director/` (Vue SPA: Director, Worlds, Games, Setup), `phone/` (Vue, HTTPS 8443), `pico/` (MicroPython, tests run with CPython), `site/` (project website, repo only), `welcome/` (the TV's welcome screen while `Session.welcome` is `showing`; `/tv/` leads there).
+- Family art and voices: `shared/family-art.ts` (allowed names, checks), `server/src/family-art.ts` (the data folder's `family-art/`, served at `/family-art/`), the setup page's `FamilyArtPanel.vue`. Never in the build or image (decision 80).
+- USB: `server/src/usb.ts` reads `/sys/bus/usb/devices`, `shared/usb.ts` recognises devices, `shared/device-report.ts` builds the report a parent shares.
 - Worlds: `shared/worlds.ts` + `shared/motif.ts`; every page calls `paintPage`. TV games do not yet draw scenes from the world (world proposal step 3).
 - Preflight: `shared/preflight.ts` (plan, answers), `shared/preflight-show.ts` (TV), `phone/src/PreflightFlash.vue`, `server/src/deck-layout.ts`, `pico/panel.py`. Proposal: `docs/proposals/system-check.md`. Open handovers for the next session are in `docs/handovers/` (currently preflight testing on the Pi).
 
@@ -37,6 +39,7 @@ Read the doc before changing an area; load the skill where there is one.
 | Worlds | [world proposal](../../../docs/proposals/world.md) | |
 | Public-domain pictures | [ethics](../../../docs/ethics.md) | `nasa-public-domain`; the library is ignored `.local/art-library/` |
 | Architecture overview | [architecture](../../../docs/architecture.md) | |
+| A new family's set-up, contributing | [onboarding](../../../docs/proposals/onboarding.md), `CONTRIBUTING.md` | `onboarding`; `add-device` for new hardware |
 
 ## Commands
 
@@ -60,3 +63,5 @@ Read the doc before changing an area; load the skill where there is one.
 - Moving URLs broke the Pi's kiosk script, which waits for `/index.html`; keep old paths redirecting.
 - Games' flight or play steps do not run while waiting; read start buttons every frame (found in the cockpit).
 - Spotify is slow to start; music for a round is requested when preflight begins.
+- Headless Chrome's `--virtual-time-budget` holds back WebSocket messages, so a page waiting for the session stays empty; use `--timeout=4000` for pages that need the server.
+- A test server without a store starts as a new Machine Room, so `/tv/` leads to the welcome screen; give it a store whose `family` has `welcome: 'done'` to reach the games.

@@ -20,6 +20,17 @@ Open <http://localhost:8080/tv/> for the TV and <http://localhost:8080/director/
 
 See the [platformer spec](docs/game-modes/platformer.md), [Firefly Jar](docs/game-modes/firefly-jar.md), [cockpit](docs/game-modes/cockpit.md), [director](docs/director.md), [phone app](docs/phone.md), [voice](docs/voice.md), [music](docs/music.md), [gamekeeper](docs/gamekeeper.md), [Pico panel](pico/README.md), and the [Pi setup and deployment runbook](docs/pi-setup.md). SSH keys stay ignored and uncommitted.
 
+## Set up your own
+
+You need a Raspberry Pi 5 with Raspberry Pi OS (desktop, 64-bit), a TV, and a computer with Node 25+, yarn 1.22, Python 3, OpenSSL and Docker Desktop.
+
+1. In Raspberry Pi Imager, set the hostname `machine-room`, the account `machineroom`, your Wi-Fi and SSH.
+2. Clone this repository, then `yarn install`.
+3. In a Terminal window: `yarn setup` (add `--host` with the Pi's address if `machine-room.local` is not found). It makes an SSH key and the phones' certificate, then installs everything on the Pi, asking for the Pi's passwords.
+4. Reboot the Pi. The TV shows a QR code: open it to reach the setup page and its Getting started steps.
+
+Anything you plug in that Machine Room does not know shows on the setup page as an unknown device, with a report you can share. See [CONTRIBUTING](CONTRIBUTING.md). Coding agents can help with all of this through the `onboarding` skill.
+
 ## Website
 
 `site/` is a small project website (Vite + Vue): *Play with everything everywhere all at once*. It wears the platform's built-in worlds and lists devices and games from the same code the Pi runs. `yarn dev:site` previews it; `yarn build:site` writes static files to `dist/site` that open from any web server. It is not served by the Pi and not published anywhere yet.
@@ -53,7 +64,8 @@ Only a Raspberry Pi 5 and a TV are required. Everything else is optional and the
 - `scripts/`, `docker/`: build, deployment and Pi setup.
 - `docs/`: what the product is and what is decided: [vision](docs/vision.md), [principles](docs/principles.md), [game design](docs/game-design.md), [decisions](docs/decisions.md), [architecture](docs/architecture.md), [game modes](docs/game-modes/), [proposals](docs/proposals/), [ideas](docs/ideas.md), [roadmap](docs/roadmap.md), [privacy and safety](docs/privacy-safety.md), [workshop](docs/workshop.md).
 - `.agents/skills/`: how to work on it, for coding agents (also reachable as `.claude/skills/`).
-- `AGENTS.md`, `CLAUDE.md`: the working contract for coding agents.
+- `welcome/`: the TV's welcome screen on a new Machine Room.
+- `AGENTS.md`, `CLAUDE.md`: the working contract for coding agents; `CONTRIBUTING.md` for everyone.
 
 ## Licence
 
