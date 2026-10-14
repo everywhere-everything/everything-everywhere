@@ -37,7 +37,7 @@ A broken engine also slows the craft. **Asteroids** fly towards the craft like r
 
 ## Any kit can play
 
-The cockpit casts its two roles onto whatever is there (`shared/binding.ts`, [mix and match](../proposals/mix-and-match.md)). The director's Cockpit panel shows the kit it found and offers a stand-in for the parent.
+The cockpit casts its two roles onto whatever is there (`app/shared/binding.ts`, [mix and match](../proposals/mix-and-match.md)). The director's Cockpit panel shows the kit it found and offers a stand-in for the parent.
 
 | The pilot steers with | The repairer tightens and sets the pressure with | New parts are fitted with |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ Player 1's name is the left seat's, player 2's the right's.
 
 ## Rules in code
 
-`examples/cockpit/src/world.ts` is a pure fixed-tick simulation with a seeded generator, tested in `examples/cockpit/tests/`. Phones and the panel send `cockpit-repair`, `cockpit-feedback` and `cockpit-horn` to the server, which passes them on to the TV as `cockpit-input`; the TV sends a `cockpit-view` (fault kind and colour, dial closeness, the dial, the outcome of the latest repair attempt, malfunction, rings) back for the phones and panel. The pressure target is never sent.
+`app/pages/tv/games/cockpit/src/world.ts` is a pure fixed-tick simulation with a seeded generator, tested in `app/pages/tv/games/cockpit/tests/`. Phones and the panel send `cockpit-repair`, `cockpit-feedback` and `cockpit-horn` to the server, which passes them on to the TV as `cockpit-input`; the TV sends a `cockpit-view` (fault kind and colour, dial closeness, the dial, the outcome of the latest repair attempt, malfunction, rings) back for the phones and panel. The pressure target is never sent.
 
 ## Not yet checked
 

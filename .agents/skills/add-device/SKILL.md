@@ -16,20 +16,20 @@ Read [hardware](../../../docs/hardware.md), [mix and match](../../../docs/propos
 
 | Step | Where |
 | --- | --- |
-| Manifest: name, capabilities with quality and notes, how it is detected, what it needs | `shared/capabilities.ts` (`DEVICE_KINDS`, `MANIFESTS`) |
-| Recognise it on USB, so it stops showing as unknown | `recognise()` in `shared/usb.ts`, with a test in `shared/tests/usb.test.ts` |
-| Read it on the server (native libraries, loaded lazily so the server runs without them) | `server/src/<device>.ts`, started in `startServer`, counted in `connected()`, in `Status` (`shared/protocol.ts`) and the activity snapshot (`server/src/activity.ts`) |
-| Or read it in the TV's browser (Gamepad API, WebHID) | `shared/` beside `dualsense-hid.ts`; the Chromium WebHID policy and udev rule in `scripts/pi/install-kiosk.sh` |
-| Container access | `device_access()` in `scripts/pi/deploy.py` (cgroup rule by major number and group), system libraries in `docker/Dockerfile` |
-| Preflight part (it lights or sounds at every start) | `shared/preflight.ts`, the label in `shared/i18n.ts` (every language) |
+| Manifest: name, capabilities with quality and notes, how it is detected, what it needs | `app/shared/capabilities.ts` (`DEVICE_KINDS`, `MANIFESTS`) |
+| Recognise it on USB, so it stops showing as unknown | `recognise()` in `app/shared/usb.ts`, with a test in `app/shared/tests/usb.test.ts` |
+| Read it on the server (native libraries, loaded lazily so the server runs without them) | `app/server/src/<device>.ts`, started in `startServer`, counted in `connected()`, in `Status` (`app/shared/protocol.ts`) and the activity snapshot (`app/server/src/activity.ts`) |
+| Or read it in the TV's browser (Gamepad API, WebHID) | `app/shared/` beside `dualsense-hid.ts`; the Chromium WebHID policy and udev rule in `app/host/install-kiosk.sh` |
+| Container access | `device_access()` in `deployment/deploy.py` (cgroup rule by major number and group), system libraries in `app/docker/Dockerfile` |
+| Preflight part (it lights or sounds at every start) | `app/shared/preflight.ts`, the label in `app/shared/i18n.ts` (every language) |
 | Director | `DeviceStatus.vue`, `InventoryPanel.vue`, a setup panel if it needs teaching or configuring |
-| Use in a game | a role's needs in `shared/binding.ts`, or a game's own input |
+| Use in a game | a role's needs in `app/shared/binding.ts`, or a game's own input |
 
 A server or TV adapter that is not plugged in must change nothing: the director hides it and games play without it (decision 55).
 
 ## Tests
 
-- Never touch real hardware in tests. Give the adapter a fake library, as `server/tests/midi.test.ts` does with `MidiLibrary`.
+- Never touch real hardware in tests. Give the adapter a fake library, as `app/server/tests/midi.test.ts` does with `MidiLibrary`.
 - Fixtures hold no serial numbers, names or recordings.
 - `yarn test` from the repo root, and `yarn test:deploy` when the deploy script changed.
 

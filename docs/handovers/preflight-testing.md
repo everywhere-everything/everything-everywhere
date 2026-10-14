@@ -10,10 +10,10 @@ At every start every connected device shows its part at the same moment (decisio
 
 | Device | Shown by | Answers when |
 | --- | --- | --- |
-| Screen | TV page (`shared/preflight-show.ts`): sky, motif, "<world>, wake up!" spoken by Piper, wake-up tune | the TV page sends `preflight-ack` |
-| Stream Deck | server (`server/src/deck-layout.ts`): keys light one by one | the deck is connected when the step starts |
-| Button panel | Pico (`pico/panel.py`): strip fills, motor buzzes | the Pico sends `preflight-ack` |
-| Phones | `phone/src/PreflightFlash.vue`: colour flood, tune, vibration | each phone sends `preflight-ack` |
+| Screen | TV page (`app/shared/preflight-show.ts`): sky, motif, "<world>, wake up!" spoken by Piper, wake-up tune | the TV page sends `preflight-ack` |
+| Stream Deck | server (`app/server/src/deck-layout.ts`): keys light one by one | the deck is connected when the step starts |
+| Button panel | Pico (`devices/pico/panel.py`): strip fills, motor buzzes | the Pico sends `preflight-ack` |
+| Phones | `app/pages/phone/src/PreflightFlash.vue`: colour flood, tune, vibration | each phone sends `preflight-ack` |
 | Controllers | TV page: light bar, rumble left to right, player number, R2 resistance, all controllers at once | the TV page has at least one controller |
 | Speaker | Spotify, asked for at the start of preflight | Spotify reports the song playing |
 | Finale | everything: chord, "All systems go!", all lights, rumble | (no answer) |
@@ -24,7 +24,7 @@ Verified so far, on the Mac only: 207 Node tests and 18 Pico tests pass, and a h
 
 ## Before testing
 
-1. The user deletes the stray `pico/.local/` (a test database from running the server inside `pico/`; untracked, not ignored): `! rm -r pico/.local`.
+1. The user deletes the stray `devices/pico/.local/` (a test database from running the server inside `devices/pico/`; untracked, not ignored): `! rm -r devices/pico/.local`.
 2. The user deploys, or approves you doing it: `yarn deploy --host machine-room.local` (Docker Desktop must be running). The auto-mode permission check may block deploys and any SSH writes to the Pi. Then give the user the `! ...` command instead.
 3. Check the release and the TV browser over SSH (reads are allowed):
    ```
@@ -56,11 +56,11 @@ Watch the temperature and `throttled` before and after.
 - **The controller does nothing:** the cockpit and Firefly hand their controllers to the preflight while `preflight.active()`. Check `pads.pads` is non-empty (WebHID policy) and that the report shows "usb".
 - **The voice is silent:** the narrator is off in the director, or Piper is missing (Device status → voice). It uses `/voice/say`.
 - **The tune is silent on the TV:** the kiosk needs `--autoplay-policy=no-user-gesture-required`. It is in the browser script.
-- **The speaker never answers:** see `startMusic('preflight')` in `server/src/server.ts`. With a gamekeeper the art director chooses (slower); without one, the world's kept songs play.
-- **Timing feels wrong:** step lengths are `TOGETHER_MS`, `FINALE_MS` and `CONTROLLER_SHOW_MS` in `shared/preflight.ts`.
+- **The speaker never answers:** see `startMusic('preflight')` in `app/server/src/server.ts`. With a gamekeeper the art director chooses (slower); without one, the world's kept songs play.
+- **Timing feels wrong:** step lengths are `TOGETHER_MS`, `FINALE_MS` and `CONTROLLER_SHOW_MS` in `app/shared/preflight.ts`.
 
 ## Afterwards
 
 - Record what was seen, with times, release and readings, as an "Update" in `docs/pi-setup.md`, and change the status line of `docs/proposals/system-check.md`.
 - Put anything the family wants changed into the proposal as decisions, and ask before larger changes.
-- Not started: the controller's own speaker playing the tune (Chromium `AudioContext.setSinkId` to the DualSense sink, untested), and copying the new `pico/panel.py` and `pico/main.py` onto the Pico.
+- Not started: the controller's own speaker playing the tune (Chromium `AudioContext.setSinkId` to the DualSense sink, untested), and copying the new `devices/pico/panel.py` and `devices/pico/main.py` onto the Pico.

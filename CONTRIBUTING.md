@@ -8,7 +8,7 @@ Families, makers and coding agents are all welcome. Every change is a pull reque
 
 1. **A device report.** Plug a device into your Pi. If Machine Room does not know it, the setup page lists it as unknown under "Plugged into the Pi". Choose "Share this device", describe it, read the report and copy it into a new issue with the *Device report* template.
 2. **A hardware result.** Much of the hardware support is untested on a real Pi ([runbook](docs/pi-setup.md)). Tell us what worked and what did not with the *Works on my Pi* template.
-3. **Data.** A world (`shared/worlds.ts`) or a game plan (`shared/plans.ts`). Both are checked by code (`checkWorld`, `checkPlan`), so they are the easiest to review.
+3. **Data.** A world (`app/shared/worlds.ts`) or a game plan (`app/shared/plans.ts`). Both are checked by code (`checkWorld`, `checkPlan`), so they are the easiest to review.
 4. **A device adapter.** Support for a new kind of hardware. Coding agents: load the `add-device` skill (`.agents/skills/add-device/`).
 5. **A game change or a new mechanic.** Propose it in `docs/proposals/` first.
 

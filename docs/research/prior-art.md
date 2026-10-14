@@ -10,6 +10,6 @@ Investigate these as inspiration and differentiation references, not as proof of
 - IncreTable and StoryMat: physical/digital storytelling and tangible interaction research.
 - AI Dungeon and Friends & Fables: AI-supported improvisational interactive storytelling.
 
-Machine Room's proposed differentiator is the **combination** of physical-first invention, rich device-specific orchestration, fluid parent director/co-player participation, invisible AI, and open-source extensibility. This is a positioning hypothesis, not a patent/trademark conclusion.
+Machine Room's proposed differentiator is the **combination** of physical-first invention, rich device-specific orchestration, fluid parent app/pages/director/co-player participation, invisible AI, and open-source extensibility. This is a positioning hypothesis, not a patent/trademark conclusion.
 
 Check contemporary product status, exact features, trademarks and licenses independently before publishing comparisons.

@@ -18,7 +18,7 @@ What is decided is in [the onboarding proposal](../../../docs/proposals/onboardi
 
 ## When it goes wrong
 
-- `machine-room.local` not found: some routers block mDNS. Use the Pi's address (`--host 192.168.x.y`), and give the Pico panel `SERVER_HOST` in `pico/wifi_secrets.py`.
+- `machine-room.local` not found: some routers block mDNS. Use the Pi's address (`--host 192.168.x.y`), and give the Pico panel `SERVER_HOST` in `devices/pico/wifi_secrets.py`.
 - `docker build` fails: Docker Desktop is not running.
 - The TV stays black: `ssh … systemctl --user status machine-room-tv.service`; the kiosk waits for `/index.html` to answer before opening Chromium.
 - The Pi is hot or stops: check the Active Cooler is plugged into the fan header (see the runbook's 13 October entry).
@@ -28,7 +28,7 @@ What is decided is in [the onboarding proposal](../../../docs/proposals/onboardi
 
 - Drawings, the background photo and voice takes: the setup page's Family art and voices panel, kept in the Pi's data folder. A family with files in `.local/family-art/` gets them sent by `yarn deploy` once.
 - Notes about their kit for agents: the ignored `.family` file in the clone.
-- Never commit `.local/`, `.family`, `pico/wifi_secrets.py`, drawings, photos or voices.
+- Never commit `.local/`, `.family`, `devices/pico/wifi_secrets.py`, drawings, photos or voices.
 
 ## Sharing back
 
@@ -36,6 +36,6 @@ Start from the cheapest contribution (see `CONTRIBUTING.md`):
 
 1. A device the Pi does not know shows as **Unknown** in the setup page's Plugged into the Pi panel. "Share this device" builds a report the parent reads in full and copies. Paste it into an issue, or, to build support, load the `add-device` skill with the report.
 2. A result for hardware the runbook lists as untested: the "Works on my Pi" issue template.
-3. A world or game plan the family made. There is no export button yet: the family's own are JSON under the `worlds` and `plans` keys of the `state` table in `machine-room.db` in the Pi's data folder. Check it holds no names, then open a pull request adding it to `shared/worlds.ts` or `shared/plans.ts`.
+3. A world or game plan the family made. There is no export button yet: the family's own are JSON under the `worlds` and `plans` keys of the `state` table in `machine-room.db` in the Pi's data folder. Check it holds no names, then open a pull request adding it to `app/shared/worlds.ts` or `app/shared/plans.ts`.
 
 Before anything leaves the house, show the person exactly what will be shared (non-negotiable 7, [workshop](../../../docs/workshop.md)).

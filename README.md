@@ -18,7 +18,7 @@ yarn dev
 
 Open <http://localhost:8080/tv/> for the TV and <http://localhost:8080/director/> to choose a game, name the players and start. Each game's controls are in its spec. Press `?` on the TV for diagnostics. The children's drawings and voices, kept out of git, give it its look and sound.
 
-See the [platformer spec](docs/game-modes/platformer.md), [Firefly Jar](docs/game-modes/firefly-jar.md), [cockpit](docs/game-modes/cockpit.md), [director](docs/director.md), [phone app](docs/phone.md), [voice](docs/voice.md), [music](docs/music.md), [gamekeeper](docs/gamekeeper.md), [Pico panel](pico/README.md), and the [Pi setup and deployment runbook](docs/pi-setup.md). SSH keys stay ignored and uncommitted.
+See the [platformer spec](docs/game-modes/platformer.md), [Firefly Jar](docs/game-modes/firefly-jar.md), [cockpit](docs/game-modes/cockpit.md), [director](docs/director.md), [phone app](docs/phone.md), [voice](docs/voice.md), [music](docs/music.md), [gamekeeper](docs/gamekeeper.md), [Pico panel](devices/pico/README.md), and the [Pi setup and deployment runbook](docs/pi-setup.md). SSH keys stay ignored and uncommitted.
 
 ## Set up your own
 
@@ -33,7 +33,7 @@ Anything you plug in that Machine Room does not know shows on the setup page as 
 
 ## Website
 
-`site/` is a small project website (Vite + Vue): *Play with everything everywhere all at once*. It wears the platform's built-in worlds and lists devices and games from the same code the Pi runs. `yarn dev:site` previews it; `yarn build:site` writes static files to `dist/site` that open from any web server. It is not served by the Pi and not published anywhere yet.
+`website/` is a small project website (Vite + Vue): *Play with everything everywhere all at once*. It wears the platform's built-in worlds and lists devices and games from the same code the Pi runs. `yarn dev:site` previews it; `yarn build:site` writes static files to `dist/site` that open from any web server. It is not served by the Pi and not published anywhere yet.
 
 ## Start here
 
@@ -56,15 +56,18 @@ Only a Raspberry Pi 5 and a TV are required. Everything else is optional and the
 
 ## Repository map
 
-- `server/`: the Node server on the Pi (HTTP, WebSocket, session, gamekeeper, Stream Deck, voice, music).
-- `examples/`: the TV games (`platformer/`, `firefly/`, `cockpit/`).
-- `director/`, `phone/`, `site/`: the parent's director, the children's phone app, the project website.
-- `shared/`: the protocol and modules shared by server, TV and apps.
-- `pico/`: the Pico panel (MicroPython).
-- `scripts/`, `docker/`: build, deployment and Pi setup.
+- `app/`: everything the Pi serves or runs.
+  - `server/`: the Node server (HTTP, WebSocket, session, gamekeeper, Stream Deck, voice, music).
+  - `shared/`: the protocol and modules shared by the server and the pages, imported as `#shared/…`.
+  - `pages/`: the web pages, each folder at its address: `tv/games/` (`platformer/`, `firefly/`, `cockpit/`), `tv/welcome/`, `director/`, `phone/`.
+  - `host/`: what runs on the Pi outside the container: the kiosk installer, the display script, the Pi helper.
+  - `docker/`: the image.
+- `devices/`: hardware the family builds: `pico/`, the button panel (MicroPython).
+- `deployment/`: run on the family's computer to set up and update the Pi: `setup.py`, `deploy.py`, `tls/`.
+- `tools/`: helpers for the family's own content: `art/` (cut-outs, background photo, voice takes).
+- `website/`: the project website, not served by the Pi.
 - `docs/`: what the product is and what is decided: [vision](docs/vision.md), [principles](docs/principles.md), [game design](docs/game-design.md), [decisions](docs/decisions.md), [architecture](docs/architecture.md), [game modes](docs/game-modes/), [proposals](docs/proposals/), [ideas](docs/ideas.md), [roadmap](docs/roadmap.md), [privacy and safety](docs/privacy-safety.md), [workshop](docs/workshop.md).
 - `.agents/skills/`: how to work on it, for coding agents (also reachable as `.claude/skills/`).
-- `welcome/`: the TV's welcome screen on a new Machine Room.
 - `AGENTS.md`, `CLAUDE.md`: the working contract for coding agents; `CONTRIBUTING.md` for everyone.
 
 ## Licence

@@ -9,14 +9,15 @@ A family game room: a Raspberry Pi 5 runs a Node server in Docker; the TV (kiosk
 
 ## Map
 
-- `shared/protocol.ts`: the contract. `Session` (game, phase `waiting | preflight | playing`, world, plan, preflight) is broadcast to every client; `Command`s come back. Server-only commands (`plan-set`, `world-set`, `preflight-set`, `preflight-done`) are never accepted by `parseCommand` in `server/src/session.ts`.
-- `server/src/server.ts`: HTTP, WebSocket, the `apply()` switch (side effects first, then pure `applyCommand`), status for directors, preflight timeline, music. `server/src/gamekeeper/`: storyteller, designer, art director, world builder, chat tools (strict tool schemas: no `minimum`/`maximum`; a test guards this).
-- TV games: `examples/{platformer,firefly,cockpit}/`; served at `/tv/games/<game>/`, `/tv/` redirects to the chosen game, `/` and `/index.html` redirect to `/tv/` (old kiosk scripts poll `/index.html`). The platformer is built by type stripping (`scripts/build-platformer.mjs` copies `shared/*.ts` beside it, so shared file names must not clash with its own: hence `shared/worlds.ts`, not `world.ts`); the others use Vite.
-- `director/` (Vue SPA: Director, Worlds, Games, Setup), `phone/` (Vue, HTTPS 8443), `pico/` (MicroPython, tests run with CPython), `site/` (project website, repo only), `welcome/` (the TV's welcome screen while `Session.welcome` is `showing`; `/tv/` leads there).
-- Family art and voices: `shared/family-art.ts` (allowed names, checks), `server/src/family-art.ts` (the data folder's `family-art/`, served at `/family-art/`), the setup page's `FamilyArtPanel.vue`. Never in the build or image (decision 80).
-- USB: `server/src/usb.ts` reads `/sys/bus/usb/devices`, `shared/usb.ts` recognises devices, `shared/device-report.ts` builds the report a parent shares.
-- Worlds: `shared/worlds.ts` + `shared/motif.ts`; every page calls `paintPage`. TV games do not yet draw scenes from the world (world proposal step 3).
-- Preflight: `shared/preflight.ts` (plan, answers), `shared/preflight-show.ts` (TV), `phone/src/PreflightFlash.vue`, `server/src/deck-layout.ts`, `pico/panel.py`. Proposal: `docs/proposals/system-check.md`. Open handovers for the next session are in `docs/handovers/` (currently preflight testing on the Pi).
+- Layout (decision 82): `app/` is what the Pi serves or runs (`server/`, `shared/`, `pages/` with each folder at its address, `host/` outside the container, `docker/`); `devices/pico/`; `deployment/` runs on the family's computer; `tools/art/`; `website/`. Outside `app/shared/`, import shared modules as `#shared/<file>.ts` (the `imports` field in `package.json`), never by a relative path. Each page's Vite config sits in its folder with its root given from the repository root, where yarn runs it.
+- `app/shared/protocol.ts`: the contract. `Session` (game, phase `waiting | preflight | playing`, world, plan, preflight) is broadcast to every client; `Command`s come back. Server-only commands (`plan-set`, `world-set`, `preflight-set`, `preflight-done`) are never accepted by `parseCommand` in `app/server/src/session.ts`.
+- `app/server/src/server.ts`: HTTP, WebSocket, the `apply()` switch (side effects first, then pure `applyCommand`), status for directors, preflight timeline, music. `app/server/src/gamekeeper/`: storyteller, designer, art director, world builder, chat tools (strict tool schemas: no `minimum`/`maximum`; a test guards this).
+- TV games: `app/pages/tv/games/{platformer,firefly,cockpit}/`; served at `/tv/games/<game>/`, `/tv/` redirects to the chosen game, `/` and `/index.html` redirect to `/tv/` (old kiosk scripts poll `/index.html`). The platformer is built by type stripping (`app/pages/tv/games/platformer/build.mjs` copies `app/shared/*.ts` beside it, so shared file names must not clash with its own: hence `app/shared/worlds.ts`, not `world.ts`); the others use Vite.
+- `app/pages/director/` (Vue SPA: Director, Worlds, Games, Setup), `app/pages/phone/` (Vue, HTTPS 8443), `devices/pico/` (MicroPython, tests run with CPython), `website/` (project website, repo only), `app/pages/tv/welcome/` (the TV's welcome screen while `Session.welcome` is `showing`; `/tv/` leads there).
+- Family art and voices: `app/shared/family-art.ts` (allowed names, checks), `app/server/src/family-art.ts` (the data folder's `family-art/`, served at `/family-art/`), the setup page's `FamilyArtPanel.vue`. Never in the build or image (decision 80).
+- USB: `app/server/src/usb.ts` reads `/sys/bus/usb/devices`, `app/shared/usb.ts` recognises devices, `app/shared/device-report.ts` builds the report a parent shares.
+- Worlds: `app/shared/worlds.ts` + `app/shared/motif.ts`; every page calls `paintPage`. TV games do not yet draw scenes from the world (world proposal step 3).
+- Preflight: `app/shared/preflight.ts` (plan, answers), `app/shared/preflight-show.ts` (TV), `app/pages/phone/src/PreflightFlash.vue`, `app/server/src/deck-layout.ts`, `devices/pico/panel.py`. Proposal: `docs/proposals/system-check.md`. Open handovers for the next session are in `docs/handovers/` (currently preflight testing on the Pi).
 
 ## Areas
 
@@ -27,15 +28,15 @@ Read the doc before changing an area; load the skill where there is one.
 | How a game plays | [game design](../../../docs/game-design.md), `docs/game-modes/` | `game-design` |
 | Cockpit | [spec](../../../docs/game-modes/cockpit.md) | `cockpit` |
 | Platformer, family art and voice takes | [spec](../../../docs/game-modes/platformer.md) | `platformer` |
-| Firefly Jar | [spec](../../../docs/game-modes/firefly-jar.md) | Vite (`vite.firefly.config.ts`); rules in `examples/firefly/src/world.ts` |
+| Firefly Jar | [spec](../../../docs/game-modes/firefly-jar.md) | Vite (`app/pages/tv/games/firefly/vite.config.ts`); rules in `app/pages/tv/games/firefly/src/world.ts` |
 | Pi, deployment, kiosk, devices | [runbook](../../../docs/pi-setup.md), [hardware](../../../docs/hardware.md) | `machine-room-pi` |
-| Director | [director](../../../docs/director.md) | Vue SPA in `director/` |
-| Phone app | [phone](../../../docs/phone.md) | Vue in `phone/`, shares `shared/connection.ts` with the director |
-| Voice | [voice](../../../docs/voice.md) | Narrator sentences live in `shared/phrases.ts`; only those may go to ElevenLabs, and only without a player's name |
+| Director | [director](../../../docs/director.md) | Vue SPA in `app/pages/director/` |
+| Phone app | [phone](../../../docs/phone.md) | Vue in `app/pages/phone/`, shares `app/shared/connection.ts` with the director |
+| Voice | [voice](../../../docs/voice.md) | Narrator sentences live in `app/shared/phrases.ts`; only those may go to ElevenLabs, and only without a player's name |
 | Music | [music](../../../docs/music.md) | |
-| Gamekeeper, storyteller, designer, world builder, art director | [gamekeeper](../../../docs/gamekeeper.md) | Load `claude-api` before changing Claude calls. Keep system prompts and tool definitions unchanged between calls so caching works. Test with the pretend providers in `server/tests/gamekeeper.test.ts`; never call a real model in tests |
-| Devices and roles | [mix and match](../../../docs/proposals/mix-and-match.md) | Add a device's manifest to `shared/capabilities.ts` or a game's roles to `shared/binding.ts` rather than hard-wiring |
-| Game plans | [director](../../../docs/director.md#game-plans) | Parameters are defined only in `MODULES` in `shared/plans.ts`; plans always pass `checkPlan`. A new tunable rule is a parameter spec, the world reading it, and a test |
+| Gamekeeper, storyteller, designer, world builder, art director | [gamekeeper](../../../docs/gamekeeper.md) | Load `claude-api` before changing Claude calls. Keep system prompts and tool definitions unchanged between calls so caching works. Test with the pretend providers in `app/server/tests/gamekeeper.test.ts`; never call a real model in tests |
+| Devices and roles | [mix and match](../../../docs/proposals/mix-and-match.md) | Add a device's manifest to `app/shared/capabilities.ts` or a game's roles to `app/shared/binding.ts` rather than hard-wiring |
+| Game plans | [director](../../../docs/director.md#game-plans) | Parameters are defined only in `MODULES` in `app/shared/plans.ts`; plans always pass `checkPlan`. A new tunable rule is a parameter spec, the world reading it, and a test |
 | Worlds | [world proposal](../../../docs/proposals/world.md) | |
 | Public-domain pictures | [ethics](../../../docs/ethics.md) | `nasa-public-domain`; the library is ignored `.local/art-library/` |
 | Architecture overview | [architecture](../../../docs/architecture.md) | |
@@ -43,9 +44,9 @@ Read the doc before changing an area; load the skill where there is one.
 
 ## Commands
 
-- Tests: `yarn test` (build then node tests; no typecheck), or directly `node --test examples/platformer/tests/*.test.mjs examples/firefly/tests/*.test.ts examples/cockpit/tests/*.test.ts phone/tests/*.test.ts director/tests/*.test.ts shared/tests/*.test.ts server/tests/*.test.ts` after `yarn build`. Pico: `cd pico && python3 -m unittest`. Deploy scripts: `yarn test:deploy`.
+- Tests: `yarn test` (build then node tests; no typecheck), or directly `node --test app/pages/tv/games/platformer/tests/*.test.mjs app/pages/tv/games/firefly/tests/*.test.ts app/pages/tv/games/cockpit/tests/*.test.ts app/pages/phone/tests/*.test.ts app/pages/director/tests/*.test.ts app/shared/tests/*.test.ts app/server/tests/*.test.ts` after `yarn build`. Pico: `cd pico && python3 -m unittest`. Deploy scripts: `yarn test:deploy`.
 - Server tests use `startServer({ dist, port: 0, preflightPace: 0.01 })` to run the preflight fast; a `start` from waiting begins the preflight, a second `start` skips to playing.
-- Preview: a script in `.local/tmp/` importing `server/src/server.ts` and calling `startServer({ dist: 'dist', port: 8099, ... })`, then headless Chrome `--screenshot`. rAF and CSS transitions barely advance headless: pass `--force-prefers-reduced-motion` and `--virtual-time-budget=8000`. Stop the server afterwards.
+- Preview: a script in `.local/tmp/` importing `app/server/src/server.ts` and calling `startServer({ dist: 'dist', port: 8099, ... })`, then headless Chrome `--screenshot`. rAF and CSS transitions barely advance headless: pass `--force-prefers-reduced-motion` and `--virtual-time-budget=8000`. Stop the server afterwards.
 - Deploy (only when the user asks): `yarn deploy --host machine-room.local` (needs Docker Desktop running; if the name is not found, use the address in the ignored `.family` file). The auto-mode permission check may block deploys and SSH writes to the Pi; then give the user the `! ...` command to run. SSH reads: `ssh -i .local/ssh/machineroom_ed25519 -o IdentitiesOnly=yes -o UserKnownHostsFile=.local/ssh/known_hosts machineroom@machine-room.local`. More in the `machine-room-pi` skill.
 
 ## The user's standing rules

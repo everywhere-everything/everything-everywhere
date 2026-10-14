@@ -7,16 +7,16 @@
   },
   "packageManager": "yarn@1.22.22",
   "scripts": {
-    "build": "node scripts/build-platformer.mjs && vite build --logLevel warn && vite build --config vite.firefly.config.ts --logLevel warn && vite build --config vite.cockpit.config.ts --logLevel warn && vite build --config vite.phone.config.ts --logLevel warn && vite build --config vite.welcome.config.ts --logLevel warn && vite build --config vite.server.config.ts --logLevel warn",
-    "test": "yarn build && node --test examples/platformer/tests/*.test.mjs examples/firefly/tests/*.test.ts examples/cockpit/tests/*.test.ts phone/tests/*.test.ts director/tests/*.test.ts shared/tests/*.test.ts server/tests/*.test.ts",
+    "build": "node app/pages/tv/games/platformer/build.mjs && vite build --config app/pages/director/vite.config.ts --logLevel warn && vite build --config app/pages/tv/games/firefly/vite.config.ts --logLevel warn && vite build --config app/pages/tv/games/cockpit/vite.config.ts --logLevel warn && vite build --config app/pages/phone/vite.config.ts --logLevel warn && vite build --config app/pages/tv/welcome/vite.config.ts --logLevel warn && vite build --config app/server/vite.config.ts --logLevel warn",
+    "test": "yarn build && node --test app/pages/tv/games/platformer/tests/*.test.mjs app/pages/tv/games/firefly/tests/*.test.ts app/pages/tv/games/cockpit/tests/*.test.ts app/pages/phone/tests/*.test.ts app/pages/director/tests/*.test.ts app/shared/tests/*.test.ts app/server/tests/*.test.ts",
     "dev": "yarn build && HOST=127.0.0.1 FAMILY_ART=.local/family-art node dist/server/main.js",
-    "setup": "python3 scripts/pi/setup.py",
-    "deploy": "python3 scripts/pi/deploy.py",
-    "test:deploy": "python3 -m unittest discover -s scripts/pi -p 'test_*.py'",
-    "test:pico": "python3 -m unittest discover -s pico -p 'test_*.py'",
+    "setup": "python3 deployment/setup.py",
+    "deploy": "python3 deployment/deploy.py",
+    "test:deploy": "python3 -m unittest discover -s deployment -p 'test_*.py' && python3 -m unittest discover -s app/host -p 'test_*.py'",
+    "test:pico": "python3 -m unittest discover -s devices/pico -p 'test_*.py'",
     "test:art": "python3 -m unittest discover -s .agents/skills/nasa-public-domain -p 'test_*.py'",
-    "build:site": "vite build --config vite.site.config.ts --logLevel warn",
-    "dev:site": "vite --config vite.site.config.ts"
+    "build:site": "vite build --config website/vite.config.ts --logLevel warn",
+    "dev:site": "vite --config website/vite.config.ts"
   },
   "dependencies": {
     "@elgato-stream-deck/node": "7.8.0",
@@ -33,5 +33,8 @@
     "vite": "8.3.4",
     "vue": "3.5.43",
     "ws": "8.22.0"
+  },
+  "imports": {
+    "#shared/*": "./app/shared/*"
   }
 }

@@ -39,7 +39,7 @@ To keep calls small and cheap:
 
 ## Looking after the Pi
 
-The main model may use the **Pi helper** (`scripts/pi/machine-room-helper.py`). This is a Python service running as the desktop user outside the container, on a Unix socket mounted into the container. It only knows fixed actions and takes no arguments, so nothing the model writes reaches a shell:
+The main model may use the **Pi helper** (`app/host/machine-room-helper.py`). This is a Python service running as the desktop user outside the container, on a Unix socket mounted into the container. It only knows fixed actions and takes no arguments, so nothing the model writes reaches a shell:
 
 | Action | What it runs | Asks first |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ It is told to:
 - invent its own characters and places, never borrowing from existing books, films, games or brands ([ethics](ethics.md));
 - pull levers only when it makes the story better.
 
-Code: `server/src/gamekeeper/storyteller.ts`; the TV games report events with `director.event(...)` and play lines from the `narrate` message. Tests use a pretend model (`server/tests/storyteller.test.ts`). Nothing has run against a real model yet.
+Code: `app/server/src/gamekeeper/storyteller.ts`; the TV games report events with `director.event(...)` and play lines from the `narrate` message. Tests use a pretend model (`app/server/tests/storyteller.test.ts`). Nothing has run against a real model yet.
 
 ## The game designer
 
@@ -115,15 +115,15 @@ The designer composes from the existing games only and never writes code. Its ca
 
 ## The world builder
 
-Every game takes place in the family's active world ([proposal](proposals/world.md)). The world builder (`server/src/gamekeeper/builder.ts`) uses the main model: the family describes what the children imagine, on the Worlds page or in the chat ("make us a world where…"), and it answers with a whole world as data: name, kind, what is true there, four colours, letters, corners, a motif, what each game's things are called, and a name in that world for each of the home's places. It is told the children's ages and the places, never names. Its answer goes through the same check as any world (unreadable colour pairs fall back, only real places are kept) and lands on the shelf; the parent goes there, or tells the gamekeeper to. It can also change the active world from a brief. Its cost counts as "game designer" in the usage table.
+Every game takes place in the family's active world ([proposal](proposals/world.md)). The world builder (`app/server/src/gamekeeper/builder.ts`) uses the main model: the family describes what the children imagine, on the Worlds page or in the chat ("make us a world where…"), and it answers with a whole world as data: name, kind, what is true there, four colours, letters, corners, a motif, what each game's things are called, and a name in that world for each of the home's places. It is told the children's ages and the places, never names. Its answer goes through the same check as any world (unreadable colour pairs fall back, only real places are kept) and lands on the shelf; the parent goes there, or tells the gamekeeper to. It can also change the active world from a brief. Its cost counts as "game designer" in the usage table.
 
-The storyteller, designer and art director are told the active world (`describeWorld` in `shared/worlds.ts`), so chapters, plans, looks and songs fit it.
+The storyteller, designer and art director are told the active world (`describeWorld` in `app/shared/worlds.ts`), so chapters, plans, looks and songs fit it.
 
 ## The art director
 
 The art director is responsible for how the games look and sound. It takes a short brief and decides:
 
-- **The look**, drawn over the game's own picture-book scene (`shared/look.ts`), never replacing it, so the children's drawings and the style stay:
+- **The look**, drawn over the game's own picture-book scene (`app/shared/look.ts`), never replacing it, so the children's drawings and the style stay:
   - time of day: usual, day, dusk, night or dawn;
   - weather: clear, mist, snow, stars or drizzle (Firefly Jar has no drizzle, because its rain is a game lever);
   - light: neutral, warm or cool;
@@ -145,9 +145,9 @@ It uses the fast model (Haiku 5.5 or GPT-6 Luna), one small JSON answer per brie
 
 ## Code
 
-- `server/src/gamekeeper/`: `gamekeeper.ts` (layers, budget, confirmation, history), `local.ts` (layer 0), `tools.ts`, `claude.ts` (`@anthropic-ai/sdk`), `openai.ts` (`openai`, Responses API), `pricing.ts`.
-- Pi helper: `server/src/helper.ts` (client) and `scripts/pi/machine-room-helper.py`.
-- Director: `director/src/ChatPanel.vue` and `GamekeeperSetupPanel.vue`.
+- `app/server/src/gamekeeper/`: `gamekeeper.ts` (layers, budget, confirmation, history), `local.ts` (layer 0), `tools.ts`, `claude.ts` (`@anthropic-ai/sdk`), `openai.ts` (`openai`, Responses API), `pricing.ts`.
+- Pi helper: `app/server/src/helper.ts` (client) and `app/host/machine-room-helper.py`.
+- Director: `app/pages/director/src/ChatPanel.vue` and `GamekeeperSetupPanel.vue`.
 - Tests use pretend providers; no real model has been called yet.
 
 Untested:

@@ -19,7 +19,7 @@ Only the Pi and the TV are required (decision 55); every other device and servic
 
 ## Boundaries
 
-- **Session and commands** (`shared/protocol.ts`): the server owns one `Session` (game, phase, world, plan, names, language) and broadcasts it to every client; clients send `Command`s, which the server checks before applying. Some commands are accepted only from the server itself.
+- **Session and commands** (`app/shared/protocol.ts`): the server owns one `Session` (game, phase, world, plan, names, language) and broadcasts it to every client; clients send `Command`s, which the server checks before applying. Some commands are accepted only from the server itself.
 - **Game rules**: each TV game's `world.ts` is a pure fixed-tick simulation with a seeded random generator, tested by replays. Rendering, sound, controllers and phones only read it.
 - **Devices**: devices declare capabilities and games declare roles and needs; a solver casts one onto the other, with the parent as a stand-in ([mix and match](proposals/mix-and-match.md)). Hardware stays device-specific ([hardware](hardware.md)).
 - **Gamekeeper** ([gamekeeper](gamekeeper.md)): layer 0 is local commands with no model, layer 1 a fast model, layer 2 the main model. Its roles (chat, storyteller, game designer, world builder, art director) produce data that is checked against fixed lists and limits (`checkPlan`, the storyteller's moves, the art director's looks) before anything changes. Pi administration goes through an allowlisted helper.

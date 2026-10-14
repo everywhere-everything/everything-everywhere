@@ -4,11 +4,11 @@ Status: **decided for the prototype** (decision 52). Dutch or English, one langu
 
 ## Narrator
 
-The TV games say what happens: the cockpit's countdown, each fault ("Het rode onderdeel zit los!"), wrong repairs (once per few seconds), fixes, a new pilot by name, docking; Firefly Jar's start, the owl, the rain, the colour challenge and the full jar. The sentences are in [`shared/phrases.ts`](../shared/phrases.ts).
+The TV games say what happens: the cockpit's countdown, each fault ("Het rode onderdeel zit los!"), wrong repairs (once per few seconds), fixes, a new pilot by name, docking; Firefly Jar's start, the owl, the rain, the colour challenge and the full jar. The sentences are in [`app/shared/phrases.ts`](../app/shared/phrases.ts).
 
 | Voice | Where | Used for |
 | --- | --- | --- |
-| ElevenLabs | Cloud | The fixed sentences in `shared/phrases.ts` (made once and cached in the Pi's data folder, so after the first time they work offline and cost nothing), and the [storyteller](gamekeeper.md)'s own lines (decision 58). Never a line with a player's name, nothing a child said |
+| ElevenLabs | Cloud | The fixed sentences in `app/shared/phrases.ts` (made once and cached in the Pi's data folder, so after the first time they work offline and cost nothing), and the [storyteller](gamekeeper.md)'s own lines (decision 58). Never a line with a player's name, nothing a child said |
 | Piper (`nl_NL-alex-medium` for Dutch, `en_GB-alba-medium` for English) | On the Pi | Everything else (sentences with a player's name), and every sentence when ElevenLabs is off, not set up or failing |
 
 The **Voice** panel on the director's setup page turns the narrator on or off, picks the voice, plays a test sentence on the laptop, and shows whether Piper, ElevenLabs and speech recognition are ready. M on the TV mutes sound and narrator together. At start-up the server makes every fixed sentence ahead of time (ElevenLabs first, then Piper), so narration plays straight away.
@@ -32,12 +32,12 @@ Recognised speech does not control anything yet. Next steps the user can choose:
 
 ## Language
 
-The Voice panel's language choice (`Session.language`) picks the sentences in `shared/phrases.ts`, the Piper voice, the language whisper listens for, and the language the storyteller and art director are told to write in. ElevenLabs caches each sentence by its text, so English sentences are made once on the first use (or when the key is saved). The one ElevenLabs voice ID covers both languages only if that voice speaks English well with the multilingual model; otherwise choose Piper for English until a second voice ID is added. Not yet tested on the Pi: the English voice, English recognition, the image size (about 65 MB more).
+The Voice panel's language choice (`Session.language`) picks the sentences in `app/shared/phrases.ts`, the Piper voice, the language whisper listens for, and the language the storyteller and art director are told to write in. ElevenLabs caches each sentence by its text, so English sentences are made once on the first use (or when the key is saved). The one ElevenLabs voice ID covers both languages only if that voice speaks English well with the multilingual model; otherwise choose Piper for English until a second voice ID is added. Not yet tested on the Pi: the English voice, English recognition, the image size (about 65 MB more).
 
 ## Code
 
-- Server: `server/src/speech.ts` (ElevenLabs, Piper, cache), `server/src/listen.ts` (whisper.cpp), routes `GET /voice/phrase/<id>`, `GET /voice/say?text=` (Piper only, 120 characters), `POST /voice/listen` (same-origin only, WAV up to 15 s).
-- TV: `shared/narrator.ts`, `shared/push-to-talk.ts`, `shared/caption.ts`, `shared/wav.ts`.
-- Image: Piper 2023.11.14-2 for linux-aarch64 and whisper.cpp v1.9.4 built for the Pi 5's Cortex-A76 (`armv8.2-a+dotprod+fp16`, not the Mac's own CPU), with every download checked against a SHA-256 in `docker/Dockerfile`. The image grew to about 235 MB.
+- Server: `app/server/src/speech.ts` (ElevenLabs, Piper, cache), `app/server/src/listen.ts` (whisper.cpp), routes `GET /voice/phrase/<id>`, `GET /voice/say?text=` (Piper only, 120 characters), `POST /voice/listen` (same-origin only, WAV up to 15 s).
+- TV: `app/shared/narrator.ts`, `app/shared/push-to-talk.ts`, `app/shared/caption.ts`, `app/shared/wav.ts`.
+- Image: Piper 2023.11.14-2 for linux-aarch64 and whisper.cpp v1.9.4 built for the Pi 5's Cortex-A76 (`armv8.2-a+dotprod+fp16`, not the Mac's own CPU), with every download checked against a SHA-256 in `app/docker/Dockerfile`. The image grew to about 235 MB.
 
 Tested on the Mac in the arm64 container: Piper speaks the Dutch sentences, cached sentences return in about 30 ms, and whisper turned Piper's "Het rode onderdeel zit los! Druk drie keer op rood." back into "Het rode onderdeel zit los, druk drie keer op route." in 1.4 s. Not yet tested: anything on the Pi, ElevenLabs with a real key, the DualSense microphone, children's voices.

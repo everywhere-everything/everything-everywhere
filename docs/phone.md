@@ -15,7 +15,7 @@ Without a certificate on the Pi, the panel explains how to make one, and the app
 
 ## The certificate
 
-`scripts/tls/make-certs.sh [name-or-ip ...]` (default `machine-room.local`; `yarn setup` adds the Pi's address) writes ignored `.local/tls/`:
+`deployment/tls/make-certs.sh [name-or-ip ...]` (default `machine-room.local`; `yarn setup` adds the Pi's address) writes ignored `.local/tls/`:
 
 - `ca.key` and `ca.crt`: the home certificate authority, made once. **`ca.key` never leaves the Mac.** The authority is limited by name constraints to `.local` names, `localhost` and home address ranges (192.168.x, 10.x, 127.x), so even a leaked key could not vouch for a real website. Phones may still not honour name constraints on user-installed authorities; treat `ca.key` as a secret either way.
 - `server.key` and `server.crt`: the Pi's certificate, valid 820 days (phones refuse longer). Run the script again with the new address if the Pi's address changes, then deploy.
@@ -32,4 +32,4 @@ The camera only runs while "Fit a new part" is open, and stops when the page is 
 
 ## Code
 
-Vue 3 + Vite in `phone/`; the socket code is shared with the director (`shared/connection.ts`). Colour recognition is in `phone/src/colour.ts`, with tests.
+Vue 3 + Vite in `app/pages/phone/`; the socket code is shared with the director (`app/shared/connection.ts`). Colour recognition is in `app/pages/phone/src/colour.ts`, with tests.

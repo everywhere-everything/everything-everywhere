@@ -1,0 +1,75 @@
+// What goes into the activity log, in plain words. Entries never hold keys, player names or anything a
+// child said: a rename says which player, not the new name.
+import { GAME_TITLES } from '#shared/protocol.ts';
+import { LANGUAGE_NAMES } from '#shared/i18n.ts';
+import type { ActivityKind, Command, EngineState, Game, Session } from '#shared/protocol.ts';
+
+export type Note = { kind: ActivityKind; message: string };
+
+const ENGINE_WORDS: Record<EngineState, string> = { ready: 'ready', missing: 'not installed', 'not-set-up': 'not set up', failing: 'failing' };
+
+export function describeCommand(command: Command, before: Session, after: Session): Note | undefined {
+  switch (command.type) {
+    case 'select-game': return after.game !== before.game ? { kind: 'game', message: `Game chosen: ${GAME_TITLES[after.game]}` } : undefined;
+    case 'start':
+    case 'preflight-done': return { kind: 'game', message: `Round ${after.round} started: ${GAME_TITLES[after.game]}` };
+    case 'stop': return before.phase !== 'waiting' ? { kind: 'game', message: `Round ${before.round} stopped` } : undefined;
+    case 'rename': return after !== before ? { kind: 'game', message: `Player ${command.slot + 1} renamed` } : undefined;
+    case 'voice-narrator': return after !== before ? { kind: 'voice', message: `Narrator ${command.narrator}` } : undefined;
+    case 'voice-engine': return after !== before ? { kind: 'voice', message: `Narrator voice: ${command.engine === 'piper' ? 'Piper' : 'ElevenLabs'}` } : undefined;
+    case 'welcome': return after !== before ? { kind: 'setup', message: command.welcome === 'done' ? 'Getting started done: the TV shows the games' : 'The TV shows the welcome screen' } : undefined;
+    case 'set-language': return after !== before ? { kind: 'setup', message: `Language: ${LANGUAGE_NAMES[command.language]}` } : undefined;
+    case 'music-auto': return after !== before ? { kind: 'music', message: `Music with each round: ${command.auto}` } : undefined;
+    case 'music-keep': return { kind: 'music', message: `Song kept for this world: ${command.song.title}` };
+    case 'setup-elevenlabs': return { kind: 'setup', message: command.apiKey ? `ElevenLabs key saved (…${command.apiKey.slice(-4)}), voice ${command.voiceId}` : `ElevenLabs voice set to ${command.voiceId}` };
+    case 'setup-elevenlabs-forget': return { kind: 'setup', message: 'ElevenLabs key forgotten' };
+    case 'setup-spotify': return { kind: 'setup', message: `Spotify app saved (client ID …${command.clientId.slice(-4)}), speaker "${command.deviceName}"` };
+    case 'setup-spotify-forget': return { kind: 'setup', message: 'Spotify unlinked' };
+    case 'setup-anthropic': return { kind: 'setup', message: `Claude API key saved (…${command.apiKey.slice(-4)})` };
+    case 'setup-anthropic-forget': return { kind: 'setup', message: 'Claude API key forgotten' };
+    case 'setup-openai': return { kind: 'setup', message: `OpenAI API key saved (…${command.apiKey.slice(-4)})` };
+    case 'setup-openai-forget': return { kind: 'setup', message: 'OpenAI API key forgotten' };
+    case 'setup-gamekeeper': return { kind: 'setup', message: `AI: ${command.provider === 'claude' ? 'Claude' : 'OpenAI'} first, daily cap €${command.dailyCapEur.toFixed(2)}` };
+    case 'gamekeeper-clear': return { kind: 'gamekeeper', message: 'Gamekeeper chat cleared' };
+    case 'art-look': {
+      const { timeOfDay, weather, light, title } = command.look;
+      return after !== before ? { kind: 'gamekeeper', message: `Look: ${timeOfDay}, ${weather}, ${light}${title ? `, title "${title}"` : ''}` } : undefined;
+    }
+    case 'art-reset': return after !== before ? { kind: 'gamekeeper', message: 'Look back to usual' } : undefined;
+    case 'plan-set': return command.plan ? { kind: 'game', message: `Plan: ${command.plan.title}` } : undefined;
+    case 'plan-save': return { kind: 'setup', message: `Plan saved: ${command.plan.title}` };
+    case 'plan-delete': return { kind: 'setup', message: `Plan deleted: ${command.id}` };
+    case 'world-set': return { kind: 'game', message: `World: ${command.world.name}` };
+    case 'world-save': return { kind: 'setup', message: `World saved: ${command.world.name}` };
+    case 'world-delete': return { kind: 'setup', message: `World deleted: ${command.id}` };
+    case 'inventory-set': return { kind: 'setup', message: `Inventory: ${command.inventory.items.length} devices listed, ${command.inventory.places.length} places` };
+    case 'story-setup': return { kind: 'setup', message: `Storyteller: ${command.character}, for ${command.ages}` };
+    default: return undefined;
+  }
+}
+
+// What the server can see of the hardware and services, compared every few seconds.
+export type Snapshot = {
+  tv: Game | null; deck: string | null; midi: string | null;
+  piper: EngineState; elevenlabs: EngineState; whisper: EngineState;
+  spotify: EngineState; spotifyError: string | null;
+};
+
+export function describeChanges(before: Snapshot, after: Snapshot): Note[] {
+  const notes: Note[] = [];
+  if (before.tv !== after.tv) {
+    notes.push({ kind: 'device', message: after.tv ? `TV showing ${GAME_TITLES[after.tv]}` : 'TV stopped responding' });
+  }
+  if (before.deck !== after.deck) notes.push({ kind: 'device', message: after.deck ? `${after.deck} connected` : `${before.deck} disconnected` });
+  if (before.midi !== after.midi) notes.push({ kind: 'device', message: after.midi ? `Music keyboard ${after.midi} connected` : `Music keyboard ${before.midi} disconnected` });
+  for (const engine of ['piper', 'elevenlabs', 'whisper'] as const) {
+    if (before[engine] !== after[engine]) {
+      const name = { piper: 'Piper', elevenlabs: 'ElevenLabs', whisper: 'Speech recognition' }[engine];
+      notes.push({ kind: 'voice', message: `${name}: ${ENGINE_WORDS[after[engine]]}` });
+    }
+  }
+  if (before.spotify !== after.spotify || (after.spotifyError && before.spotifyError !== after.spotifyError)) {
+    notes.push({ kind: 'music', message: after.spotifyError ? `Spotify: ${after.spotifyError}` : `Spotify: ${ENGINE_WORDS[after.spotify]}` });
+  }
+  return notes;
+}

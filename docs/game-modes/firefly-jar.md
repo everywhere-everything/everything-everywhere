@@ -39,7 +39,7 @@ The controller speaker and true voice-coil haptics are not used yet: both are US
 
 ## Inputs and fallbacks
 
-DualSense controllers are read over USB through WebHID (`shared/dualsense.ts`, `shared/dualsense-hid.ts`). Bluetooth uses different reports and is not supported. Without a DualSense, the mouse is a net, which is how the game was tried on the Mac. Rules live in `examples/firefly/src/world.ts`: a pure fixed-tick simulation with a seeded random generator, so replays are exact.
+DualSense controllers are read over USB through WebHID (`app/shared/dualsense.ts`, `app/shared/dualsense-hid.ts`). Bluetooth uses different reports and is not supported. Without a DualSense, the mouse is a net, which is how the game was tried on the Mac. Rules live in `app/pages/tv/games/firefly/src/world.ts`: a pure fixed-tick simulation with a seeded random generator, so replays are exact.
 
 ## Not yet checked
 

@@ -1,0 +1,95 @@
+* { box-sizing: border-box; }
+:root {
+  /* The active world sets the paper, ink, accent, sky, font and corners (app/shared/worlds.ts). */
+  --paper: #f7f2e7; --ink: #1d1a24; --accent: #a0764e; --sky: #a9cfe0;
+  --font: "URW Gothic", "Century Gothic", "Avenir Next", system-ui, sans-serif;
+  --radius-button: 18px 14px 20px 12px; --radius-field: 12px;
+  --field: color-mix(in srgb, var(--paper) 92%, var(--ink));
+  /* The part colours match the real buttons and objects, so they never change with the world. */
+  --red: #d2493b; --yellow: #f2c53d; --green: #5fa055; --blue: #4f86c6;
+  --better: color-mix(in srgb, #7fc25a 45%, var(--paper)); --worse: color-mix(in srgb, #e5664f 45%, var(--paper));
+  font-family: var(--font);
+  color: var(--ink); background: var(--paper);
+  -webkit-text-size-adjust: 100%;
+}
+body { margin: 0; }
+main { min-height: 100dvh; display: flex; flex-direction: column; gap: 16px; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+h1 { margin: 0; font-size: 30px; text-align: center; }
+button { font: inherit; font-weight: bold; color: var(--ink); background: var(--paper); border: 3px solid var(--ink); border-radius: var(--radius-button); padding: 12px 18px; cursor: pointer; touch-action: manipulation; }
+button:disabled { opacity: 0.4; }
+button:focus-visible { outline: 3px dashed var(--accent); outline-offset: 2px; }
+.big { font-size: 24px; min-height: 72px; width: 100%; }
+.link { border: 0; padding: 0; text-decoration: underline; font-weight: normal; background: none; }
+.banner { margin: 0; padding: 8px 12px; background: var(--yellow); border: 2px solid var(--ink); border-radius: var(--radius-field); }
+.seats, .idle, .pilot, .repair, .camera { display: flex; flex-direction: column; gap: 16px; flex: 1; }
+.idle { justify-content: center; text-align: center; font-size: 22px; }
+.idle { position: relative; margin: -16px; padding: 16px; background: linear-gradient(to bottom, var(--sky), var(--paper)); }
+.idle > :not(.motif-sky) { position: relative; }
+.idle h1.world-name { font-size: 34px; }
+.hint { margin: 0; text-align: center; font-size: 18px; }
+footer { text-align: center; font-size: 15px; }
+
+.lights { display: flex; justify-content: center; gap: 14px; }
+.light { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--ink); background: #5a3a34; }
+.light.on { background: #ff4a3a; animation: blink 0.5s steps(1) infinite; }
+@keyframes blink { 50% { background: #5a3a34; } }
+.fault { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; border: 3px solid var(--ink); border-radius: 22px; background: var(--field); text-align: center; font-size: 20px; }
+.fault p { margin: 0; }
+.fault .cog { font-size: 64px; line-height: 1; color: var(--green); }
+.fault.red .cog { color: var(--red); } .fault.yellow .cog { color: var(--yellow); }
+.fault.green .cog { color: var(--green); } .fault.blue .cog { color: var(--blue); }
+.fault:not(.fine) .cog { animation: wobble 0.6s ease-in-out infinite; }
+@keyframes wobble { 50% { transform: rotate(20deg); } }
+meter { width: 100%; height: 28px; }
+.feedback { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.better { background: var(--better); } .worse { background: var(--worse); }
+.horn { align-self: center; }
+.score { text-align: center; font-size: 22px; margin: 0; }
+
+.repair.shaking { animation: shake 0.25s linear infinite; }
+@keyframes shake { 25% { transform: translate(-3px, 1px) rotate(-0.5deg); } 75% { transform: translate(3px, -1px) rotate(0.5deg); } }
+.said { margin: 0; text-align: center; font-size: 44px; font-weight: bold; padding: 12px; border: 3px solid var(--ink); border-radius: 22px; }
+.said.better { background: var(--better); } .said.worse { background: var(--worse); }
+.spanners { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.spanner { font-size: 44px; min-height: 96px; }
+.spanner.red { background: var(--red); } .spanner.yellow { background: var(--yellow); }
+.spanner.green { background: var(--green); } .spanner.blue { background: var(--blue); }
+.dial { display: flex; flex-direction: column; gap: 8px; font-size: 20px; font-weight: bold; text-align: center; }
+.dial input { width: 100%; height: 48px; accent-color: var(--accent); }
+
+.viewfinder { position: relative; border: 6px solid var(--ink); border-radius: 22px; overflow: hidden; background: #000; }
+.viewfinder video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.target { position: absolute; left: 35%; top: 35%; width: 30%; height: 30%; border: 5px dashed #fff; border-radius: 12px; }
+.viewfinder.red .target { border-color: var(--red); border-style: solid; }
+.viewfinder.yellow .target { border-color: var(--yellow); border-style: solid; }
+.viewfinder.green .target { border-color: var(--green); border-style: solid; }
+.viewfinder.blue .target { border-color: var(--blue); border-style: solid; }
+.viewfinder.found { border-color: var(--green); }
+
+/* The preflight: the whole screen floods with the world's colour. */
+.preflight { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; text-align: center; border-radius: var(--radius-field); overflow: hidden; transition: background-color 300ms; }
+.preflight > :not(canvas) { position: relative; }
+.preflight .label { margin: 0; text-transform: uppercase; letter-spacing: 0.2em; font-weight: bold; }
+.preflight h1 { margin: 0; font-size: 34px; }
+.preflight.flood { background: var(--accent); color: var(--paper); animation: preflight-pulse 600ms ease-in-out infinite alternate; }
+@keyframes preflight-pulse { to { background: color-mix(in srgb, var(--accent) 70%, var(--paper)); } }
+@media (prefers-reduced-motion: reduce) { .preflight.flood { animation: none; } }
+
+/* What the repairer is here to do, and what each attempt did. */
+.mission { margin: 0; padding: 10px 14px; text-align: center; font-size: 20px; font-weight: bold; border: 3px solid var(--ink); border-radius: var(--radius-field); background: var(--field); }
+.mission:not(.idle) { background: var(--yellow); }
+.result { margin: 0; padding: 12px; text-align: center; font-size: 26px; font-weight: bold; border: 3px solid var(--ink); border-radius: 22px; }
+.result.fixed { background: var(--better); } .result.progress { background: var(--field); } .result.nothing { background: var(--worse); }
+
+/* The camera screens say what they are looking for. */
+.scan-title { margin: 0; font-size: 26px; text-align: center; }
+.swatches { display: flex; justify-content: center; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.swatches li { width: 44px; height: 44px; border: 3px solid var(--ink); border-radius: 50%; opacity: 0.55; }
+.swatches li.red { background: var(--red); } .swatches li.yellow { background: var(--yellow); }
+.swatches li.green { background: var(--green); } .swatches li.blue { background: var(--blue); }
+.swatches li.seen { opacity: 1; transform: scale(1.25); }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.chips li { padding: 6px 12px; border: 2px solid var(--ink); border-radius: 999px; font-size: 17px; background: var(--field); }
+.chips li.seen { background: var(--green); font-weight: bold; }
+
+.big.active { background: var(--green); }

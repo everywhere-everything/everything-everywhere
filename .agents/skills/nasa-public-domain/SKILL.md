@@ -47,7 +47,7 @@ The screen is deliberately cautious, and it is only a filter. A person still dec
 
    Each image goes to `.local/art-library/nasa/<nasa_id>/`, as `image.jpg` (the large rendition, enough for a 1080p TV) and `meta.json`. `meta.json` records the source page, file URL, title, date, NASA centre, credit line ("NASA" or "NASA/JPL-Caltech"), the rights note, what to look for, and `review: "pending"`. `.local/art-library/library.json` indexes them.
 4. **Review with the parent.** Show the pictures. Set `review` to `approved` or `rejected` in `meta.json` and `library.json`, and add `tags` (mood and place words, such as "moon", "night", "calm") so the art director can choose by brief later. Only `approved` images may be used.
-5. **Before use:** pass the picture through the picture-book treatment (`scripts/art/stylise-background.sh`) so it sits behind the game like the family's backgrounds. Then add a row to `docs/credits.md` when it ships in a build or the repository: title, NASA id, link, credit line.
+5. **Before use:** pass the picture through the picture-book treatment (`tools/art/stylise-background.sh`) so it sits behind the game like the family's backgrounds. Then add a row to `docs/credits.md` when it ships in a build or the repository: title, NASA id, link, credit line.
 
 ## Where the library lives
 

@@ -15,34 +15,34 @@ The information split. The repairer's screens may say the kind of job, never the
 
 | To change | Edit |
 | --- | --- |
-| Rules, timings, faults, unrest, asteroids, scoring | `examples/cockpit/src/world.ts` (pure, fixed tick at 120 Hz, seeded `random`; constants at the top are in ticks via `SECOND`) |
-| The mission label text | `examples/cockpit/src/mission.ts` and `mission.*` keys in `shared/i18n.ts` (English and Dutch) |
-| Drawing (space, rings, asteroids, dashboard, gauge, mission) | `examples/cockpit/src/render.ts`, helpers in `shared/ink.ts`; static scenery is painted once offscreen |
-| Sound | `examples/cockpit/src/sound.ts` (Web Audio, synthesised only) |
-| DualSense: pilot stick, repair kit, rumble, light bar, triggers | `examples/cockpit/src/controls.ts` |
-| Frame loop, inputs from keyboard, gamepads, phones, overlay, best score, narration, storyteller events, the view sent to phones | `examples/cockpit/src/main.ts` |
-| Phone screens | `phone/src/PilotScreen.vue`, `RepairScreen.vue`, `CameraScan.vue` (colour), `ObjectScan.vue` + `objects.ts` (MediaPipe, ten COCO objects), `tilt.ts`, `colour.ts`; texts in `shared/i18n.ts` (`repair.*`, `pilot.*`) |
-| Messages | `shared/protocol.ts`: `cockpit-*` commands, `CockpitInput`, `CockpitView`, `PART_COLOURS`, `FETCH_OBJECTS`, `MAX_MALFUNCTION`, `GAME_EVENTS.cockpit`; server validation in `server/src/session.ts` (`parseCommand`) |
-| Narrator lines (may go to ElevenLabs) | `shared/phrases.ts` (`cockpit-*`, Dutch); only those lines may be spoken by a cloud voice |
-| Plan parameters and storyteller levers | `MODULES.cockpit` and the built-in plans in `shared/plans.ts`; `settingsFrom` in `main.ts` turns a plan into `CockpitSettings` |
-| Roles, needs and device casting | `COCKPIT_ROLES`, `FAULT_NEEDS` in `shared/binding.ts`; device capabilities in `shared/capabilities.ts` |
-| Stream Deck keys and icons | `server/src/deck-layout.ts`, `server/src/deck-icons.ts` |
-| Pico panel | `pico/panel.py` (MicroPython; `yarn test:pico`) |
-| MIDI dial | `server/src/midi.ts` |
-| Director's Cockpit panel | `director/` (see `docs/director.md`) |
+| Rules, timings, faults, unrest, asteroids, scoring | `app/pages/tv/games/cockpit/src/world.ts` (pure, fixed tick at 120 Hz, seeded `random`; constants at the top are in ticks via `SECOND`) |
+| The mission label text | `app/pages/tv/games/cockpit/src/mission.ts` and `mission.*` keys in `app/shared/i18n.ts` (English and Dutch) |
+| Drawing (space, rings, asteroids, dashboard, gauge, mission) | `app/pages/tv/games/cockpit/src/render.ts`, helpers in `app/shared/ink.ts`; static scenery is painted once offscreen |
+| Sound | `app/pages/tv/games/cockpit/src/sound.ts` (Web Audio, synthesised only) |
+| DualSense: pilot stick, repair kit, rumble, light bar, triggers | `app/pages/tv/games/cockpit/src/controls.ts` |
+| Frame loop, inputs from keyboard, gamepads, phones, overlay, best score, narration, storyteller events, the view sent to phones | `app/pages/tv/games/cockpit/src/main.ts` |
+| Phone screens | `app/pages/phone/src/PilotScreen.vue`, `RepairScreen.vue`, `CameraScan.vue` (colour), `ObjectScan.vue` + `objects.ts` (MediaPipe, ten COCO objects), `tilt.ts`, `colour.ts`; texts in `app/shared/i18n.ts` (`repair.*`, `pilot.*`) |
+| Messages | `app/shared/protocol.ts`: `cockpit-*` commands, `CockpitInput`, `CockpitView`, `PART_COLOURS`, `FETCH_OBJECTS`, `MAX_MALFUNCTION`, `GAME_EVENTS.cockpit`; server validation in `app/server/src/session.ts` (`parseCommand`) |
+| Narrator lines (may go to ElevenLabs) | `app/shared/phrases.ts` (`cockpit-*`, Dutch); only those lines may be spoken by a cloud voice |
+| Plan parameters and storyteller levers | `MODULES.cockpit` and the built-in plans in `app/shared/plans.ts`; `settingsFrom` in `main.ts` turns a plan into `CockpitSettings` |
+| Roles, needs and device casting | `COCKPIT_ROLES`, `FAULT_NEEDS` in `app/shared/binding.ts`; device capabilities in `app/shared/capabilities.ts` |
+| Stream Deck keys and icons | `app/server/src/deck-layout.ts`, `app/server/src/deck-icons.ts` |
+| Pico panel | `devices/pico/panel.py` (MicroPython; `yarn test:pico`) |
+| MIDI dial | `app/server/src/midi.ts` |
+| Director's Cockpit panel | `app/pages/director/` (see `docs/director.md`) |
 
 ## Recipes
 
 - **Tune a feel number** (ring speed, unrest growth, grip loss, asteroid rate): change the constant in `world.ts`, run the world tests, and note the new value and why in the spec if it is described there. If families should be able to change it, make it a plan parameter instead (next item).
 - **New plan parameter**: add the spec to `MODULES.cockpit.parameters` (min, max, default), read it in `settingsFrom`, carry it in `CockpitSettings`, make `world.ts` use it, add a test. Plans always go through `checkPlan`.
 - **New fault kind**: add it to `FaultKind` in `protocol.ts`, the `Fault` union and `breakSomething`/`repair` in `world.ts`, the mission text (both languages), the repairer's job line (kind only), the TV part icon in `render.ts`, a narrator phrase, the fault option in `MODULES.cockpit`, and the capability it needs in `FAULT_NEEDS`, with a fallback the parent can stand in for. A plan without the needed device must leave it out.
-- **New repair input device**: give the device a manifest in `shared/capabilities.ts` so the binding casts it; send `cockpit-repair` actions through the server, never straight to the TV.
+- **New repair input device**: give the device a manifest in `app/shared/capabilities.ts` so the binding casts it; send `cockpit-repair` actions through the server, never straight to the TV.
 - **New thing shown on phones**: extend `CockpitView` and its check in `session.ts`; keep secrets (part colour for the repairer, pressure target for everyone) off it.
 - **Read start buttons every frame**: flight steps do not run while waiting (a trap found before).
 
 ## Test and preview
 
-- `yarn build`, then `node --test examples/cockpit/tests/*.test.ts` (world, controls, mission). Server, phone and binding tests cover the messages: run the full list from the orientation skill before committing, from the repo root.
+- `yarn build`, then `node --test app/pages/tv/games/cockpit/tests/*.test.ts` (world, controls, mission). Server, phone and binding tests cover the messages: run the full list from the orientation skill before committing, from the repo root.
 - World tests are replays: create a world with a seed, step it with scripted `Inputs`, assert on events and state. Write them in the four-phase layout.
 - Still preview of the TV: `.local/tmp/cockpit-preview/` has an `entry.ts` that builds a world with a chosen fault (`?fault=loose|worn|pressure|fetch&age=<seconds>&lang=nl&crashed=1`) and calls `render` once. Build it with `npx vite build --config .local/tmp/cockpit-preview/vite.config.mjs`, then screenshot `index.html` with headless Chrome at 1280x720 (`--force-prefers-reduced-motion --virtual-time-budget=8000`). The folder is ignored; recreate it from this description if it is gone.
 - Whole game in a browser: run the server preview from the orientation skill and open `/tv/games/cockpit/`, `/phone/` and `/director/`. Keys: arrows fly, 1-4 tighten, `[` `]` move the dial; `?` shows diagnostics.

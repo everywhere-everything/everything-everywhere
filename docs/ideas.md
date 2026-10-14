@@ -56,7 +56,7 @@ Raised 2026-10-13. The family has a Zwift Ride frame with a Zwift Cog (a smart t
 - **Uncertain:** the Ride's handlebar buttons and steering use Zwift's own Bluetooth protocol rather than a standard one, so they are probably not usable at first.
 - **Connection limits:** bikes allow only a few simultaneous Bluetooth connections (Apple TV's limit is two). If Zwift or a phone app is connected, the Pi may be refused, so Zwift would have to be closed while playing. The Ride's own limit is not confirmed.
 - **ANT+** cannot be read by a browser; it would have to be Bluetooth. The Pi 5 shares one radio between Bluetooth and 2.4 GHz Wi-Fi; cadence data is low rate, so this matters little.
-- **Fit with the platform:** a "pedal power" capability in `shared/capabilities.ts` that the binding solver can cast, for example to fly the cockpit ship, charge a lantern or power Firefly Jar. Cycling data stays on the Pi like other family data.
+- **Fit with the platform:** a "pedal power" capability in `app/shared/capabilities.ts` that the binding solver can cast, for example to fly the cockpit ship, charge a lantern or power Firefly Jar. Cycling data stays on the Pi like other family data.
 - Next, if wanted: a small Web Bluetooth page that shows live power, cadence and speed from the bike, tried on the Mac first, then on the Pi's Chromium. Sources: [DC Rainmaker on Zwift Play's protocol](https://dcrainmaker.com/2023/06/controller-review-surprisingly.html), [Zwift Insider on the Apple TV connection limit](https://zwiftinsider.com/apple-tv-connection-limit).
 
 ## More ways to set the cockpit's pressure
@@ -68,7 +68,7 @@ Raised 2026-10-13, after the user liked the pressure dial. Today the repairer tu
 - **Hold to charge:** hold a button or a Stream Deck key for a set time, so the needle rises while it is held and falls when it is let go. Overshooting costs nothing, in line with decision 75.
 - **Shake to a rhythm:** shake the phone at the pace the pilot claps, with the needle showing how close the pace is.
 - **Cover the lens or shine a torch:** the needle follows the brightness the camera sees, for a "cool it down" or "warm it up" job. Only an average brightness is read.
-- Where they would fit: a new fault kind per idea, or a second way to fix the pressure fault. The binding solver in `shared/binding.ts` would cast them by capability (microphone level, a physical knob), so a kit without one leaves that fault out, as a kit without a camera leaves out worn parts.
+- Where they would fit: a new fault kind per idea, or a second way to fix the pressure fault. The binding solver in `app/shared/binding.ts` would cast them by capability (microphone level, a physical knob), so a kit without one leaves that fault out, as a kit without a camera leaves out worn parts.
 - Next, if wanted: pick one. The microphone is the cheapest, since the phone app already has the permissions flow and the TV already shows a gauge.
 
 ## More uses for the music keyboard
@@ -83,7 +83,7 @@ Raised 2026-10-14, when the family's MIDI keyboard was added (decision 77). Buil
 - **A duet or a tug of war:** two children on one keyboard, left half against right half.
 - **Colour stickers:** four white keys with coloured stickers become a colour picker for the cockpit's repairs.
 - **The sustain pedal** as a brake or a boost.
-- What it needs: the Pi now learns each keyboard's size, knobs, pads, pedals, touch sensitivity and whether it makes sound (decision 78), so a game can check what is there. Most of these ideas would add capabilities such as playing a pitch or striking with force to `shared/capabilities.ts`; capabilities stay as declared until a game uses them.
+- What it needs: the Pi now learns each keyboard's size, knobs, pads, pedals, touch sensitivity and whether it makes sound (decision 78), so a game can check what is there. Most of these ideas would add capabilities such as playing a pitch or striking with force to `app/shared/capabilities.ts`; capabilities stay as declared until a game uses them.
 
 ## More devices to support
 

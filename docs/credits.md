@@ -8,7 +8,7 @@ Who made what, and what we drew on. Add to this as work happens (see [ethics](et
 | --- | --- | --- |
 | Player characters | Drawings by the children | `.local/family-art/` and the Pi's data folder, never committed or built into the image |
 | Player 1 cutout | A cleaned trace of the child's drawing, produced by Codex image generation | `.local/family-art/sources/player-traced.png` |
-| Platformer background | A family photo of the games cupboard, stylised locally by `scripts/art/stylise-background.sh` | `.local/family-art/` |
+| Platformer background | A family photo of the games cupboard, stylised locally by `tools/art/stylise-background.sh` | `.local/family-art/` |
 | Voice takes (Begint, Springen, Vallen) | Recorded by the family | `.local/`, never committed |
 
 Children are not named in this public file (see [ethics](ethics.md)).
@@ -23,7 +23,7 @@ Children are not named in this public file (see [ethics](ethics.md)).
 | Director role | Tabletop games' game master, from [the vision](vision.md) | A parent shaping play live | |
 | Storyteller | The game master of tabletop role-playing games, from [the vision](vision.md); the user asked for a dungeon master who runs the game | A narrator who plans chapters, reacts to play and is steered by the parent | Any published setting, character or adventure; the storyteller is told to invent its own and never use existing stories |
 | Cockpit | The user's brief (a spacecraft cockpit, a pilot and a repairer in the back, malfunctions, the pilot giving feedback). The rules are the model's (Claude) design, 2026-10-12, with no game consulted. It resembles: Keep Talking and Nobody Explodes (one player sees the problem, the other fixes it, and they must talk), Spaceteam (shouting instructions between phones), bridge simulators such as Artemis (stations around a shared screen), the playground game "warmer, colder" (the pressure dial), and the general picture of space travel in children's books (rings to fly through, a ringed planet, asteroids, docking) | Asymmetric information and talking it through, which are common ground | Any rules text, manuals, puzzles, art, sounds or names from those games |
-| Object recognition (cockpit "needs swapping" fault) | Google's MediaPipe Tasks Vision (`@mediapipe/tasks-vision`, Apache-2.0) and its EfficientDet-Lite0 object detector model, trained on the COCO dataset (CC BY 4.0), downloaded from Google's model storage on 2026-10-13 and served from the Pi (`phone/public/models/`) | The library, its WebAssembly and the model file unchanged; the ten COCO labels the game uses | Any other labels, and any use of the model beyond the phone's browser |
+| Object recognition (cockpit "needs swapping" fault) | Google's MediaPipe Tasks Vision (`@mediapipe/tasks-vision`, Apache-2.0) and its EfficientDet-Lite0 object detector model, trained on the COCO dataset (CC BY 4.0), downloaded from Google's model storage on 2026-10-13 and served from the Pi (`app/pages/phone/public/models/`) | The library, its WebAssembly and the model file unchanged; the ten COCO labels the game uses | Any other labels, and any use of the model beyond the phone's browser |
 | Website tagline, "Play with everything everywhere all at once" | Chosen by the user; it echoes the title of the film *Everything Everywhere All at Once* (A24, 2022) | The rhythm of a well-known phrase, as a nod | The film's name as a title, its imagery, characters and marks; trademark clearance is still open ([decisions](decisions.md), open decision 9) |
 | Worlds and their motifs | The user's request that every game share the family's world; the four built-in worlds and the motifs (stars, leaves, bubbles, embers, confetti, snow) are the model's (Claude) design, 2026-10-13 | Common picture-book subjects | Any existing setting, franchise or artwork |
 | Walkie-talkie idea ([ideas](ideas.md)) | The open-source AIOC cable, as a candidate part | Nothing yet | |
@@ -36,17 +36,17 @@ None ship yet. Images found with the [NASA public-domain skill](../.agents/skill
 
 ## Made in code
 
-- Stream Deck key icons are drawn pixel by pixel in `server/src/deck-icons.ts`, including the cockpit's seats, horn and rocket.
-- The cockpit's space scene, planets, asteroids, rings, spacecraft nose, dashboard cogs and gauge are drawn with Canvas in `examples/cockpit/src/render.ts`, with the shared picture-book helpers in `shared/ink.ts`. The phone app uses emoji from the phone's own font for its buttons.
+- Stream Deck key icons are drawn pixel by pixel in `app/server/src/deck-icons.ts`, including the cockpit's seats, horn and rocket.
+- The cockpit's space scene, planets, asteroids, rings, spacecraft nose, dashboard cogs and gauge are drawn with Canvas in `app/pages/tv/games/cockpit/src/render.ts`, with the shared picture-book helpers in `app/shared/ink.ts`. The phone app uses emoji from the phone's own font for its buttons.
 - Game scenery, characters other than the family's, the owl, fireflies and the jar are drawn with Canvas in each game's `render.ts`.
-- The art director's looks (time-of-day washes, mist, snow, stars, drizzle, title cards) are drawn in code in `shared/look.ts`; the art director only picks among them, and never makes images.
+- The art director's looks (time-of-day washes, mist, snow, stars, drizzle, title cards) are drawn in code in `app/shared/look.ts`; the art director only picks among them, and never makes images.
 - Sound effects and tunes are synthesised with Web Audio in each game's `sound.ts`; nothing is sampled.
-- The narrator's Dutch and English sentences (`shared/phrases.ts`) and the on-screen texts in both languages (`shared/i18n.ts`) are written for Machine Room (the model wrote the English and Dutch wording, not a named source); the sentences are spoken by ElevenLabs or Piper.
+- The narrator's Dutch and English sentences (`app/shared/phrases.ts`) and the on-screen texts in both languages (`app/shared/i18n.ts`) are written for Machine Room (the model wrote the English and Dutch wording, not a named source); the sentences are spoken by ElevenLabs or Piper.
 - Text uses URW Gothic as installed on the Pi (Debian's URW base35 fonts), with system fallbacks. No font files are bundled.
 
 ## Technical references
 
-- **DualSense USB reports** (`shared/dualsense.ts`): written in our own code from the publicly documented layout. The model's knowledge of it comes from community reverse-engineering, such as the Linux kernel's `hid-playstation` driver, SDL's PS5 support and projects like `dualsensectl`. No code was copied. Byte layouts are still to be confirmed on a controller.
+- **DualSense USB reports** (`app/shared/dualsense.ts`): written in our own code from the publicly documented layout. The model's knowledge of it comes from community reverse-engineering, such as the Linux kernel's `hid-playstation` driver, SDL's PS5 support and projects like `dualsensectl`. No code was copied. Byte layouts are still to be confirmed on a controller.
 - **Stream Deck**: driven through Elgato's `@elgato-stream-deck` library (below).
 - **Music keyboard**: read through `@julusian/midi` (below). The MIDI messages read (note on, control change) follow the public MIDI 1.0 specification; which control numbers count as knobs or pedals, how a control is told to be a knob or a button, and the short list of maker IDs for the identity reply (from the MIDI Association's public manufacturer ID list, as the model recalls it) are the model's choices.
 - **Pi health**: Raspberry Pi firmware's `get_throttled` bits, as documented by Raspberry Pi.
@@ -71,7 +71,7 @@ Shipped in the server's Docker image (`yarn install --production`):
 
 Bundled into the built pages or server: Vue 3.5.43 (MIT), ws 8.22.0 (MIT), @anthropic-ai/sdk 0.129.0 (MIT), openai 7.25.0 (Apache-2.0), qrcode-generator 2.0.4 (MIT, by Kazuhiko Arase; "QR Code" is a registered trademark of DENSO WAVE). Build tools: Vite 8.3.4 and @vitejs/plugin-vue 6.0.10 (MIT), Node.js.
 
-Built into the Docker image for voice (downloads pinned and checked in `docker/Dockerfile`):
+Built into the Docker image for voice (downloads pinned and checked in `app/docker/Dockerfile`):
 
 | Component | Version | Licence |
 | --- | --- | --- |
