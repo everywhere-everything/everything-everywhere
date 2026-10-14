@@ -69,5 +69,32 @@ section > p { max-width: 62ch; }
 .architecture .mr-arch text { font-family: var(--font); }
 .architecture figcaption { margin-top: 10px; color: var(--muted); font-size: 15px; }
 
+/* The printer's own section: words beside a picture drawn in the world's colours, stacked on a phone. */
+.paper-callout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 48px); align-items: center; }
+.paper-callout ul { padding-left: 1.1em; margin: 0 0 12px; max-width: 58ch; }
+.paper-callout li { margin-bottom: 8px; }
+.paper-callout .note { color: var(--muted); font-size: 15px; }
+.paper-visual { width: 100%; height: auto; display: block; }
+.paper-visual .body { fill: var(--surface); stroke: var(--ink); stroke-width: 3; }
+.paper-visual .slot { fill: var(--ink); }
+.paper-visual .light { fill: var(--accent); }
+.paper-visual .button { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+.paper-visual .sheet { fill: #fdfbf5; stroke: var(--ink); stroke-width: 2.5; }
+.paper-visual .sheet-fill { fill: #fdfbf5; }
+.paper-visual .mark rect, .paper-visual .code { fill: #1d1a24; }
+.paper-visual .mark .hole { fill: #fdfbf5; }
+.paper-visual .drawing { fill: var(--accent); stroke: #1d1a24; stroke-width: 2.5; stroke-linejoin: round; }
+.paper-visual .drawing-line, .paper-visual .smile { fill: none; stroke: #1d1a24; stroke-width: 2.5; stroke-linecap: round; }
+.paper-visual .eye { fill: #1d1a24; }
+.paper-visual .egg { fill: var(--accent); stroke: #1d1a24; stroke-width: 2; }
+.paper-visual .grid circle { stroke: #1d1a24; stroke-width: 1.5; }
+.paper-visual .grid .off { fill: none; }
+.paper-visual .grid .red { fill: #d6403a; } .paper-visual .grid .yellow { fill: #f0be32; } .paper-visual .grid .green { fill: #50a55f; } .paper-visual .grid .blue { fill: #466ed2; }
+@media (prefers-reduced-motion: no-preference) {
+  .paper-visual .printed { animation: print-out 2.4s ease-out both; }
+  @keyframes print-out { from { transform: translateY(-96px); } to { transform: none; } }
+}
+@media (max-width: 720px) { .paper-callout { grid-template-columns: 1fr; } }
+
 footer { padding: 32px 0 48px; color: var(--muted); font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { :root { transition: none; } }
