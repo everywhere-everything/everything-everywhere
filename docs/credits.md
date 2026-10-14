@@ -48,7 +48,7 @@ None ship yet. Images found with the [NASA public-domain skill](../.agents/skill
 
 - **DualSense USB reports** (`shared/dualsense.ts`): written in our own code from the publicly documented layout. The model's knowledge of it comes from community reverse-engineering, such as the Linux kernel's `hid-playstation` driver, SDL's PS5 support and projects like `dualsensectl`. No code was copied. Byte layouts are still to be confirmed on a controller.
 - **Stream Deck**: driven through Elgato's `@elgato-stream-deck` library (below).
-- **Music keyboard**: read through `@julusian/midi` (below). The MIDI messages read (note on, control change) follow the public MIDI 1.0 specification; which control numbers count as knobs is the model's choice.
+- **Music keyboard**: read through `@julusian/midi` (below). The MIDI messages read (note on, control change) follow the public MIDI 1.0 specification; which control numbers count as knobs or pedals, how a control is told to be a knob or a button, and the short list of maker IDs for the identity reply (from the MIDI Association's public manufacturer ID list, as the model recalls it) are the model's choices.
 - **Pi health**: Raspberry Pi firmware's `get_throttled` bits, as documented by Raspberry Pi.
 
 ## Software

@@ -60,7 +60,7 @@ Each start screen on the TV says what the game is for before anyone presses star
 | Repairer phone | Four spanners, pressure dial and "Tilt to set the pressure" (the dial follows the engine's dial, so a new flight or seat starts without a jump), camera "fit a new part" and "show an object"; a line saying the kind of job (never which part or object: the pilot says that); a message after every attempt (fixed, one turn done, or that did nothing); the camera screens say whether they look for a colour (four colour dots, the one seen lights up) or an object (the ten objects, the one seen lights up); Better/Worse pop-ups; the screen shakes while malfunctioning |
 | Pico panel | Coloured buttons (tighten), NeoPixels (waiting, running, something broken, malfunction level, landed, crashed), optional vibration motor each time the malfunction gets worse |
 | Stream Deck | Start, swap seats, horn, switch game |
-| Music keyboard (MIDI) | The mod wheel, a knob or a fader sets the pressure dial; a key sets it by its place from low to high |
+| Music keyboard (MIDI) | A knob, fader or wheel the Pi has learnt sets the pressure dial; a key sets it by its place from the lowest to the highest key learnt |
 
 Player 1's name is the left seat's, player 2's the right's.
 
