@@ -56,7 +56,7 @@ function details(kind: DeviceKind): string[] {
     case 'tv': return status.tv ? [status.tv.viewport, `${status.tv.fps} fps`, `sound ${status.tv.sound}`] : [];
     case 'pi': {
       const health = status.health;
-      return [health.temperatureC === null ? '' : `${health.temperatureC.toFixed(0)} °C`, `${health.cpus} cores`, health.wifi ? `Wi-Fi ${health.wifi.signalDbm} dBm` : ''].filter(Boolean);
+      return [health.temperatureC === null ? '' : `${health.temperatureC.toFixed(0)} °C`, `${health.cpus} cores`, health.wifi ? `Wi-Fi ${health.wifi.signalDbm} dBm${health.wifi.band ? `, ${health.wifi.band}` : ''}` : ''].filter(Boolean);
     }
     default: return [];
   }

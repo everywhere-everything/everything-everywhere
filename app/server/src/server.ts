@@ -6,8 +6,8 @@ import path from 'node:path';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { GAMES, GAME_PATHS, SOCKET_PATH, TV_PATH, WELCOME_PATH } from '#shared/protocol.ts';
-import type { CockpitView, Command, MusicChoice, Seat, ServerMessage, Session, Status, TvStatus } from '#shared/protocol.ts';
-import { readHealth } from './health.ts';
+import type { CockpitView, Command, Health, MusicChoice, Seat, ServerMessage, Session, Status, TvStatus, WifiBand } from '#shared/protocol.ts';
+import { parseBand, readHealth } from './health.ts';
 import { mobileConfig } from './profile.ts';
 import type { Speech, Audio } from './speech.ts';
 import { MAX_RECORDING_BYTES, type Listener } from './listen.ts';
@@ -315,7 +315,7 @@ export async function startServer({
     const age = tv ? (Date.now() - tv.at) / 1000 : null;
     const known = [...devices.values()];
     const current: Status = {
-      health: await readHealth(healthRoot),
+      health: withBand(await readHealth(healthRoot)),
       tv: tv && age !== null && age < TV_STALE_SECONDS ? tv.status : null,
       tvSeenSecondsAgo: age === null ? null : Math.round(age),
       deck: deck?.status() ?? null,
@@ -385,9 +385,18 @@ export async function startServer({
     }
     pushStatus();
   }
+  // The Wi-Fi band is only visible outside the container, so the Pi helper is asked now and then.
+  let band: WifiBand | null = null;
+  async function refreshBand() {
+    const helper = rawAi?.helper;
+    if (!helper || !(await helper.available())) return;
+    const reply = await helper.run('wifi');
+    band = reply.ok ? parseBand(reply.output) : null;
+  }
+  const withBand = (health: Health): Health => (health.wifi ? { ...health, wifi: { ...health.wifi, band } } : health);
   // What the gamekeeper is told about the house: no player names, only counts and states.
   async function describe(): Promise<string> {
-    const health = await readHealth(healthRoot);
+    const health = withBand(await readHealth(healthRoot));
     const age = tv ? (Date.now() - tv.at) / 1000 : Infinity;
     const named = session.names.filter(Boolean).length;
     const phones = [...devices.values()].flatMap(item => (item.device === 'phone' ? [`${item.seat} seat`] : []));
@@ -807,6 +816,8 @@ export async function startServer({
   const watcher = setInterval(() => { noticeChanges(); storyteller?.tick(); }, 5000);
   const ticker = setInterval(() => { if ([...sockets.clients].some(watchers)) pushStatus(); }, statusEveryMs);
   // What the WiiM is playing, asked of Spotify only while a director is watching.
+  void refreshBand();
+  const bandTicker = setInterval(() => void refreshBand(), 60_000);
   const musicTicker = setInterval(() => { if (music && [...sockets.clients].some(watchers)) void music.refresh(); }, musicEveryMs);
   const upgrade = (request: IncomingMessage, socket: Duplex, head: Buffer) => {
     if (new URL(request.url ?? '/', 'http://localhost').pathname !== SOCKET_PATH || !sameOrigin(request)) {
@@ -848,6 +859,7 @@ export async function startServer({
     close: () => new Promise(resolve => {
       clearInterval(ticker);
       clearInterval(musicTicker);
+      clearInterval(bandTicker);
       clearInterval(watcher);
       storyteller?.stop();
       void deck?.close();

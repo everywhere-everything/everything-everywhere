@@ -44,6 +44,7 @@ The main model may use the **Pi helper** (`app/host/machine-room-helper.py`). Th
 | Action | What it runs | Asks first |
 | --- | --- | --- |
 | health | `vcgencmd` temperature and throttling, `uptime`, `df`, `free` | No |
+| wifi | `iw dev wlan0 link`, passing on only the frequency (never the network name or the router's address) | No |
 | tv-logs | The TV service's last 40 journal lines | No |
 | services | The TV service's status and the container | No |
 | restart-tv | `systemctl --user restart machine-room-tv.service` | Yes |

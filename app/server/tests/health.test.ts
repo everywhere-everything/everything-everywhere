@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { parseThrottled, parseWireless, readHealth } from '../src/health.ts';
+import { parseBand, parseThrottled, parseWireless, readHealth } from '../src/health.ts';
 
 const WIRELESS = `Inter-| sta-|   Quality        |   Discarded packets               | Missed | WE
  face | tus | link level noise |  nwid  crypt   frag  retry   misc | beacon | 22
@@ -34,7 +34,7 @@ test('under-voltage now and throttling since boot are told apart', () => {
 test('the Wi-Fi signal comes from the first wireless device', () => {
   const wifi = parseWireless(WIRELESS);
 
-  assert.deepEqual(wifi, { device: 'wlan0', signalDbm: -56 });
+  assert.deepEqual(wifi, { device: 'wlan0', signalDbm: -56, band: null });
 });
 
 test('Pi sensors are read when present', async () => {
@@ -48,7 +48,7 @@ test('Pi sensors are read when present', async () => {
 
   assert.equal(health.temperatureC, 52.2);
   assert.deepEqual(health.throttle, { now: [], sinceBoot: ['under-voltage', 'throttled'] });
-  assert.deepEqual(health.wifi, { device: 'wlan0', signalDbm: -56 });
+  assert.deepEqual(health.wifi, { device: 'wlan0', signalDbm: -56, band: null });
   assert.equal(health.release, '20261012T120000Z-1');
   await rm(root, { recursive: true });
 });
@@ -62,4 +62,10 @@ test('missing sensors are reported as unknown rather than failing', async () => 
   assert.equal(health.throttle, null);
   assert.equal(health.wifi, null);
   await rm(root, { recursive: true });
+});
+
+test('the frequency from the helper tells the Wi-Fi band', () => {
+  const bands = [parseBand('freq: 2437.0'), parseBand('freq: 5180.0'), parseBand('freq: 5955'), parseBand('Not connected.'), parseBand('')];
+
+  assert.deepEqual(bands, ['2.4 GHz', '5 GHz', '6 GHz', null, null]);
 });

@@ -30,6 +30,13 @@ class HelperTests(unittest.TestCase):
         self.assertTrue(extra['ok'])
         self.assertEqual(ran, [helper.ACTIONS['health']])
 
+    def test_the_wifi_band_is_read_without_the_network_name_or_router_address(self):
+        iw = 'Connected to 12:34:56:78:9a:bc (on wlan0)\n\tSSID: Home Network\n\tfreq: 5180.0\n\tsignal: -32 dBm\n'
+
+        reply = helper.handle(json.dumps({'action': 'wifi'}), runner=lambda commands: (True, iw))
+
+        self.assertEqual(reply, {'ok': True, 'output': 'freq: 5180.0'})
+
     def test_a_reboot_replies_first_and_runs_a_moment_later(self):
         scheduled = []
 

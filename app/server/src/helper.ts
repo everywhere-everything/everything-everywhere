@@ -2,7 +2,7 @@
 import { connect } from 'node:net';
 import { access } from 'node:fs/promises';
 
-export const HELPER_ACTIONS = ['health', 'tv-logs', 'services', 'restart-tv', 'restart-server', 'reboot', 'shutdown'] as const;
+export const HELPER_ACTIONS = ['health', 'wifi', 'tv-logs', 'services', 'restart-tv', 'restart-server', 'reboot', 'shutdown'] as const;
 export type HelperAction = typeof HELPER_ACTIONS[number];
 // These change the Pi, so the parent confirms them first.
 export const DISRUPTIVE: readonly HelperAction[] = ['restart-tv', 'restart-server', 'reboot', 'shutdown'];

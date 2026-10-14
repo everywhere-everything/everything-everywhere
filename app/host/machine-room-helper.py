@@ -19,6 +19,7 @@ TIMEOUT_SECONDS = 30
 
 # Each action is one or more fixed commands. Reading actions only look; the others change something.
 ACTIONS = {
+    'wifi': [['iw', 'dev', 'wlan0', 'link']],
     'health': [['vcgencmd', 'measure_temp'], ['vcgencmd', 'get_throttled'], ['uptime'], ['df', '-h', '/'], ['free', '-m']],
     'tv-logs': [['journalctl', '--user', '-u', 'machine-room-tv.service', '-n', '40', '--no-pager']],
     'services': [['systemctl', '--user', '--no-pager', 'status', 'machine-room-tv.service'], ['docker', 'ps', '--filter', 'name=machine-room']],
@@ -27,6 +28,9 @@ ACTIONS = {
     'reboot': [['systemctl', 'reboot']],
     'shutdown': [['systemctl', 'poweroff']],
 }
+# Output kept from an action, line by line. iw also names the network and the router's address, which must not
+# leave the Pi (the gamekeeper's model sees helper output), so only the frequency goes back.
+KEEP = {'wifi': lambda line: line.strip().startswith('freq:') or line.startswith('Not connected')}
 # These would cut off the reply, so they start a moment after it is sent.
 DELAYED = {'restart-server', 'reboot', 'shutdown'}
 
@@ -57,6 +61,8 @@ def handle(line, runner=run, later=None):
         (later or (lambda work: threading.Timer(1.0, work).start()))(lambda: runner(ACTIONS[action]))
         return {'ok': True, 'output': f'{action} started'}
     ok, output = runner(ACTIONS[action])
+    if action in KEEP:
+        output = '\n'.join(line.strip() for line in output.split('\n') if KEEP[action](line))
     return {'ok': ok, 'output': output}
 
 

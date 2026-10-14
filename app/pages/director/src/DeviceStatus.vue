@@ -73,7 +73,7 @@ const pi = computed<Row[]>(() => {
     },
     {
       label: 'Wi-Fi',
-      value: wifi ? `${wifi.signalDbm} dBm on ${wifi.device}` : 'unknown',
+      value: wifi ? `${wifi.signalDbm} dBm on ${wifi.device}${wifi.band ? `, ${wifi.band}` : ''}` : 'unknown',
       level: !wifi ? 'unknown' : wifi.signalDbm < -75 ? 'warn' : 'ok',
     },
     { label: 'Up for', value: `${duration(health.uptimeSeconds)} (server ${duration(health.serverUptimeSeconds)})`, level: 'ok' },

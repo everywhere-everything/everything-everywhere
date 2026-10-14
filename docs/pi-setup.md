@@ -111,6 +111,10 @@ Update 18:00, 13 October: after release `20261013T155059Z-24717` the TV browser 
 
 Update 18:49, 13 October: the Pi stopped answering during the playtest at 79.6 °C with `throttled=0x50000`. Its `cooling_fan` device-tree node was `disabled` (the firmware enables it only when it finds a fan at boot), so the Active Cooler was not connected. After the user reseated the fan, ten minutes after boot the fan reads 3849 rpm (`pwm-fan` level 1 of 4, PWM 75), 56.0 °C, `throttled=0x0`, `usb_max_current_enable=1` and EXT5V 5.10 V. The supply is the Raspberry Pi 45 W USB-C. The cause of the stop is unconfirmed: the journal does not survive a reboot.
 
+### The helper on every deploy
+
+`yarn deploy` copies `machine-room-helper.py` to the Pi and restarts the helper if it is running, so new read-only actions (such as `wifi`, for the band on Device status) arrive without another `--setup`. The `iw` it runs ships with Raspberry Pi OS; not yet run on the Pi.
+
 ### Family art and voices
 
 Since decision 80 the image holds no family content. Drawings, the background photo and voice takes live in `~/machine-room/data/family-art/`, uploaded from the setup page's Family art and voices panel. `yarn deploy` sends what `.local/family-art/` holds and the Pi lacks, and never replaces or removes files there. They are backed up with the rest of the data folder.

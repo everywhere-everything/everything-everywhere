@@ -171,6 +171,11 @@ def main():
             if pack.wait() != 0:
                 raise subprocess.CalledProcessError(pack.returncode, 'tar')
             print(f'Family art: sent {len(names)} files the Pi did not have yet.')
+    if not args.rollback:
+        # The helper changes with the server (new read-only actions), so it is updated on every deploy; restarting
+        # it changes nothing on the Pi. It is only installed as a service by --setup.
+        subprocess.run(['scp', *options, str(ROOT / 'app/host/machine-room-helper.py'), f'{target}:machine-room/machine-room-helper.py'], check=True)
+        remote('systemctl --user try-restart machine-room-helper.service')
     remote('if systemctl --user is-active --quiet machine-room-tv.service; then systemctl --user restart machine-room-tv.service; fi')
     if args.setup:
         print('Kiosk installed. Reboot the Pi when ready; no reboot was performed automatically.')

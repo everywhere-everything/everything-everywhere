@@ -1,7 +1,7 @@
 import { readFile, statfs } from 'node:fs/promises';
 import { cpus, freemem, loadavg, totalmem, uptime } from 'node:os';
 import path from 'node:path';
-import type { Health, ThrottleFlag } from '#shared/protocol.ts';
+import type { Health, ThrottleFlag, WifiBand } from '#shared/protocol.ts';
 
 // Bit positions from the Raspberry Pi firmware's get_throttled; the same flags shifted by 16 mean "since boot".
 const FLAGS: [number, ThrottleFlag][] = [[0, 'under-voltage'], [1, 'frequency-capped'], [2, 'throttled'], [3, 'soft-temperature-limit']];
@@ -17,9 +17,16 @@ export function parseThrottled(text: string): Health['throttle'] {
 export function parseWireless(text: string): Health['wifi'] {
   for (const line of text.split('\n').slice(2)) {
     const match = line.match(/^\s*([^:\s]+):\s+\S+\s+\S+\s+(-?\d+)/);
-    if (match) return { device: match[1], signalDbm: Number(match[2]) };
+    if (match) return { device: match[1], signalDbm: Number(match[2]), band: null };
   }
   return null;
+}
+
+// The helper's `wifi` answer, "freq: 5180.0", to the band it is in.
+export function parseBand(text: string): WifiBand | null {
+  const mhz = Number(/freq:\s*([\d.]+)/.exec(text)?.[1]);
+  if (!mhz) return null;
+  return mhz < 3000 ? '2.4 GHz' : mhz < 5925 ? '5 GHz' : '6 GHz';
 }
 
 async function read(file: string): Promise<string | null> {

@@ -217,6 +217,7 @@ export type Command =
 
 // Pi firmware flags: `now` is the current state, `sinceBoot` anything that happened since power-on.
 export type ThrottleFlag = 'under-voltage' | 'frequency-capped' | 'throttled' | 'soft-temperature-limit';
+export type WifiBand = '2.4 GHz' | '5 GHz' | '6 GHz';
 export type Health = {
   release: string | null; uptimeSeconds: number; serverUptimeSeconds: number;
   load: number[]; cpus: number;
@@ -224,7 +225,8 @@ export type Health = {
   disk: { totalBytes: number; freeBytes: number } | null;
   temperatureC: number | null;
   throttle: { now: ThrottleFlag[]; sinceBoot: ThrottleFlag[] } | null;
-  wifi: { device: string; signalDbm: number } | null;
+  // `band` comes from the Pi helper, outside the container; null when it is not installed or has not answered.
+  wifi: { device: string; signalDbm: number; band: WifiBand | null } | null;
 };
 // A Stream Deck plugged into the Pi, if any.
 export type DeckStatus = { model: string } | null;
