@@ -29,8 +29,9 @@ ACTIONS = {
     'shutdown': [['systemctl', 'poweroff']],
     # Printers and scanners that announce themselves on the home network (Bonjour), for the setup page.
     'paper-devices': [
-        ['avahi-browse', '--parsable', '--resolve', '--terminate', '_ipp._tcp'],
-        ['avahi-browse', '--parsable', '--resolve', '--terminate', '_uscan._tcp'],
+        # --no-db-lookup keeps the service types as they are ("_ipp._tcp"); without it avahi names them ("Internet Printer").
+        ['avahi-browse', '--parsable', '--resolve', '--terminate', '--no-db-lookup', '_ipp._tcp'],
+        ['avahi-browse', '--parsable', '--resolve', '--terminate', '--no-db-lookup', '_uscan._tcp'],
     ],
 }
 # Output kept from an action, line by line. iw also names the network and the router's address, which must not

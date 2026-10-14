@@ -52,3 +52,11 @@ test('a printer\'s reasons read as words for the parent, and errors need attenti
   assert.equal(printerState(3, ['none']), 'ready');
   assert.equal(printerState(5, []), 'needs-attention');
 });
+
+test('a printer is found whether avahi gives its type as is or by name', () => {
+  const output = '=;wlan0;IPv4;Brother\\032HL-L2400DWE;Internet Printer;local;BRW0000.local;192.168.1.81;631;"rp=ipp/print" "ty=Brother HL-L2400DWE"';
+
+  const found = readFound(output);
+
+  assert.deepEqual(found, [{ kind: 'printer', name: 'Brother HL-L2400DWE', url: 'http://192.168.1.81:631/ipp/print' }]);
+});

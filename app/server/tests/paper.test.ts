@@ -167,3 +167,31 @@ test('the Pi prints a page posted to it on the chosen printer, and refuses what 
   assert.equal(refused.status, 400);
   assert.ok(asked.some(item => item.body?.[3] === 0x02 && new TextDecoder().decode(item.body).includes('Card sheet')));
 });
+
+function pretendHelper(reply: { ok: boolean; output: string }) {
+  return { available: async () => true, run: async () => reply };
+}
+
+test('a search on a Pi without avahi-browse says why it cannot look', async () => {
+  const paper = createPaper({ helper: pretendHelper({ ok: false, output: "avahi-browse: [Errno 2] No such file or directory: 'avahi-browse'" }), onChange: () => {}, note: () => {} });
+
+  await paper.find();
+
+  assert.equal(paper.status().finding, 'failed');
+  assert.match(paper.status().findProblem ?? '', /avahi-browse/);
+  paper.stop();
+});
+
+test('a search that finds nothing says so, and one that finds a printer lists it', async () => {
+  const empty = createPaper({ helper: pretendHelper({ ok: true, output: '' }), onChange: () => {}, note: () => {} });
+  const found = createPaper({ helper: pretendHelper({ ok: true, output: '=;wlan0;IPv4;Laser;_ipp._tcp;local;laser.local;192.168.1.20;631;"rp=ipp/print"' }), onChange: () => {}, note: () => {} });
+
+  await empty.find();
+  await found.find();
+
+  assert.equal(empty.status().finding, 'none-found');
+  assert.equal(found.status().finding, 'found');
+  assert.equal(found.status().found.length, 1);
+  empty.stop();
+  found.stop();
+});

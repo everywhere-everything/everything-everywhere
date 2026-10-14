@@ -4,7 +4,7 @@
 import { getPrinterAttributes, printJob, readResponse, succeeded } from './ipp.ts';
 import { chooseResolution, readCapabilities, readState, scanSettings, type Capabilities } from './escl.ts';
 import { nextScan } from '#shared/family-art.ts';
-import { deviceUrl, printerNotes, printerState, readFound, NO_PAPER, MAX_PAGE_BYTES, type PaperDevice, type PaperKind, type PaperStatus } from '#shared/paper.ts';
+import { deviceUrl, findProblem, printerNotes, printerState, readFound, NO_PAPER, MAX_PAGE_BYTES, type PaperDevice, type PaperKind, type PaperStatus } from '#shared/paper.ts';
 import type { ActivityKind } from '#shared/protocol.ts';
 import type { FamilyArt } from './family-art.ts';
 import type { Helper } from './helper.ts';
@@ -116,10 +116,13 @@ export function createPaper({ store, helper, familyArt, fetcher = fetch, onChang
       return true;
     },
     async find() {
-      if (!helper || !(await helper.available())) return changed({ finding: 'no-helper' });
-      changed({ finding: 'finding' });
+      if (!helper || !(await helper.available())) return changed({ finding: 'no-helper', findProblem: null });
+      changed({ finding: 'finding', findProblem: null });
       const reply = await helper.run('paper-devices');
-      changed({ finding: 'idle', found: reply.ok ? readFound(reply.output) : [] });
+      // avahi-browse ends with an error when one of the two kinds is absent, yet still lists the other.
+      const found = readFound(reply.output);
+      if (!reply.ok && !found.length) return changed({ finding: 'failed', found: [], findProblem: findProblem(reply.output) });
+      changed({ finding: found.length ? 'found' : 'none-found', found });
     },
     check,
     async print(page, jobName) {

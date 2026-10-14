@@ -10,11 +10,20 @@ export type PaperFound = { kind: PaperKind; name: string; url: string };
 export type ScanState = 'idle' | 'scanning' | 'ready' | 'failed';
 export type PaperStatus = {
   printer: PaperDevice | null; scanner: PaperDevice | null;
-  found: PaperFound[]; finding: 'idle' | 'finding' | 'no-helper';
+  // How the last search on the network went; `findProblem` says why it failed, in the parent's words.
+  found: PaperFound[]; finding: Finding; findProblem: string | null;
   // A scan waits on the director until the parent keeps or discards it; `error` says why the last job failed.
   scan: ScanState; error: string | null;
 };
-export const NO_PAPER: PaperStatus = { printer: null, scanner: null, found: [], finding: 'idle', scan: 'idle', error: null };
+export type Finding = 'idle' | 'finding' | 'no-helper' | 'found' | 'none-found' | 'failed';
+export const NO_PAPER: PaperStatus = { printer: null, scanner: null, found: [], finding: 'idle', findProblem: null, scan: 'idle', error: null };
+
+// Why the Pi helper's search failed. Without avahi-browse, which the deploy's set-up installs, it cannot look at all.
+export function findProblem(output: string): string {
+  if (/avahi-browse.*(No such file|not found)/i.test(output)) return 'The Pi cannot look yet: it needs avahi-browse, which the deploy\'s set-up installs (yarn deploy --setup).';
+  if (/daemon not running|Failed to create client/i.test(output)) return 'The Pi\'s Bonjour service (avahi-daemon) is not running.';
+  return `The search failed: ${output.split('\n')[0].slice(0, 160) || 'no answer from the Pi helper'}`;
+}
 
 // A printed page, as the director or a game draws it: A4 at 150 dots per inch, sent as a JPEG.
 export const PAGE = { width: 1240, height: 1754, dpi: 150 };
@@ -51,7 +60,8 @@ export function readFound(output: string): PaperFound[] {
   for (const line of output.split('\n')) {
     const fields = line.split(';');
     if (fields[0] !== '=' || fields[2] !== 'IPv4' || fields.length < 9) continue;
-    const kind: PaperKind | undefined = fields[4] === '_ipp._tcp' ? 'printer' : fields[4] === '_uscan._tcp' ? 'scanner' : undefined;
+    // avahi names the printer type "Internet Printer" unless asked not to; scanners have no name in its list.
+    const kind: PaperKind | undefined = fields[4] === '_ipp._tcp' || fields[4] === 'Internet Printer' ? 'printer' : fields[4] === '_uscan._tcp' ? 'scanner' : undefined;
     const address = fields[7], port = fields[8];
     if (!kind || !isHomeHost(address)) continue;
     const txt = Object.fromEntries([...(fields.slice(9).join(';')).matchAll(/"([^"=]+)=([^"]*)"/g)].map(match => [match[1], match[2]]));
