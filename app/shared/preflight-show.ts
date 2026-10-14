@@ -95,8 +95,10 @@ export class PreflightShow {
     return (navigator.getGamepads?.() ?? []).filter((pad): pad is Gamepad => Boolean(pad?.connected) && !(held && OTHER_PADS.test(pad!.id)));
   }
 
-  private frame(time: number) {
+  private frame(frameTime: number) {
     if (!this.active() || !this.session) return;
+    // A frame's time is when the frame began, which can be just before a step that arrived during it.
+    const time = Math.max(frameTime, this.stepAt);
     this.controllers(time, this.session);
     this.draw(time, this.session);
     requestAnimationFrame(next => this.frame(next));
