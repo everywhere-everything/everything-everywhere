@@ -1,5 +1,7 @@
 # Design principles and tradeoffs
 
+For designing the games themselves, see [game design](game-design.md) (proposed).
+
 1. **Creative freedom over polish.** Let invented objects/rules alter play. Maintain coherent consequences and guardrails.
 2. **Real room first.** The screen enhances real physical interaction.
 3. **Parent is a fluid participant.** Switching between directing and co-playing should be effortless.

@@ -7,11 +7,9 @@ description: Change, tune, test and preview the Cockpit game (pilot flies throug
 
 The rules as decided are in [the cockpit spec](../../../docs/game-modes/cockpit.md); the history is decisions 50, 61, 62, 70, 71, 75 and 76 in [decisions](../../../docs/decisions.md). Read the spec before changing play. The user decides the rules; agent-designed rules are labelled as such in the spec and in [credits](../../../docs/credits.md).
 
-## The game in one breath
+## The one thing not to break
 
-Two seats, two roles. The **pilot** sees the problem (the TV's mission label, the pilot phone) and flies; the **repairer** in the back of the room can act but cannot see which part or object: the pilot has to say. An open fault costs time, never points: the craft is shoved harder every few seconds and the stick loses grip, so asteroids get likely. A flight lasts `seconds` (default 120); the score is rings gathered; an asteroid ends the flight but keeps the rings; the best score is per TV (local storage). Wrong repairs do nothing (decision 75).
-
-Keep the information split. The repairer's screens may say the kind of job, never the part's colour or the object, and the pressure target is never sent to any device. That split is what makes the children talk.
+The information split. The repairer's screens may say the kind of job, never the part's colour or the object, and the pressure target is never sent to any device. The pilot has to say it; that is what makes the children talk.
 
 ## Where things live
 
