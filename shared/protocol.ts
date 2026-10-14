@@ -5,6 +5,7 @@ import type { CheckedPart, Preflight, PreflightReport } from './preflight.ts';
 import type { Language } from './i18n.ts';
 import type { MidiProfile, Sound } from './midi-profile.ts';
 import type { FamilyArtStatus } from './family-art.ts';
+import type { UsbDevice } from './usb.ts';
 
 // Messages between the Pi's session server, the TV, the director, the kids' phones and the Pico panel.
 export const MAX_PLAYERS = 4;
@@ -315,6 +316,8 @@ export type ActivityEntry = { id: number; at: string; kind: ActivityKind; messag
 export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: number | null; deck: DeckStatus; midi: MidiStatus; devices: Devices;
   voice: VoiceStatus; music: MusicStatus; setup: SetupStatus; gamekeeper: GamekeeperStatus; story: StoryStatus;
   familyArt: FamilyArtStatus;
+  // What is plugged into the Pi's USB ports, known or not (shared/usb.ts).
+  usb: UsbDevice[];
   inventory: Inventory & { connected: Connected };
   plans: GamePlan[];
   worlds: WorldSummary[];

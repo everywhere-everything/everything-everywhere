@@ -227,3 +227,12 @@ details summary { cursor: pointer; font-weight: bold; margin: 8px 0; }
 .getting-started, .again { grid-column: 1 / -1; }
 .getting-started ol { margin: 8px 0 14px; padding-left: 1.4em; display: grid; gap: 6px; }
 .getting-started a { color: inherit; font-weight: bold; }
+.usb { grid-column: 1 / -1; }
+.usb-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 10px; }
+.usb-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.usb .known { font-weight: bold; }
+.usb .share { display: grid; gap: 10px; margin-top: 10px; padding: 12px; border: 2px dashed var(--ink); border-radius: var(--radius-field); }
+.usb .share input[type="text"], .usb .share textarea { font: inherit; width: 100%; box-sizing: border-box; padding: 6px 8px; border: 2px solid var(--ink); border-radius: var(--radius-field); background: var(--field); color: inherit; }
+.usb .share .choices { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.usb .report { white-space: pre-wrap; font-size: 13px; padding: 10px; border-radius: var(--radius-field); background: var(--field); margin: 0; }
+.usb-row .hint { margin-left: 8px; }

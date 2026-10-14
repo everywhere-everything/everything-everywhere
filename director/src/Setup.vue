@@ -10,6 +10,7 @@ import InventoryPanel from './InventoryPanel.vue';
 import MusicKeyboardPanel from './MusicKeyboardPanel.vue';
 import FamilyArtPanel from './FamilyArtPanel.vue';
 import GettingStartedPanel from './GettingStartedPanel.vue';
+import UsbPanel from './UsbPanel.vue';
 
 // The parent's one-off set-up, a page of its own: credentials for ElevenLabs and Spotify.
 const { link, session, status, phoneUrls, send } = inject<Connection>('connection')!;
@@ -28,6 +29,7 @@ if (spotifyResult) history.replaceState(null, '', location.pathname);
     <p v-if="notice" class="notice" role="status">{{ notice }}</p>
     <div class="layout">
       <GettingStartedPanel v-if="session" :welcome="session.welcome" :disabled="link !== 'connected'" @send="send" />
+      <UsbPanel :usb="status?.usb ?? []" :release="status?.health.release ?? null" />
       <InventoryPanel :inventory="status?.inventory" :status="status" :disabled="link !== 'connected'" @send="send" />
       <MusicKeyboardPanel v-if="status?.midi" :midi="status.midi" :disabled="link !== 'connected'" @send="send" />
       <FamilyArtPanel :family-art="status?.familyArt" :disabled="link !== 'connected'" />

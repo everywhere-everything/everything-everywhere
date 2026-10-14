@@ -11,6 +11,7 @@ import { createClaude } from './gamekeeper/claude.ts';
 import { createOpenai } from './gamekeeper/openai.ts';
 import { createHelper } from './helper.ts';
 import { openFamilyArt } from './family-art.ts';
+import { USB_ROOT } from './usb.ts';
 
 // Player names are kept in memory only and never logged.
 const port = Number(process.env.PORT ?? 8080);
@@ -52,7 +53,7 @@ const ai = {
   openai: createOpenai({ apiKey: () => store.get('openai')?.apiKey }),
   helper: createHelper(env('HELPER_SOCKET')),
 };
-const running = await startServer({ dist, port, host, deck: process.env.STREAM_DECK !== 'off', midi: process.env.MIDI === 'off' ? 'off' : 'on', tls, speech, listener, music, spotify, store, ai, familyArt });
+const running = await startServer({ dist, port, host, deck: process.env.STREAM_DECK !== 'off', midi: process.env.MIDI === 'off' ? 'off' : 'on', tls, speech, listener, music, spotify, store, ai, familyArt, usbRoot: process.env.USB_ROOT ?? USB_ROOT });
 // Every fixed sentence is made ahead of play, from ElevenLabs once and from Piper as the fallback.
 void speech.warm('elevenlabs').then(() => speech.warm('piper'));
 console.log(`Machine Room is serving on port ${running.port}${running.securePort ? ` and HTTPS ${running.securePort}` : ''}.`);

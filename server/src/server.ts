@@ -29,6 +29,7 @@ import { BUILT_IN_PLANS, checkPlan, type GamePlan } from '../../shared/plans.ts'
 import { BUILT_IN_WORLDS, checkWorld, gameTitle, localised, summary, type World } from '../../shared/worlds.ts';
 import { startDeck, type Deck } from './deck.ts';
 import type { FamilyArt } from './family-art.ts';
+import { readUsb } from './usb.ts';
 import { FAMILY_ART_PATH, MAX_PICTURE_BYTES, takeListing } from '../../shared/family-art.ts';
 import { startMidi, type Midi, type MidiLibrary, type Profiles } from './midi.ts';
 import { checkProfile, describeProfile } from '../../shared/midi-profile.ts';
@@ -50,6 +51,8 @@ export type Options = {
   ai?: { claude: Provider; openai: Provider; helper?: Helper };
   // The family's drawings, photo and voice takes in the data folder; without it the games use their own.
   familyArt?: FamilyArt;
+  // Where Linux lists USB devices; tests and other computers leave it out.
+  usbRoot?: string;
   // Multiplies each preflight step's length; tests run it fast.
   preflightPace?: number;
 };
@@ -152,7 +155,7 @@ const noUsage = () => ({ calls: 0, costUsd: 0, inputTokens: 0, outputTokens: 0, 
 
 export async function startServer({
   dist, port, host, statusEveryMs = 2000, healthRoot = '/', deck: useDeck = false, midi: useMidi = 'off', tls, speech, listener, music, spotify, musicEveryMs = 10_000, store, ai: rawAi,
-  preflightPace = 1, familyArt,
+  preflightPace = 1, familyArt, usbRoot,
 }: Options): Promise<Running> {
   // Built-in worlds first, then the family's own (checked again, as anything read back from storage is).
   function allWorlds(): World[] {
@@ -331,6 +334,7 @@ export async function startServer({
       },
       setup: setupStatus(),
       familyArt: { files: (await familyArt?.list()) ?? [] },
+      usb: usbRoot ? await readUsb(tv && age !== null && age < TV_STALE_SECONDS ? tv.status.controllers : [], usbRoot) : [],
       inventory: { ...(store?.get('inventory') ?? STARTING_INVENTORY), connected: connected() },
       plans: allPlans(),
       worlds: allWorlds().map(world => summary(localised(world, session.language))),

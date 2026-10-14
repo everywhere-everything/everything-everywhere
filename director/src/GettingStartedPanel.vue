@@ -14,7 +14,7 @@ const emit = defineEmits<{ send: [command: Command] }>();
       <li><a href="#voice-heading">Choose the language</a> the TV, phones and narrator speak.</li>
       <li><a href="/director/worlds">Choose a world</a> from the shelf, or make your own.</li>
       <li><a href="#family-art-heading">Add the children's drawings and voices</a>, if you like. They stay on the Pi.</li>
-      <li><a href="#inventory-heading">Plug in what you have</a>: controllers, a Stream Deck, a music keyboard. Anything the Pi does not know yet shows as an unknown device, which you can share so it can be added to Machine Room.</li>
+      <li><a href="#usb-heading">Plug in what you have</a>: controllers, a Stream Deck, a music keyboard. Anything the Pi does not know yet shows as an unknown device, which you can share so it can be added to Machine Room.</li>
       <li><a href="#phone-setup-heading">Set up the phones</a>, if the children will use them.</li>
     </ol>
     <div class="levers">
