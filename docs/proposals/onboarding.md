@@ -34,7 +34,6 @@ Every contribution is a pull request a person reviews (non-negotiable 8). Nothin
 
 ## Unresolved
 
-- The licence and contribution policy (open decision 8). Until one is chosen, CONTRIBUTING says so and outside contributions cannot be accepted.
 - Where the public repository lives. The issue templates assume GitHub (decision 20 speaks of GitHub pull requests).
 - Publishing a shared image.
 - One folder per kind of device, so an adapter is one folder and one registration rather than changes across the server, protocol, preflight and director. The music keyboard (decision 77) touched 19 files; it would be the first to move.

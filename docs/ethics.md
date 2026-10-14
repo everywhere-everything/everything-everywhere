@@ -36,6 +36,6 @@ AI models (Codex, Claude) write much of this project's code and design text, and
 
 ## Open questions
 
-- The project is meant to be open source but has no licence yet. Choosing one is the user's decision.
+- The project is MIT licensed (decision 81). Dependencies must have licences compatible with it, listed in [credits](credits.md).
 - Whether public credits ever name the children.
 - Whether a curated public-domain library belongs to the platform (shipped and shared) or to each family (decision 60).

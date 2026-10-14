@@ -55,6 +55,6 @@ Only a Raspberry Pi 5 and a TV are required. Everything else is optional and the
 - `.agents/skills/`: how to work on it, for coding agents (also reachable as `.claude/skills/`).
 - `AGENTS.md`, `CLAUDE.md`: the working contract for coding agents.
 
-## License
+## Licence
 
-Not chosen. Choose an open-source license before publishing; do not assume one.
+MIT, see [LICENSE](LICENSE). The licence covers the code and docs in this repository; a family's own drawings, photos and voices are never part of it.
