@@ -20,6 +20,7 @@ import { speakerExperiment } from './speaker.ts';
 import { webcamExperiment } from './webcam.ts';
 import { printerExperiment, scannerExperiment } from './paper.ts';
 import { parentExperiment } from './parent.ts';
+import { livePictureExperiment } from './live-picture.ts';
 
 const pads = new DualSenses();
 const link = new DirectorLink('lab');
@@ -34,7 +35,7 @@ const MAKERS: Record<Name, (context: Context) => Experiment> = {
   controllers: controllersExperiment, 'preflight-sound': soundExperiment, screen: screenExperiment, visuals: visualsExperiment,
   listening: listeningExperiment, 'keyboard-mouse': keysExperiment, phone: phoneExperiment, 'pico-panel': picoExperiment,
   'stream-deck': deckExperiment, 'music-keyboard': keyboardExperiment, speaker: speakerExperiment, webcam: webcamExperiment,
-  printer: printerExperiment, scanner: scannerExperiment, parent: parentExperiment,
+  printer: printerExperiment, scanner: scannerExperiment, parent: parentExperiment, 'live-picture': livePictureExperiment,
 };
 const stage = document.getElementById('stage')!;
 const made = new Map<Name, Experiment>();

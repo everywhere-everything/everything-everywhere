@@ -10,14 +10,14 @@ export const LAB_PATH = '/tv/lab/';
 
 export const EXPERIMENTS = [
   'controllers', 'preflight-sound', 'screen', 'visuals', 'listening', 'keyboard-mouse', 'phone', 'pico-panel', 'stream-deck',
-  'music-keyboard', 'speaker', 'webcam', 'printer', 'scanner', 'parent',
+  'music-keyboard', 'speaker', 'webcam', 'printer', 'scanner', 'parent', 'live-picture',
 ] as const;
 export type Experiment = typeof EXPERIMENTS[number];
 export const EXPERIMENT_TITLES: Record<Experiment, string> = {
   controllers: 'Controllers', 'preflight-sound': 'Preflight and sound', screen: 'TV screen', visuals: 'Scenes and looks',
   listening: 'Listening', 'keyboard-mouse': 'Keyboard and mouse', phone: 'Phones', 'pico-panel': 'Pico button panel',
   'stream-deck': 'Stream Deck', 'music-keyboard': 'Music keyboard', speaker: 'Spotify speaker', webcam: 'Webcam',
-  printer: 'Printer', scanner: 'Scanner', parent: 'Parent stand-in',
+  printer: 'Printer', scanner: 'Scanner', parent: 'Parent stand-in', 'live-picture': 'Live picture from a phone',
 };
 
 // Every kind of device has a part in the lab (decision 86): the experiment that tries it, or what is still to build.
@@ -46,6 +46,7 @@ export const EXPERIMENT_NEEDS: Record<Experiment, readonly DeviceKind[] | 'alway
   controllers: ['dualsense', 'gamepad'], 'preflight-sound': 'always', screen: 'always', visuals: 'always', listening: ['dualsense'],
   'keyboard-mouse': ['keyboard', 'mouse'], phone: ['phone'], 'pico-panel': ['pico-panel'], 'stream-deck': ['stream-deck'],
   'music-keyboard': ['music-keyboard'], speaker: ['wiim'], webcam: ['webcam'], printer: ['printer'], scanner: ['scanner'], parent: 'always',
+  'live-picture': ['phone'],
 };
 
 // A device is set up when the family listed it in the inventory or it is connected now.
@@ -112,6 +113,8 @@ export type Lab = {
   // Grows each time the Dev lab page asks the phones to vibrate, or the TV to listen for a few seconds.
   phoneBuzz: number;
   listen: number;
+  // Grows each time the Dev lab page asks the TV to time the live picture's delay.
+  pictureDelay: number;
   webcam: 'on' | 'off';
   page: PageLayout;
   ask: ParentAsk | null;
@@ -123,7 +126,7 @@ export function openLab(experiment: Experiment, pad: DualSenseOutput): Lab {
   return {
     experiment, pad, cue: null, screen: 'edges', visual: { scene: 'cockpit', look: USUAL_LOOK },
     deck: { keys: BLANK_KEYS, brightness: 70 }, pico: { colour: '#3050ff', pattern: 'solid', buzz: 0 },
-    phoneBuzz: 0, listen: 0, webcam: 'off', page: 'test', ask: null,
+    phoneBuzz: 0, listen: 0, pictureDelay: 0, webcam: 'off', page: 'test', ask: null,
   };
 }
 
@@ -145,11 +148,22 @@ export type LabEvent =
   | { source: 'phone'; seat: Seat | null; report: PhoneReport }
   | { source: 'speaker'; step: 'answered' | 'playing' | 'gave-up' | 'not-set-up'; ms: number }
   | { source: 'parent'; ask: ParentAsk; ms: number }
+  // The live picture's connection details, between one phone and the TV; never shown to the Dev lab page.
+  | { source: 'live-picture'; signal: PictureSignal }
   // The Pi's answer to each Dev lab button: what it did, or why nothing could happen.
   | { source: 'dev-lab'; outcome: LabOutcome; text: string }
   // What the TV did, in its own words: a sound played or failed, the webcam started, what was heard.
   | { source: 'tv'; text: string };
 export type LabOutcome = 'done' | 'not-possible';
+
+// How a phone and the TV find each other for the live picture (decision 91). The picture goes straight from the phone
+// to the TV over WebRTC; the Pi only passes these on, and never sees the picture.
+export type PictureSignal =
+  | { kind: 'offer' | 'answer'; sdp: string }
+  | { kind: 'candidate'; candidate: string; mid: string | null; line: number | null }
+  | { kind: 'hang-up' };
+const MAX_SDP = 20_000;
+const MAX_CANDIDATE = 500;
 export const MAX_TV_NOTE = 160;
 
 const unit = (value: unknown): number | undefined => (typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : undefined);
@@ -246,6 +260,24 @@ export function parsePhoneReport(raw: unknown): PhoneReport | undefined {
       const ms = typeof report.ms === 'number' && Number.isFinite(report.ms) ? Math.round(Math.max(0, Math.min(60_000, report.ms))) : undefined;
       return ms === undefined ? undefined : { kind: 'delay', ms };
     }
+    default: return undefined;
+  }
+}
+
+export function parsePictureSignal(raw: unknown): PictureSignal | undefined {
+  const signal = record(raw);
+  switch (signal?.kind) {
+    case 'offer':
+    case 'answer':
+      return typeof signal.sdp === 'string' && signal.sdp.length <= MAX_SDP && signal.sdp.startsWith('v=0') ? { kind: signal.kind, sdp: signal.sdp } : undefined;
+    case 'candidate': {
+      // An empty candidate marks the end of the list.
+      if (typeof signal.candidate !== 'string' || signal.candidate.length > MAX_CANDIDATE || (signal.candidate && !signal.candidate.startsWith('candidate:'))) return undefined;
+      const mid = typeof signal.mid === 'string' && signal.mid.length <= 32 ? signal.mid : null;
+      const line = typeof signal.line === 'number' && Number.isInteger(signal.line) && signal.line >= 0 && signal.line < 16 ? signal.line : null;
+      return { kind: 'candidate', candidate: signal.candidate, mid, line };
+    }
+    case 'hang-up': return { kind: 'hang-up' };
     default: return undefined;
   }
 }

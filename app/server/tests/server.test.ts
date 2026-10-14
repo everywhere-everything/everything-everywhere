@@ -615,6 +615,33 @@ test('in the lab a phone\'s readings reach the TV, and its ping comes back to it
   assert.deepEqual(back.event.report, { kind: 'ping', id: 7 });
 });
 
+test('the live picture\'s connection details pass between the offering phone and the TV, and nowhere else', async t => {
+  const { running, cleanup } = await fixture(undefined, { store: setUpStore() });
+  t.after(cleanup);
+  const tv = await connect(running.port);
+  const phone = await connect(running.port);
+  const director = await connect(running.port);
+  t.after(() => { tv.socket.close(); phone.socket.close(); director.socket.close(); });
+  phone.socket.send(JSON.stringify({ type: 'hello', device: 'phone', seat: 'left' }));
+  tv.socket.send(JSON.stringify({ type: 'tv-status', status: { game: 'platformer', state: 'waiting', players: 0, score: '', controllers: [], fps: 60, viewport: '1920×1080', sound: 'on' } }));
+  const opened = nextMessage(tv.socket, 'session', message => message.session.lab !== null);
+  director.socket.send(JSON.stringify({ type: 'lab-open', experiment: 'live-picture' }));
+  await opened;
+  const directorHeard: unknown[] = [];
+  director.socket.on('message', data => { const message = JSON.parse(String(data)); if (message.type === 'lab-event' && message.event.source === 'live-picture') directorHeard.push(message); });
+
+  const atTv = nextMessage(tv.socket, 'lab-event', message => message.event.source === 'live-picture');
+  phone.socket.send(JSON.stringify({ type: 'lab-picture-signal', signal: { kind: 'offer', sdp: 'v=0\r\n' } }));
+  const offer = await atTv;
+  const atPhone = nextMessage(phone.socket, 'lab-event', message => message.event.source === 'live-picture');
+  tv.socket.send(JSON.stringify({ type: 'lab-picture-signal', signal: { kind: 'answer', sdp: 'v=0\r\n' } }));
+  const answer = await atPhone;
+
+  assert.deepEqual(offer.event, { source: 'live-picture', signal: { kind: 'offer', sdp: 'v=0\r\n' } });
+  assert.deepEqual(answer.event, { source: 'live-picture', signal: { kind: 'answer', sdp: 'v=0\r\n' } });
+  assert.deepEqual(directorHeard, []);
+});
+
 test('in the lab the Pico panel\'s presses are shown on the TV and repair nothing', async t => {
   const { running, cleanup } = await fixture(undefined, { store: setUpStore() });
   t.after(cleanup);

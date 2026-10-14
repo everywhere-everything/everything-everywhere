@@ -19,7 +19,7 @@ const notPossible = (text: string): Ack => ({ outcome: 'not-possible', text });
 // the speaker's timing and the parent's answer arrive as their own events).
 export function labAck(command: Command, room: Room): Ack | undefined {
   if (command.type === 'lab-close') return done('The lab is closed: the TV goes back to the games.');
-  if (!command.type.startsWith('lab-') || command.type === 'lab-phone-report' || command.type === 'lab-tv-note') return undefined;
+  if (!command.type.startsWith('lab-') || command.type === 'lab-phone-report' || command.type === 'lab-tv-note' || command.type === 'lab-picture-signal') return undefined;
   if (room.lab === 'closed' && command.type !== 'lab-open') return notPossible('The lab is not open.');
   const onTv = (what: string) => (room.tv === 'seen' ? done(`${what} on the TV.`) : notPossible(`${what}, but no TV has reported to the Pi lately: is the TV on?`));
   switch (command.type) {
@@ -29,6 +29,7 @@ export function labAck(command: Command, room: Room): Ack | undefined {
     case 'lab-screen': return onTv('The screen test changed');
     case 'lab-visual': return onTv('The scene changed');
     case 'lab-listen': return onTv('Listening for five seconds');
+    case 'lab-picture-delay': return onTv('Timing the live picture');
     case 'lab-webcam': return onTv(`The webcam is turning ${command.state}`);
     case 'lab-page': return onTv('The page changed');
     case 'lab-parent-ask': return onTv('The room is asked');

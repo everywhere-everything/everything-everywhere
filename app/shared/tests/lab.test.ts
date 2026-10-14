@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEVICE_KINDS } from '../capabilities.ts';
-import { EXPERIMENTS, LAB_DEVICES, offeredExperiments, setUpKinds, parseDeckKey, parseLabSound, parsePadOutput, parsePhoneReport } from '../lab.ts';
+import { EXPERIMENTS, LAB_DEVICES, offeredExperiments, setUpKinds, parseDeckKey, parseLabSound, parsePadOutput, parsePhoneReport, parsePictureSignal } from '../lab.ts';
 import { QUIET_OUTPUT } from '../dualsense.ts';
 
 test('every kind of device has a part in the lab, built or still to build', () => {
@@ -76,4 +76,20 @@ test('the Dev lab offers experiments only for devices that are set up', () => {
   assert.ok(offered.includes('screen'));
   assert.ok(!offered.includes('printer'));
   assert.ok(!offered.includes('music-keyboard'));
+});
+
+test('the live picture passes only connection details of a sensible size', () => {
+  const offer = parsePictureSignal({ kind: 'offer', sdp: 'v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\n' });
+  const huge = parsePictureSignal({ kind: 'offer', sdp: `v=0${'a'.repeat(30_000)}` });
+  const notSdp = parsePictureSignal({ kind: 'answer', sdp: '<script>' });
+  const candidate = parsePictureSignal({ kind: 'candidate', candidate: 'candidate:1 1 udp 2122260223 192.168.1.20 54321 typ host', mid: '0', line: 0 });
+  const last = parsePictureSignal({ kind: 'candidate', candidate: '', mid: 7, line: -1 });
+  const odd = parsePictureSignal({ kind: 'candidate', candidate: 'hello' });
+
+  assert.equal(offer?.kind, 'offer');
+  assert.equal(huge, undefined);
+  assert.equal(notSdp, undefined);
+  assert.deepEqual(candidate, { kind: 'candidate', candidate: 'candidate:1 1 udp 2122260223 192.168.1.20 54321 typ host', mid: '0', line: 0 });
+  assert.deepEqual(last, { kind: 'candidate', candidate: '', mid: null, line: null });
+  assert.equal(odd, undefined);
 });

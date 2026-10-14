@@ -10,6 +10,7 @@ import RepairScreen from './RepairScreen.vue';
 import PreflightFlash from './PreflightFlash.vue';
 import JambackScreen from './JambackScreen.vue';
 import LabScreen from './LabScreen.vue';
+import LivePicture from './LivePicture.vue';
 import { readySoundOnTouch } from '#shared/tune.ts';
 import { provideTranslate } from '#shared/i18n-vue.ts';
 import { GAME_TITLES, roomOf } from '#shared/i18n.ts';
@@ -70,6 +71,8 @@ onInput(input => {
     <PreflightFlash v-else-if="session?.phase === 'preflight' && session.preflight" :session="session" @send="send" />
 
     <LabScreen v-else-if="session?.lab?.experiment === 'phone'" :lab="session.lab" :listen="onLabEvent" @send="send" />
+
+    <LivePicture v-else-if="session?.lab?.experiment === 'live-picture'" :listen="onLabEvent" @send="send" />
 
     <JambackScreen v-else-if="session?.game === 'jamback'" :box="session.jamback" :seat="seat" :playing="session.phase === 'playing'" @send="send" />
 

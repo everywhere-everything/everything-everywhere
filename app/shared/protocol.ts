@@ -7,7 +7,7 @@ import type { MidiProfile, Sound } from './midi-profile.ts';
 import type { FamilyArtStatus } from './family-art.ts';
 import type { UsbDevice } from './usb.ts';
 import type { PaperKind, PaperStatus } from './paper.ts';
-import type { DeckKey, Experiment, Lab, LabEvent, LabSound, PageLayout, PhoneReport, PicoPattern, ScreenTest, Visual } from './lab.ts';
+import type { DeckKey, Experiment, Lab, LabEvent, LabSound, PageLayout, PhoneReport, PicoPattern, PictureSignal, ScreenTest, Visual } from './lab.ts';
 import type { DualSenseOutput } from './dualsense.ts';
 
 // Messages between the Pi's session server, the TV, the director, the phones and the Pico panel.
@@ -214,6 +214,9 @@ export type Command =
   | { type: 'lab-speaker-time' }
   // The TV says what it did in the lab, for the Dev lab page.
   | { type: 'lab-tv-note'; text: string }
+  // The live picture: a phone and the TV pass their connection details through the Pi, and the Dev lab page asks for a timing.
+  | { type: 'lab-picture-signal'; signal: PictureSignal }
+  | { type: 'lab-picture-delay' }
   // Music is chosen by the gamekeeper; the parent can resume, stop, change the volume, and shape each world's songs.
   | { type: 'music-resume' }
   | { type: 'music-pause' }

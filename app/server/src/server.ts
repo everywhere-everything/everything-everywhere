@@ -719,6 +719,7 @@ export async function startServer({
   }
   // The lab: what devices do goes to the TV and the Dev lab page as it happens.
   let parentAskedAt = 0;
+  let picturePhone: WebSocket | undefined;
   const labEvent = (event: LabEvent) => broadcast(JSON.stringify({ type: 'lab-event', event, at: Date.now() } satisfies ServerMessage), watchers);
   // How long Spotify takes to answer a play, and to say the speaker is playing. Hearing it can take longer still.
   const SPEAKER_WAIT_MS = 10_000;
@@ -853,6 +854,19 @@ export async function startServer({
         // A ping comes straight back to the phone that sent it, which times the trip.
         if (command.report.kind === 'ping') return void from?.send(JSON.stringify({ type: 'lab-event', event, at: Date.now() } satisfies ServerMessage));
         return labEvent(event);
+      }
+      // The live picture's connection details pass between the TV and the one phone that offered its camera last.
+      case 'lab-picture-signal': {
+        if (session.lab?.experiment !== 'live-picture' || !from) return;
+        const message = JSON.stringify({ type: 'lab-event', event: { source: 'live-picture', signal: command.signal }, at: Date.now() } satisfies ServerMessage);
+        if (tvSockets.has(from)) {
+          if (picturePhone?.readyState === picturePhone?.OPEN) picturePhone?.send(message);
+          return;
+        }
+        if (devices.get(from)?.device !== 'phone') return;
+        if (command.signal.kind === 'offer') picturePhone = from;
+        if (from === picturePhone) broadcast(message, client => tvSockets.has(client));
+        return;
       }
       // The TV's own account of what it did, passed on to the Dev lab page.
       case 'lab-tv-note': if (session.lab && from && tvSockets.has(from)) labEvent({ source: 'tv', text: command.text }); return;

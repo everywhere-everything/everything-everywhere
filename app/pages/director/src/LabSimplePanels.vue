@@ -87,6 +87,11 @@ async function print() {
       <p class="hint">Phones show the lab while this experiment is open: tilt, touch, the camera's colour and objects, and the delay to the Pi. iPhones do not vibrate from a web page.</p>
     </template>
 
+    <template v-else-if="lab.experiment === 'live-picture'">
+      <div class="levers"><button type="button" :disabled="disabled" @click="send({ type: 'lab-picture-delay' })">Time the delay</button></div>
+      <p class="hint">On a phone, press "Send my camera to the TV". The picture goes straight from the phone to the TV over the home Wi-Fi; the Pi only introduces them, and nothing is recorded or kept. To time the delay, point the phone at the flashing square on the TV so it fills the picture.</p>
+    </template>
+
     <template v-else-if="lab.experiment === 'pico-panel'">
       <fieldset class="choices" :disabled="disabled">
         <legend>Light strip</legend>
