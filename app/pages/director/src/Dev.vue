@@ -5,9 +5,14 @@ import { MANIFESTS, DEVICE_KINDS } from '#shared/capabilities.ts';
 import { EXPERIMENTS, EXPERIMENT_TITLES, LAB_DEVICES } from '#shared/lab.ts';
 import LabControllersPanel from './LabControllersPanel.vue';
 import LabSoundPanel from './LabSoundPanel.vue';
+import LabSimplePanels from './LabSimplePanels.vue';
+import LabDeckPanel from './LabDeckPanel.vue';
+import LabEventsPanel from './LabEventsPanel.vue';
 
 // The lab (docs/proposals/lab.md): try devices, sound and visuals on the TV without a round.
-const { link, session, send } = inject<Connection>('connection')!;
+const { link, session, status, labEvents, send } = inject<Connection>('connection')!;
+// These experiments have panels of their own; the rest share one.
+const OWN_PANELS = ['controllers', 'preflight-sound', 'stream-deck'];
 </script>
 
 <template>
@@ -29,6 +34,9 @@ const { link, session, send } = inject<Connection>('connection')!;
     </section>
     <LabControllersPanel v-if="session.lab?.experiment === 'controllers'" :output="session.lab.pad" :disabled="link !== 'connected'" @send="send" />
     <LabSoundPanel v-if="session.lab?.experiment === 'preflight-sound'" :session="session" :disabled="link !== 'connected'" @send="send" />
+    <LabDeckPanel v-if="session.lab?.experiment === 'stream-deck'" :deck="session.lab.deck" :status="status?.deck" :disabled="link !== 'connected'" @send="send" />
+    <LabSimplePanels v-if="session.lab && !OWN_PANELS.includes(session.lab.experiment)" :lab="session.lab" :session="session" :status="status" :disabled="link !== 'connected'" @send="send" />
+    <LabEventsPanel v-if="session.lab" :events="labEvents" />
     <section class="panel" aria-labelledby="lab-devices-heading">
       <h2 id="lab-devices-heading">Every device in the lab</h2>
       <dl>

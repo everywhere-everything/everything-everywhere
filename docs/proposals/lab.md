@@ -1,6 +1,6 @@
 # The lab
 
-Status: the first slice is being built (decision 86); the rest is the todo list below.
+Status: built (decisions 86 and 87). Every device kind has an experiment; nothing is tried on the Pi or real devices yet.
 
 ## What it is
 
@@ -17,29 +17,25 @@ Every kind of device Machine Room knows (`DEVICE_KINDS` in `app/shared/capabilit
 
 The experiment should show the device's own features (rule 5 in `AGENTS.md`), not a generic list of buttons.
 
-## Todo
+## Experiments
 
-Built in the first slice:
+Each device kind and the experiment that tries it (`LAB_DEVICES` in `app/shared/lab.ts`):
 
-- [x] The lab itself: `Session.lab`, the commands, `/tv/lab/`, the Dev lab page, the TV following the lab from every game and the welcome screen.
-- [x] **DualSense** (controllers): sticks, triggers, every button, gyro, accelerometer, touchpad fingers, battery and connection; light bar, player lights, mic light, both rumble motors and the adaptive trigger effects set from the Dev lab page.
-- [x] **Other gamepad** (controllers): every axis and button as the Gamepad API reports them; rumble where the browser offers it.
-- [x] **TV** (preflight and sound): the preflight show on its own, the wake-up tune and the finale through the TV's speakers.
-- [x] **Raspberry Pi** (preflight and sound): every narrator sentence, in either language, with Piper or ElevenLabs.
+| Experiment | Devices | On the TV | From the Dev lab page |
+| --- | --- | --- | --- |
+| Controllers | DualSense, other gamepads | sticks, triggers, buttons, gyro, accelerometer, touchpad, battery; any gamepad's axes and buttons | light bar, player and mic lights, rumble, trigger effects |
+| Preflight and sound | Raspberry Pi (Piper) | the preflight, the tunes, every narrator sentence | run the preflight, play tunes and sentences in either language and voice |
+| TV screen | TV | edges and safe area, resolution and frame rate, colour bars, every world, motion | choose the test |
+| Scenes and looks | (visuals) | each game's own scene under a look | scene, time of day, weather, light, title card |
+| Listening | Raspberry Pi (whisper.cpp), DualSense microphone | what was heard, forgotten when the lab closes | listen for five seconds |
+| Keyboard and mouse | keyboard, mouse | every key with the games' uses, pointer trail, clicks, wheel | |
+| Phones | phone | each phone's tilt, touch, camera colour or objects, delay | make the phones vibrate |
+| Pico button panel | Pico panel | every press | the light strip's colour and pattern, a buzz |
+| Stream Deck | Stream Deck | the keys as set, lighting when pressed | each key's colour or picture, brightness |
+| Music keyboard | music keyboard | held keys and velocity, knobs, pedals, bend, against the learnt profile | play notes and the chime back |
+| Spotify speaker | Spotify speaker | what plays, how loud, how long Spotify takes | play, pause, volume, time it |
+| Webcam | webcam | the live picture and the colour in its middle | on or off |
+| Printer and scanner | printer, scanner | the chosen page as it will print, the latest scan | choose a layout, print, scan, keep or throw away |
+| Parent stand-in | a parent at the director | what the room is asked to show, the answer and how long it took | ask for a colour or object, confirm |
 
-Still to build, one experiment or panel per device:
-
-- [ ] **TV, screen**: the picture's edges (overscan and safe area), the resolution and frame rate the TV reports, colour bars, and every world's palette, type and motif side by side.
-- [ ] **Raspberry Pi, listening**: push-to-talk with the DualSense microphone, the caption whisper.cpp hears, in either language; nothing kept.
-- [ ] **Keyboard**: every key the TV's browser receives, with the keys the games use marked.
-- [ ] **Mouse**: a pointer trail and clicks on the TV.
-- [ ] **Phone**: tilt, touch, vibration, the camera's colour and the object detector's boxes and labels, shown on the phone and reported to the TV; the delay from phone to TV.
-- [ ] **Pico button panel**: every press shown on the TV; each NeoPixel set from the Dev lab page; the vibration motor if fitted.
-- [ ] **Stream Deck**: every key press shown on the TV; a colour, a word or a picture drawn on any key from the Dev lab page; brightness.
-- [ ] **Music keyboard (MIDI)**: notes, velocity, knobs, pedals and bend shown live on the TV against the learnt profile; the chime; sending notes back to keyboards with their own sound.
-- [ ] **Spotify speaker**: play, pause, volume and what is playing; the delay between asking and hearing, measured against a click on the TV.
-- [ ] **Webcam**: the live picture on the TV (never kept or sent), colour sensing, once a webcam is wired up at all.
-- [ ] **Printer**: try page layouts from the Dev lab page, preview them on the TV, print one.
-- [ ] **Scanner**: scan to the TV, discarded unless a parent keeps it.
-- [ ] **A parent at the director**: the confirmations a parent stands in for (a colour or object shown), tried without a round.
-- [ ] Visuals: the art director's looks (time of day, weather, light, a title card) and each game's scene, set from the Dev lab page.
+Before trying them on the Pi: run `--setup` again so the kiosk may use a webcam, and copy the new `devices/pico/panel.py` and `main.py` to the Pico panel.

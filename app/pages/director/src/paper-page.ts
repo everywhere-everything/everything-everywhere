@@ -1,6 +1,80 @@
 // Pages for the family's printer, drawn in the browser so they use the page's fonts, and sent to the Pi as a JPEG.
 import { PAGE } from '#shared/paper.ts';
 import type { World } from '#shared/worlds.ts';
+import type { PageLayout } from '#shared/lab.ts';
+
+const FONT = '"URW Gothic", "Century Gothic", "Avenir Next", sans-serif';
+const INK = '#1d1a24';
+// The games' four colours on paper.
+const PART_INKS = ['#d6403a', '#f0be32', '#50a55f', '#466ed2'];
+
+function blankPage(): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; mm: number } {
+  const canvas = document.createElement('canvas');
+  canvas.width = PAGE.width;
+  canvas.height = PAGE.height;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, PAGE.width, PAGE.height);
+  return { canvas, ctx, mm: PAGE.dpi / 25.4 };
+}
+
+// A square ring around a dot in each corner, 15 mm in from each edge, which a scan can find to line the page up.
+function cornerMarks(ctx: CanvasRenderingContext2D, mm: number) {
+  for (const [x, y] of [[15, 15], [195, 15], [15, 282], [195, 282]]) {
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(x * mm - 6 * mm, y * mm - 6 * mm, 12 * mm, 12 * mm);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x * mm - 4 * mm, y * mm - 4 * mm, 8 * mm, 8 * mm);
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(x * mm - 2 * mm, y * mm - 2 * mm, 4 * mm, 4 * mm);
+  }
+}
+
+// The lab's page layouts: the test page, a sheet to draw on, and a sheet of cards to cut out.
+export function drawPage(layout: PageLayout, world: World): HTMLCanvasElement {
+  if (layout === 'test') return drawTestPage(world);
+  return layout === 'drawing' ? drawDrawingSheet(world) : drawCardSheet(world);
+}
+
+// A frame to draw in, with the world's name at the top, and corner marks so a scan can be lined up.
+export function drawDrawingSheet(world: World): HTMLCanvasElement {
+  const { canvas, ctx, mm } = blankPage();
+  cornerMarks(ctx, mm);
+  ctx.fillStyle = INK;
+  ctx.textAlign = 'center';
+  ctx.font = `bold ${9 * mm}px ${FONT}`;
+  ctx.fillText(world.name, PAGE.width / 2, 36 * mm);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 0.8 * mm;
+  ctx.setLineDash([4 * mm, 2 * mm]);
+  ctx.strokeRect(25 * mm, 48 * mm, 160 * mm, 210 * mm);
+  ctx.setLineDash([]);
+  ctx.font = `${5 * mm}px ${FONT}`;
+  ctx.fillText('Draw inside the frame', PAGE.width / 2, 268 * mm);
+  return canvas;
+}
+
+// Eight cards to cut out, each with one of the games' colours and room for a word or a picture.
+export function drawCardSheet(world: World): HTMLCanvasElement {
+  const { canvas, ctx, mm } = blankPage();
+  const [w, h, left, top] = [85 * mm, 55 * mm, 20 * mm, 25 * mm];
+  for (let i = 0; i < 8; i++) {
+    const x = left + (i % 2) * (w + 5 * mm);
+    const y = top + Math.floor(i / 2) * (h + 8 * mm);
+    ctx.setLineDash([2 * mm, 2 * mm]);
+    ctx.strokeStyle = '#999999';
+    ctx.lineWidth = 0.4 * mm;
+    ctx.strokeRect(x, y, w, h);
+    ctx.setLineDash([]);
+    ctx.fillStyle = PART_INKS[i % 4];
+    ctx.fillRect(x + 4 * mm, y + 4 * mm, 12 * mm, h - 8 * mm);
+    ctx.fillStyle = INK;
+    ctx.textAlign = 'left';
+    ctx.font = `${4 * mm}px ${FONT}`;
+    ctx.fillText(world.name, x + 20 * mm, y + 10 * mm);
+  }
+  return canvas;
+}
 
 // The test page: the world's name and colours, the four colours the games use, and the corner marks that drawing
 // sheets will carry so a scan can be lined up again.

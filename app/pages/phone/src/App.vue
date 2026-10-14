@@ -9,6 +9,7 @@ import PilotScreen from './PilotScreen.vue';
 import RepairScreen from './RepairScreen.vue';
 import PreflightFlash from './PreflightFlash.vue';
 import JambackScreen from './JambackScreen.vue';
+import LabScreen from './LabScreen.vue';
 import { readySoundOnTouch } from '#shared/tune.ts';
 import { provideTranslate } from '#shared/i18n-vue.ts';
 import { GAME_TITLES } from '#shared/i18n.ts';
@@ -22,7 +23,7 @@ function remembered(): Seat | undefined {
   try { return SEATS.find(item => item === localStorage.getItem(SEAT_KEY)); } catch { return undefined; }
 }
 const seat = ref<Seat | undefined>(remembered());
-const { link, session, view, phoneUrls, send, onInput } = useConnection(
+const { link, session, view, phoneUrls, send, onInput, onLabEvent } = useConnection(
   () => (seat.value ? { type: 'hello', device: 'phone', seat: seat.value } : undefined),
 );
 
@@ -66,6 +67,8 @@ onInput(input => {
     </section>
 
     <PreflightFlash v-else-if="session?.phase === 'preflight' && session.preflight" :session="session" @send="send" />
+
+    <LabScreen v-else-if="session?.lab?.experiment === 'phone'" :lab="session.lab" :listen="onLabEvent" @send="send" />
 
     <JambackScreen v-else-if="session?.game === 'jamback'" :box="session.jamback" :seat="seat" :playing="session.phase === 'playing'" @send="send" />
 

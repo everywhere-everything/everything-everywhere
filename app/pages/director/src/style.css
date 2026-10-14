@@ -244,3 +244,4 @@ details summary { cursor: pointer; font-weight: bold; margin: 8px 0; }
 .family-art .scans { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
 .family-art .scans img { max-width: 140px; }
 .panel .assign .sentence { min-width: 0; flex: 1; }
+.lab-events { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow: auto; } .lab-events time { opacity: 0.6; margin-right: 0.5em; }
