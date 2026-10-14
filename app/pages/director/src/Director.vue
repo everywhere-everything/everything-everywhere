@@ -39,8 +39,8 @@ const chosen = computed(() => people.value.find(person => person.name === direct
     <p class="status" :class="link" role="status">{{ status }}</p>
 
     <div class="control-bar">
-      <button type="button" class="start-big" :disabled="link !== 'connected'" @click="start">{{ playing ? 'Start again' : preflight ? 'Skip preflight' : 'Start' }}</button>
-      <button type="button" class="stop-big" :disabled="link !== 'connected' || !(playing || preflight)" @click="send({ type: 'stop' })">Stop</button>
+      <button v-if="playing" type="button" class="start-big" :disabled="link !== 'connected'" @click="send({ type: 'stop' })">Stop</button>
+      <button v-else type="button" class="start-big" :disabled="link !== 'connected'" @click="start">{{ preflight ? 'Skip preflight' : 'Start' }}</button>
       <GamekeeperBar />
     </div>
 

@@ -13,7 +13,7 @@ TV kiosk Chromium ── /tv/ ────┘    holds the session: phase, round
 
 - `app/shared/protocol.ts`: the session (`waiting` or `playing`, a `round` that grows on every start, four names) and the commands `start`, `stop` and `rename`.
 - `app/server/`: serves the TV at `/tv/` (which opens the chosen game at `/tv/games/<game>/`; `/` leads there too), the director at `/director/` and the phone app at `/phone/`, keeps the session and sends it to every socket after each change. Commands are validated; names are cleaned to one printable line of at most 16 characters. Sockets from another site's page are refused (origin must match the host), so a web page a visitor opens cannot drive the TV.
-- `app/pages/director/`: Vue 3 + Vite page with four name fields, Start (Start again while playing) and Stop. It reconnects after the Pi restarts.
+- `app/pages/director/`: Vue 3 + Vite page with four name fields and one button that starts and stops. It reconnects after the Pi restarts.
 - The TV (`app/pages/tv/games/platformer/src/director.ts`) shows "Waiting for the director" with the director's address until a round starts, then restarts the level and shows the names above the characters. ✕, Options or Enter on the waiting screen asks the server to start, so play never depends on the laptop. Without a session server (a plain static preview) the game plays straight away.
 
 ## The director page
@@ -24,7 +24,7 @@ Its tab in the navigation bar is called **Live**; the address stays `/director/`
 - **Live**: the game being played and its levers (the cockpit's kit and stand-in, Firefly Jar's levers, Jamback's colour, part, band and things, Madscan's eggs on their cards, "Found it" and swapping the searcher), what the TV looks like now, and, while the gamekeeper runs a story, the chapter, what it said and did, and a line to steer it.
 - **Gamekeeper**, beside them once a model is set up: the chat, the story's Run, Pause and Off, and the latest game proposal with **Use this plan**. Ask it for tonight's game in plain words; the game designer and storyteller work behind it rather than as panels of their own.
 
-Under them, full width, **Device status**: the TV, the Raspberry Pi, other connected devices (controllers, Stream Deck, music keyboard, Pico panel), the music the gamekeeper chose (stop, resume, volume), the last preflight (which devices answered, and whether it ran to the end or was skipped) and the phones' QR code.
+Under them, full width, **Device status**: the TV, the Raspberry Pi, other connected devices (controllers, Stream Deck, music keyboard, Pico panel), the music the gamekeeper chose (stop, resume, volume) and the phones' QR code.
 
 ## Status dashboard
 
