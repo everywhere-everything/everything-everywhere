@@ -22,7 +22,7 @@ function paint(time: number) {
   }
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.clearRect(0, 0, width, height);
-  drawMotif(ctx, props.motif, { ink: props.ink, accent: props.accent }, time, width, height);
+  drawMotif(ctx, props.motif, { ink: props.ink, accent: props.accent }, time, width, height, still ? 'still' : 'moving');
 }
 const loop = (time: number) => { paint(time); frame = requestAnimationFrame(loop); };
 

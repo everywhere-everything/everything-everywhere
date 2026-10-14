@@ -143,7 +143,8 @@ export class PreflightShow {
     sky.addColorStop(1, palette.paper);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, width, height);
-    drawMotif(ctx, motif, { ink: palette.ink, accent: palette.accent }, time, width, height);
+    const motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'still' : 'moving';
+    drawMotif(ctx, motif, { ink: palette.ink, accent: palette.accent }, time, width, height, motion);
 
     const font = FONT_STACKS[type];
     ctx.textAlign = 'center';

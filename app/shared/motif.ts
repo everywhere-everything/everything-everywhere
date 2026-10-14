@@ -8,8 +8,31 @@ export type Motif = typeof MOTIFS[number];
 
 const COUNT: Record<Motif, number> = { stars: 70, leaves: 18, bubbles: 22, embers: 40, confetti: 34, snow: 50 };
 
-// `colours` are the world's ink and accent; `time` in milliseconds (0 keeps everything still).
-export function drawMotif(ctx: CanvasRenderingContext2D, motif: Motif, colours: { ink: string; accent: string }, time: number, width: number, height: number): void {
+export type Motion = 'moving' | 'still';
+
+// A shooting star crosses the sky once in every SHOOTING_EVERY_MS, at a different moment within it each time,
+// so they come between about 10 and 20 seconds apart.
+export const SHOOTING_EVERY_MS = 15_000;
+const SHOOTING_MS = 900;
+export type ShootingStar = { x: number; y: number; dx: number; dy: number; progress: number };
+
+// Where the shooting star is at `time`, if one is crossing: its head, its direction of travel per unit of
+// progress, and how far through its flight it is (0 to 1).
+export function shootingStar(time: number, width: number, height: number): ShootingStar | undefined {
+  const slot = Math.floor(time / SHOOTING_EVERY_MS);
+  const start = slot * SHOOTING_EVERY_MS + noise(slot + 0.21) * (SHOOTING_EVERY_MS - SHOOTING_MS - 4_000) + 2_000;
+  const progress = (time - start) / SHOOTING_MS;
+  if (progress < 0 || progress > 1) return undefined;
+  const length = Math.min(520, Math.max(220, width * 0.4));
+  const angle = 0.25 + noise(slot + 0.63) * 0.35;
+  const dx = Math.cos(angle) * length, dy = Math.sin(angle) * length;
+  const x0 = noise(slot + 0.47) * width * 0.7, y0 = noise(slot + 0.89) * height * 0.35;
+  return { x: x0 + dx * progress, y: y0 + dy * progress, dx, dy, progress };
+}
+
+// `colours` are the world's ink and accent; `time` in milliseconds. `still` draws one quiet frame for those who
+// prefer less motion: no shooting stars.
+export function drawMotif(ctx: CanvasRenderingContext2D, motif: Motif, colours: { ink: string; accent: string }, time: number, width: number, height: number, motion: Motion = 'moving'): void {
   const area = (width * height) / (1400 * 110);
   const count = Math.round(COUNT[motif] * Math.min(3, Math.max(0.4, area)));
   ctx.save();
@@ -18,7 +41,8 @@ export function drawMotif(ctx: CanvasRenderingContext2D, motif: Motif, colours: 
     const colour = c < 0.5 ? colours.accent : colours.ink;
     switch (motif) {
       case 'stars': {
-        const x = a * width, y = b * height;
+        // The whole sky drifts slowly sideways, nearer (bigger) stars a little faster, wrapping round the edge.
+        const x = (a * width + time * (0.002 + c * 0.004)) % (width + 10) - 5, y = b * height;
         const twinkle = 0.5 + 0.5 * Math.sin(time / (700 + c * 900) + i * 1.9);
         ctx.globalAlpha = 0.25 + 0.6 * twinkle;
         ctx.fillStyle = colour;
@@ -78,7 +102,27 @@ export function drawMotif(ctx: CanvasRenderingContext2D, motif: Motif, colours: 
       }
     }
   }
+  if (motif === 'stars' && motion === 'moving') drawShootingStar(ctx, shootingStar(time, width, height), colours.accent);
   ctx.restore();
+}
+
+// A bright head with a fading tail behind it, the whole streak fading in and out over its flight.
+function drawShootingStar(ctx: CanvasRenderingContext2D, star: ShootingStar | undefined, colour: string) {
+  if (!star) return;
+  const tail = 0.28;
+  const gradient = ctx.createLinearGradient(star.x, star.y, star.x - star.dx * tail, star.y - star.dy * tail);
+  gradient.addColorStop(0, colour);
+  gradient.addColorStop(1, 'transparent');
+  ctx.globalAlpha = Math.sin(Math.PI * star.progress);
+  ctx.strokeStyle = gradient;
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(star.x, star.y);
+  ctx.lineTo(star.x - star.dx * tail, star.y - star.dy * tail);
+  ctx.stroke();
+  ctx.fillStyle = colour;
+  ctx.beginPath(); ctx.arc(star.x, star.y, 1.8, 0, Math.PI * 2); ctx.fill();
 }
 
 // A four-pointed glint for the brightest stars.
