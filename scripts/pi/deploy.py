@@ -29,6 +29,18 @@ TLS_FILES = ['server.key', 'server.crt', 'ca.crt']
 # The container's one writable folder: the database (family state and the credentials from the
 # director's setup mode) and the voice cache. Deploys never touch what is in it.
 DATA_DIR = '~/machine-room/data'
+# The family's drawings, photo and voice takes (decision 80): in the data folder, never in the image.
+FAMILY_ART_DIR = f'{DATA_DIR}/family-art'
+PICTURES = ['background.png', 'player.png', 'player2.png']
+TAKE = re.compile(r'sounds/(start|jump|fall|diamond|win)-([1-9]|1[0-9]|20)\.(ogg|wav)')
+
+
+def family_art_files(folder):
+    """The files in a family-art folder that the games use, as paths relative to it (shared/family-art.ts has the same rule)."""
+    folder = Path(folder)
+    found = [name for name in PICTURES if (folder / name).is_file()]
+    found += sorted(f'sounds/{path.name}' for path in (folder / 'sounds').glob('*') if TAKE.fullmatch(f'sounds/{path.name}') and path.is_file())
+    return found
 
 
 def activate_program(release=None, tls_dir=TLS_DIR, data_dir=DATA_DIR):
@@ -150,6 +162,15 @@ def main():
             subprocess.run(['scp', *options, *[str(tls / name) for name in TLS_FILES], f'{target}:{TLS_DIR}/'], check=True)
             remote(f'chmod 600 {TLS_DIR}/server.key')
         remote('python3 -c ' + shlex.quote(activate_program(release)))
+        art = ROOT / '.local/family-art'
+        names = family_art_files(art)
+        if names:
+            # Only files the Pi does not have yet: what the setup page uploaded or removed there is left alone.
+            pack = subprocess.Popen(['tar', '--no-xattrs', '-C', str(art), '-cf', '-', *names], stdout=subprocess.PIPE, env={**os.environ, 'COPYFILE_DISABLE': '1'})
+            subprocess.run(['ssh', *options, target, f'mkdir -p -m 700 {FAMILY_ART_DIR} && tar --warning=no-unknown-keyword --skip-old-files -C {FAMILY_ART_DIR} -xf -'], stdin=pack.stdout, check=True)
+            if pack.wait() != 0:
+                raise subprocess.CalledProcessError(pack.returncode, 'tar')
+            print(f'Family art: sent {len(names)} files the Pi did not have yet.')
     remote('if systemctl --user is-active --quiet machine-room-tv.service; then systemctl --user restart machine-room-tv.service; fi')
     if args.setup:
         print('Kiosk installed. Reboot the Pi when ready; no reboot was performed automatically.')

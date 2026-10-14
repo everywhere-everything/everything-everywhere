@@ -1,5 +1,6 @@
 # Built on the Mac (see scripts/pi/deploy.py); .dockerignore limits the context to dist/ and the lockfile.
-# dist/ holds family art and voices: never push this image to a registry.
+# The image holds no family content: drawings and voices live in the Pi's data folder (decision 80).
+# Whether to publish it to a registry is not decided.
 FROM node:26.11.1-trixie-slim AS modules
 WORKDIR /app
 COPY package.json yarn.lock ./

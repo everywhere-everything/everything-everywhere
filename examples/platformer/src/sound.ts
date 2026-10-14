@@ -50,7 +50,7 @@ export class SoundBoard {
   }
 
   // Recorded takes replace the synthesised tones for their cue once decoded.
-  async load(manifest = './sounds.json') {
+  async load(manifest = '/family-art/sounds.json') {
     const ctx = this.audio();
     if (!ctx) return;
     try {

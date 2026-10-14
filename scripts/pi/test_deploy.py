@@ -5,10 +5,20 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from deploy import activate_program, endpoint
+from deploy import activate_program, endpoint, family_art_files
 
 
 class DeploymentTests(unittest.TestCase):
+    def test_only_family_files_the_games_use_are_sent(self):
+        with tempfile.TemporaryDirectory() as art:
+            for name in ['player.png', 'notes.txt', 'sources/player-traced.png', 'sounds/jump-1.ogg', 'sounds/jump-2.wav', 'sounds/sing-1.ogg']:
+                Path(art, name).parent.mkdir(parents=True, exist_ok=True)
+                Path(art, name).write_bytes(b'x')
+
+            names = family_art_files(art)
+
+        self.assertEqual(names, ['player.png', 'sounds/jump-1.ogg', 'sounds/jump-2.wav'])
+
     def test_rejects_shell_and_option_injection(self):
         for user, host in [('machineroom', '-oProxyCommand=bad'), ('root;bad', 'pi.local'), ('machineroom', 'pi.local;bad')]:
             with self.assertRaises(ValueError):

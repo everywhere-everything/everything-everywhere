@@ -17,7 +17,7 @@ const FONT = '"URW Gothic", "Century Gothic", "Avenir Next", sans-serif';
 
 const backgroundArt = new Image();
 backgroundArt.onload = () => { scenery = undefined; };
-backgroundArt.src = './family-art/background.png';
+backgroundArt.src = '/family-art/background.png';
 // One character per player slot, each drawn by the children. Fractions are of the image.
 type Character = {
   file: string;
@@ -37,7 +37,7 @@ const CHARACTERS: Character[] = [
 ];
 const characterArt = CHARACTERS.map(character => {
   const image = new Image();
-  image.src = `./family-art/${character.file}`;
+  image.src = `/family-art/${character.file}`;
   return image;
 });
 const painted = new Map<number, HTMLCanvasElement>();

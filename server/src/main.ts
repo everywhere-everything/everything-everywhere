@@ -10,6 +10,7 @@ import { openStore } from './store.ts';
 import { createClaude } from './gamekeeper/claude.ts';
 import { createOpenai } from './gamekeeper/openai.ts';
 import { createHelper } from './helper.ts';
+import { openFamilyArt } from './family-art.ts';
 
 // Player names are kept in memory only and never logged.
 const port = Number(process.env.PORT ?? 8080);
@@ -31,6 +32,8 @@ const tls = await readTls(process.env.TLS_DIR || undefined).catch((error: Error)
 const dataDir = process.env.DATA_DIR ?? '.local/data';
 await mkdir(dataDir, { recursive: true });
 const store = openStore(path.join(dataDir, 'machine-room.db'));
+// The family's drawings, photo and voice takes; `yarn dev` points this at .local/family-art.
+const familyArt = openFamilyArt(process.env.FAMILY_ART ?? path.join(dataDir, 'family-art'));
 const env = (name: string) => process.env[name] || undefined;
 const piperBin = env('PIPER_BIN'), piperVoice = env('PIPER_VOICE'), piperVoiceEnglish = env('PIPER_VOICE_EN');
 const whisperBin = env('WHISPER_BIN'), whisperModel = env('WHISPER_MODEL');
@@ -49,7 +52,7 @@ const ai = {
   openai: createOpenai({ apiKey: () => store.get('openai')?.apiKey }),
   helper: createHelper(env('HELPER_SOCKET')),
 };
-const running = await startServer({ dist, port, host, deck: process.env.STREAM_DECK !== 'off', midi: process.env.MIDI === 'off' ? 'off' : 'on', tls, speech, listener, music, spotify, store, ai });
+const running = await startServer({ dist, port, host, deck: process.env.STREAM_DECK !== 'off', midi: process.env.MIDI === 'off' ? 'off' : 'on', tls, speech, listener, music, spotify, store, ai, familyArt });
 // Every fixed sentence is made ahead of play, from ElevenLabs once and from Piper as the fallback.
 void speech.warm('elevenlabs').then(() => speech.warm('piper'));
 console.log(`Machine Room is serving on port ${running.port}${running.securePort ? ` and HTTPS ${running.securePort}` : ''}.`);

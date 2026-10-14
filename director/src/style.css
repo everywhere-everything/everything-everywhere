@@ -65,11 +65,11 @@ button:disabled { opacity: 0.45; cursor: default; }
 .hint.warn { color: var(--warn); }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .top + .status { margin-top: 4px; }
-button.small, a.button.small { padding: 4px 12px; font-size: 14px; }
+button.small, a.button.small, label.button.small { padding: 4px 12px; font-size: 14px; }
 .top button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .notice { margin: 0 0 16px; padding: 8px 12px; border: 2px solid var(--ink); border-radius: var(--radius-field); background: var(--note); }
-a.button { display: inline-block; font-weight: bold; color: var(--ink); background: var(--paper); border: 2.5px solid var(--ink); border-radius: var(--radius-button); padding: 10px 20px; text-decoration: none; }
-a.button.disabled { opacity: 0.45; pointer-events: none; }
+a.button, label.button { display: inline-block; font-weight: bold; color: var(--ink); background: var(--paper); border: 2.5px solid var(--ink); border-radius: var(--radius-button); padding: 10px 20px; text-decoration: none; }
+a.button.disabled, label.button.disabled { opacity: 0.45; pointer-events: none; }
 .setup .steps { padding-left: 20px; }
 .setup .steps li { margin: 4px 0; }
 .setup code { overflow-wrap: anywhere; }
@@ -214,3 +214,13 @@ details summary { cursor: pointer; font-weight: bold; margin: 8px 0; }
 .gamekeeper-bar.ready { border-color: var(--warn); }
 .gamekeeper-bar.ready .dot { background: var(--warn); }
 .gamekeeper-bar.off .dot { background: var(--bad); }
+.family-art .pictures { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 10px; }
+.family-art .pictures li { display: flex; align-items: center; gap: 8px; }
+.family-art .pictures img, .family-art .empty-picture { flex: none; width: 64px; height: 48px; object-fit: contain; border: 2px solid var(--ink); border-radius: var(--radius-field); background: var(--field); }
+.family-art .empty-picture { display: inline-flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; }
+.family-art label.button { cursor: pointer; }
+.family-art .takes { display: grid; grid-template-columns: max-content 1fr; gap: 8px 12px; align-items: center; }
+.family-art .takes dd { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.family-art .take { display: inline-flex; gap: 2px; }
+.family-art .takes dd::before { content: none; }
+.family-art .pictures li > span:not(.empty-picture) { flex: 1; min-width: 0; }

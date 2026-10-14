@@ -6,7 +6,7 @@ Who made what, and what we drew on. Add to this as work happens (see [ethics](et
 
 | What | Made by | Where it lives |
 | --- | --- | --- |
-| Player characters | Drawings by the children | `.local/family-art/`, never committed |
+| Player characters | Drawings by the children | `.local/family-art/` and the Pi's data folder, never committed or built into the image |
 | Player 1 cutout | A cleaned trace of the child's drawing, produced by Codex image generation | `.local/family-art/sources/player-traced.png` |
 | Platformer background | A family photo of the games cupboard, stylised locally by `scripts/art/stylise-background.sh` | `.local/family-art/` |
 | Voice takes (Begint, Springen, Vallen) | Recorded by the family | `.local/`, never committed |

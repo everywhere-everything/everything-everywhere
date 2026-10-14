@@ -28,6 +28,8 @@ import { bindCockpit } from '../../shared/binding.ts';
 import { BUILT_IN_PLANS, checkPlan, type GamePlan } from '../../shared/plans.ts';
 import { BUILT_IN_WORLDS, checkWorld, gameTitle, localised, summary, type World } from '../../shared/worlds.ts';
 import { startDeck, type Deck } from './deck.ts';
+import type { FamilyArt } from './family-art.ts';
+import { FAMILY_ART_PATH, MAX_PICTURE_BYTES, takeListing } from '../../shared/family-art.ts';
 import { startMidi, type Midi, type MidiLibrary, type Profiles } from './midi.ts';
 import { checkProfile, describeProfile } from '../../shared/midi-profile.ts';
 import { answer, currentPart, planPreflight, startPreflight, type PreflightReport } from '../../shared/preflight.ts';
@@ -46,6 +48,8 @@ export type Options = {
   store?: Store;
   // The gamekeeper's model providers and the Pi helper; the gamekeeper needs the database too.
   ai?: { claude: Provider; openai: Provider; helper?: Helper };
+  // The family's drawings, photo and voice takes in the data folder; without it the games use their own.
+  familyArt?: FamilyArt;
   // Multiplies each preflight step's length; tests run it fast.
   preflightPace?: number;
 };
@@ -53,7 +57,7 @@ export type Running = { server: Server; port: number; securePort: number | undef
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ogg': 'audio/ogg',
+  '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ogg': 'audio/ogg', '.wav': 'audio/wav',
   '.ico': 'image/x-icon', '.wasm': 'application/wasm',
 };
 // Where each built folder is served. The TV's games live under /tv/games/; /tv/ itself opens the chosen game.
@@ -148,7 +152,7 @@ const noUsage = () => ({ calls: 0, costUsd: 0, inputTokens: 0, outputTokens: 0, 
 
 export async function startServer({
   dist, port, host, statusEveryMs = 2000, healthRoot = '/', deck: useDeck = false, midi: useMidi = 'off', tls, speech, listener, music, spotify, musicEveryMs = 10_000, store, ai: rawAi,
-  preflightPace = 1,
+  preflightPace = 1, familyArt,
 }: Options): Promise<Running> {
   // Built-in worlds first, then the family's own (checked again, as anything read back from storage is).
   function allWorlds(): World[] {
@@ -202,6 +206,31 @@ export async function startServer({
       backToSetup(request, response, reason);
     }
   }
+  // The setup page uploads and removes the family's files; the games read them.
+  async function familyFile(request: IncomingMessage, response: ServerResponse, name: string) {
+    if (!familyArt) return send(response, 404, 'Not found');
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      if (name === 'sounds.json') return sendJson(response, 200, takeListing(await familyArt.list()));
+      const body = await familyArt.read(name);
+      if (!body) return send(response, 404, 'Not found');
+      response.writeHead(200, { ...HEADERS, 'Content-Type': TYPES[path.extname(name)] ?? 'application/octet-stream' });
+      return response.end(request.method === 'HEAD' ? undefined : body);
+    }
+    if (!sameOrigin(request)) return send(response, 403, 'Forbidden');
+    if (request.method === 'PUT') {
+      const body = await readBody(request, MAX_PICTURE_BYTES);
+      if (!body) return send(response, 413, 'Too large');
+      if (!(await familyArt.write(name, body))) return send(response, 400, 'Not a file the games use');
+      note({ kind: 'setup', message: `Family art: ${name} saved` });
+    } else if (request.method === 'DELETE') {
+      if (!(await familyArt.remove(name))) return send(response, 404, 'Not found');
+      note({ kind: 'setup', message: `Family art: ${name} removed` });
+    } else {
+      return send(response, 405, 'Method not allowed');
+    }
+    send(response, 200, 'Saved');
+    pushStatus();
+  }
   const handle = (request: IncomingMessage, response: ServerResponse) => {
     const url = new URL(request.url ?? '/', 'http://localhost');
     const pathname = url.pathname;
@@ -212,6 +241,11 @@ export async function startServer({
     }
     if (pathname === '/setup/spotify/callback' && request.method === 'GET') return void spotifyCallback(request, response, url);
     if (request.method === 'POST' && pathname === '/voice/listen') return void listen(request, response);
+    if (pathname.startsWith(`${FAMILY_ART_PATH}/`)) {
+      let name: string;
+      try { name = decodeURIComponent(pathname.slice(FAMILY_ART_PATH.length + 1)); } catch { return send(response, 400, 'Bad request'); }
+      return void familyFile(request, response, name).catch(() => send(response, 500, 'Could not read or write the file'));
+    }
     if (request.method !== 'GET' && request.method !== 'HEAD') return send(response, 405, 'Method not allowed');
     if (pathname.startsWith('/voice/phrase/')) {
       return void (speech?.phrase(pathname.slice('/voice/phrase/'.length), session.voice.engine, session.language) ?? Promise.resolve(undefined))
@@ -296,6 +330,7 @@ export async function startServer({
         spotify: 'not-set-up', device: null, error: null, playing: null, volume: null, songs: { kept: [], banned: [] }, found: [],
       },
       setup: setupStatus(),
+      familyArt: { files: (await familyArt?.list()) ?? [] },
       inventory: { ...(store?.get('inventory') ?? STARTING_INVENTORY), connected: connected() },
       plans: allPlans(),
       worlds: allWorlds().map(world => summary(localised(world, session.language))),
