@@ -105,6 +105,7 @@ const others = computed<Row[]>(() => {
   const status = props.status;
   if (!status) return [];
   return [
+    { label: 'Directing', value: status.devices.directors.join(', '), level: status.devices.directors.length ? 'ok' : 'unknown' },
     { label: 'Controllers', value: status.tv?.controllers.join(', ') ?? '', level: status.tv?.controllers.length ? 'ok' : 'unknown' },
     { label: 'Stream Deck', value: status.deck?.model ?? '', level: status.deck ? 'ok' : 'unknown' },
     { label: 'Music keyboard', value: status.midi?.name ?? '', level: status.midi ? 'ok' : 'unknown' },

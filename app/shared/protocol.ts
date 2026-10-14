@@ -291,7 +291,10 @@ export type Command =
   | { type: 'setup-openai-forget' }
   // Phones and the Pico panel say what they are, so the director can see them and they skip the health reports.
   | { type: 'hello'; device: 'phone'; seat: Seat }
-  | { type: 'hello'; device: 'panel' };
+  | { type: 'hello'; device: 'panel' }
+  // Who is directing from this director, one of the people on the setup page, or nobody chosen. The name stays on
+  // the Pi's screens and out of the activity log, which the gamekeeper reads.
+  | { type: 'director-who'; person: string | null };
 
 // Pi firmware flags: `now` is the current state, `sinceBoot` anything that happened since power-on.
 export type ThrottleFlag = 'under-voltage' | 'frequency-capped' | 'throttled' | 'soft-temperature-limit';
@@ -312,7 +315,8 @@ export type DeckStatus = { model: string; keys: number } | null;
 // which a keyboard with its own sound plays; `profile` is what has been learnt about it (app/shared/midi-profile.ts).
 export type MidiStatus = { name: string; output: 'present' | 'absent'; profile: MidiProfile } | null;
 // `tv` is null when no TV has reported recently; `tvSeenSecondsAgo` says how stale the last report is.
-export type Devices = { phones: Seat[]; panels: number };
+// `directors` is who is directing, from each open director that has chosen someone.
+export type Devices = { phones: Seat[]; panels: number; directors: string[] };
 export type EngineState = 'ready' | 'missing' | 'not-set-up' | 'failing';
 // `heard` is the last thing recognised, kept only briefly in memory so the director can check the microphone.
 export type VoiceStatus = { piper: EngineState; elevenlabs: EngineState; whisper: EngineState; heard: { text: string; secondsAgo: number } | null };

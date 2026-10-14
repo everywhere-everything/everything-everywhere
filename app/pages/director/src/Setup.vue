@@ -3,6 +3,7 @@ import { computed, inject, ref } from 'vue';
 import type { Connection } from '#shared/connection.ts';
 import SetupPanel from './SetupPanel.vue';
 import VoicePanel from './VoicePanel.vue';
+import LanguagePanel from './LanguagePanel.vue';
 import PhoneSetupPanel from './PhoneSetupPanel.vue';
 import GamekeeperSetupPanel from './GamekeeperSetupPanel.vue';
 import StorySetupPanel from './StorySetupPanel.vue';
@@ -33,10 +34,11 @@ const title = computed(() => (session.value ? roomOf(session.value.people, 'en')
     <p v-if="notice" class="notice" role="status">{{ notice }}</p>
     <GettingStartedPanel v-if="session" class="setup-intro" :welcome="session.welcome" :disabled="link !== 'connected'" @send="send" />
     <section class="setup-group" aria-labelledby="setup-people">
-      <h2 id="setup-people" class="group-heading">People and voices</h2>
+      <h2 id="setup-people" class="group-heading">Family, language and voices</h2>
       <div class="setup-grid">
+        <LanguagePanel v-if="session" :language="session.language" :disabled="link !== 'connected'" @send="send" />
         <PlayersPanel />
-        <VoicePanel v-if="session" :language="session.language" :setting="session.voice" :status="status?.voice" :disabled="link !== 'connected'" @send="send" />
+        <VoicePanel v-if="session" :setting="session.voice" :status="status?.voice" :disabled="link !== 'connected'" @send="send" />
         <FamilyArtPanel :family-art="status?.familyArt" :disabled="link !== 'connected'" />
       </div>
     </section>

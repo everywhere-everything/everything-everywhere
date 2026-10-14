@@ -271,6 +271,26 @@ test('a music keyboard shows in Device status, answers the preflight and turns t
   director.socket.close(); tv.socket.close();
 });
 
+test('directors see who is directing, only for people on the list, until that director closes', async t => {
+  const { running, cleanup } = await fixture();
+  t.after(cleanup);
+  const watcher = await connect(running.port);
+  const max = await connect(running.port);
+  const stranger = await connect(running.port);
+  watcher.socket.send(JSON.stringify({ type: 'people-set', people: [{ name: 'Max', title: 'in-title' }] }));
+  await nextMessage(watcher.socket, 'session', message => message.session.people.length === 1);
+
+  max.socket.send(JSON.stringify({ type: 'director-who', person: 'Max' }));
+  stranger.socket.send(JSON.stringify({ type: 'director-who', person: 'Someone' }));
+  const directing = await nextMessage(watcher.socket, 'status', message => message.status.devices.directors.length === 1);
+  max.socket.close();
+  const left = await nextMessage(watcher.socket, 'status', message => message.status.devices.directors.length === 0);
+
+  assert.deepEqual(directing.status.devices.directors, ['Max']);
+  assert.deepEqual(left.status.devices.directors, []);
+  for (const client of [watcher, stranger]) client.socket.close();
+});
+
 test('the phone recogniser\'s WebAssembly is served as WebAssembly', async t => {
   const { running, cleanup } = await fixture();
   t.after(cleanup);
@@ -297,7 +317,7 @@ test('the TV view of the engine goes to phones and panels, and directors see who
   const seenByDirector = nextMessage(director.socket, 'cockpit-view');
   tv.socket.send(JSON.stringify({ type: 'cockpit-view', view }));
 
-  assert.deepEqual(devices, { phones: ['right'], panels: 1 });
+  assert.deepEqual(devices, { phones: ['right'], panels: 1, directors: [] });
   assert.deepEqual((await received).view, view);
   assert.deepEqual((await seenByDirector).view, view);
   for (const client of [director, tv, panel, phone]) client.socket.close();

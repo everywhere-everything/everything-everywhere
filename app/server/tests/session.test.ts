@@ -422,6 +422,16 @@ test('the people who may play are cleaned, kept once each, and come back after a
   assert.deepEqual(restored.people, session.people);
 });
 
+test('a director says who is directing, by a cleaned name, or nobody', () => {
+  const named = parseCommand({ type: 'director-who', person: ' Max ' });
+  const nobody = parseCommand({ type: 'director-who', person: null });
+  const blank = parseCommand({ type: 'director-who', person: '  ' });
+
+  assert.deepEqual(named, { type: 'director-who', person: 'Max' });
+  assert.deepEqual(nobody, { type: 'director-who', person: null });
+  assert.equal(blank, undefined);
+});
+
 test('choosing another game keeps the people and who sits in each slot', () => {
   const withPeople = applyCommand(createSession(), { type: 'people-set', people: [{ name: 'Finn', title: 'in-title' }] });
   const seated = applyCommand(withPeople, { type: 'rename', slot: 1, name: 'Finn' });

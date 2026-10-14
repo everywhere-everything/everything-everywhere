@@ -187,6 +187,9 @@ export async function startServer({
   // What each phone or panel said it is. Other clients (the TV, directors) get the health reports.
   const profile = tls ? mobileConfig(tls.ca) : undefined;
   const devices = new Map<WebSocket, { device: 'phone'; seat: Seat } | { device: 'panel' }>();
+  // Who is directing from each director that said so; only names on the people list count.
+  const directing = new Map<WebSocket, string>();
+  const directors = () => [...new Set([...directing.values()].flatMap(name => session.people.find(person => person.name.toLowerCase() === name.toLowerCase())?.name ?? []))];
   // The TV posts a push-to-talk recording; only the recognised text comes back and goes to the director.
   async function listen(request: IncomingMessage, response: ServerResponse) {
     if (!sameOrigin(request)) return send(response, 403, 'Forbidden');
@@ -363,6 +366,7 @@ export async function startServer({
       devices: {
         phones: known.flatMap(item => (item.device === 'phone' ? [item.seat] : [])),
         panels: known.filter(item => item.device === 'panel').length,
+        directors: directors(),
       },
       voice: {
         ...(speech?.status() ?? { piper: 'missing', elevenlabs: 'not-set-up' }),
@@ -799,6 +803,10 @@ export async function startServer({
         if (from) devices.set(from, command);
         deck?.render();
         return;
+      case 'director-who':
+        if (from && command.person) directing.set(from, command.person);
+        else if (from) directing.delete(from);
+        return pushStatus();
       case 'activity-request':
         if (from && store) from.send(JSON.stringify({ type: 'activity', entries: store.activity(200), mode: 'all' } satisfies ServerMessage));
         return;
@@ -952,6 +960,7 @@ export async function startServer({
       const known = devices.get(client);
       if (known) note({ kind: 'device', message: known.device === 'phone' ? `Phone left (${known.seat} seat)` : 'Pico panel disconnected' });
       devices.delete(client);
+      if (directing.delete(client)) pushStatus();
       deck?.render();
     });
   });

@@ -297,6 +297,11 @@ export function parseCommand(raw: unknown): Command | undefined {
   if (message.type === 'setup-spotify' && typeof message.clientId === 'string' && CLIENT_ID.test(message.clientId.trim())) {
     return { type: 'setup-spotify', clientId: message.clientId.trim(), deviceName: text(message.deviceName, 60).replace(/\s+/g, ' ').trim() || DEFAULT_DEVICE };
   }
+  if (message.type === 'director-who') {
+    if (message.person === null) return { type: 'director-who', person: null };
+    const person = cleanName(message.person);
+    if (person) return { type: 'director-who', person };
+  }
   if (message.type === 'hello' && message.device === 'panel') return { type: 'hello', device: 'panel' };
   if (message.type === 'hello' && message.device === 'phone') {
     const seat = SEATS.find(item => item === message.seat);
@@ -412,6 +417,7 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'cockpit-steer':
     case 'cockpit-view':
     case 'hello':
+    case 'director-who':
     case 'music-resume':
     case 'music-pause':
     case 'music-volume':
