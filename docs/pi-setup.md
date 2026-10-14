@@ -99,6 +99,7 @@ Update 22:52: release `20261012T204912Z-59181` deployed with the space cockpit a
 ### Voice and music
 
 - `--setup` must run again (from a Terminal window, for sudo) so the kiosk may use the controller microphones: it adds `AudioCaptureAllowedUrls` to the Chromium policy.
+- Chromium 154 on the Pi's Wayland desktop asks the desktop's camera portal (xdg-desktop-portal) whenever a page lists its media devices, so pressing a controller's mute button for push-to-talk showed an "Allow app to use camera" dialog on the TV (found 2026-10-14). The kiosk now starts Chromium with `WebRtcPipeWireCamera` disabled, so it reads cameras directly and the Chromium policy (`AudioCaptureAllowedUrls`, `VideoCaptureAllowedUrls`) decides without a prompt. Needs `--setup` again.
 - The container now gets a memory-only `/tmp` (64 MB) and the writable `~/machine-room/data` as `/data`: the SQLite database (`machine-room.db`: credentials from setup page, names, settings, playlists) and the voice cache. Deploys and rollbacks leave it alone. Back it up by copying the folder while the container is stopped. See [voice](voice.md) and [music](music.md).
 - Each deploy ships the whole image (about 235 MB) over SSH, so deploys take longer than before.
 

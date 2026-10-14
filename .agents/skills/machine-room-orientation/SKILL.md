@@ -67,4 +67,5 @@ Read the doc before changing an area; load the skill where there is one.
 - Games' flight or play steps do not run while waiting; read start buttons every frame (found in the cockpit).
 - Spotify is slow to start; music for a round is requested when preflight begins.
 - Headless Chrome's `--virtual-time-budget` holds back WebSocket messages, so a page waiting for the session stays empty; use `--timeout=4000` for pages that need the server.
+- The kiosk's Chromium must not ask the desktop's camera portal: with `WebRtcPipeWireCamera` on, listing media devices (push-to-talk does) pops an "Allow app to use camera" dialog on the TV that Chromium policy cannot answer. Keep it in the kiosk's `--disable-features`.
 - A test server without a store starts as a new Machine Room, so `/tv/` leads to the welcome screen; give it a store whose `family` has `welcome: 'done'` to reach the games.

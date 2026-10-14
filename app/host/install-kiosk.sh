@@ -75,10 +75,13 @@ for attempt in range(300):
 else:
     raise SystemExit('Local game server did not become ready.')
 PY
+# Without WebRtcPipeWireCamera, Chromium reads cameras directly instead of asking the desktop's camera portal, whose
+# "Allow app to use camera" dialog appeared whenever push-to-talk looked for the controller's microphone. The
+# camera is then governed by the policy below, like the microphone.
 exec chromium --kiosk --no-first-run --no-default-browser-check \
   --disable-background-networking --disable-sync --password-store=basic \
   --autoplay-policy=no-user-gesture-required --disable-pinch \
-  --disable-features=Translate,TranslateUI \
+  --disable-features=Translate,TranslateUI,WebRtcPipeWireCamera \
   --user-data-dir="$HOME/.local/state/machine-room/chromium" http://127.0.0.1:8080/tv/
 BROWSER
 
