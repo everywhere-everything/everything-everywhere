@@ -25,6 +25,8 @@ function describe(event: LabEvent): string | undefined {
     }
     case 'speaker': return `Speaker: ${event.step} after ${(event.ms / 1000).toFixed(1)} s`;
     case 'parent': return `Parent: ${event.ask.answer} after ${(event.ms / 1000).toFixed(1)} s`;
+    case 'dev-lab': return `Pi: ${event.text}`;
+    case 'tv': return `TV: ${event.text}`;
   }
 }
 const time = (at: number) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });

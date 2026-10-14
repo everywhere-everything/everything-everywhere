@@ -35,7 +35,8 @@ Each device kind and the experiment that tries it (`LAB_DEVICES` in `app/shared/
 | Music keyboard | music keyboard | held keys and velocity, knobs, pedals, bend, against the learnt profile | play notes and the chime back |
 | Spotify speaker | Spotify speaker | what plays, how loud, how long Spotify takes | play, pause, volume, time it |
 | Webcam | webcam | the live picture and the colour in its middle | on or off |
-| Printer and scanner | printer, scanner | the chosen page as it will print, the latest scan | choose a layout, print, scan, keep or throw away |
+| Printer | printer | the chosen page as it will print | choose a layout, print it |
+| Scanner | scanner | the latest scan | scan, keep or throw away |
 | Parent stand-in | a parent at the director | what the room is asked to show, the answer and how long it took | ask for a colour or object, confirm |
 
 Before trying them on the Pi: run `--setup` again so the kiosk may use a webcam, and copy the new `devices/pico/panel.py` and `main.py` to the Pico panel.

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LabFeedback from './LabFeedback.vue';
 import { ref } from 'vue';
 import { FETCH_OBJECTS, GAMES, GAME_TITLES, LIGHTS, PART_COLOURS, TIMES_OF_DAY, WEATHERS } from '#shared/protocol.ts';
 import type { Command, Look, Session, Status } from '#shared/protocol.ts';
@@ -125,7 +126,7 @@ async function print() {
       <p class="hint">The picture stays on the TV: it is never recorded, kept or sent. It turns off when the lab moves on.</p>
     </template>
 
-    <template v-else-if="lab.experiment === 'paper'">
+    <template v-else-if="lab.experiment === 'printer'">
       <fieldset class="choices" :disabled="disabled">
         <legend>Page on the TV</legend>
         <label v-for="layout in PAGE_LAYOUTS" :key="layout">
@@ -134,12 +135,18 @@ async function print() {
       </fieldset>
       <div class="levers">
         <button type="button" :disabled="disabled || printing || !status?.paper.printer" @click="print">{{ printing ? 'Printing…' : 'Print it' }}</button>
-        <button type="button" :disabled="disabled || !status?.paper.scanner || status.paper.scan === 'scanning'" @click="send({ type: 'paper-scan' })">Scan a page</button>
+      </div>
+      <p v-if="printed" class="hint" role="status">{{ printed }}</p>
+      <p class="hint">{{ status?.paper.printer ? `Prints on ${status.paper.printer.name}.` : 'Choose the printer on the setup page.' }}</p>
+    </template>
+
+    <template v-else-if="lab.experiment === 'scanner'">
+      <div class="levers">
+        <button type="button" :disabled="disabled || !status?.paper.scanner || status.paper.scan === 'scanning'" @click="send({ type: 'paper-scan' })">{{ status?.paper.scan === 'scanning' ? 'Scanning…' : 'Scan a page' }}</button>
         <button type="button" :disabled="disabled || status?.paper.scan !== 'ready'" @click="send({ type: 'paper-scan-keep' })">Keep the scan</button>
         <button type="button" :disabled="disabled || status?.paper.scan !== 'ready'" @click="send({ type: 'paper-scan-discard' })">Throw it away</button>
       </div>
-      <p v-if="printed" class="hint" role="status">{{ printed }}</p>
-      <p class="hint">Choose the printer and scanner on the setup page. A kept scan joins the family's art.</p>
+      <p class="hint">{{ status?.paper.scanner ? `Scans on ${status.paper.scanner.name}. A kept scan joins the family's art.` : 'Choose the scanner on the setup page.' }}</p>
     </template>
 
     <template v-else-if="lab.experiment === 'parent'">
@@ -163,5 +170,6 @@ async function print() {
       </template>
       <p class="hint">As in a game without a camera: the TV asks, the children show it, and you confirm. The TV shows how long it took.</p>
     </template>
+    <LabFeedback />
   </section>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LabFeedback from './LabFeedback.vue';
 import { computed, ref } from 'vue';
 import { LANGUAGES, LANGUAGE_NAMES, type Language } from '#shared/i18n.ts';
 import { PHRASES } from '#shared/phrases.ts';
@@ -47,5 +48,6 @@ const speak = (id: string) => emit('send', { type: 'lab-sound', sound: { kind: '
       <button type="button" :disabled="disabled" @click="speak(phrase)">Speak on the TV</button>
     </div>
     <p class="hint">The preflight runs through every device as before a round, then returns to the lab instead of starting one. Music starts with it as usual when music comes with each round. The narrator speaks here even when it is off for play; ElevenLabs falls back to Piper when it is not set up.</p>
+    <LabFeedback />
   </section>
 </template>

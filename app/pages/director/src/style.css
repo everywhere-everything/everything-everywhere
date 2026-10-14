@@ -245,3 +245,10 @@ details summary { cursor: pointer; font-weight: bold; margin: 8px 0; }
 .family-art .scans img { max-width: 140px; }
 .panel .assign .sentence { min-width: 0; flex: 1; }
 .lab-events { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow: auto; } .lab-events time { opacity: 0.6; margin-right: 0.5em; }
+.lab-feedback { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; min-height: 1.5em; }
+.lab-feedback li { opacity: 0.6; }
+.lab-feedback li.newest { opacity: 1; animation: lab-answer 900ms ease-out; border-radius: var(--radius-field); }
+.lab-feedback li.warn { color: var(--warn, #c2410c); }
+@keyframes lab-answer { from { background: color-mix(in srgb, var(--accent) 35%, transparent); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .lab-feedback li.newest { animation: none; } }
+.panel button:active:not(:disabled) { transform: scale(0.96); }
