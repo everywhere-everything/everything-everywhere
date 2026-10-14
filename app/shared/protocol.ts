@@ -305,6 +305,10 @@ export type Health = {
   memory: { totalBytes: number; availableBytes: number };
   disk: { totalBytes: number; freeBytes: number } | null;
   temperatureC: number | null;
+  fan: { rpm: number; percent: number } | null;
+  // From the Pi helper: the board's own draw summed over the power chip's rails (USB devices are not counted)
+  // and the voltage arriving from the supply. Null when the helper is not installed or the Pi has no such chip.
+  power: { watts: number; supplyVolts: number | null } | null;
   throttle: { now: ThrottleFlag[]; sinceBoot: ThrottleFlag[] } | null;
   // `band` comes from the Pi helper, outside the container; null when it is not installed or has not answered.
   wifi: { device: string; signalDbm: number; band: WifiBand | null } | null;

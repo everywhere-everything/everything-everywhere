@@ -43,7 +43,7 @@ const preflight = computed(() => {
 const pi = computed<Row[]>(() => {
   const health = props.status?.health;
   if (!health) return [];
-  const { memory, disk, throttle, wifi, temperatureC } = health;
+  const { memory, disk, throttle, wifi, temperatureC, fan, power } = health;
   const used = 1 - memory.availableBytes / memory.totalBytes;
   return [
     {
@@ -59,6 +59,18 @@ const pi = computed<Row[]>(() => {
         : throttle.sinceBoot.length ? `Earlier since boot: ${throttle.sinceBoot.map(flag => FLAG_LABELS[flag]).join(', ')}`
         : 'No warnings since boot',
       level: !throttle ? 'unknown' : throttle.now.length ? 'bad' : throttle.sinceBoot.length ? 'warn' : 'ok',
+    },
+    {
+      label: 'Power draw',
+      value: !power ? '' : `${power.watts.toFixed(1)} W, not counting USB devices${power.supplyVolts === null ? '' : ` · supply ${power.supplyVolts.toFixed(2)} V`}`,
+      // The Pi 5 reports under-voltage below about 4.63 V; below 4.8 V the supply is struggling.
+      level: !power ? 'unknown' : power.supplyVolts !== null && power.supplyVolts < 4.8 ? 'warn' : 'ok',
+    },
+    {
+      label: 'Fan',
+      value: !fan ? '' : fan.rpm ? `${fan.rpm} rpm (${fan.percent}%)` : 'Off',
+      // The fan should be running by 70 °C; still at that temperature means it may be stuck or unplugged.
+      level: !fan ? 'unknown' : !fan.rpm && temperatureC !== null && temperatureC >= 70 ? 'warn' : 'ok',
     },
     {
       label: 'Load',

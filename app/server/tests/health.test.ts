@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { parseBand, parseThrottled, parseWireless, readHealth } from '../src/health.ts';
+import { parseBand, parsePmic, parseThrottled, parseWireless, readHealth } from '../src/health.ts';
 
 const WIRELESS = `Inter-| sta-|   Quality        |   Discarded packets               | Missed | WE
  face | tus | link level noise |  nwid  crypt   frag  retry   misc | beacon | 22
@@ -42,6 +42,10 @@ test('Pi sensors are read when present', async () => {
     'sys/class/thermal/thermal_zone0/temp': '52150\n',
     'sys/devices/platform/soc/soc:firmware/get_throttled': '50000\n',
     'proc/net/wireless': WIRELESS,
+    'sys/class/hwmon/hwmon0/name': 'cpu_thermal\n',
+    'sys/class/hwmon/hwmon3/name': 'pwmfan\n',
+    'sys/class/hwmon/hwmon3/fan1_input': '4116\n',
+    'sys/class/hwmon/hwmon3/pwm1': '102\n',
   });
 
   const health = await readHealth(root, '20261012T120000Z-1');
@@ -49,6 +53,7 @@ test('Pi sensors are read when present', async () => {
   assert.equal(health.temperatureC, 52.2);
   assert.deepEqual(health.throttle, { now: [], sinceBoot: ['under-voltage', 'throttled'] });
   assert.deepEqual(health.wifi, { device: 'wlan0', signalDbm: -56, band: null });
+  assert.deepEqual(health.fan, { rpm: 4116, percent: 40 });
   assert.equal(health.release, '20261012T120000Z-1');
   await rm(root, { recursive: true });
 });
@@ -61,6 +66,7 @@ test('missing sensors are reported as unknown rather than failing', async () => 
   assert.equal(health.temperatureC, null);
   assert.equal(health.throttle, null);
   assert.equal(health.wifi, null);
+  assert.equal(health.fan, null);
   await rm(root, { recursive: true });
 });
 
@@ -68,4 +74,21 @@ test('the frequency from the helper tells the Wi-Fi band', () => {
   const bands = [parseBand('freq: 2437.0'), parseBand('freq: 5180.0'), parseBand('freq: 5955'), parseBand('Not connected.'), parseBand('')];
 
   assert.deepEqual(bands, ['2.4 GHz', '5 GHz', '6 GHz', null, null]);
+});
+
+test('the power draw is each rail\'s current times its voltage, with the supply voltage beside it', () => {
+  const output = [
+    '  VDD_CORE_A current(7)=3.00000000A', '    0V8_SW_A current(6)=0.50000000A',
+    '  VDD_CORE_V volt(15)=0.90000000V', '    0V8_SW_V volt(14)=0.80000000V', '     EXT5V_V volt(24)=5.06386000V',
+  ].join('\n');
+
+  const power = parsePmic(output);
+
+  assert.deepEqual(power, { watts: 3.1, supplyVolts: 5.06386 });
+});
+
+test('a Pi without the power chip has no power draw', () => {
+  const power = parsePmic('error=1 error_msg="Command not registered"');
+
+  assert.equal(power, null);
 });

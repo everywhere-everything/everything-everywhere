@@ -114,7 +114,7 @@ Update 18:49, 13 October: the Pi stopped answering during the playtest at 79.6 Â
 
 ### The helper on every deploy
 
-`yarn deploy` copies `machine-room-helper.py` to the Pi and restarts the helper if it is running, so new read-only actions (such as `wifi`, for the band on Device status) arrive without another `--setup`. The `iw` it runs is expected to be installed on Raspberry Pi OS; not yet checked or run on the Pi.
+`yarn deploy` copies `machine-room-helper.py` to the Pi and restarts the helper if it is running, so new read-only actions (such as `wifi`, for the band on Device status, and `power`, for the power draw) arrive without another `--setup`. The `iw` it runs is expected to be installed on Raspberry Pi OS; not yet checked or run on the Pi.
 
 ### Family art and voices
 

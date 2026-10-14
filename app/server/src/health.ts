@@ -1,4 +1,4 @@
-import { readFile, statfs } from 'node:fs/promises';
+import { readdir, readFile, statfs } from 'node:fs/promises';
 import { cpus, freemem, loadavg, totalmem, uptime } from 'node:os';
 import path from 'node:path';
 import type { Health, ThrottleFlag, WifiBand } from '#shared/protocol.ts';
@@ -29,8 +29,35 @@ export function parseBand(text: string): WifiBand | null {
   return mhz < 3000 ? '2.4 GHz' : mhz < 5925 ? '5 GHz' : '6 GHz';
 }
 
+// `vcgencmd pmic_read_adc` from the helper: "VDD_CORE_A current(7)=3.85776000A" and "VDD_CORE_V volt(15)=0.90766700V"
+// for each rail, and "EXT5V_V volt(24)=5.06386000V" for the supply. Watts are each rail's current times its voltage.
+export function parsePmic(text: string): Health['power'] {
+  const amps = new Map<string, number>();
+  const volts = new Map<string, number>();
+  for (const match of text.matchAll(/(\S+)_([AV]) \w+\(\d+\)=([\d.]+)[AV]/g)) {
+    (match[2] === 'A' ? amps : volts).set(match[1], Number(match[3]));
+  }
+  if (!amps.size) return null;
+  const watts = [...amps].reduce((sum, [rail, current]) => sum + current * (volts.get(rail) ?? 0), 0);
+  return { watts: Math.round(watts * 10) / 10, supplyVolts: volts.get('EXT5V') ?? null };
+}
+
 async function read(file: string): Promise<string | null> {
   try { return await readFile(file, 'utf8'); } catch { return null; }
+}
+
+// The Pi 5's fan shows up as the hwmon device named "pwmfan"; its number changes with what else is plugged in.
+async function readFan(root: string): Promise<Health['fan']> {
+  const hwmon = path.join(root, 'sys/class/hwmon');
+  let entries: string[];
+  try { entries = await readdir(hwmon); } catch { return null; }
+  for (const entry of entries) {
+    if ((await read(path.join(hwmon, entry, 'name')))?.trim() !== 'pwmfan') continue;
+    const rpm = Number(await read(path.join(hwmon, entry, 'fan1_input')));
+    const pwm = Number(await read(path.join(hwmon, entry, 'pwm1')));
+    return { rpm: Number.isFinite(rpm) ? rpm : 0, percent: Number.isFinite(pwm) ? Math.round(pwm / 2.55) : 0 };
+  }
+  return null;
 }
 
 // Paths are read under `root` so tests can supply a fake /sys and /proc. Anything missing (as on a Mac) is null.
@@ -53,6 +80,8 @@ export async function readHealth(root = '/', release = process.env.RELEASE ?? nu
     memory: { totalBytes: totalmem(), availableBytes: freemem() },
     disk,
     temperatureC: temperature === null ? null : Math.round(Number(temperature) / 100) / 10,
+    fan: await readFan(root),
+    power: null,
     throttle: throttled === null ? null : parseThrottled(throttled),
     wifi: wireless === null ? null : parseWireless(wireless),
   };

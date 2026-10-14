@@ -20,6 +20,8 @@ TIMEOUT_SECONDS = 30
 # Each action is one or more fixed commands. Reading actions only look; the others change something.
 ACTIONS = {
     'wifi': [['iw', 'dev', 'wlan0', 'link']],
+    # The power chip's current and voltage on each rail, for the power draw on Device status.
+    'power': [['vcgencmd', 'pmic_read_adc']],
     'health': [['vcgencmd', 'measure_temp'], ['vcgencmd', 'get_throttled'], ['uptime'], ['df', '-h', '/'], ['free', '-m']],
     'tv-logs': [['journalctl', '--user', '-u', 'machine-room-tv.service', '-n', '40', '--no-pager']],
     'services': [['systemctl', '--user', '--no-pager', 'status', 'machine-room-tv.service'], ['docker', 'ps', '--filter', 'name=machine-room']],

@@ -10,7 +10,7 @@ import { LAB_PATH, type LabEvent } from '#shared/lab.ts';
 import { labAck, roomAck, type Room } from './lab-ack.ts';
 import { isLanguage } from '#shared/i18n.ts';
 import type { CockpitView, Command, Health, MusicChoice, Seat, ServerMessage, Session, Status, TvStatus, WifiBand } from '#shared/protocol.ts';
-import { parseBand, readHealth } from './health.ts';
+import { parseBand, parsePmic, readHealth } from './health.ts';
 import { mobileConfig } from './profile.ts';
 import type { Speech, Audio } from './speech.ts';
 import { MAX_RECORDING_BYTES, type Listener } from './listen.ts';
@@ -357,7 +357,7 @@ export async function startServer({
     const age = tv ? (Date.now() - tv.at) / 1000 : null;
     const known = [...devices.values()];
     const current: Status = {
-      health: withBand(await readHealth(healthRoot)),
+      health: withHelper(await readHealth(healthRoot)),
       tv: tv && age !== null && age < TV_STALE_SECONDS ? tv.status : null,
       tvSeenSecondsAgo: age === null ? null : Math.round(age),
       deck: deck?.status() ?? null,
@@ -437,10 +437,18 @@ export async function startServer({
     const reply = await helper.run('wifi');
     band = reply.ok ? parseBand(reply.output) : null;
   }
-  const withBand = (health: Health): Health => (health.wifi ? { ...health, wifi: { ...health.wifi, band } } : health);
+  // So is the power chip; it changes faster, so it is asked more often, and only while a director is watching.
+  let power: Health['power'] = null;
+  async function refreshPower() {
+    const helper = rawAi?.helper;
+    if (!helper || !(await helper.available())) return;
+    const reply = await helper.run('power');
+    power = reply.ok ? parsePmic(reply.output) : null;
+  }
+  const withHelper = (health: Health): Health => ({ ...health, power, wifi: health.wifi ? { ...health.wifi, band } : null });
   // What the gamekeeper is told about the house: no player names, only counts and states.
   async function describe(): Promise<string> {
-    const health = withBand(await readHealth(healthRoot));
+    const health = withHelper(await readHealth(healthRoot));
     const age = tv ? (Date.now() - tv.at) / 1000 : Infinity;
     const named = session.names.filter(Boolean).length;
     const phones = [...devices.values()].flatMap(item => (item.device === 'phone' ? [`${item.seat} seat`] : []));
@@ -455,6 +463,8 @@ export async function startServer({
       `Pi: ${health.temperatureC === null ? 'temperature unknown' : `${health.temperatureC.toFixed(0)} °C`}, load ${health.load.map(value => value.toFixed(2)).join(' ')}, `
         + `${Math.round((1 - health.memory.availableBytes / health.memory.totalBytes) * 100)}% memory used`
         + `${health.disk ? `, ${(health.disk.freeBytes / 1e9).toFixed(1)} GB disk free` : ''}`
+        + `${health.fan ? `, fan ${health.fan.rpm} rpm (${health.fan.percent}%)` : ''}`
+        + `${health.power ? `, drawing ${health.power.watts.toFixed(1)} W${health.power.supplyVolts === null ? '' : ` at ${health.power.supplyVolts.toFixed(2)} V`}` : ''}`
         + `${health.throttle ? `, power warnings now: ${health.throttle.now.join(', ') || 'none'}, since boot: ${health.throttle.sinceBoot.join(', ') || 'none'}` : ''}, release ${health.release ?? 'development'}.`,
     ];
     return lines.join('\n');
@@ -930,7 +940,9 @@ export async function startServer({
   const ticker = setInterval(() => { if ([...sockets.clients].some(watchers)) pushStatus(); }, statusEveryMs);
   // What the WiiM is playing, asked of Spotify only while a director is watching.
   void refreshBand();
+  void refreshPower();
   const bandTicker = setInterval(() => void refreshBand(), 60_000);
+  const powerTicker = setInterval(() => { if ([...sockets.clients].some(watchers)) void refreshPower(); }, 10_000);
   const musicTicker = setInterval(() => { if (music && [...sockets.clients].some(watchers)) void music.refresh(); }, musicEveryMs);
   const upgrade = (request: IncomingMessage, socket: Duplex, head: Buffer) => {
     if (new URL(request.url ?? '/', 'http://localhost').pathname !== SOCKET_PATH || !sameOrigin(request)) {
@@ -979,6 +991,7 @@ export async function startServer({
       clearInterval(ticker);
       clearInterval(musicTicker);
       clearInterval(bandTicker);
+      clearInterval(powerTicker);
       clearInterval(watcher);
       storyteller?.stop();
       void deck?.close();
