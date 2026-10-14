@@ -42,6 +42,7 @@ None ship yet. Images found with the [NASA public-domain skill](../.agents/skill
 - The art director's looks (time-of-day washes, mist, snow, stars, drizzle, title cards) are drawn in code in `app/shared/look.ts`; the art director only picks among them, and never makes images.
 - Sound effects and tunes are synthesised with Web Audio in each game's `sound.ts`; nothing is sampled.
 - The narrator's Dutch and English sentences (`app/shared/phrases.ts`) and the on-screen texts in both languages (`app/shared/i18n.ts`) are written for Machine Room (the model wrote the English and Dutch wording, not a named source); the sentences are spoken by ElevenLabs or Piper.
+- The architecture diagram (`docs/assets/architecture.svg`, in the README and on the website) is hand-written SVG by the model (Claude), 2026-10-14, laid out to the user's brief; no template or existing diagram was used.
 - Text uses URW Gothic as installed on the Pi (Debian's URW base35 fonts), with system fallbacks. No font files are bundled.
 
 ## Technical references

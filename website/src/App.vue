@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import MotifSky from '#shared/MotifSky.vue';
 import { BUILT_IN_WORLDS, paintPage, type World } from '#shared/worlds.ts';
 import { MANIFESTS, type Capability, type DeviceKind } from '#shared/capabilities.ts';
+import architecture from '../../docs/assets/architecture.svg?raw';
 
 // The page wears the platform's own built-in worlds, the way every screen in the house does.
 // The chosen world is kept in the address (#mossbeard-wood), so a link opens in it.
@@ -95,6 +96,15 @@ const KEEPERS = [
         <li v-for="keeper in KEEPERS" :key="keeper.name"><strong>{{ keeper.name }}</strong> {{ keeper.text }}</li>
       </ul>
       <p>The gamekeeper proposes; validated game rules decide. No code written by a model ever runs during play, a daily budget caps what it spends, and the children's names, drawings and voices never leave the house.</p>
+    </section>
+
+    <section>
+      <h2><span>Tech</span> A Raspberry Pi in the middle of the room.</h2>
+      <p>A parent's laptop fetches Machine Room from GitHub, installs it on the Pi and directs play from a browser. The Pi does the rest, and only the Pi and the TV are needed. Fixes and new devices go back to GitHub as pull requests.</p>
+      <figure class="architecture">
+        <div class="architecture-scroll" v-html="architecture"></div>
+        <figcaption>Dashed: optional. The cloud services never receive names, voices or pictures.</figcaption>
+      </figure>
     </section>
 
     <section>

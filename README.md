@@ -31,6 +31,12 @@ You need a Raspberry Pi 5 with Raspberry Pi OS (desktop, 64-bit), a TV, and a co
 
 Anything you plug in that Machine Room does not know shows on the setup page as an unknown device, with a report you can share. See [CONTRIBUTING](CONTRIBUTING.md). Coding agents can help with all of this through the `onboarding` skill.
 
+## Tech
+
+![The parent's laptop takes Machine Room from GitHub, deploys it to a Raspberry Pi and directs play in a browser; the Pi runs the server in a container, a kiosk browser for the TV and a helper outside the container, and talks to devices on USB and Wi-Fi; cloud services are optional; changes go back to GitHub as pull requests.](docs/assets/architecture.svg)
+
+The parent's laptop fetches Machine Room from GitHub, installs it on the Pi and directs play from a browser. The Pi does the rest: the server in a container, a kiosk browser that shows the TV, and a small helper outside the container that looks after the Pi. Everything except the Pi and the TV is optional. Fixes and new devices go back to GitHub as pull requests. More in [architecture](docs/architecture.md).
+
 ## Website
 
 `website/` is a small project website (Vite + Vue): *Play with everything everywhere all at once*. It wears the platform's built-in worlds and lists devices and games from the same code the Pi runs. `yarn dev:site` previews it; `yarn build:site` writes static files to `dist/site` that open from any web server. It is not served by the Pi and not published anywhere yet.

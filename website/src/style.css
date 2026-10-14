@@ -54,5 +54,19 @@ section > p { max-width: 62ch; }
 .keepers li, .principles li { padding: 10px 0; border-bottom: 1px solid var(--line); max-width: 70ch; }
 .keepers strong, .principles strong { margin-right: 6px; }
 
+/* The diagram is placed in the page, so it wears the chosen world rather than its own light or dark palette. */
+.architecture { margin: 28px 0 0; }
+.architecture-scroll { overflow-x: auto; border-radius: var(--radius-panel); border: 2.5px solid var(--ink); }
+.architecture svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.architecture .mr-arch .paper { fill: var(--surface); }
+.architecture .mr-arch .ink { fill: var(--ink); }
+.architecture .mr-arch .muted { fill: var(--muted); }
+.architecture .mr-arch .line { stroke: var(--ink); }
+.architecture .mr-arch .accent { fill: var(--accent); }
+.architecture .mr-arch .box { fill: var(--paper); stroke: var(--ink); }
+.architecture .mr-arch .box.accent-line { stroke: var(--accent); }
+.architecture .mr-arch text { font-family: var(--font); }
+.architecture figcaption { margin-top: 10px; color: var(--muted); font-size: 15px; }
+
 footer { padding: 32px 0 48px; color: var(--muted); font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { :root { transition: none; } }

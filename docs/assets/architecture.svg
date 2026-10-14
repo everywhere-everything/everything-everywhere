@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="mr-arch" viewBox="0 0 1200 740" role="img" aria-label="How a Machine Room fits together. The parent's laptop clones the code from GitHub, sets up and deploys the Raspberry Pi over SSH, directs play in a browser over Wi-Fi, and sends contributions back to GitHub as pull requests. The Pi runs the server in a container, a kiosk browser that shows the games on the TV over HDMI, and a helper outside the container that looks after the Pi; controllers, a Stream Deck and a music keyboard plug into its USB ports; phones, a Pico button panel and a Spotify speaker join over the home Wi-Fi; cloud services for AI, voice and music are optional and never receive names, voices or pictures. Only the Pi and the TV are needed to play.">
+  <style>
+    .mr-arch .paper { fill: #f7f2e7; }
+    .mr-arch .ink { fill: #26211d; }
+    .mr-arch .muted { fill: #6b625a; }
+    .mr-arch .line { stroke: #26211d; }
+    .mr-arch .accent { fill: #b0741a; }
+    .mr-arch .box { fill: #fffaf0; stroke: #26211d; }
+    .mr-arch .box.accent-line { stroke: #b0741a; }
+    @media (prefers-color-scheme: dark) {
+      .mr-arch .paper { fill: #141a33; }
+      .mr-arch .ink { fill: #f4efe1; }
+      .mr-arch .muted { fill: #b4b1c4; }
+      .mr-arch .line { stroke: #f4efe1; }
+      .mr-arch .accent { fill: #f2b33d; }
+      .mr-arch .box { fill: #1c2342; stroke: #f4efe1; }
+      .mr-arch .box.accent-line { stroke: #f2b33d; }
+    }
+    .mr-arch text { font-family: "Avenir Next", "Century Gothic", "URW Gothic", system-ui, sans-serif; font-size: 14px; }
+    .mr-arch .title { font-size: 18px; font-weight: 700; }
+    .mr-arch .label { font-size: 13px; }
+    .mr-arch .optional { stroke-dasharray: 7 5; }
+  </style>
+  <defs>
+    <marker id="mr-arch-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" class="ink" />
+    </marker>
+  </defs>
+
+  <rect class="paper" x="0" y="0" width="1200" height="740" rx="24" />
+
+  <!-- Code: GitHub and the parent's laptop -->
+  <rect class="box" x="40" y="60" width="260" height="100" rx="14" stroke-width="2.5" />
+  <text class="ink title" x="60" y="96">GitHub</text>
+  <text class="muted" x="60" y="120">machine-room repository</text>
+  <text class="muted" x="60" y="142">code, docs, device reports</text>
+
+  <line class="line" x1="100" y1="164" x2="100" y2="292" stroke-width="2" marker-end="url(#mr-arch-head)" />
+  <text class="ink label" x="110" y="232">clone, pull</text>
+  <line class="line" x1="240" y1="296" x2="240" y2="168" stroke-width="2" marker-end="url(#mr-arch-head)" />
+  <text class="ink label" x="250" y="232">pull request</text>
+
+  <rect class="box" x="40" y="300" width="260" height="140" rx="14" stroke-width="2.5" />
+  <text class="ink title" x="60" y="336">Parent's laptop</text>
+  <text class="muted" x="60" y="360">your clone of the repository</text>
+  <text class="muted" x="60" y="390">sets up and updates the Pi</text>
+  <text class="muted" x="60" y="414">directs play in a browser</text>
+
+  <!-- Laptop to Pi -->
+  <line class="line" x1="304" y1="372" x2="462" y2="372" stroke-width="2" marker-end="url(#mr-arch-head)" />
+  <text class="ink label" x="385" y="360" text-anchor="middle">deploys over SSH</text>
+  <line class="line" x1="304" y1="414" x2="462" y2="414" stroke-width="2" marker-start="url(#mr-arch-head)" marker-end="url(#mr-arch-head)" />
+  <text class="ink label" x="385" y="436" text-anchor="middle">director, over Wi-Fi</text>
+
+  <!-- Cloud, optional -->
+  <rect class="box optional" x="490" y="40" width="320" height="80" rx="14" stroke-width="2" />
+  <text class="ink title" x="650" y="72" text-anchor="middle">Cloud services</text>
+  <text class="muted" x="650" y="98" text-anchor="middle">Claude or OpenAI, ElevenLabs, Spotify</text>
+  <line class="line optional" x1="650" y1="186" x2="650" y2="124" stroke-width="2" marker-start="url(#mr-arch-head)" marker-end="url(#mr-arch-head)" />
+  <text class="ink label" x="662" y="150">AI, voice, music:</text>
+  <text class="ink label" x="662" y="168">never names, voices or pictures</text>
+
+  <!-- The Pi: the container, the kiosk browser and the helper -->
+  <rect class="box accent-line" x="470" y="190" width="360" height="340" rx="16" stroke-width="3.5" />
+  <text class="ink title" x="494" y="224">Raspberry Pi 5</text>
+  <text class="muted" x="494" y="246">runs the Machine Room</text>
+
+  <rect class="box" x="490" y="260" width="320" height="110" rx="10" stroke-width="1.5" />
+  <text class="ink" x="506" y="284" font-weight="700">Container: the server</text>
+  <text class="muted" x="506" y="308">games, director, phone app</text>
+  <text class="muted" x="506" y="330">gamekeeper, voice (offline)</text>
+  <text class="muted" x="506" y="352">family's data, art, voices</text>
+
+  <line class="line" x1="566" y1="374" x2="566" y2="398" stroke-width="1.5" marker-start="url(#mr-arch-head)" marker-end="url(#mr-arch-head)" />
+  <text class="ink label" x="576" y="391">WebSocket</text>
+  <line class="line" x1="734" y1="374" x2="734" y2="398" stroke-width="1.5" marker-start="url(#mr-arch-head)" marker-end="url(#mr-arch-head)" />
+  <text class="ink label" x="744" y="391">socket</text>
+
+  <rect class="box" x="490" y="402" width="152" height="110" rx="10" stroke-width="1.5" />
+  <text class="ink" x="504" y="426" font-weight="700">Kiosk browser</text>
+  <text class="muted" x="504" y="450">shows the TV</text>
+  <text class="muted" x="504" y="472">reads controllers</text>
+
+  <rect class="box" x="658" y="402" width="152" height="110" rx="10" stroke-width="1.5" />
+  <text class="ink" x="672" y="426" font-weight="700">Pi helper</text>
+  <text class="muted" x="672" y="450">health, Wi-Fi band</text>
+  <text class="muted" x="672" y="472">restart, reboot</text>
+  <text class="muted label" x="672" y="496">outside the container</text>
+
+  <!-- TV -->
+  <line class="line" x1="566" y1="534" x2="566" y2="592" stroke-width="2" marker-end="url(#mr-arch-head)" />
+  <text class="ink label" x="578" y="568">HDMI</text>
+  <rect class="box accent-line" x="446" y="600" width="240" height="90" rx="14" stroke-width="3.5" />
+  <text class="ink title" x="566" y="638" text-anchor="middle">TV</text>
+  <text class="muted" x="566" y="664" text-anchor="middle">the games, full screen</text>
+
+  <!-- USB devices, optional -->
+  <line class="line" x1="834" y1="250" x2="896" y2="250" stroke-width="2" marker-start="url(#mr-arch-head)" marker-end="url(#mr-arch-head)" />
+  <text class="ink label" x="865" y="240" text-anchor="middle">USB</text>
+  <rect class="box optional" x="900" y="170" width="260" height="150" rx="14" stroke-width="2" />
+  <text class="ink title" x="920" y="204">Plugged into the Pi</text>
+  <text class="ink" x="920" y="236">PS5 controllers (DualSense)</text>
+  <text class="ink" x="920" y="262">Stream Deck</text>
+  <text class="ink" x="920" y="288">Music keyboard (MIDI)</text>
+
+  <!-- Wi-Fi devices, optional -->
+  <line class="line" x1="834" y1="455" x2="896" y2="455" stroke-width="2" marker-start="url(#mr-arch-head)" marker-end="url(#mr-arch-head)" />
+  <text class="ink label" x="865" y="445" text-anchor="middle">Wi-Fi</text>
+  <rect class="box optional" x="900" y="380" width="260" height="150" rx="14" stroke-width="2" />
+  <text class="ink title" x="920" y="414">On the home Wi-Fi</text>
+  <text class="ink" x="920" y="446">Phones (phone app)</text>
+  <text class="ink" x="920" y="472">Pico button panel</text>
+  <text class="ink" x="920" y="498">Spotify speaker (via Spotify)</text>
+
+  <!-- Legend -->
+  <rect class="box accent-line" x="40" y="610" width="34" height="22" rx="6" stroke-width="3" />
+  <text class="ink label" x="84" y="626">needed to play</text>
+  <rect class="box optional" x="40" y="650" width="34" height="22" rx="6" stroke-width="2" />
+  <text class="ink label" x="84" y="666">optional</text>
+  <text class="muted label" x="40" y="706">Only the Pi and the TV are needed to play.</text>
+</svg>
