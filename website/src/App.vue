@@ -50,7 +50,7 @@ const KEEPERS = [
     <MotifSky :motif="world.motif" :ink="world.palette.ink" :accent="world.palette.accent" />
     <div class="wrap">
       <p class="name">Machine Room</p>
-      <h1>Play with everything everywhere all at once</h1>
+      <h1><span>Play with</span> <span>everything</span> <span>everywhere</span> <span>all at once</span></h1>
       <p class="lede">A family game room made of a Raspberry Pi, the TV and whatever else is in the house. The children imagine the world; the room becomes the game.</p>
       <div class="worlds" role="group" aria-label="Choose a world">
         <span>Step into</span>
