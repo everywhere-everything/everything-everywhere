@@ -290,7 +290,8 @@ test('opening the lab stops a round in play and starts the controllers quiet', (
 
   assert.equal(playing.phase, 'playing');
   assert.equal(lab.phase, 'waiting');
-  assert.deepEqual(lab.lab, { experiment: 'controllers', pad: QUIET_OUTPUT, cue: null });
+  assert.equal(lab.lab?.experiment, 'controllers');
+  assert.deepEqual(lab.lab?.pad, QUIET_OUTPUT);
 });
 
 test('the lab\'s settings and sounds change nothing while the lab is closed', () => {
@@ -360,4 +361,53 @@ test('the TV shows the lab while it is open, before the welcome screen and the g
   assert.equal(pageFor(lab), 'lab');
   assert.equal(pageFor(fresh), 'welcome');
   assert.equal(pageFor(setUp), 'cockpit');
+});
+
+test('switching experiments keeps the lab\'s other settings', () => {
+  const lab = applyCommand(createSession(), { type: 'lab-open', experiment: 'stream-deck' });
+  const keyed = applyCommand(lab, { type: 'lab-deck-key', index: 2, key: { kind: 'fill', colour: '#ff0000' } });
+
+  const switched = applyCommand(keyed, { type: 'lab-open', experiment: 'pico-panel' });
+
+  assert.deepEqual(switched.lab?.deck.keys[2], { kind: 'fill', colour: '#ff0000' });
+  assert.deepEqual(switched.lab?.deck.keys[0], { kind: 'blank' });
+});
+
+test('a parent answers each ask once, and the answer stays until the next ask', () => {
+  const lab = applyCommand(createSession(), { type: 'lab-open', experiment: 'parent' });
+  const asked = applyCommand(lab, { type: 'lab-parent-ask', ask: { kind: 'colour', colour: 'red' } });
+
+  const answered = applyCommand(asked, { type: 'lab-parent-answer', answer: 'yes' });
+  const again = applyCommand(answered, { type: 'lab-parent-answer', answer: 'no' });
+  const next = applyCommand(again, { type: 'lab-parent-ask', ask: { kind: 'object', object: 'cup' } });
+
+  assert.deepEqual(answered.lab?.ask, { kind: 'colour', colour: 'red', n: 1, answer: 'yes' });
+  assert.equal(again, answered);
+  assert.deepEqual(next.lab?.ask, { kind: 'object', object: 'cup', n: 2, answer: 'waiting' });
+});
+
+test('asking the panel or the phones to buzz counts up, so each ask is new', () => {
+  const lab = applyCommand(createSession(), { type: 'lab-open', experiment: 'pico-panel' });
+
+  const twice = applyCommand(applyCommand(lab, { type: 'lab-pico-buzz' }), { type: 'lab-pico-buzz' });
+  const phones = applyCommand(lab, { type: 'lab-phone-buzz' });
+
+  assert.equal(twice.lab?.pico.buzz, 2);
+  assert.equal(phones.lab?.phoneBuzz, 1);
+});
+
+test('lab commands from a page are checked like any other', () => {
+  const look = { timeOfDay: 'night', weather: 'snow', light: 'cool', title: null };
+
+  const visual = parseCommand({ type: 'lab-visual', visual: { scene: 'firefly', look } });
+  const badScene = parseCommand({ type: 'lab-visual', visual: { scene: 'chess', look } });
+  const badKey = parseCommand({ type: 'lab-deck-key', index: 99, key: { kind: 'blank' } });
+  const badColour = parseCommand({ type: 'lab-pico', colour: 'red', pattern: 'solid' });
+  const badNote = parseCommand({ type: 'lab-midi-note', note: 200 });
+
+  assert.deepEqual(visual, { type: 'lab-visual', visual: { scene: 'firefly', look } });
+  assert.equal(badScene, undefined);
+  assert.equal(badKey, undefined);
+  assert.equal(badColour, undefined);
+  assert.equal(badNote, undefined);
 });

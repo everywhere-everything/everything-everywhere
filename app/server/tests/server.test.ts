@@ -572,3 +572,65 @@ test('the lab can hear a sentence in another language and voice than the family\
   assert.equal(await english.text(), 'wav:Fixed! Well done.');
   assert.equal(await odd.text(), 'wav:Gerepareerd! Goed gedaan.');
 });
+
+test('in the lab a phone\'s readings reach the TV, and its ping comes back to it alone', async t => {
+  const { running, cleanup } = await fixture(undefined, { store: setUpStore() });
+  t.after(cleanup);
+  const tv = await connect(running.port);
+  const phone = await connect(running.port);
+  t.after(() => { tv.socket.close(); phone.socket.close(); });
+  phone.socket.send(JSON.stringify({ type: 'hello', device: 'phone', seat: 'left' }));
+  const opened = nextMessage(tv.socket, 'session', message => message.session.lab !== null);
+  tv.socket.send(JSON.stringify({ type: 'lab-open', experiment: 'phone' }));
+  await opened;
+
+  const reading = nextMessage(tv.socket, 'lab-event');
+  phone.socket.send(JSON.stringify({ type: 'lab-phone-report', report: { kind: 'tilt', sideways: 10, forwards: -5 } }));
+  const atTv = await reading;
+  const pong = nextMessage(phone.socket, 'lab-event');
+  phone.socket.send(JSON.stringify({ type: 'lab-phone-report', report: { kind: 'ping', id: 7 } }));
+  const back = await pong;
+
+  assert.deepEqual(atTv.event, { source: 'phone', seat: 'left', report: { kind: 'tilt', sideways: 10, forwards: -5 } });
+  assert.deepEqual(back.event.report, { kind: 'ping', id: 7 });
+});
+
+test('in the lab the Pico panel\'s presses are shown on the TV and repair nothing', async t => {
+  const { running, cleanup } = await fixture(undefined, { store: setUpStore() });
+  t.after(cleanup);
+  const tv = await connect(running.port);
+  const panel = await connect(running.port);
+  t.after(() => { tv.socket.close(); panel.socket.close(); });
+  panel.socket.send(JSON.stringify({ type: 'hello', device: 'panel' }));
+  const opened = nextMessage(tv.socket, 'session', message => message.session.lab !== null);
+  tv.socket.send(JSON.stringify({ type: 'lab-open', experiment: 'pico-panel' }));
+  await opened;
+  const inputs: unknown[] = [];
+  tv.socket.on('message', data => { const message = JSON.parse(String(data)); if (message.type === 'cockpit-input') inputs.push(message); });
+
+  const press = nextMessage(tv.socket, 'lab-event');
+  panel.socket.send(JSON.stringify({ type: 'cockpit-repair', action: { kind: 'tighten', colour: 'green' } }));
+  const event = await press;
+
+  assert.deepEqual(event.event, { source: 'pico-panel', colour: 'green' });
+  assert.deepEqual(inputs, []);
+});
+
+test('a parent\'s answer in the lab reaches the TV with how long it took', async t => {
+  const { running, cleanup } = await fixture(undefined, { store: setUpStore() });
+  t.after(cleanup);
+  const director = await connect(running.port);
+  t.after(() => director.socket.close());
+  const opened = nextMessage(director.socket, 'session', message => message.session.lab?.ask);
+  director.socket.send(JSON.stringify({ type: 'lab-open', experiment: 'parent' }));
+  director.socket.send(JSON.stringify({ type: 'lab-parent-ask', ask: { kind: 'colour', colour: 'blue' } }));
+  await opened;
+
+  const answered = nextMessage(director.socket, 'lab-event');
+  director.socket.send(JSON.stringify({ type: 'lab-parent-answer', answer: 'yes' }));
+  const event = await answered;
+
+  assert.equal(event.event.source, 'parent');
+  assert.equal(event.event.ask.answer, 'yes');
+  assert.ok(event.event.ms >= 0);
+});

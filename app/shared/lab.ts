@@ -3,32 +3,41 @@ import type { DeviceKind } from './capabilities.ts';
 import type { DualSenseOutput, MicLed, TriggerEffect } from './dualsense.ts';
 import { LANGUAGES, type Language } from './i18n.ts';
 import { isPhrase } from './phrases.ts';
-import type { VoiceEngine } from './protocol.ts';
+import { FETCH_OBJECTS, GAMES, PART_COLOURS, SEATS, USUAL_LOOK } from './protocol.ts';
+import type { FetchObject, Game, Look, PartColour, Seat, VoiceEngine } from './protocol.ts';
 
 export const LAB_PATH = '/tv/lab/';
 
-export const EXPERIMENTS = ['controllers', 'preflight-sound'] as const;
+export const EXPERIMENTS = [
+  'controllers', 'preflight-sound', 'screen', 'visuals', 'listening', 'keyboard-mouse', 'phone', 'pico-panel', 'stream-deck',
+  'music-keyboard', 'speaker', 'webcam', 'paper', 'parent',
+] as const;
 export type Experiment = typeof EXPERIMENTS[number];
-export const EXPERIMENT_TITLES: Record<Experiment, string> = { controllers: 'Controllers', 'preflight-sound': 'Preflight and sound' };
+export const EXPERIMENT_TITLES: Record<Experiment, string> = {
+  controllers: 'Controllers', 'preflight-sound': 'Preflight and sound', screen: 'TV screen', visuals: 'Scenes and looks',
+  listening: 'Listening', 'keyboard-mouse': 'Keyboard and mouse', phone: 'Phones', 'pico-panel': 'Pico button panel',
+  'stream-deck': 'Stream Deck', 'music-keyboard': 'Music keyboard', speaker: 'Spotify speaker', webcam: 'Webcam',
+  paper: 'Printer and scanner', parent: 'Parent stand-in',
+};
 
 // Every kind of device has a part in the lab (decision 86): the experiment that tries it, or what is still to build.
 export type LabPart = { state: 'built'; experiment: Experiment } | { state: 'todo'; plan: string };
 export const LAB_DEVICES: Record<DeviceKind, LabPart> = {
-  tv: { state: 'built', experiment: 'preflight-sound' },
+  tv: { state: 'built', experiment: 'screen' },
   pi: { state: 'built', experiment: 'preflight-sound' },
   dualsense: { state: 'built', experiment: 'controllers' },
   gamepad: { state: 'built', experiment: 'controllers' },
-  keyboard: { state: 'todo', plan: 'every key the TV receives, with the keys the games use marked' },
-  mouse: { state: 'todo', plan: 'a pointer trail and clicks on the TV' },
-  phone: { state: 'todo', plan: 'tilt, touch, vibration, camera colour and object boxes, and the delay to the TV' },
-  'pico-panel': { state: 'todo', plan: 'every press on the TV, each light set from the Dev lab page' },
-  'stream-deck': { state: 'todo', plan: 'every key press on the TV, a colour, word or picture on any key' },
-  'music-keyboard': { state: 'todo', plan: 'notes, knobs, pedals and bend live on the TV against the learnt profile' },
-  wiim: { state: 'todo', plan: 'play, pause, volume, and the delay between asking and hearing' },
-  webcam: { state: 'todo', plan: 'the live picture on the TV, never kept, once a webcam is wired up' },
-  printer: { state: 'todo', plan: 'page layouts previewed on the TV and printed' },
-  scanner: { state: 'todo', plan: 'a scan shown on the TV, discarded unless a parent keeps it' },
-  parent: { state: 'todo', plan: 'the confirmations a parent stands in for, without a round' },
+  keyboard: { state: 'built', experiment: 'keyboard-mouse' },
+  mouse: { state: 'built', experiment: 'keyboard-mouse' },
+  phone: { state: 'built', experiment: 'phone' },
+  'pico-panel': { state: 'built', experiment: 'pico-panel' },
+  'stream-deck': { state: 'built', experiment: 'stream-deck' },
+  'music-keyboard': { state: 'built', experiment: 'music-keyboard' },
+  wiim: { state: 'built', experiment: 'speaker' },
+  webcam: { state: 'built', experiment: 'webcam' },
+  printer: { state: 'built', experiment: 'paper' },
+  scanner: { state: 'built', experiment: 'paper' },
+  parent: { state: 'built', experiment: 'parent' },
 };
 
 // A sound the Dev lab page asks the TV to play. A phrase is one of the narrator's fixed sentences, in the language and
@@ -39,8 +48,80 @@ export type LabSound =
 // `n` grows with every sound asked for, so the same sound twice still plays twice.
 export type LabCue = { n: number; sound: LabSound };
 
-// `pad` is what every DualSense on the TV shows while the controllers experiment is open.
-export type Lab = { experiment: Experiment; pad: DualSenseOutput; cue: LabCue | null };
+// What the TV screen shows: its edges and safe area, colour bars, every world side by side, or a moving bar.
+export const SCREEN_TESTS = ['edges', 'colours', 'worlds', 'motion'] as const;
+export type ScreenTest = typeof SCREEN_TESTS[number];
+
+// A game's scene under a look of the lab's own; the family's look stays as it is.
+export type Visual = { scene: Game; look: Look };
+
+// What a Stream Deck key shows in the lab: nothing, a colour filling the key, or one of the deck's pictures.
+// The deck's keys are drawn without fonts, so there are no words.
+export const DECK_PICTURES = ['start', 'stop', 'horn', 'release', 'rain', 'owl', 'swap', 'rocket', 'jar', 'box', 'flag'] as const;
+export type DeckPicture = typeof DECK_PICTURES[number];
+export type DeckKey = { kind: 'blank' } | { kind: 'fill'; colour: string } | { kind: 'picture'; picture: DeckPicture };
+// Room for the largest Stream Deck's keys; a smaller deck uses the first ones.
+export const MAX_DECK_KEYS = 32;
+export type DeckLab = { keys: DeckKey[]; brightness: number };
+
+// The Pico panel's light strip, and `buzz`, which grows each time the Dev lab page asks for the vibration motor.
+export const PICO_PATTERNS = ['off', 'solid', 'blink', 'chase'] as const;
+export type PicoPattern = typeof PICO_PATTERNS[number];
+export type PicoLab = { colour: string; pattern: PicoPattern; buzz: number };
+
+export const PAGE_LAYOUTS = ['test', 'drawing', 'cards'] as const;
+export type PageLayout = typeof PAGE_LAYOUTS[number];
+
+// What the parent is asked to confirm, as when a parent stands in for a camera. `n` grows with each ask; the answer
+// stays with the ask until the next one.
+export type ParentAnswer = 'waiting' | 'yes' | 'no';
+export type ParentAsk = ({ kind: 'colour'; colour: PartColour } | { kind: 'object'; object: FetchObject }) & { n: number; answer: ParentAnswer };
+
+export type Lab = {
+  experiment: Experiment;
+  // What every DualSense on the TV shows while the controllers experiment is open.
+  pad: DualSenseOutput;
+  cue: LabCue | null;
+  screen: ScreenTest;
+  visual: Visual;
+  deck: DeckLab;
+  pico: PicoLab;
+  // Grows each time the Dev lab page asks the phones to vibrate, or the TV to listen for a few seconds.
+  phoneBuzz: number;
+  listen: number;
+  webcam: 'on' | 'off';
+  page: PageLayout;
+  ask: ParentAsk | null;
+};
+
+export const BLANK_KEYS: DeckKey[] = Array.from({ length: MAX_DECK_KEYS }, () => ({ kind: 'blank' }));
+
+export function openLab(experiment: Experiment, pad: DualSenseOutput): Lab {
+  return {
+    experiment, pad, cue: null, screen: 'edges', visual: { scene: 'cockpit', look: USUAL_LOOK },
+    deck: { keys: BLANK_KEYS, brightness: 70 }, pico: { colour: '#3050ff', pattern: 'solid', buzz: 0 },
+    phoneBuzz: 0, listen: 0, webcam: 'off', page: 'test', ask: null,
+  };
+}
+
+// What phones report in the lab: how they are tilted, where they are touched, what their camera sees, and how long a
+// message takes to reach the Pi and come back. Only names and numbers: no picture leaves the phone.
+export type PhoneReport =
+  | { kind: 'tilt'; sideways: number; forwards: number }
+  | { kind: 'touch'; x: number; y: number; fingers: number }
+  | { kind: 'colour'; colour: PartColour | null; rgb: [number, number, number] }
+  | { kind: 'object'; label: string | null; object: FetchObject | null; score: number }
+  | { kind: 'ping'; id: number }
+  | { kind: 'delay'; ms: number };
+
+// What the server tells the TV and the Dev lab page as it happens.
+export type LabEvent =
+  | { source: 'pico-panel'; colour: PartColour }
+  | { source: 'stream-deck'; key: number }
+  | { source: 'music-keyboard'; bytes: number[] }
+  | { source: 'phone'; seat: Seat | null; report: PhoneReport }
+  | { source: 'speaker'; step: 'answered' | 'playing' | 'gave-up' | 'not-set-up'; ms: number }
+  | { source: 'parent'; ask: ParentAsk; ms: number };
 
 const unit = (value: unknown): number | undefined => (typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : undefined);
 const byte = (value: unknown): number | undefined => (typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.max(0, Math.min(255, value))) : undefined);
@@ -90,3 +171,55 @@ export function parseLabSound(raw: unknown): LabSound | undefined {
   const engine = (['elevenlabs', 'piper'] as const).find(item => item === sound.engine);
   return language && engine ? { kind: 'phrase', id: sound.id, language, engine } : undefined;
 }
+
+const HEX = /^#[0-9a-f]{6}$/;
+export const hexColour = (value: unknown): string | undefined => (typeof value === 'string' && HEX.test(value.toLowerCase()) ? value.toLowerCase() : undefined);
+
+export function parseDeckKey(raw: unknown): DeckKey | undefined {
+  const key = record(raw);
+  if (key?.kind === 'blank') return { kind: 'blank' };
+  if (key?.kind === 'fill') {
+    const colour = hexColour(key.colour);
+    return colour ? { kind: 'fill', colour } : undefined;
+  }
+  const picture = DECK_PICTURES.find(item => item === key?.picture);
+  return key?.kind === 'picture' && picture ? { kind: 'picture', picture } : undefined;
+}
+
+export function parsePhoneReport(raw: unknown): PhoneReport | undefined {
+  const report = record(raw);
+  const signed = (value: unknown, limit: number) => (typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.max(-limit, Math.min(limit, value)) * 100) / 100 : undefined);
+  switch (report?.kind) {
+    case 'tilt': {
+      const [sideways, forwards] = [signed(report.sideways, 180), signed(report.forwards, 180)];
+      return sideways === undefined || forwards === undefined ? undefined : { kind: 'tilt', sideways, forwards };
+    }
+    case 'touch': {
+      const [x, y] = [unit(report.x), unit(report.y)];
+      const fingers = typeof report.fingers === 'number' && Number.isInteger(report.fingers) ? Math.max(0, Math.min(10, report.fingers)) : undefined;
+      return x === undefined || y === undefined || fingers === undefined ? undefined : { kind: 'touch', x, y, fingers };
+    }
+    case 'colour': {
+      const colour = PART_COLOURS.find(item => item === report.colour) ?? null;
+      const rgb = Array.isArray(report.rgb) && report.rgb.length === 3 ? report.rgb.map(byte) : [];
+      if ((report.colour !== null && !colour) || rgb.some(item => item === undefined) || rgb.length !== 3) return undefined;
+      return { kind: 'colour', colour, rgb: rgb as [number, number, number] };
+    }
+    case 'object': {
+      // The detector's own label, kept short and printable: it is a word like "teddy bear", never a picture.
+      const label = typeof report.label === 'string' ? report.label.replace(/[^\p{L}\p{N} -]+/gu, '').trim().slice(0, 40) || null : null;
+      const object = FETCH_OBJECTS.find(item => item === report.object) ?? null;
+      const score = unit(report.score);
+      return score === undefined ? undefined : { kind: 'object', label, object, score };
+    }
+    case 'ping': return typeof report.id === 'number' && Number.isInteger(report.id) && report.id >= 0 ? { kind: 'ping', id: report.id } : undefined;
+    case 'delay': {
+      const ms = typeof report.ms === 'number' && Number.isFinite(report.ms) ? Math.round(Math.max(0, Math.min(60_000, report.ms))) : undefined;
+      return ms === undefined ? undefined : { kind: 'delay', ms };
+    }
+    default: return undefined;
+  }
+}
+
+export const isSeat = (value: unknown): value is Seat => SEATS.includes(value as Seat);
+export const isGame = (value: unknown): value is Game => GAMES.includes(value as Game);

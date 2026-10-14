@@ -6,7 +6,7 @@ import { checkPlan } from '#shared/plans.ts';
 import { BUILT_IN_WORLDS, DEFAULT_WORLD, checkWorld, type World } from '#shared/worlds.ts';
 import { CHECKED_PARTS } from '#shared/preflight.ts';
 import { DEFAULT_LANGUAGE, isLanguage } from '#shared/i18n.ts';
-import { EXPERIMENTS, parseLabSound, parsePadOutput } from '#shared/lab.ts';
+import { EXPERIMENTS, MAX_DECK_KEYS, PAGE_LAYOUTS, PICO_PATTERNS, SCREEN_TESTS, hexColour, isGame, openLab, parseDeckKey, parseLabSound, parsePadOutput, parsePhoneReport } from '#shared/lab.ts';
 import { QUIET_OUTPUT } from '#shared/dualsense.ts';
 import { bandSlot, bringThing, clearThing, freshJamback, setRow, setSlot, songColour, songPart, thingRow, thingSlot, thingSound } from '#shared/jamback.ts';
 
@@ -140,6 +140,51 @@ export function parseCommand(raw: unknown): Command | undefined {
   if (message.type === 'lab-sound') {
     const sound = parseLabSound(message.sound);
     if (sound) return { type: 'lab-sound', sound };
+  }
+  if (message.type === 'lab-screen') {
+    const test = SCREEN_TESTS.find(item => item === message.test);
+    if (test) return { type: 'lab-screen', test };
+  }
+  if (message.type === 'lab-visual') {
+    const visual = message.visual as Record<string, unknown> | null;
+    const look = parseLook(visual?.look);
+    if (look && isGame(visual?.scene)) return { type: 'lab-visual', visual: { scene: visual.scene, look } };
+  }
+  if (message.type === 'lab-deck-key' && Number.isInteger(message.index) && (message.index as number) >= 0 && (message.index as number) < MAX_DECK_KEYS) {
+    const key = parseDeckKey(message.key);
+    if (key) return { type: 'lab-deck-key', index: message.index as number, key };
+  }
+  if (message.type === 'lab-deck-brightness' && Number.isFinite(message.percent)) {
+    return { type: 'lab-deck-brightness', percent: Math.round(Math.max(0, Math.min(100, message.percent as number))) };
+  }
+  if (message.type === 'lab-pico') {
+    const colour = hexColour(message.colour);
+    const pattern = PICO_PATTERNS.find(item => item === message.pattern);
+    if (colour && pattern) return { type: 'lab-pico', colour, pattern };
+  }
+  if (message.type === 'lab-pico-buzz' || message.type === 'lab-phone-buzz' || message.type === 'lab-listen' || message.type === 'lab-midi-chime' || message.type === 'lab-speaker-time') {
+    return { type: message.type };
+  }
+  if (message.type === 'lab-phone-report') {
+    const report = parsePhoneReport(message.report);
+    if (report) return { type: 'lab-phone-report', report };
+  }
+  if (message.type === 'lab-webcam' && (message.state === 'on' || message.state === 'off')) return { type: 'lab-webcam', state: message.state };
+  if (message.type === 'lab-page') {
+    const layout = PAGE_LAYOUTS.find(item => item === message.layout);
+    if (layout) return { type: 'lab-page', layout };
+  }
+  if (message.type === 'lab-parent-ask') {
+    const ask = message.ask as Record<string, unknown> | null;
+    const colour = PART_COLOURS.find(item => item === ask?.colour);
+    const object = FETCH_OBJECTS.find(item => item === ask?.object);
+    if (ask?.kind === 'colour' && colour) return { type: 'lab-parent-ask', ask: { kind: 'colour', colour } };
+    if (ask?.kind === 'object' && object) return { type: 'lab-parent-ask', ask: { kind: 'object', object } };
+  }
+  if (message.type === 'lab-parent-answer' && (message.answer === 'yes' || message.answer === 'no')) return { type: 'lab-parent-answer', answer: message.answer };
+  // Notes from C-1 to G9, as MIDI numbers them.
+  if (message.type === 'lab-midi-note' && Number.isInteger(message.note) && (message.note as number) >= 0 && (message.note as number) <= 127) {
+    return { type: 'lab-midi-note', note: message.note as number };
   }
   if (message.type === 'music-resume' || message.type === 'music-pause' || message.type === 'music-ban-current') return { type: message.type };
   if (message.type === 'music-volume' && Number.isFinite(message.percent)) {
@@ -430,10 +475,27 @@ export function applyCommand(session: Session, command: Command): Session {
     // Opening the lab stops a round in play; the controllers start quiet in every experiment.
     case 'lab-open':
       if (session.lab?.experiment === command.experiment) return session;
-      return { ...session, phase: 'waiting', preflight: null, lab: { experiment: command.experiment, pad: QUIET_OUTPUT, cue: session.lab?.cue ?? null } };
+      // Switching experiments keeps the lab's other settings; the controllers go quiet again.
+      return { ...session, phase: 'waiting', preflight: null, lab: session.lab ? { ...session.lab, experiment: command.experiment, pad: QUIET_OUTPUT } : openLab(command.experiment, QUIET_OUTPUT) };
     case 'lab-close': return session.lab ? { ...session, lab: null } : session;
     case 'lab-pad': return session.lab ? { ...session, lab: { ...session.lab, pad: command.output } } : session;
     case 'lab-sound': return session.lab ? { ...session, lab: { ...session.lab, cue: { n: (session.lab.cue?.n ?? 0) + 1, sound: command.sound } } } : session;
+    case 'lab-screen': return session.lab ? { ...session, lab: { ...session.lab, screen: command.test } } : session;
+    case 'lab-visual': return session.lab ? { ...session, lab: { ...session.lab, visual: command.visual } } : session;
+    case 'lab-deck-key': return session.lab ? { ...session, lab: { ...session.lab, deck: { ...session.lab.deck, keys: session.lab.deck.keys.with(command.index, command.key) } } } : session;
+    case 'lab-deck-brightness': return session.lab ? { ...session, lab: { ...session.lab, deck: { ...session.lab.deck, brightness: command.percent } } } : session;
+    case 'lab-pico': return session.lab ? { ...session, lab: { ...session.lab, pico: { ...session.lab.pico, colour: command.colour, pattern: command.pattern } } } : session;
+    case 'lab-pico-buzz': return session.lab ? { ...session, lab: { ...session.lab, pico: { ...session.lab.pico, buzz: session.lab.pico.buzz + 1 } } } : session;
+    case 'lab-phone-buzz': return session.lab ? { ...session, lab: { ...session.lab, phoneBuzz: session.lab.phoneBuzz + 1 } } : session;
+    case 'lab-listen': return session.lab ? { ...session, lab: { ...session.lab, listen: session.lab.listen + 1 } } : session;
+    case 'lab-webcam': return session.lab ? { ...session, lab: { ...session.lab, webcam: command.state } } : session;
+    case 'lab-page': return session.lab ? { ...session, lab: { ...session.lab, page: command.layout } } : session;
+    case 'lab-parent-ask': return session.lab ? { ...session, lab: { ...session.lab, ask: { ...command.ask, n: (session.lab.ask?.n ?? 0) + 1, answer: 'waiting' } } } : session;
+    case 'lab-parent-answer': return session.lab?.ask?.answer === 'waiting' ? { ...session, lab: { ...session.lab, ask: { ...session.lab.ask, answer: command.answer } } } : session;
+    case 'lab-phone-report':
+    case 'lab-midi-note':
+    case 'lab-midi-chime':
+    case 'lab-speaker-time': return session;
     case 'rename': {
       if (session.names[command.slot] === command.name) return session;
       const names = session.names.with(command.slot, command.name);

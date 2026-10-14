@@ -1,9 +1,11 @@
 import { ref, shallowRef } from 'vue';
 import { SOCKET_PATH } from './protocol.ts';
 import { paintPage } from './worlds.ts';
+import type { LabEvent } from './lab.ts';
 import type { ActivityEntry, ChatEntry, CockpitInput, CockpitView, Command, ServerMessage, Session, Status } from './protocol.ts';
 
 const KEEP_ACTIVITY = 200;
+const KEEP_LAB_EVENTS = 40;
 
 export type Link = 'connecting' | 'connected' | 'disconnected';
 
@@ -21,7 +23,9 @@ export function useConnection(hello: () => Command | undefined = () => undefined
   const chat = shallowRef<ChatEntry[]>([]);
   const drafts = shallowRef<Record<string, string>>({});
   const thinking = ref(false);
-  const inputs = { listener: (_input: CockpitInput) => {} };
+  // What devices did in the lab, newest first, kept only while the page is open.
+  const labEvents = shallowRef<{ event: LabEvent; at: number }[]>([]);
+  const inputs = { listener: (_input: CockpitInput) => {}, lab: (_event: LabEvent) => {} };
   let socket: WebSocket | undefined;
 
   function open() {
@@ -41,6 +45,10 @@ export function useConnection(hello: () => Command | undefined = () => undefined
       if (message.type === 'status') status.value = message.status;
       if (message.type === 'cockpit-view') view.value = message.view;
       if (message.type === 'cockpit-input') inputs.listener(message.input);
+      if (message.type === 'lab-event') {
+        labEvents.value = [{ event: message.event, at: message.at }, ...labEvents.value].slice(0, KEEP_LAB_EVENTS);
+        inputs.lab(message.event);
+      }
       if (message.type === 'gamekeeper-history') { chat.value = message.entries; drafts.value = {}; }
       if (message.type === 'gamekeeper') {
         const event = message.event;
@@ -68,6 +76,7 @@ export function useConnection(hello: () => Command | undefined = () => undefined
 
   open();
   const onInput = (listener: (input: CockpitInput) => void) => { inputs.listener = listener; };
-  return { link, session, status, view, phoneUrls, activity, chat, drafts, thinking, send, onInput };
+  const onLabEvent = (listener: (event: LabEvent) => void) => { inputs.lab = listener; };
+  return { link, session, status, view, phoneUrls, activity, chat, drafts, thinking, labEvents, send, onInput, onLabEvent };
 }
 export type Connection = ReturnType<typeof useConnection>;

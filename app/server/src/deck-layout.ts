@@ -3,6 +3,7 @@ import type { PartColour } from '#shared/protocol.ts';
 import type { Command, Session } from '#shared/protocol.ts';
 import type { Icon } from './deck-icons.ts';
 import { currentPart, rgb } from '#shared/preflight.ts';
+import type { DeckKey, DeckPicture } from '#shared/lab.ts';
 
 export type Key = { icon: Icon; command: Command | undefined };
 
@@ -11,6 +12,8 @@ export type Key = { icon: Icon; command: Command | undefined };
 // `stepMs` is how long the preflight's current step has been showing.
 export function deckLayout(session: Session, mode: 'controls' | 'colour-panel' = 'controls', stepMs = 0): Key[] {
   if (session.phase === 'preflight') return preflightKeys(session, stepMs);
+  // In the lab each key shows what the Dev lab page set, and a press is only reported.
+  if (session.lab?.experiment === 'stream-deck') return session.lab.deck.keys.map(key => ({ icon: labIcon(key), command: undefined }));
   const playing = session.phase === 'playing';
   const start: Key = { icon: { kind: 'start', again: playing }, command: { type: 'start' } };
   const next = GAMES[(GAMES.indexOf(session.game) + 1) % GAMES.length];
@@ -72,4 +75,14 @@ function preflightKeys(session: Session, stepMs: number): Key[] {
   if (currentPart(preflight) === 'finale') return Array.from({ length: PREFLIGHT_KEYS }, () => glow(4));
   const lit = Math.floor((stepMs / preflight.steps[preflight.step].ms) * (PREFLIGHT_KEYS + 1));
   return Array.from({ length: PREFLIGHT_KEYS }, (_, i) => glow(i < lit ? 4 : i === lit ? 2 : 0));
+}
+
+const PICTURES: Record<DeckPicture, Icon> = {
+  start: { kind: 'start', again: false }, stop: { kind: 'stop' }, horn: { kind: 'horn' }, release: { kind: 'release' },
+  rain: { kind: 'rain', on: true }, owl: { kind: 'owl', awake: true }, swap: { kind: 'swap', pilot: 'left' },
+  rocket: { kind: 'game', next: 'cockpit' }, jar: { kind: 'game', next: 'firefly' }, box: { kind: 'game', next: 'jamback' }, flag: { kind: 'game', next: 'platformer' },
+};
+function labIcon(key: DeckKey): Icon {
+  if (key.kind === 'fill') return { kind: 'fill', colour: rgb(key.colour) };
+  return key.kind === 'picture' ? PICTURES[key.picture] : { kind: 'blank' };
 }

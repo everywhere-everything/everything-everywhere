@@ -10,11 +10,20 @@ export type MidiLibrary = {
 };
 // Where learnt profiles are kept between runs, by the keyboard's name.
 export type Profiles = { get: (name: string) => MidiProfile | undefined; set: (name: string, profile: MidiProfile) => void };
-export type Midi = { status: () => MidiStatus; chime: () => void; setSound: (sound: MidiProfile['sound']) => void; forget: () => void; close: () => void };
+export type Midi = {
+  status: () => MidiStatus; chime: () => void; setSound: (sound: MidiProfile['sound']) => void; forget: () => void; close: () => void;
+  // Plays one note back to a keyboard with its own sound, as the lab asks.
+  play: (note: number) => void;
+};
+// `onLab` hears every message, releases too, while the lab tries the keyboard.
 type Options = {
   session: () => Session; apply: (command: Command) => void; onChange: () => void;
-  library?: MidiLibrary; profiles?: Profiles; scanMs?: number;
+  library?: MidiLibrary; profiles?: Profiles; scanMs?: number; onLab?: (bytes: number[]) => void;
 };
+// A note the lab plays lasts this long.
+const LAB_NOTE_MS = 400;
+// Long system messages are cut short for the lab; only their start says what they are.
+const LAB_BYTES = 16;
 
 const SCAN_MS = 3000;
 // The dial follows a turning knob at most this often, so a stream of control changes does not flood the TV.
@@ -82,9 +91,9 @@ async function loadLibrary(): Promise<MidiLibrary | undefined> {
 
 // Finds a music keyboard or other MIDI controller, learns what it has, lets it set the cockpit's pressure dial
 // and plays its preflight part.
-export async function startMidi({ session, apply, onChange, library: given, profiles, scanMs = SCAN_MS }: Options): Promise<Midi> {
+export async function startMidi({ session, apply, onChange, library: given, profiles, scanMs = SCAN_MS, onLab = () => {} }: Options): Promise<Midi> {
   const library = given ?? await loadLibrary();
-  if (!library) return { status: () => null, chime: () => {}, setSound: () => {}, forget: () => {}, close: () => {} };
+  if (!library) return { status: () => null, chime: () => {}, play: () => {}, setSound: () => {}, forget: () => {}, close: () => {} };
   type Open = { port: string; name: string; input: { close: () => void }; output?: { send: (bytes: number[]) => void; close: () => void }; profile: MidiProfile };
   let open: Open | undefined;
   let pending: number | undefined;
@@ -114,11 +123,13 @@ export async function startMidi({ session, apply, onChange, library: given, prof
   }
 
   function heard(bytes: number[]) {
+    const inLab = session().lab?.experiment === 'music-keyboard';
+    if (inLab && open) onLab(bytes.slice(0, LAB_BYTES));
     const event = readMessage(bytes);
     if (!event || !open) return;
     learnt(learn(open.profile, event));
     const level = dialLevel(event, open.profile);
-    if (level === undefined || session().game !== 'cockpit') return;
+    if (level === undefined || session().game !== 'cockpit' || session().lab) return;
     pending = level;
     if (!dialTimer) sendDial();
   }
@@ -152,13 +163,14 @@ export async function startMidi({ session, apply, onChange, library: given, prof
     }
   }
 
-  function chime() {
+  function later(ms: number, bytes: number[]) {
     const output = open?.output;
     if (!output) return;
-    const later = (ms: number, bytes: number[]) => {
-      const timer = setTimeout(() => { chimeTimers.delete(timer); try { output.send(bytes); } catch { /* unplugged */ } }, ms);
-      chimeTimers.add(timer);
-    };
+    const timer = setTimeout(() => { chimeTimers.delete(timer); try { output.send(bytes); } catch { /* unplugged */ } }, ms);
+    chimeTimers.add(timer);
+  }
+
+  function chime() {
     CHIME.forEach((note, i) => later(i * CHIME_STEP_MS, [0x90, note, CHIME_VELOCITY]));
     CHIME.forEach(note => later(CHIME.length * CHIME_STEP_MS * 2, [0x80, note, 0]));
   }
@@ -168,6 +180,7 @@ export async function startMidi({ session, apply, onChange, library: given, prof
   return {
     status: () => (open ? { name: open.name, output: open.output ? 'present' : 'absent', profile: open.profile } : null),
     chime,
+    play: note => { later(0, [0x90, note, CHIME_VELOCITY]); later(LAB_NOTE_MS, [0x80, note, 0]); },
     setSound: sound => { if (open) learnt({ ...open.profile, sound }); },
     // Starts learning again from nothing, for a keyboard that was played oddly or swapped for another of the same name.
     forget: () => {

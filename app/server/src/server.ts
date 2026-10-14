@@ -6,7 +6,7 @@ import path from 'node:path';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { GAMES, GAME_PATHS, SOCKET_PATH, TV_PATH, WELCOME_PATH } from '#shared/protocol.ts';
-import { LAB_PATH } from '#shared/lab.ts';
+import { LAB_PATH, type LabEvent } from '#shared/lab.ts';
 import { isLanguage } from '#shared/i18n.ts';
 import type { CockpitView, Command, Health, MusicChoice, Seat, ServerMessage, Session, Status, TvStatus, WifiBand } from '#shared/protocol.ts';
 import { parseBand, readHealth } from './health.ts';
@@ -692,6 +692,31 @@ export async function startServer({
   const relay = (input: Extract<ServerMessage, { type: 'cockpit-input' }>['input']) => {
     if (session.game === 'cockpit') broadcast(JSON.stringify({ type: 'cockpit-input', input } satisfies ServerMessage));
   };
+  // The lab: what devices do goes to the TV and the Dev lab page as it happens.
+  let parentAskedAt = 0;
+  const labEvent = (event: LabEvent) => broadcast(JSON.stringify({ type: 'lab-event', event, at: Date.now() } satisfies ServerMessage), watchers);
+  // How long Spotify takes to answer a play, and to say the speaker is playing. Hearing it can take longer still.
+  const SPEAKER_WAIT_MS = 10_000;
+  const SPEAKER_POLL_MS = 250;
+  async function timeSpeaker() {
+    if (!music || music.status().spotify === 'not-set-up') return labEvent({ source: 'speaker', step: 'not-set-up', ms: 0 });
+    if (music.status().playing?.paused === false) {
+      await music.pause();
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+    const asked = Date.now();
+    await music.resume();
+    labEvent({ source: 'speaker', step: 'answered', ms: Date.now() - asked });
+    while (Date.now() - asked < SPEAKER_WAIT_MS) {
+      await music.refresh();
+      if (music.status().playing?.paused === false) {
+        pushStatus();
+        return labEvent({ source: 'speaker', step: 'playing', ms: Date.now() - asked });
+      }
+      await new Promise(resolve => setTimeout(resolve, SPEAKER_POLL_MS));
+    }
+    labEvent({ source: 'speaker', step: 'gave-up', ms: Date.now() - asked });
+  }
   function apply(command: Command, from?: WebSocket) {
     switch (command.type) {
       case 'tv-status': tv = { status: command.status, at: Date.now() }; if (from) tvSockets.add(from); return;
@@ -788,7 +813,28 @@ export async function startServer({
       case 'story-setup': note(describeCommand(command, session, session)!); return storyteller?.setup(command.character, command.setting, command.ages);
       case 'story-new': return storyteller?.restart();
       case 'story-next': return storyteller?.planNext();
-      case 'cockpit-repair': return relay({ kind: 'repair', action: command.action });
+      // In the lab the panel's buttons are only shown on the TV; they repair nothing.
+      case 'cockpit-repair':
+        if (session.lab && from && devices.get(from)?.device === 'panel' && command.action.kind === 'tighten') return labEvent({ source: 'pico-panel', colour: command.action.colour });
+        return relay({ kind: 'repair', action: command.action });
+      case 'lab-phone-report': {
+        if (!session.lab) return;
+        const known = from ? devices.get(from) : undefined;
+        const event: LabEvent = { source: 'phone', seat: known?.device === 'phone' ? known.seat : null, report: command.report };
+        // A ping comes straight back to the phone that sent it, which times the trip.
+        if (command.report.kind === 'ping') return void from?.send(JSON.stringify({ type: 'lab-event', event, at: Date.now() } satisfies ServerMessage));
+        return labEvent(event);
+      }
+      case 'lab-midi-note': if (session.lab) midi?.play(command.note); return;
+      case 'lab-midi-chime': if (session.lab) midi?.chime(); return;
+      case 'lab-speaker-time': if (session.lab) void timeSpeaker(); return;
+      case 'lab-parent-ask': parentAskedAt = Date.now(); break;
+      case 'lab-parent-answer': {
+        const ask = session.lab?.ask;
+        if (!ask || ask.answer !== 'waiting') return;
+        labEvent({ source: 'parent', ask: { ...ask, answer: command.answer }, ms: Date.now() - parentAskedAt });
+        break;
+      }
       case 'cockpit-feedback': return relay({ kind: 'feedback', feeling: command.feeling });
       case 'cockpit-horn': return relay({ kind: 'horn' });
       case 'cockpit-steer': return relay({ kind: 'steer', x: command.x, y: command.y });
@@ -848,13 +894,14 @@ export async function startServer({
   // The deck turns into the repairer's colour panel when nothing better is here to pick colours with.
   const deckIsColourPanel = () => bindCockpit(store?.get('inventory') ?? STARTING_INVENTORY, connected(), session.plan?.game === 'cockpit' ? session.plan.parameters.faults : undefined)
     .some(item => item.role === 'repairer' && item.capability === 'pick-colour' && item.kind === 'stream-deck');
-  deck = useDeck ? await startDeck({ session: () => session, colourPanel: deckIsColourPanel, apply, stepMs: () => Date.now() - stepStartedAt, onChange: () => void status().then(text => broadcast(text, watchers)) }) : undefined;
+  deck = useDeck ? await startDeck({ session: () => session, colourPanel: deckIsColourPanel, apply, stepMs: () => Date.now() - stepStartedAt, onChange: () => void status().then(text => broadcast(text, watchers)), onLabPress: key => labEvent({ source: 'stream-deck', key }) }) : undefined;
   const profiles: Profiles = {
     get: name => { const saved = store?.get('midi.profiles')?.[name]; return saved === undefined ? undefined : checkProfile(saved); },
     set: (name, profile) => store?.set('midi.profiles', { ...store.get('midi.profiles'), [name]: profile }),
   };
   midi = useMidi === 'off' ? undefined : await startMidi({
     session: () => session, apply, profiles, library: useMidi === 'on' ? undefined : useMidi, onChange: () => void status().then(text => broadcast(text, watchers)),
+    onLab: bytes => labEvent({ source: 'music-keyboard', bytes }),
   });
   // Health is read only while someone is watching.
   note({ kind: 'system', message: 'Server started' });

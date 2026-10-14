@@ -7,7 +7,7 @@ import type { MidiProfile, Sound } from './midi-profile.ts';
 import type { FamilyArtStatus } from './family-art.ts';
 import type { UsbDevice } from './usb.ts';
 import type { PaperKind, PaperStatus } from './paper.ts';
-import type { Experiment, Lab, LabSound } from './lab.ts';
+import type { DeckKey, Experiment, Lab, LabEvent, LabSound, PageLayout, PhoneReport, PicoPattern, ScreenTest, Visual } from './lab.ts';
 import type { DualSenseOutput } from './dualsense.ts';
 
 // Messages between the Pi's session server, the TV, the director, the phones and the Pico panel.
@@ -186,6 +186,24 @@ export type Command =
   | { type: 'lab-close' }
   | { type: 'lab-pad'; output: DualSenseOutput }
   | { type: 'lab-sound'; sound: LabSound }
+  | { type: 'lab-screen'; test: ScreenTest }
+  | { type: 'lab-visual'; visual: Visual }
+  | { type: 'lab-deck-key'; index: number; key: DeckKey }
+  | { type: 'lab-deck-brightness'; percent: number }
+  | { type: 'lab-pico'; colour: string; pattern: PicoPattern }
+  | { type: 'lab-pico-buzz' }
+  | { type: 'lab-phone-buzz' }
+  // A phone in the lab says what it senses; the server passes it to the TV.
+  | { type: 'lab-phone-report'; report: PhoneReport }
+  | { type: 'lab-listen' }
+  | { type: 'lab-webcam'; state: 'on' | 'off' }
+  | { type: 'lab-page'; layout: PageLayout }
+  | { type: 'lab-parent-ask'; ask: { kind: 'colour'; colour: PartColour } | { kind: 'object'; object: FetchObject } }
+  | { type: 'lab-parent-answer'; answer: 'yes' | 'no' }
+  | { type: 'lab-midi-note'; note: number }
+  | { type: 'lab-midi-chime' }
+  // Asks Spotify to play and times how long until the speaker says it is playing.
+  | { type: 'lab-speaker-time' }
   // Music is chosen by the gamekeeper; the parent can resume, stop, change the volume, and shape each world's songs.
   | { type: 'music-resume' }
   | { type: 'music-pause' }
@@ -279,7 +297,7 @@ export type Health = {
   wifi: { device: string; signalDbm: number; band: WifiBand | null } | null;
 };
 // A Stream Deck plugged into the Pi, if any.
-export type DeckStatus = { model: string } | null;
+export type DeckStatus = { model: string; keys: number } | null;
 // A music keyboard or other MIDI controller plugged into the Pi, if any. `output` says whether it takes notes back,
 // which a keyboard with its own sound plays; `profile` is what has been learnt about it (app/shared/midi-profile.ts).
 export type MidiStatus = { name: string; output: 'present' | 'absent'; profile: MidiProfile } | null;
@@ -393,6 +411,8 @@ export type ServerMessage =
   | { type: 'gamekeeper'; event: GamekeeperEvent }
   | { type: 'gamekeeper-history'; entries: ChatEntry[] }
   // A storyteller line for the TV to play; `url` serves it in the narrator's voice.
-  | { type: 'narrate'; url: string; text: string };
+  | { type: 'narrate'; url: string; text: string }
+  // Something a device did in the lab, for the TV and the Dev lab page. `at` is the server's clock in milliseconds.
+  | { type: 'lab-event'; event: LabEvent; at: number };
 
 export const SOCKET_PATH = '/socket';

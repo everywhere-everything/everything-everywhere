@@ -28,6 +28,8 @@ export type Icon =
   | { kind: 'band'; slot: BandSlot; state: SlotState; colour: SongColour; thing: ThingSound | null; steps: number }
   // The preflight's light: the world's colour at `level` 1 (soft) to 4 (full).
   | { kind: 'glow'; colour: Rgb; level: number }
+  // A whole key in one colour, as the lab sets it.
+  | { kind: 'fill'; colour: Rgb }
   | { kind: 'blank' };
 
 class Canvas {
@@ -223,6 +225,8 @@ export function drawIcon(icon: Icon, size: number): Uint8Array {
       canvas.circle(0.5, 0.5, 0.18, [255, 255, 255], icon.level === 4 ? 0.7 : 0);
       return canvas.pixels;
     }
+    case 'fill':
+      return new Canvas(size, icon.colour).pixels;
     case 'blank':
       return new Canvas(size, [0, 0, 0]).pixels;
   }

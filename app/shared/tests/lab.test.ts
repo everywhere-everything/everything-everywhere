@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEVICE_KINDS } from '../capabilities.ts';
-import { EXPERIMENTS, LAB_DEVICES, parseLabSound, parsePadOutput } from '../lab.ts';
+import { EXPERIMENTS, LAB_DEVICES, parseDeckKey, parseLabSound, parsePadOutput, parsePhoneReport } from '../lab.ts';
 import { QUIET_OUTPUT } from '../dualsense.ts';
 
 test('every kind of device has a part in the lab, built or still to build', () => {
@@ -36,4 +36,32 @@ test('the lab speaks only the narrator\'s fixed sentences, in a known language a
   assert.deepEqual(known, { kind: 'phrase', id: 'cockpit-fixed', language: 'en', engine: 'piper' });
   assert.equal(madeUp, undefined);
   assert.equal(oddLanguage, undefined);
+});
+
+test('every kind of device has an experiment built', () => {
+  const todo = DEVICE_KINDS.filter(kind => LAB_DEVICES[kind].state !== 'built');
+
+  assert.deepEqual(todo, []);
+});
+
+test('a Stream Deck key is a colour, a known picture or nothing', () => {
+  const fill = parseDeckKey({ kind: 'fill', colour: '#FF8800' });
+  const picture = parseDeckKey({ kind: 'picture', picture: 'rocket' });
+  const unknown = parseDeckKey({ kind: 'picture', picture: 'cat' });
+  const named = parseDeckKey({ kind: 'fill', colour: 'orange' });
+
+  assert.deepEqual(fill, { kind: 'fill', colour: '#ff8800' });
+  assert.deepEqual(picture, { kind: 'picture', picture: 'rocket' });
+  assert.equal(unknown, undefined);
+  assert.equal(named, undefined);
+});
+
+test('a phone reports only short words and numbers', () => {
+  const object = parsePhoneReport({ kind: 'object', label: 'teddy bear<script>', object: 'teddy-bear', score: 0.8 });
+  const tilt = parsePhoneReport({ kind: 'tilt', sideways: 500, forwards: -12.341 });
+  const colour = parsePhoneReport({ kind: 'colour', colour: 'purple', rgb: [1, 2, 3] });
+
+  assert.deepEqual(object, { kind: 'object', label: 'teddy bearscript', object: 'teddy-bear', score: 0.8 });
+  assert.deepEqual(tilt, { kind: 'tilt', sideways: 180, forwards: -12.34 });
+  assert.equal(colour, undefined);
 });

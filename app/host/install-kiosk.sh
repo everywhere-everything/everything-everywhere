@@ -139,8 +139,8 @@ if ! grep -qF '# Machine Room TV startup' "$autostart"; then
 "$HOME/.local/bin/machine-room-session" &
 AUTOSTART
 fi
-# The kiosk page may open USB DualSense controllers (054c:0ce6, Edge 054c:0df2) over WebHID, and their
-# microphones for push-to-talk, without a prompt.
+# The kiosk page may open USB DualSense controllers (054c:0ce6, Edge 054c:0df2) over WebHID, their
+# microphones for push-to-talk, and a webcam for the lab, without a prompt.
 sudo mkdir -p /etc/chromium/policies/managed
 sudo tee /etc/chromium/policies/managed/machine-room.json >/dev/null <<'POLICY'
 {
@@ -148,6 +148,7 @@ sudo tee /etc/chromium/policies/managed/machine-room.json >/dev/null <<'POLICY'
     { "devices": [ { "vendor_id": 1356, "product_id": 3302 }, { "vendor_id": 1356, "product_id": 3570 } ], "urls": [ "http://127.0.0.1:8080" ] }
   ],
   "AudioCaptureAllowedUrls": [ "http://127.0.0.1:8080" ],
+  "VideoCaptureAllowedUrls": [ "http://127.0.0.1:8080" ],
   "TranslateEnabled": false
 }
 POLICY
