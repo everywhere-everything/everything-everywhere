@@ -43,6 +43,12 @@ def family_art_files(folder):
     return found
 
 
+def missing_files(local, on_pi):
+    """The local family-art files the Pi does not have yet, from its listing (one relative path a line)."""
+    present = {line.strip() for line in on_pi.splitlines() if line.strip()}
+    return [name for name in local if name not in present]
+
+
 def activate_program(release=None, tls_dir=TLS_DIR, data_dir=DATA_DIR):
     """Python run on the Pi: point the `current` tag at a release (or back at `previous`) and restart the container."""
     if release is not None and not re.fullmatch(r'[0-9TZ-]+', release):
@@ -163,9 +169,12 @@ def main():
             remote(f'chmod 600 {TLS_DIR}/server.key')
         remote('python3 -c ' + shlex.quote(activate_program(release)))
         art = ROOT / '.local/family-art'
-        names = family_art_files(art)
+        # Only files the Pi does not have yet: what the setup page uploaded or removed there is left alone.
+        listing = subprocess.run(['ssh', *options, target, f'test -d {FAMILY_ART_DIR} && cd {FAMILY_ART_DIR} && find . -type f | sed "s|^./||" || true'], check=True, capture_output=True, text=True).stdout
+        names = missing_files(family_art_files(art), listing)
+        if not names and family_art_files(art):
+            print('Family art: the Pi has every file already.')
         if names:
-            # Only files the Pi does not have yet: what the setup page uploaded or removed there is left alone.
             pack = subprocess.Popen(['tar', '--no-xattrs', '-C', str(art), '-cf', '-', *names], stdout=subprocess.PIPE, env={**os.environ, 'COPYFILE_DISABLE': '1'})
             subprocess.run(['ssh', *options, target, f'mkdir -p -m 700 {FAMILY_ART_DIR} && tar --warning=no-unknown-keyword --skip-old-files -C {FAMILY_ART_DIR} -xf -'], stdin=pack.stdout, check=True)
             if pack.wait() != 0:

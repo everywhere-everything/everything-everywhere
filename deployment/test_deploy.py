@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from deploy import activate_program, endpoint, family_art_files
+from deploy import activate_program, endpoint, family_art_files, missing_files
 
 
 class DeploymentTests(unittest.TestCase):
@@ -18,6 +18,13 @@ class DeploymentTests(unittest.TestCase):
             names = family_art_files(art)
 
         self.assertEqual(names, ['player.png', 'sounds/jump-1.ogg', 'sounds/jump-2.wav'])
+
+    def test_only_files_the_pi_lacks_are_sent(self):
+        local = ['player.png', 'background.png', 'sounds/jump-1.ogg']
+
+        names = missing_files(local, 'player.png\nsounds/jump-1.ogg\nscans/scan-1.jpg\n')
+
+        self.assertEqual(names, ['background.png'])
 
     def test_rejects_shell_and_option_injection(self):
         for user, host in [('machineroom', '-oProxyCommand=bad'), ('root;bad', 'pi.local'), ('machineroom', 'pi.local;bad')]:
