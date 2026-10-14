@@ -1,4 +1,4 @@
-import { GAME_PATHS, SOCKET_PATH } from './protocol.ts';
+import { GAME_PATHS, SOCKET_PATH, WELCOME_PATH } from './protocol.ts';
 import { setLanguage } from './i18n.ts';
 import { paintPage } from './worlds.ts';
 import type { CockpitInput, Command, Game, ServerMessage, Session } from './protocol.ts';
@@ -35,6 +35,7 @@ export class DirectorLink {
       if (message.type === 'cockpit-input') this.onInput(message.input);
       if (message.type === 'narrate') this.onNarrate(message.url);
       if (message.type !== 'session') return;
+      if (message.session.welcome === 'showing') { location.assign(WELCOME_PATH); return; }
       if (message.session.game !== this.game) { location.assign(GAME_PATHS[message.session.game]); return; }
       this.session = message.session;
       setLanguage(message.session.language);

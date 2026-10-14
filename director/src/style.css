@@ -224,3 +224,6 @@ details summary { cursor: pointer; font-weight: bold; margin: 8px 0; }
 .family-art .take { display: inline-flex; gap: 2px; }
 .family-art .takes dd::before { content: none; }
 .family-art .pictures li > span:not(.empty-picture) { flex: 1; min-width: 0; }
+.getting-started, .again { grid-column: 1 / -1; }
+.getting-started ol { margin: 8px 0 14px; padding-left: 1.4em; display: grid; gap: 6px; }
+.getting-started a { color: inherit; font-weight: bold; }

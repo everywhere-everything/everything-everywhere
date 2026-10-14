@@ -23,6 +23,7 @@ export function createSession(): Session {
     plan: null,
     world: DEFAULT_WORLD,
     preflight: null,
+    welcome: 'showing',
   };
 }
 
@@ -96,6 +97,7 @@ export function parseCommand(raw: unknown): Command | undefined {
     return { type: 'voice-engine', engine: message.engine };
   }
   if (message.type === 'set-language' && isLanguage(message.language)) return { type: 'set-language', language: message.language };
+  if (message.type === 'welcome' && (message.welcome === 'showing' || message.welcome === 'done')) return { type: 'welcome', welcome: message.welcome };
   if (message.type === 'music-resume' || message.type === 'music-pause' || message.type === 'music-ban-current') return { type: message.type };
   if (message.type === 'music-volume' && Number.isFinite(message.percent)) {
     return { type: 'music-volume', percent: Math.round(Math.max(0, Math.min(100, message.percent as number))) };
@@ -346,6 +348,7 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'voice-narrator': return session.voice.narrator === command.narrator ? session : { ...session, voice: { ...session.voice, narrator: command.narrator } };
     case 'voice-engine': return session.voice.engine === command.engine ? session : { ...session, voice: { ...session.voice, engine: command.engine } };
     case 'set-language': return session.language === command.language ? session : { ...session, language: command.language };
+    case 'welcome': return session.welcome === command.welcome ? session : { ...session, welcome: command.welcome };
     case 'music-auto': return session.music.auto === command.auto ? session : { ...session, music: { auto: command.auto } };
     // The players swap seats in the room; the devices keep their jobs, so this only asks.
     case 'cockpit-swap': return { ...session, cockpit: { ...session.cockpit, swaps: session.cockpit.swaps + 1 } };
@@ -372,11 +375,11 @@ export function applyCommand(session: Session, command: Command): Session {
 // The family's part of the session (game, names, voice and music settings) is kept in the database;
 // a restart begins at the waiting screen with those restored. Anything odd is ignored.
 export function familyOf(session: Session) {
-  return { game: session.game, names: session.names, language: session.language, voice: session.voice, music: session.music, plan: session.plan, world: session.world.id };
+  return { game: session.game, names: session.names, language: session.language, voice: session.voice, music: session.music, plan: session.plan, world: session.world.id, welcome: session.welcome };
 }
 
 // `worlds` is the shelf the saved world id is looked up on.
-export function restoreSession(saved: { game: string; names: string[]; language?: unknown; voice: unknown; music: unknown; plan?: unknown; world?: unknown } | undefined, worlds: World[] = BUILT_IN_WORLDS): Session {
+export function restoreSession(saved: { game: string; names: string[]; language?: unknown; voice: unknown; music: unknown; plan?: unknown; world?: unknown; welcome?: unknown } | undefined, worlds: World[] = BUILT_IN_WORLDS): Session {
   const fresh = createSession();
   if (!saved) return fresh;
   const game = GAMES.find(item => item === saved.game) ?? fresh.game;
@@ -393,6 +396,8 @@ export function restoreSession(saved: { game: string; names: string[]; language?
     music: { auto: music?.auto === 'off' ? 'off' : 'on' },
     plan: restorePlan(saved.plan, game),
     world: worlds.find(world => world.id === saved.world) ?? fresh.world,
+    // A family saved before the welcome screen existed is already set up.
+    welcome: saved.welcome === 'showing' ? 'showing' : 'done',
   };
 }
 

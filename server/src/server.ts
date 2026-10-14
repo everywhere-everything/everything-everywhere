@@ -5,7 +5,7 @@ import { networkInterfaces, hostname } from 'node:os';
 import path from 'node:path';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { GAMES, GAME_PATHS, SOCKET_PATH, TV_PATH } from '../../shared/protocol.ts';
+import { GAMES, GAME_PATHS, SOCKET_PATH, TV_PATH, WELCOME_PATH } from '../../shared/protocol.ts';
 import type { CockpitView, Command, MusicChoice, Seat, ServerMessage, Session, Status, TvStatus } from '../../shared/protocol.ts';
 import { readHealth } from './health.ts';
 import { mobileConfig } from './profile.ts';
@@ -62,7 +62,7 @@ const TYPES: Record<string, string> = {
 };
 // Where each built folder is served. The TV's games live under /tv/games/; /tv/ itself opens the chosen game.
 const MOUNTS: [string, string][] = [
-  ['/director/', 'director'], ['/phone/', 'phone'],
+  ['/director/', 'director'], ['/phone/', 'phone'], [WELCOME_PATH, 'welcome'],
   ...GAMES.map(game => [GAME_PATHS[game], game] as [string, string]),
 ];
 const FOLDERS = new Set(MOUNTS.map(([prefix]) => prefix.slice(0, -1)).filter(Boolean));
@@ -271,7 +271,7 @@ export async function startServer({
     // The TV's address opens whichever game the director chose; the bare address is the TV too. Kiosks set up
     // before the TV moved under /tv/ wait for /index.html before opening the browser, so that leads there as well.
     if (pathname === '/' || pathname === '/index.html') return redirect(response, `${TV_PATH}/`, 'for-now');
-    if (pathname === TV_PATH || pathname === `${TV_PATH}/`) return redirect(response, GAME_PATHS[session.game], 'for-now');
+    if (pathname === TV_PATH || pathname === `${TV_PATH}/`) return redirect(response, session.welcome === 'showing' ? WELCOME_PATH : GAME_PATHS[session.game], 'for-now');
     void serveStatic(dist, request, response);
   };
   const server = createServer(handle);

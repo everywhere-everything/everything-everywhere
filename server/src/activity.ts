@@ -17,6 +17,7 @@ export function describeCommand(command: Command, before: Session, after: Sessio
     case 'rename': return after !== before ? { kind: 'game', message: `Player ${command.slot + 1} renamed` } : undefined;
     case 'voice-narrator': return after !== before ? { kind: 'voice', message: `Narrator ${command.narrator}` } : undefined;
     case 'voice-engine': return after !== before ? { kind: 'voice', message: `Narrator voice: ${command.engine === 'piper' ? 'Piper' : 'ElevenLabs'}` } : undefined;
+    case 'welcome': return after !== before ? { kind: 'setup', message: command.welcome === 'done' ? 'Getting started done: the TV shows the games' : 'The TV shows the welcome screen' } : undefined;
     case 'set-language': return after !== before ? { kind: 'setup', message: `Language: ${LANGUAGE_NAMES[command.language]}` } : undefined;
     case 'music-auto': return after !== before ? { kind: 'music', message: `Music with each round: ${command.auto}` } : undefined;
     case 'music-keep': return { kind: 'music', message: `Song kept for this world: ${command.song.title}` };

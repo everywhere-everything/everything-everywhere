@@ -26,6 +26,8 @@ async function fixture(tls?: Tls, extra: Partial<Options> = {}) {
   await mkdir(path.join(dist, 'phone/mediapipe'));
   await writeFile(path.join(dist, 'phone/mediapipe/recogniser.wasm'), 'wasm');
   await writeFile(path.join(dist, 'secret.txt'), 'outside');
+  await mkdir(path.join(dist, 'welcome'));
+  await writeFile(path.join(dist, 'welcome/index.html'), 'welcome');
   const running = await startServer({ dist, port: 0, host: '127.0.0.1', statusEveryMs: 50, tls, ...extra });
   return { running, cleanup: async () => { await running.close(); await rm(dist, { recursive: true }); } };
 }
@@ -42,6 +44,13 @@ function nextMessage(socket: WebSocket, type = 'session', matches: (message: any
   });
 }
 
+// A Machine Room whose family finished getting started, so the TV shows the games.
+function setUpStore() {
+  const store = openStore(':memory:');
+  store.set('family', { game: 'platformer', names: [], voice: null, music: null, welcome: 'done' });
+  return store;
+}
+
 async function connect(port: number, origin?: string) {
   const socket = new WebSocket(`ws://127.0.0.1:${port}/socket`, origin ? { origin } : {});
   const first = nextMessage(socket);
@@ -49,8 +58,26 @@ async function connect(port: number, origin?: string) {
   return { socket, first: await first };
 }
 
-test('the TV opens the chosen game under /tv/games/, and the director lives under /director/', async t => {
+test('a new Machine Room shows the welcome screen on the TV until getting started is done', async t => {
   const { running, cleanup } = await fixture();
+  t.after(cleanup);
+  const director = await connect(running.port);
+  t.after(() => director.socket.close());
+
+  const before = await fetch(`http://127.0.0.1:${running.port}/tv/`, { redirect: 'manual' });
+  const welcome = await fetch(`http://127.0.0.1:${running.port}/tv/welcome/`);
+  const done = nextMessage(director.socket, 'session', message => message.session.welcome === 'done');
+  director.socket.send(JSON.stringify({ type: 'welcome', welcome: 'done' }));
+  await done;
+  const after = await fetch(`http://127.0.0.1:${running.port}/tv/`, { redirect: 'manual' });
+
+  assert.equal(before.headers.get('location'), '/tv/welcome/');
+  assert.equal(await welcome.text(), 'welcome');
+  assert.equal(after.headers.get('location'), '/tv/games/platformer/');
+});
+
+test('the TV opens the chosen game under /tv/games/, and the director lives under /director/', async t => {
+  const { running, cleanup } = await fixture(undefined, { store: setUpStore() });
   t.after(cleanup);
 
   const tv = await fetch(`http://127.0.0.1:${running.port}/tv`, { redirect: 'manual' });
@@ -65,7 +92,7 @@ test('the TV opens the chosen game under /tv/games/, and the director lives unde
 });
 
 test('kiosks set up before /tv/ still find the game at /index.html', async t => {
-  const { running, cleanup } = await fixture();
+  const { running, cleanup } = await fixture(undefined, { store: setUpStore() });
   t.after(cleanup);
 
   const old = await fetch(`http://127.0.0.1:${running.port}/index.html`);

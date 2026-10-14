@@ -107,7 +107,11 @@ export type Session = { game: Game; phase: Phase; round: number; names: string[]
   world: World;
   // Set while the phase is `preflight`.
   preflight: Preflight | null;
+  // A new Machine Room shows the welcome screen on the TV until the family marks onboarding done.
+  welcome: Welcome;
 };
+export type Welcome = 'showing' | 'done';
+export const WELCOME_PATH = '/tv/welcome/';
 
 // What the TV reports about itself, so the director can see the game without looking at the screen.
 export type TvState = 'waiting' | 'playing' | 'paused' | 'won' | 'lost';
@@ -138,6 +142,7 @@ export type Command =
   | { type: 'voice-narrator'; narrator: 'on' | 'off' }
   | { type: 'voice-engine'; engine: VoiceEngine }
   | { type: 'set-language'; language: Language }
+  | { type: 'welcome'; welcome: Welcome }
   // Music is chosen by the gamekeeper; the parent can resume, stop, change the volume, and shape each world's songs.
   | { type: 'music-resume' }
   | { type: 'music-pause' }

@@ -223,3 +223,25 @@ test('the language is chosen by the director, survives a change of game and a re
   assert.equal(restored.language, 'en');
   assert.equal(restoreSession({ game: 'platformer', names: [], voice: null, music: null, language: 'xx' }).language, 'nl');
 });
+
+test('a new Machine Room shows the welcome screen, and a family saved before it existed does not', () => {
+  const fresh = createSession();
+
+  const older = restoreSession({ game: 'cockpit', names: [], voice: null, music: null });
+  const welcoming = restoreSession(familyOf(fresh));
+
+  assert.equal(fresh.welcome, 'showing');
+  assert.equal(older.welcome, 'done');
+  assert.equal(welcoming.welcome, 'showing');
+});
+
+test('getting started can be marked done and the welcome screen shown again', () => {
+  const command = parseCommand({ type: 'welcome', welcome: 'done' })!;
+
+  const done = applyCommand(createSession(), command);
+  const again = applyCommand(done, parseCommand({ type: 'welcome', welcome: 'showing' })!);
+
+  assert.equal(done.welcome, 'done');
+  assert.equal(again.welcome, 'showing');
+  assert.equal(parseCommand({ type: 'welcome', welcome: 'maybe' }), undefined);
+});

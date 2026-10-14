@@ -142,6 +142,10 @@ const en = {
   'hearing.listening': '🎤 Listening…',
   'hearing.heard': 'I heard: “{text}”',
   'hearing.nothing': 'I heard nothing.',
+
+  'welcome.title': 'Welcome to the Machine Room',
+  'welcome.scan': 'To set it up, scan this with a phone, or open the address on a laptop on the same Wi-Fi.',
+  'welcome.after': 'The games appear here once setting up is done.',
 };
 
 export type MessageKey = keyof typeof en;
@@ -273,6 +277,10 @@ const nl: Messages = {
   'hearing.listening': '🎤 Ik luister…',
   'hearing.heard': 'Ik hoorde: “{text}”',
   'hearing.nothing': 'Ik hoorde niets.',
+
+  'welcome.title': 'Welkom in de Machinekamer',
+  'welcome.scan': 'Scan dit met een telefoon om alles in te stellen, of open het adres op een laptop op hetzelfde wifi.',
+  'welcome.after': 'De spellen verschijnen hier zodra alles is ingesteld.',
 };
 
 export const MESSAGES: Record<Language, Messages> = { en, nl };

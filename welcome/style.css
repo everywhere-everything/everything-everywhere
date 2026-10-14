@@ -1,0 +1,8 @@
+:root { --paper: #141a33; --ink: #f4efe1; --accent: #f2b33d; --font: "URW Gothic", "Century Gothic", "Avenir Next", sans-serif; }
+html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); font-family: var(--font); cursor: none; overflow: hidden; }
+.welcome { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; text-align: center; padding: 0 8vw; box-sizing: border-box; }
+h1 { font-size: 6vh; margin: 0 0 2vh; }
+.qr { width: 38vh; height: 38vh; border: 0.6vh solid var(--accent); border-radius: 2vh; }
+.address { font-size: 3.4vh; font-weight: bold; color: var(--accent); margin: 0; }
+p { font-size: 3vh; max-width: 70ch; margin: 0; }
+.after { opacity: 0.75; font-size: 2.4vh; }

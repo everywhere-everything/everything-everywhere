@@ -7,7 +7,7 @@
   },
   "packageManager": "yarn@1.22.22",
   "scripts": {
-    "build": "node scripts/build-platformer.mjs && vite build --logLevel warn && vite build --config vite.firefly.config.ts --logLevel warn && vite build --config vite.cockpit.config.ts --logLevel warn && vite build --config vite.phone.config.ts --logLevel warn && vite build --config vite.server.config.ts --logLevel warn",
+    "build": "node scripts/build-platformer.mjs && vite build --logLevel warn && vite build --config vite.firefly.config.ts --logLevel warn && vite build --config vite.cockpit.config.ts --logLevel warn && vite build --config vite.phone.config.ts --logLevel warn && vite build --config vite.welcome.config.ts --logLevel warn && vite build --config vite.server.config.ts --logLevel warn",
     "test": "yarn build && node --test examples/platformer/tests/*.test.mjs examples/firefly/tests/*.test.ts examples/cockpit/tests/*.test.ts phone/tests/*.test.ts director/tests/*.test.ts shared/tests/*.test.ts server/tests/*.test.ts",
     "dev": "yarn build && HOST=127.0.0.1 FAMILY_ART=.local/family-art node dist/server/main.js",
     "setup": "python3 scripts/pi/setup.py",
