@@ -1,6 +1,6 @@
 # Jamback
 
-Status: **Jam mode built, first version** (decision 83), not yet tried on the Pi or with the family. The design and what comes next are in the [proposal](../proposals/jamback.md).
+Status: **Jam mode built, first version** (decision 83), plays on the Pi's TV, not yet tried with the family. The design and what comes next are in the [proposal](../proposals/jamback.md).
 
 A song the room plays together. The TV plays a looping four-bar song; the family switches members of the band on and off, changes its colour and part, and brings in things. Every change is heard from the next bar, and every pitched note stays in the song's scale, so nothing sounds wrong.
 
@@ -41,6 +41,6 @@ Not yet: the music keyboard, the DualSense, the Pico panel, real sounds of thing
 
 ## On the Pi
 
-Chromium renders the song on one audio thread, and the Pi 5 does that about ten times slower than a recent Mac. First tried on the Pi on 2026-10-14, the song was silent: at 48 kHz, with a 3.2 s convolution reverb and a chorus on the chords, the audio clock ran at 0.81 of real time with only the beat and 0.64 with the whole band, so the device starved (Chromium logged "The AudioContext encountered an error from the audio device or the WebAudio renderer"). The song now runs in its own 32 kHz context with a 1.8 s reverb and no chorus; in headless Chromium on the Pi, beside the kiosk, the clock kept real time (1.02) with the whole band. Not yet heard by the family on the TV.
+Chromium renders the song on one audio thread, and the Pi 5 does that about ten times slower than a recent Mac. First tried on the Pi on 2026-10-14, the song was silent: at 48 kHz, with a 3.2 s convolution reverb and a chorus on the chords, the audio clock ran at 0.81 of real time with only the beat and 0.64 with the whole band, so the device starved (Chromium logged "The AudioContext encountered an error from the audio device or the WebAudio renderer"). The song now runs in its own 32 kHz context with a 1.8 s reverb and no chorus; in headless Chromium on the Pi, beside the kiosk, the clock kept real time (1.02) with the whole band. Heard on the TV through the kiosk the same day.
 
 What costs most, measured offline on the Mac at 48 kHz: the shared effects while nothing plays (about 9% of a core, half of it the reverb, which keeps processing even when silent), then the chords (6 to 11% depending on the colour, green's marimba the most). Instruments that are not playing cost almost nothing. A new instrument or effect should be checked on the Pi: watch `AudioContext.currentTime` against the wall clock through the kiosk's debugging port ([runbook](../pi-setup.md)); below 1.0 the TV goes quiet.
