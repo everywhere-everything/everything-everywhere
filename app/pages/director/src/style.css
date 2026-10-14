@@ -123,13 +123,6 @@ label.stacked span { width: auto; }
 label.stacked textarea { font: inherit; border: 2px solid var(--ink); border-radius: var(--radius-field); padding: 8px 10px; background: var(--field); }
 .story .art { font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .inventory { grid-column: 1 / -1; }
-.kit { width: 100%; border-collapse: collapse; font-size: 14px; }
-.kit th, .kit td { text-align: left; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-.kit td input { padding: 4px 6px; }
-.kit .have { display: flex; gap: 6px; align-items: center; white-space: nowrap; font-weight: normal; }
-.kit .have input { flex: none; width: auto; }
-.kit .here { color: var(--ok); font-weight: bold; }
-.kit .away { color: var(--muted); }
 .place { display: flex; gap: 8px; margin: 6px 0; }
 .kit-list { grid-template-columns: auto 1fr; font-size: 14px; }
 .kit-list dd::before { content: none; }
@@ -230,15 +223,18 @@ details summary { cursor: pointer; font-weight: bold; margin: 8px 0; }
 .getting-started, .again { grid-column: 1 / -1; }
 .getting-started ol { margin: 8px 0 14px; padding-left: 1.4em; display: grid; gap: 6px; }
 .getting-started a { color: inherit; font-weight: bold; }
-.usb { grid-column: 1 / -1; }
-.usb-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 10px; }
-.usb-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.usb .known { font-weight: bold; }
+/* The inventory's devices, with the same coloured dot as the lab and Device status. */
+.devices { margin-bottom: 14px; grid-template-columns: minmax(10em, 24em) minmax(0, 1fr); }
+@media (max-width: 600px) { .devices { grid-template-columns: minmax(0, 1fr); } .devices dt { margin-top: 6px; } }
+.devices dt { color: var(--ink); font-weight: bold; }
+.devices dd .have { display: inline-flex; gap: 6px; align-items: center; font-weight: normal; margin: 0; }
+.devices dd .have input { width: auto; }
+.devices dd button { margin-left: 8px; }
+.devices .share { grid-column: 1 / -1; }
 .usb .share { display: grid; gap: 10px; margin-top: 10px; padding: 12px; border: 2px dashed var(--ink); border-radius: var(--radius-field); }
 .usb .share input[type="text"], .usb .share textarea { font: inherit; width: 100%; box-sizing: border-box; padding: 6px 8px; border: 2px solid var(--ink); border-radius: var(--radius-field); background: var(--field); color: inherit; }
 .usb .share .choices { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .usb .report { white-space: pre-wrap; font-size: 13px; padding: 10px; border-radius: var(--radius-field); background: var(--field); margin: 0; }
-.usb-row .hint { margin-left: 8px; }
 .paper .paper-device { border-top: 1.5px dashed color-mix(in srgb, var(--ink) 30%, transparent); padding-top: 10px; margin-top: 10px; }
 .paper .found { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; }
 .paper .scan-result img { max-height: 280px; width: auto; }

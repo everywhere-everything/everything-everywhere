@@ -4,7 +4,7 @@ import { MANIFESTS, type Capability } from '#shared/capabilities.ts';
 import { SHAREABLE_CAPABILITIES, agentPrompt, deviceReport } from '#shared/device-report.ts';
 import type { UsbDevice } from '#shared/usb.ts';
 
-// What is plugged into the Pi. A device Machine Room does not know yet can be described and shared,
+// What is plugged into the Pi, inside the inventory. A device Machine Room does not know yet can be described and shared,
 // so it can be added for everyone; nothing leaves the Pi unless the parent copies it.
 const props = defineProps<{ usb: UsbDevice[]; release: string | null }>();
 
@@ -29,20 +29,18 @@ async function copy(text: string, what: string) {
 </script>
 
 <template>
-  <section class="panel usb" aria-labelledby="usb-heading">
-    <h2 id="usb-heading">Plugged into the Pi</h2>
+  <div class="usb">
+    <h3>Plugged into the Pi</h3>
     <p v-if="!playable.length" class="hint">Nothing on the Pi's USB ports yet, or this is not a Pi. Plug something in and it shows here within a few seconds.</p>
-    <ul v-else class="usb-list">
-      <li v-for="(device, i) in playable" :key="key(device, i)">
-        <div class="usb-row">
-          <span>
-            <strong>{{ label(device) }}</strong>
-            <span class="hint"> {{ device.vendorId }}:{{ device.productId }} · {{ device.interfaces.join(', ') || 'no interfaces listed' }}</span>
-          </span>
-          <span v-if="device.known && device.known !== 'not-for-play'" class="known">{{ MANIFESTS[device.known].name }}</span>
-          <button v-else type="button" class="small" :aria-expanded="sharing === key(device, i)" @click="open(key(device, i))">Unknown: share this device</button>
-        </div>
-        <form v-if="sharing === key(device, i)" class="share" @submit.prevent>
+    <dl v-else class="devices">
+      <template v-for="(device, i) in playable" :key="key(device, i)">
+        <dt>{{ label(device) }}<small class="hint"><br>{{ device.vendorId }}:{{ device.productId }} · {{ device.interfaces.join(', ') || 'no interfaces listed' }}</small></dt>
+        <dd v-if="device.known && device.known !== 'not-for-play'" class="ok">{{ MANIFESTS[device.known].name }}</dd>
+        <dd v-else class="warn">
+          Unknown
+          <button type="button" class="small" :aria-expanded="sharing === key(device, i)" @click="open(key(device, i))">Share this device</button>
+        </dd>
+        <div v-if="sharing === key(device, i)" class="share">
           <p class="hint">Machine Room does not know this device yet. Describe it and copy the report into an issue, or give it to your coding agent. Nothing is sent from the Pi. Please do not write anyone's name.</p>
           <label>What is it? <input v-model="notes.what" type="text" placeholder="An arcade button box, a drum pad, a light strip…" /></label>
           <fieldset class="choices">
@@ -57,8 +55,8 @@ async function copy(text: string, what: string) {
             <button type="button" @click="copy(agentPrompt(report(device)), 'Prompt')">Copy for a coding agent</button>
           </div>
           <p v-if="copied" class="hint" role="status">{{ copied }} See CONTRIBUTING.md in the repository for where to send it.</p>
-        </form>
-      </li>
-    </ul>
-  </section>
+        </div>
+      </template>
+    </dl>
+  </div>
 </template>

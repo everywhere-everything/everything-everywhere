@@ -4,10 +4,12 @@ import { DEVICE_KINDS, MANIFESTS } from '#shared/capabilities.ts';
 import { describeProfile } from '#shared/midi-profile.ts';
 import type { Connected, DeviceKind, Inventory, Place } from '#shared/capabilities.ts';
 import type { Command, Status } from '#shared/protocol.ts';
+import type { UsbDevice } from '#shared/usb.ts';
+import UsbDevices from './UsbDevices.vue';
 
-// What the family has and where they play. Games and the coming game designer choose from this list,
+// What the family has, what is plugged into the Pi, and where they play. Games and the coming game designer choose from this list,
 // so every kit is playable; only the Pi and the TV are required.
-const props = defineProps<{ inventory: (Inventory & { connected: Connected }) | undefined; status: Status | undefined; disabled: boolean }>();
+const props = defineProps<{ inventory: (Inventory & { connected: Connected }) | undefined; status: Status | undefined; usb: UsbDevice[]; release: string | null; disabled: boolean }>();
 const emit = defineEmits<{ send: [command: Command] }>();
 
 const LISTED = DEVICE_KINDS.filter(kind => kind !== 'parent');
@@ -61,6 +63,7 @@ function details(kind: DeviceKind): string[] {
     default: return [];
   }
 }
+const here = (kind: DeviceKind) => (declared(kind) ? have.value[kind] : (props.inventory?.connected[kind] ?? 0) > 0);
 const capabilityList = (kind: DeviceKind) => MANIFESTS[kind].offers.filter(offer => offer.capability !== 'parent').map(offer => offer.capability).join(', ');
 </script>
 
@@ -70,20 +73,18 @@ const capabilityList = (kind: DeviceKind) => MANIFESTS[kind].offers.filter(offer
     <p class="hint">What the family has and where you play. Only the Pi and the TV are required; games use whatever else is here, and you as a stand-in where something is missing.</p>
     <form @submit.prevent="save">
       <fieldset :disabled="disabled">
-        <table class="kit">
-          <thead><tr><th>Device</th><th>Here now</th><th>Can do</th></tr></thead>
-          <tbody>
-            <tr v-for="kind in LISTED" :key="kind">
-              <th>{{ MANIFESTS[kind].name }}<small v-if="MANIFESTS[kind].needs" class="hint"><br>{{ MANIFESTS[kind].needs }}</small></th>
-              <td v-if="declared(kind)"><label class="have"><input v-model="have[kind]" type="checkbox"> We have this</label></td>
-              <td v-else :class="(inventory?.connected[kind] ?? 0) > 0 ? 'here' : 'away'">
-                {{ inventory?.connected[kind] ?? 0 }}
-                <small v-for="line in details(kind)" :key="line" class="hint detail"><br>{{ line }}</small>
-              </td>
-              <td class="hint">{{ capabilityList(kind) }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <dl class="devices">
+          <template v-for="kind in LISTED" :key="kind">
+            <dt>{{ MANIFESTS[kind].name }}<small v-if="MANIFESTS[kind].needs" class="hint"><br>{{ MANIFESTS[kind].needs }}</small></dt>
+            <dd :class="here(kind) ? 'ok' : 'unknown'">
+              <label v-if="declared(kind)" class="have"><input v-model="have[kind]" type="checkbox"> We have this</label>
+              <template v-else>{{ here(kind) ? `Here now: ${inventory?.connected[kind]}` : 'Not here now' }}</template>
+              <small v-for="line in details(kind)" :key="line" class="hint"> · {{ line }}</small>
+              <small class="hint can"><br>Can do: {{ capabilityList(kind) }}</small>
+            </dd>
+          </template>
+        </dl>
+        <UsbDevices :usb="usb" :release="release" />
         <h3>Places</h3>
         <p class="hint">Rooms and corners the games may use, such as "behind the sofa: the engine room".</p>
         <div v-for="(place, index) in places" :key="index" class="place">

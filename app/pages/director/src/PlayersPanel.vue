@@ -3,9 +3,8 @@ import { computed, inject, ref } from 'vue';
 import { MAX_NAME_LENGTH, MAX_PEOPLE, type Person } from '#shared/protocol.ts';
 import { roomOf } from '#shared/i18n.ts';
 import type { Connection } from '#shared/connection.ts';
-import PlayerSlots from './PlayerSlots.vue';
 
-// Everyone who may play, and who plays now. The people stay on the Pi: the narrator says their names with Piper on
+// Everyone who may play. The people stay on the Pi: the narrator says their names with Piper on
 // the Pi, and they never go to ElevenLabs or another cloud service.
 const { link, session, send } = inject<Connection>('connection')!;
 const people = computed(() => session.value?.people ?? []);
@@ -45,7 +44,6 @@ const title = computed(() => (session.value ? roomOf(session.value.people, 'en')
       </form>
     </fieldset>
     <p class="hint">The title screens say <strong>{{ title }}</strong>{{ session?.language === 'nl' ? ` (on the TV and phones: ${roomOf(session.people, 'nl')})` : '' }}.</p>
-    <PlayerSlots />
     <p class="hint">Names stay on the Pi: the narrator says them with Piper on the Pi, and they never go to ElevenLabs or another cloud service.</p>
   </section>
 </template>
