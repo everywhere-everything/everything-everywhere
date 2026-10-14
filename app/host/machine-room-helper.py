@@ -27,10 +27,19 @@ ACTIONS = {
     'restart-server': [['docker', 'restart', 'machine-room']],
     'reboot': [['systemctl', 'reboot']],
     'shutdown': [['systemctl', 'poweroff']],
+    # Printers and scanners that announce themselves on the home network (Bonjour), for the setup page.
+    'paper-devices': [
+        ['avahi-browse', '--parsable', '--resolve', '--terminate', '_ipp._tcp'],
+        ['avahi-browse', '--parsable', '--resolve', '--terminate', '_uscan._tcp'],
+    ],
 }
 # Output kept from an action, line by line. iw also names the network and the router's address, which must not
 # leave the Pi (the gamekeeper's model sees helper output), so only the frequency goes back.
-KEEP = {'wifi': lambda line: line.strip().startswith('freq:') or line.startswith('Not connected')}
+KEEP = {
+    'wifi': lambda line: line.strip().startswith('freq:') or line.startswith('Not connected'),
+    # Only resolved devices: their name, address, port and announced details.
+    'paper-devices': lambda line: line.startswith('='),
+}
 # These would cut off the reply, so they start a moment after it is sent.
 DELAYED = {'restart-server', 'reboot', 'shutdown'}
 
@@ -46,7 +55,7 @@ def run(commands):
         except (OSError, subprocess.TimeoutExpired) as error:
             parts.append(f'{command[0]}: {error}')
             ok = False
-    return ok, '\n'.join(part for part in parts if part)[-OUTPUT_LIMIT:]
+    return ok, '\n'.join(part for part in parts if part)
 
 
 def handle(line, runner=run, later=None):
@@ -63,7 +72,8 @@ def handle(line, runner=run, later=None):
     ok, output = runner(ACTIONS[action])
     if action in KEEP:
         output = '\n'.join(line.strip() for line in output.split('\n') if KEEP[action](line))
-    return {'ok': ok, 'output': output}
+    # Cut after filtering, so a long listing still keeps the lines that matter.
+    return {'ok': ok, 'output': output[-OUTPUT_LIMIT:]}
 
 
 class Handler(socketserver.StreamRequestHandler):

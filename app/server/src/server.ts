@@ -18,6 +18,9 @@ import { describeChanges, describeCommand, type Note, type Snapshot } from './ac
 import { createGamekeeper, DEFAULT_SETTINGS, type Gamekeeper } from './gamekeeper/gamekeeper.ts';
 import type { Provider } from './gamekeeper/provider.ts';
 import { createHelper, type Helper } from './helper.ts';
+import { createPaper } from './paper.ts';
+import { MAX_PAGE_BYTES } from '#shared/paper.ts';
+import type { PaperDevice } from '#shared/paper.ts';
 import { logged } from './gamekeeper/logged.ts';
 import { createStoryteller, NEW_STORY, type Storyteller } from './gamekeeper/storyteller.ts';
 import { createArtDirector, type ArtDirector } from './gamekeeper/art.ts';
@@ -55,6 +58,8 @@ export type Options = {
   usbRoot?: string;
   // Multiplies each preflight step's length; tests run it fast.
   preflightPace?: number;
+  // How the server reaches the printer and scanner; tests pass pretend ones.
+  paperFetch?: typeof fetch;
 };
 export type Running = { server: Server; port: number; securePort: number | undefined; close: () => Promise<void> };
 
@@ -151,11 +156,13 @@ const TV_STALE_SECONDS = 10;
 const HEARD_SECONDS = 60;
 // Only the Pi and the TV are required (decision 55); a family starts with those and adds what it has.
 export const STARTING_INVENTORY: Inventory = { items: [{ kind: 'tv', count: 1, note: '' }, { kind: 'pi', count: 1, note: '' }], places: [] };
+// How a printer or scanner is, for the activity log: its state and what needs attention.
+const paperWords = (device: PaperDevice | null) => (device ? [device.state, device.notes.join(', ')].filter(Boolean).join(': ') : null);
 const noUsage = () => ({ calls: 0, costUsd: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, byLayer: { 0: 0, 1: 0, 2: 0 } });
 
 export async function startServer({
   dist, port, host, statusEveryMs = 2000, healthRoot = '/', deck: useDeck = false, midi: useMidi = 'off', tls, speech, listener, music, spotify, musicEveryMs = 10_000, store, ai: rawAi,
-  preflightPace = 1, familyArt, usbRoot,
+  preflightPace = 1, familyArt, usbRoot, paperFetch,
 }: Options): Promise<Running> {
   // Built-in worlds first, then the family's own (checked again, as anything read back from storage is).
   function allWorlds(): World[] {
@@ -167,6 +174,11 @@ export async function startServer({
   let view: CockpitView | undefined;
   let deck: Deck | undefined;
   let midi: Midi | undefined;
+  // The family's printer and scanner, if any; without them this only waits.
+  const paper = createPaper({
+    store, helper: rawAi?.helper, familyArt, fetcher: paperFetch,
+    onChange: () => pushStatus(), note: entry => note(entry),
+  });
   let heard: { text: string; at: number } | undefined;
   // What each phone or panel said it is. Other clients (the TV, directors) get the health reports.
   const profile = tls ? mobileConfig(tls.ca) : undefined;
@@ -209,6 +221,16 @@ export async function startServer({
       backToSetup(request, response, reason);
     }
   }
+  // A page drawn by the director or a game, as a JPEG, goes to the family's printer.
+  async function printPage(request: IncomingMessage, response: ServerResponse, name: string) {
+    if (!sameOrigin(request)) return send(response, 403, 'Forbidden');
+    const page = await readBody(request, MAX_PAGE_BYTES);
+    if (!page) return send(response, 413, 'The page is too large');
+    if (page[0] !== 0xff || page[1] !== 0xd8) return send(response, 400, 'Pages are sent as JPEG');
+    const printed = await paper.print(page, name.replace(/[\p{C}]+/gu, ' ').slice(0, 80) || 'Machine Room');
+    pushStatus();
+    return printed.ok ? send(response, 200, 'Printing') : send(response, 503, printed.reason);
+  }
   // The setup page uploads and removes the family's files; the games read them.
   async function familyFile(request: IncomingMessage, response: ServerResponse, name: string) {
     if (!familyArt) return send(response, 404, 'Not found');
@@ -244,6 +266,13 @@ export async function startServer({
     }
     if (pathname === '/setup/spotify/callback' && request.method === 'GET') return void spotifyCallback(request, response, url);
     if (request.method === 'POST' && pathname === '/voice/listen') return void listen(request, response);
+    if (request.method === 'POST' && pathname === '/paper/print') return void printPage(request, response, url.searchParams.get('name') ?? 'Machine Room');
+    if (request.method === 'GET' && pathname === '/paper/scan.jpg') {
+      const scan = paper.pending();
+      if (!scan) return send(response, 404, 'No scan waiting');
+      response.writeHead(200, { ...HEADERS, 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
+      return response.end(Buffer.from(scan));
+    }
     if (pathname.startsWith(`${FAMILY_ART_PATH}/`)) {
       let name: string;
       try { name = decodeURIComponent(pathname.slice(FAMILY_ART_PATH.length + 1)); } catch { return send(response, 400, 'Bad request'); }
@@ -307,6 +336,8 @@ export async function startServer({
     add('pico-panel', known.filter(item => item.device === 'panel').length);
     if (deck?.status()) add('stream-deck');
     if (midi?.status()) add('music-keyboard');
+    if (paper.status().printer && paper.status().printer?.state !== 'unreachable') add('printer');
+    if (paper.status().scanner && paper.status().scanner?.state !== 'unreachable') add('scanner');
     if (music?.status().spotify === 'ready' && music.status().device) add('wiim');
     add('parent', [...sockets.clients].filter(client => watchers(client) && !tvSockets.has(client)).length);
     return now;
@@ -320,6 +351,7 @@ export async function startServer({
       tvSeenSecondsAgo: age === null ? null : Math.round(age),
       deck: deck?.status() ?? null,
       midi: midi?.status() ?? null,
+      paper: paper.status(),
       devices: {
         phones: known.flatMap(item => (item.device === 'phone' ? [item.seat] : [])),
         panels: known.filter(item => item.device === 'panel').length,
@@ -570,6 +602,7 @@ export async function startServer({
       tv: tv && age < TV_STALE_SECONDS ? tv.status.game : null, deck: deck?.status()?.model ?? null, midi: midi?.status()?.name ?? null,
       piper: voice.piper, elevenlabs: voice.elevenlabs, whisper: listener?.status() ?? 'missing',
       spotify: musicNow?.spotify ?? 'not-set-up', spotifyError: musicNow?.error ?? null,
+      printer: paperWords(paper.status().printer), scanner: paperWords(paper.status().scanner),
     };
   }
   let seen: Snapshot | undefined;
@@ -708,6 +741,12 @@ export async function startServer({
       case 'midi-chime': return midi?.chime();
       case 'midi-sound': midi?.setSound(command.sound); return;
       case 'midi-forget': midi?.forget(); return;
+      case 'paper-choose': if (!paper.choose(command.kind, command.url, command.name)) note({ kind: 'setup', message: `That ${command.kind} address is not a home address` }); return pushStatus();
+      case 'paper-find': return void paper.find();
+      case 'paper-check': return void paper.check();
+      case 'paper-scan': return void paper.scan();
+      case 'paper-scan-keep': return void paper.keep();
+      case 'paper-scan-discard': return paper.discard();
       case 'inventory-set':
         store?.set('inventory', command.inventory);
         note(describeCommand(command, session, session)!);
@@ -864,6 +903,7 @@ export async function startServer({
       storyteller?.stop();
       void deck?.close();
       midi?.close();
+      paper.stop();
       for (const client of sockets.clients) client.terminate();
       sockets.close();
       secure?.close();

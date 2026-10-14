@@ -28,7 +28,7 @@ test('nothing is logged for commands that change nothing', () => {
 });
 
 test('hardware and services coming and going are described', () => {
-  const before: Snapshot = { tv: 'cockpit', deck: null, midi: null, piper: 'ready', elevenlabs: 'ready', whisper: 'ready', spotify: 'ready', spotifyError: null };
+  const before: Snapshot = { tv: 'cockpit', deck: null, midi: null, piper: 'ready', elevenlabs: 'ready', whisper: 'ready', spotify: 'ready', spotifyError: null, printer: null, scanner: null };
   const after: Snapshot = { ...before, tv: null, deck: 'Stream Deck Mini', elevenlabs: 'failing', spotify: 'failing', spotifyError: 'Spotify cannot see the WiiM.' };
 
   const messages = describeChanges(before, after).map(note => note.message);

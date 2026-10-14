@@ -9,6 +9,8 @@ export const PICTURES = [
 export const VOICE_CUES = ['start', 'jump', 'fall', 'diamond', 'win'] as const;
 export type VoiceCue = typeof VOICE_CUES[number];
 export const MAX_TAKES = 20;
+// Pages kept from the scanner, numbered in the order they were kept.
+export const MAX_SCANS = 200;
 export const MAX_PICTURE_BYTES = 8 * 1024 * 1024;
 export const MAX_TAKE_BYTES = 2 * 1024 * 1024;
 export const FAMILY_ART_PATH = '/family-art';
@@ -17,8 +19,10 @@ export type FamilyFile = { name: string; bytes: number };
 export type FamilyArtStatus = { files: FamilyFile[] };
 
 // Only these names may be stored, so an upload can never reach outside the folder or replace anything else.
-export function familyFileKind(name: string): 'picture' | 'take' | undefined {
+export function familyFileKind(name: string): 'picture' | 'take' | 'scan' | undefined {
   if (PICTURES.some(picture => picture.name === name)) return 'picture';
+  const scan = /^scans\/scan-(\d{1,3})\.jpg$/.exec(name);
+  if (scan && Number(scan[1]) >= 1 && Number(scan[1]) <= MAX_SCANS) return 'scan';
   const take = /^sounds\/([a-z]+)-(\d{1,2})\.(ogg|wav)$/.exec(name);
   if (take && (VOICE_CUES as readonly string[]).includes(take[1]) && Number(take[2]) >= 1 && Number(take[2]) <= MAX_TAKES) return 'take';
   return undefined;
@@ -29,6 +33,7 @@ export function looksRight(name: string, body: Uint8Array): boolean {
   const kind = familyFileKind(name);
   const starts = (bytes: number[]) => bytes.every((byte, i) => body[i] === byte);
   if (kind === 'picture') return body.length <= MAX_PICTURE_BYTES && starts([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  if (kind === 'scan') return body.length <= MAX_PICTURE_BYTES && starts([0xff, 0xd8, 0xff]);
   if (kind === 'take' && name.endsWith('.ogg')) return body.length <= MAX_TAKE_BYTES && starts([0x4f, 0x67, 0x67, 0x53]);
   if (kind === 'take') return body.length <= MAX_TAKE_BYTES && starts([0x52, 0x49, 0x46, 0x46]) && [0x57, 0x41, 0x56, 0x45].every((byte, i) => body[8 + i] === byte);
   return false;
@@ -48,6 +53,13 @@ export function takeListing(files: FamilyFile[]): Partial<Record<VoiceCue, strin
 export function nextTake(files: FamilyFile[], cue: VoiceCue, extension: 'ogg' | 'wav'): string | undefined {
   const used = new Set(files.map(file => file.name.replace(/\.(ogg|wav)$/, '')));
   for (let n = 1; n <= MAX_TAKES; n++) if (!used.has(`sounds/${cue}-${n}`)) return `sounds/${cue}-${n}.${extension}`;
+  return undefined;
+}
+
+// The next free scan number, so a kept scan never replaces an earlier one.
+export function nextScan(files: FamilyFile[]): string | undefined {
+  const used = new Set(files.map(file => file.name));
+  for (let n = 1; n <= MAX_SCANS; n++) if (!used.has(`scans/scan-${n}.jpg`)) return `scans/scan-${n}.jpg`;
   return undefined;
 }
 

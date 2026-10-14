@@ -9,6 +9,7 @@ const props = defineProps<{ familyArt: FamilyArtStatus | undefined; disabled: bo
 const files = computed(() => props.familyArt?.files ?? []);
 const has = (name: string) => files.value.some(file => file.name === name);
 const takes = (cue: VoiceCue) => files.value.filter(file => file.name.startsWith(`sounds/${cue}-`));
+const scans = computed(() => files.value.filter(file => file.name.startsWith('scans/')));
 const CUE_WORDS: Record<VoiceCue, string> = { start: 'Start', jump: 'Jump', fall: 'Fall', diamond: 'Diamond', win: 'Win' };
 const busy = ref(false);
 const problem = ref('');
@@ -77,6 +78,15 @@ function play(name: string) {
       </template>
     </dl>
     <p class="hint">Recordings: one word or sound per file, from the phone's voice memos or any recording. A cue with several takes plays a different one each time.</p>
+    <template v-if="scans.length">
+      <h3>Scans</h3>
+      <ul class="scans">
+        <li v-for="scan in scans" :key="scan.name">
+          <img :src="`${FAMILY_ART_PATH}/${scan.name}`" :alt="scan.name" loading="lazy" />
+          <button type="button" class="small" :disabled="disabled || busy" @click="run(() => removeFamilyFile(scan.name))">Remove</button>
+        </li>
+      </ul>
+    </template>
     <p v-if="problem" class="hint warn" role="alert">{{ problem }}</p>
   </section>
 </template>

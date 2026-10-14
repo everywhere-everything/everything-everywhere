@@ -37,6 +37,13 @@ class HelperTests(unittest.TestCase):
 
         self.assertEqual(reply, {'ok': True, 'output': 'freq: 5180.0'})
 
+    def test_printers_and_scanners_are_listed_without_the_browse_noise(self):
+        output = '+;wlan0;IPv4;Laser;_ipp._tcp;local\n=;wlan0;IPv4;Laser;_ipp._tcp;local;laser.local;192.168.1.20;631;"rp=ipp/print"'
+
+        reply = helper.handle('{"action": "paper-devices"}', runner=lambda commands: (True, output))
+
+        self.assertEqual(reply, {'ok': True, 'output': '=;wlan0;IPv4;Laser;_ipp._tcp;local;laser.local;192.168.1.20;631;"rp=ipp/print"'})
+
     def test_a_reboot_replies_first_and_runs_a_moment_later(self):
         scheduled = []
 

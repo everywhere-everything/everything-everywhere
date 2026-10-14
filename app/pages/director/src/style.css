@@ -237,3 +237,9 @@ details summary { cursor: pointer; font-weight: bold; margin: 8px 0; }
 .usb .share .choices { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .usb .report { white-space: pre-wrap; font-size: 13px; padding: 10px; border-radius: var(--radius-field); background: var(--field); margin: 0; }
 .usb-row .hint { margin-left: 8px; }
+.paper .paper-device { border-top: 1.5px dashed color-mix(in srgb, var(--ink) 30%, transparent); padding-top: 10px; margin-top: 10px; }
+.paper .found { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; }
+.paper form.inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.paper .scan-result img, .family-art .scans img { max-width: min(320px, 100%); height: auto; border: 1.5px solid var(--ink); display: block; }
+.family-art .scans { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.family-art .scans img { max-width: 140px; }

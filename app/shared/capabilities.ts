@@ -2,11 +2,13 @@
 // each kind of device declares the ones it can provide and how well, while keeping its own specific features.
 export const CAPABILITIES = [
   'steer2d', 'press', 'pick-colour', 'dial', 'sense-colour', 'sense-object', 'private-screen', 'haptic', 'light', 'speak', 'listen', 'music', 'parent',
+  // Paper the children can hold, and paper into the games.
+  'print', 'scan',
 ] as const;
 export type Capability = typeof CAPABILITIES[number];
 
 export const DEVICE_KINDS = [
-  'tv', 'pi', 'dualsense', 'gamepad', 'keyboard', 'mouse', 'phone', 'pico-panel', 'stream-deck', 'music-keyboard', 'wiim', 'webcam', 'parent',
+  'tv', 'pi', 'dualsense', 'gamepad', 'keyboard', 'mouse', 'phone', 'pico-panel', 'stream-deck', 'music-keyboard', 'wiim', 'webcam', 'printer', 'scanner', 'parent',
 ] as const;
 export type DeviceKind = typeof DEVICE_KINDS[number];
 
@@ -57,6 +59,14 @@ export const MANIFESTS: Record<DeviceKind, Manifest> = {
   },
   wiim: { name: 'Spotify speaker', detected: 'server', needs: 'Spotify linked', offers: [{ capability: 'music', quality: 3 }] },
   webcam: { name: 'Webcam', detected: 'declared', offers: [{ capability: 'sense-colour', quality: 2, notes: 'not wired up yet' }] },
+  printer: {
+    name: 'Printer', detected: 'server', needs: 'on the home network, with IPP Everywhere (most printers since about 2015)',
+    offers: [{ capability: 'print', quality: 3, notes: 'A4 pages: cards, sheets to draw on, clues, maps' }],
+  },
+  scanner: {
+    name: 'Scanner', detected: 'server', needs: 'on the home network, with eSCL or AirScan (most network scanners)',
+    offers: [{ capability: 'scan', quality: 3, notes: 'drawings and sheets from the glass, flat and evenly lit; kept only when a parent says so' }],
+  },
   parent: { name: 'A parent at the director', detected: 'server', offers: [{ capability: 'parent', quality: 1 }, { capability: 'sense-colour', quality: 1, notes: 'confirms what was shown' }, { capability: 'sense-object', quality: 1, notes: 'confirms what was shown' }, { capability: 'press', quality: 1 }] },
 };
 

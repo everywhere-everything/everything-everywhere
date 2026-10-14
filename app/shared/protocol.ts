@@ -6,6 +6,7 @@ import type { Language } from './i18n.ts';
 import type { MidiProfile, Sound } from './midi-profile.ts';
 import type { FamilyArtStatus } from './family-art.ts';
 import type { UsbDevice } from './usb.ts';
+import type { PaperKind, PaperStatus } from './paper.ts';
 
 // Messages between the Pi's session server, the TV, the director, the phones and the Pico panel.
 export const MAX_PLAYERS = 4;
@@ -225,6 +226,14 @@ export type Command =
   | { type: 'midi-chime' }
   | { type: 'midi-sound'; sound: Exclude<Sound, 'unknown'> }
   | { type: 'midi-forget' }
+  // The family's printer and scanner: choose or forget one by address, look for them on the network, ask how they
+  // are, scan a page, and keep or discard the scan. Pages are printed by posting them to /paper/print.
+  | { type: 'paper-choose'; kind: PaperKind; url: string | null; name: string }
+  | { type: 'paper-find' }
+  | { type: 'paper-check' }
+  | { type: 'paper-scan' }
+  | { type: 'paper-scan-keep' }
+  | { type: 'paper-scan-discard' }
   // The shelf of worlds: make one the active world, save one made or changed by the parent, or delete one.
   | { type: 'world-activate'; id: string }
   | { type: 'world-save'; world: World }
@@ -349,6 +358,7 @@ export type GamekeeperStatus = {
 // `detail` holds longer text, such as what a model was asked and answered.
 export type ActivityEntry = { id: number; at: string; kind: ActivityKind; message: string; detail?: string | null };
 export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: number | null; deck: DeckStatus; midi: MidiStatus; devices: Devices;
+  paper: PaperStatus;
   voice: VoiceStatus; music: MusicStatus; setup: SetupStatus; gamekeeper: GamekeeperStatus; story: StoryStatus;
   familyArt: FamilyArtStatus;
   // What is plugged into the Pi's USB ports, known or not (app/shared/usb.ts).

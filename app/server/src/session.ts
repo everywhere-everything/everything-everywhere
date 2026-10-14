@@ -141,6 +141,12 @@ export function parseCommand(raw: unknown): Command | undefined {
   if (message.type === 'music-auto' && (message.auto === 'on' || message.auto === 'off')) return { type: 'music-auto', auto: message.auto };
   if (message.type === 'midi-sound' && (message.sound === 'yes' || message.sound === 'no')) return { type: 'midi-sound', sound: message.sound };
   if (message.type === 'midi-chime' || message.type === 'midi-forget') return { type: message.type };
+  if ((message.type === 'paper-choose') && (message.kind === 'printer' || message.kind === 'scanner') && (typeof message.url === 'string' || message.url === null)) {
+    return { type: 'paper-choose', kind: message.kind, url: message.url === null ? null : (message.url as string).slice(0, 300), name: text(message.name, 80) };
+  }
+  if (message.type === 'paper-find' || message.type === 'paper-check' || message.type === 'paper-scan' || message.type === 'paper-scan-keep' || message.type === 'paper-scan-discard') {
+    return { type: message.type };
+  }
   if (message.type === 'setup-elevenlabs-forget' || message.type === 'setup-spotify-forget' || message.type === 'activity-request'
     || message.type === 'gamekeeper-history' || message.type === 'gamekeeper-clear' || message.type === 'setup-anthropic-forget' || message.type === 'setup-openai-forget') {
     return { type: message.type };
@@ -339,6 +345,12 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'midi-chime':
     case 'midi-sound':
     case 'midi-forget':
+    case 'paper-choose':
+    case 'paper-find':
+    case 'paper-check':
+    case 'paper-scan':
+    case 'paper-scan-keep':
+    case 'paper-scan-discard':
     case 'activity-request':
     case 'gamekeeper-ask':
     case 'gamekeeper-confirm':

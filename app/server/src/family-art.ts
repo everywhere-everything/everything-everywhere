@@ -18,6 +18,7 @@ export function openFamilyArt(folder: string): FamilyArt {
       const names = [
         ...(await readdir(folder).catch(() => [])),
         ...(await readdir(path.join(folder, 'sounds')).catch(() => [])).map(name => `sounds/${name}`),
+        ...(await readdir(path.join(folder, 'scans')).catch(() => [])).map(name => `scans/${name}`),
       ].filter(name => familyFileKind(name));
       // A file removed while listing is left out.
       const files = (await Promise.all(names.map(async name => {

@@ -53,6 +53,8 @@ export type Snapshot = {
   tv: Game | null; deck: string | null; midi: string | null;
   piper: EngineState; elevenlabs: EngineState; whisper: EngineState;
   spotify: EngineState; spotifyError: string | null;
+  // The printer's and scanner's state with what needs attention, such as "needs-attention: out of paper".
+  printer: string | null; scanner: string | null;
 };
 
 export function describeChanges(before: Snapshot, after: Snapshot): Note[] {
@@ -67,6 +69,9 @@ export function describeChanges(before: Snapshot, after: Snapshot): Note[] {
       const name = { piper: 'Piper', elevenlabs: 'ElevenLabs', whisper: 'Speech recognition' }[engine];
       notes.push({ kind: 'voice', message: `${name}: ${ENGINE_WORDS[after[engine]]}` });
     }
+  }
+  for (const kind of ['printer', 'scanner'] as const) {
+    if (before[kind] !== after[kind] && after[kind] !== null) notes.push({ kind: 'device', message: `${kind === 'printer' ? 'Printer' : 'Scanner'}: ${after[kind]}` });
   }
   if (before.spotify !== after.spotify || (after.spotifyError && before.spotifyError !== after.spotifyError)) {
     notes.push({ kind: 'music', message: after.spotifyError ? `Spotify: ${after.spotifyError}` : `Spotify: ${ENGINE_WORDS[after.spotify]}` });

@@ -29,6 +29,8 @@ export type Stored = {
   'worlds': World[];
   // What was learnt about each music keyboard, by its name; checked when read (app/shared/midi-profile.ts).
   'midi.profiles': Record<string, unknown>;
+  // The family's printer and scanner, by address and the name they go by; checked when read.
+  'paper': { printer: { url: string; name: string } | null; scanner: { url: string; name: string } | null };
 };
 export type Store = {
   get: <K extends keyof Stored>(key: K) => Stored[K] | undefined;

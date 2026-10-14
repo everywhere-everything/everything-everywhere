@@ -18,6 +18,8 @@ mkdir -p "$HOME/.config/systemd/user" "$HOME/.config/labwc" "$HOME/.local/bin" "
 # Debian's docker.io, chosen by the user. The docker group is root-equivalent; it lets deploys run without sudo.
 if ! command -v docker >/dev/null; then sudo apt-get update && sudo apt-get install -y docker.io; fi
 sudo systemctl enable --now docker.service
+# avahi-browse lets the Pi helper find the family's printer and scanner on the home network (Bonjour).
+if ! command -v avahi-browse >/dev/null; then sudo apt-get install -y avahi-utils; fi
 sudo usermod -aG docker "$(id -un)"
 
 # The Python static server it replaces served on the same port.

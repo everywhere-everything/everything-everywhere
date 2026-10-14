@@ -111,3 +111,18 @@ Raised 2026-10-14, while MIDI support was being built. These are ideas the model
 - **E-ink badges for each child (Bluetooth price-tag displays):** a small screen on a lanyard showing a role ("Pilot", "Repairer"), a secret word or a team colour. E-ink keeps its picture without power. Cheap shelf labels can be reflashed with open-source firmware, but which models work changes often.
 - Some of these sense the children (the scale, the Zigbee motion sensors), and the same privacy rules as the camera apply: only what the game needs, kept on the Pi.
 - Next, if wanted: pick one. The dance mat needs no code to try; the lights are the smallest new device kind.
+
+## The family's printer and scanner
+
+Raised 2026-10-14, after the user chose printed anchor cards for the hunt ("printed things ftw"). The printer and scanner themselves are now devices (decision 85: set-up, test page, scanning into the family's art); the uses below are the model's ideas and none is built. The make and model are not yet known.
+
+- **Print, draw, scan:** printed sheets with a frame and corner marks that the children draw on, then scan. The marks let the Pi find each box exactly, so reading the sheet is deterministic. A flat scan has even light and no camera angle, which removes most of the risk in [Draw the World](game-modes/draw-the-world.md).
+  - **Character sheets:** draw your pilot, your creature or your platformer hero inside the frame; the scan is cut out along it and joins the family's art (decision 80).
+  - **Level sheets:** draw platforms, ladders and diamonds in a grid; thick lines become platforms in the platformer.
+  - **Song sheets:** a printed Music Box grid, eight steps by the six members; colour in a box to make it play. The phone camera could read the sheet too.
+- **Card decks with codes:** printed cards, each with a picture and a code like the anchor cards. Instrument cards for Music Box (show the bass card to bring in the bass, as in DropMix), part cards for the cockpit, spell or key cards for the storyteller's chapters. The children can colour, sort and swap them. The same code reader as the hunt's anchors.
+- **Manuals and secrets on paper:** a printed repair manual for the cockpit, as in Keep Talking and Nobody Explodes, written for the active world, so the repairer reads paper instead of a screen. Printed maps of the family's places with the world's names on them (the sofa is the Bridge).
+- **The story so far, as a book:** at the end of a campaign, print the chapters with the children's drawings as a booklet. Kept at home, never shared (rules 7 and 8).
+- **Real things, scanned:** leaves, fabric, wrapping paper and drawings of patterns become textures for a world's scenery and motif. Flat things such as a leaf or a key become virtual things for the hunt.
+- **Labels for the kit:** seat signs (Pilot, Repairer), role cards for swapping, and labels for the Pico panel's buttons.
+- **Privacy:** scans of drawings are family art and stay in the Pi's data folder. They are not sent to the gamekeeper's cloud models unless a parent chooses to (rule 7). A scan can catch anything on the glass, so the director shows it before it is kept.

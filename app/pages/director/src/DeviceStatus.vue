@@ -109,6 +109,15 @@ const others = computed<Row[]>(() => {
     { label: 'Stream Deck', value: status.deck?.model ?? '', level: status.deck ? 'ok' : 'unknown' },
     { label: 'Music keyboard', value: status.midi?.name ?? '', level: status.midi ? 'ok' : 'unknown' },
     { label: 'Pico panel', value: 'connected', level: status.devices.panels ? 'ok' : 'unknown' },
+    ...(['printer', 'scanner'] as const).map(kind => {
+      const device = status.paper[kind];
+      const words = { ready: 'ready', busy: 'busy', 'needs-attention': 'needs attention', unreachable: 'not answering' } as const;
+      return {
+        label: kind === 'printer' ? 'Printer' : 'Scanner',
+        value: device ? [device.name, words[device.state], ...device.notes].join(' · ') : '',
+        level: !device ? 'unknown' : device.state === 'ready' || device.state === 'busy' ? 'ok' : 'warn',
+      };
+    }),
   ].filter(row => row.level !== 'unknown') as Row[];
 });
 

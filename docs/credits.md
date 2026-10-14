@@ -43,6 +43,7 @@ None ship yet. Images found with the [NASA public-domain skill](../.agents/skill
 - The art director's looks (time-of-day washes, mist, snow, stars, drizzle, title cards) are drawn in code in `app/shared/look.ts`; the art director only picks among them, and never makes images.
 - Sound effects and tunes are synthesised with Web Audio in each game's `sound.ts`; nothing is sampled.
 - Music Box's song is synthesised with Tone.js in `app/pages/tv/games/music-box/src/engine.ts` (drums from noise and tuned membranes, saw, square, FM and plucked-string voices); its chords, drum patterns and bass lines are written by the model in `composer.ts` and its tunes are generated there from a seed. The music-box drum and band pictures are drawn with Canvas in `render.ts`.
+- The printer's test page and the website's printer picture are drawn in code by the model (Claude), 2026-10-14 (`app/pages/director/src/paper-page.ts`, inline SVG in `website/src/App.vue`).
 - The narrator's Dutch and English sentences (`app/shared/phrases.ts`) and the on-screen texts in both languages (`app/shared/i18n.ts`) are written for Machine Room (the model wrote the English and Dutch wording, not a named source); the sentences are spoken by ElevenLabs or Piper.
 - The architecture diagram (`docs/assets/architecture.svg`, in the README and on the website) is hand-written SVG by the model (Claude), 2026-10-14, laid out to the user's brief; no template or existing diagram was used.
 - Text uses URW Gothic as installed on the Pi (Debian's URW base35 fonts), with system fallbacks. No font files are bundled.
@@ -55,6 +56,8 @@ None ship yet. Images found with the [NASA public-domain skill](../.agents/skill
 - **Pi health**: Raspberry Pi firmware's `get_throttled` bits, as documented by Raspberry Pi.
 
 ## Software
+
+The printer and scanner code is written from public specifications, without third-party code: IPP's encoding and model (IETF RFC 8010 and RFC 8011), IPP Everywhere (PWG 5100.14), and the eSCL scan protocol as described by Mopria and Apple (AirScan). Device discovery uses the Pi's own Avahi (`avahi-browse`, from Debian's `avahi-utils`, LGPL-2.1), run by the Pi helper outside the container.
 
 Shipped in the server's Docker image (`yarn install --production`):
 
