@@ -57,7 +57,7 @@ None ship yet. Images found with the [NASA public-domain skill](../.agents/skill
 
 ## Software
 
-The printer and scanner code is written from public specifications, without third-party code: IPP's encoding and model (IETF RFC 8010 and RFC 8011), IPP Everywhere (PWG 5100.14), and the eSCL scan protocol as described by Mopria and Apple (AirScan). Device discovery uses the Pi's own Avahi (`avahi-browse`, from Debian's `avahi-utils`, LGPL-2.1), run by the Pi helper outside the container.
+The printer and scanner code is written from public specifications, without third-party code: PWG Raster (PWG 5102.4) for printers that take only raster, PNG (W3C PNG specification) to read the browser's pages, IPP's encoding and model (IETF RFC 8010 and RFC 8011), IPP Everywhere (PWG 5100.14), and the eSCL scan protocol as described by Mopria and Apple (AirScan). Device discovery uses the Pi's own Avahi (`avahi-browse`, from Debian's `avahi-utils`, LGPL-2.1), run by the Pi helper outside the container.
 
 Shipped in the server's Docker image (`yarn install --production`):
 

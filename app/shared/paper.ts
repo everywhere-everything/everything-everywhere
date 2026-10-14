@@ -25,8 +25,9 @@ export function findProblem(output: string): string {
   return `The search failed: ${output.split('\n')[0].slice(0, 160) || 'no answer from the Pi helper'}`;
 }
 
-// A printed page, as the director or a game draws it: A4 at 150 dots per inch, sent as a JPEG.
-export const PAGE = { width: 1240, height: 1754, dpi: 150 };
+// A printed page, as the director or a game draws it: A4 at 300 dots per inch, sent as a PNG so lines and words stay
+// sharp. The Pi turns it into what the printer takes.
+export const PAGE = { width: 2480, height: 3508, dpi: 300 };
 export const MAX_PAGE_BYTES = 6 * 1024 * 1024;
 
 // Only addresses in the home: `.local` names, and the private address ranges. The Pi never reaches out of the

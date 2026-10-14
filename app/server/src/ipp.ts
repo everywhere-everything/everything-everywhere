@@ -5,7 +5,7 @@
 export const OPERATIONS = { 'print-job': 0x0002, 'get-printer-attributes': 0x000b } as const;
 const GROUP = { operation: 0x01, job: 0x02, end: 0x03 } as const;
 const TAG = {
-  integer: 0x21, boolean: 0x22, enum: 0x23, text: 0x41, name: 0x42, keyword: 0x44, uri: 0x45, charset: 0x47, language: 0x48, mimeType: 0x49,
+  integer: 0x21, boolean: 0x22, enum: 0x23, resolution: 0x32, text: 0x41, name: 0x42, keyword: 0x44, uri: 0x45, charset: 0x47, language: 0x48, mimeType: 0x49,
 } as const;
 
 type Value = { tag: number; value: string | number };
@@ -37,6 +37,8 @@ export const ippUri = (url: string) => url.replace(/^http:/, 'ipp:');
 const STATUS_ATTRIBUTES = [
   'printer-state', 'printer-state-reasons', 'printer-make-and-model', 'printer-info', 'document-format-supported',
   'marker-names', 'marker-levels', 'marker-low-levels',
+  // For printers that take only PWG Raster: the resolutions and colour types it may come in.
+  'pwg-raster-document-resolution-supported', 'pwg-raster-document-type-supported',
 ];
 
 export function getPrinterAttributes(url: string, requestId = 1): Uint8Array<ArrayBuffer> {
@@ -52,7 +54,8 @@ export function getPrinterAttributes(url: string, requestId = 1): Uint8Array<Arr
 }
 
 // One page on A4, scaled to fit, followed by the document itself.
-export function printJob(url: string, format: 'image/jpeg' | 'application/pdf', document: Uint8Array, jobName: string, requestId = 2): Uint8Array<ArrayBuffer> {
+export type DocumentFormat = 'image/jpeg' | 'application/pdf' | 'image/pwg-raster';
+export function printJob(url: string, format: DocumentFormat, document: Uint8Array, jobName: string, requestId = 2): Uint8Array<ArrayBuffer> {
   return join([
     Uint8Array.of(2, 0), int16(OPERATIONS['print-job']), int32(requestId),
     Uint8Array.of(GROUP.operation),
@@ -72,8 +75,9 @@ export function printJob(url: string, format: 'image/jpeg' | 'application/pdf', 
 
 export type Response = { status: number; attributes: Map<string, (string | number)[]> };
 
-// Reads a reply: the status code and every attribute by name. Values of kinds Machine Room does not use (dates,
-// resolutions, ranges, collections) are skipped by their length, so an unusual printer cannot break the reading.
+// Reads a reply: the status code and every attribute by name. A resolution is read as dots per inch across. Values of
+// kinds Machine Room does not use (dates, ranges, collections) are skipped by their length, so an unusual printer
+// cannot break the reading.
 export function readResponse(bytes: Uint8Array): Response {
   if (bytes.length < 9) throw new Error('Not an IPP reply');
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -98,6 +102,11 @@ export function readResponse(bytes: Uint8Array): Response {
     let value: string | number | undefined;
     if ((tag === TAG.integer || tag === TAG.enum) && valueLength === 4) value = view.getInt32(raw.byteOffset - bytes.byteOffset);
     else if (tag === TAG.boolean && valueLength === 1) value = raw[0];
+    else if (tag === TAG.resolution && valueLength === 9) {
+      const across = view.getInt32(raw.byteOffset - bytes.byteOffset);
+      // Units are 3 for dots per inch and 4 for dots per centimetre.
+      value = raw[8] === 4 ? Math.round(across * 2.54) : across;
+    }
     else if (tag >= 0x41 && tag <= 0x49) value = decoder.decode(raw);
     if (value === undefined) continue;
     attributes.set(current, [...(attributes.get(current) ?? []), value]);

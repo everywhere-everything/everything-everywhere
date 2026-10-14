@@ -22,6 +22,7 @@ import { createGamekeeper, DEFAULT_SETTINGS, type Gamekeeper } from './gamekeepe
 import type { Provider } from './gamekeeper/provider.ts';
 import { createHelper, type Helper } from './helper.ts';
 import { createPaper } from './paper.ts';
+import { isPng } from './png.ts';
 import { MAX_PAGE_BYTES } from '#shared/paper.ts';
 import type { PaperDevice } from '#shared/paper.ts';
 import { logged } from './gamekeeper/logged.ts';
@@ -224,12 +225,12 @@ export async function startServer({
       backToSetup(request, response, reason);
     }
   }
-  // A page drawn by the director or a game, as a JPEG, goes to the family's printer.
+  // A page drawn by the director or a game, as a PNG (or a JPEG), goes to the family's printer.
   async function printPage(request: IncomingMessage, response: ServerResponse, name: string) {
     if (!sameOrigin(request)) return send(response, 403, 'Forbidden');
     const page = await readBody(request, MAX_PAGE_BYTES);
     if (!page) return send(response, 413, 'The page is too large');
-    if (page[0] !== 0xff || page[1] !== 0xd8) return send(response, 400, 'Pages are sent as JPEG');
+    if (!isPng(page) && (page[0] !== 0xff || page[1] !== 0xd8)) return send(response, 400, 'Pages are sent as PNG or JPEG');
     const printed = await paper.print(page, name.replace(/[\p{C}]+/gu, ' ').slice(0, 80) || 'Machine Room');
     pushStatus();
     return printed.ok ? send(response, 200, 'Printing') : send(response, 503, printed.reason);

@@ -195,3 +195,38 @@ test('a search that finds nothing says so, and one that finds a printer lists it
   empty.stop();
   found.stop();
 });
+
+// A printer like the family's Brother: PWG Raster only, at 600 dots per inch in 8-bit grey.
+function rasterOnlyPrinter() {
+  const jobs: Uint8Array[] = [];
+  const name = new TextEncoder().encode('pwg-raster-document-resolution-supported');
+  // A resolution value: dots across and down (600 each) and the unit, 3 for dots per inch.
+  const resolution = [0x32, 0, name.length, ...name, 0, 9, 0, 0, 2, 0x58, 0, 0, 2, 0x58, 3];
+  const fetcher = (async (_input: string | URL, init: RequestInit = {}) => {
+    const body = init.body as Uint8Array;
+    if (body[3] === 0x0b) {
+      const reply = ippReply(0, [[0x23, 'printer-state', 3], [0x49, 'document-format-supported', 'image/urf'], [0x49, '', 'image/pwg-raster'], [0x44, 'pwg-raster-document-type-supported', 'sgray_8']]);
+      return new Response(Uint8Array.from([...reply.subarray(0, -1), ...resolution, 0x03]));
+    }
+    jobs.push(body);
+    return new Response(ippReply(0));
+  }) as typeof fetch;
+  return { fetcher, jobs };
+}
+
+test('a printer that takes only PWG Raster gets the PNG page as 600 dpi grey raster', async () => {
+  const { fetcher, jobs } = rasterOnlyPrinter();
+  const paper = createPaper({ fetcher, onChange: () => {}, note: () => {} });
+  paper.choose('printer', '192.168.1.81', 'Brother');
+  const page = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+
+  const printed = await paper.print(page, 'Test page');
+
+  assert.deepEqual(printed, { ok: true });
+  const job = Buffer.from(jobs[0]);
+  assert.ok(job.includes('image/pwg-raster'));
+  const raster = job.indexOf('RaS2');
+  assert.equal(job.readUInt32BE(raster + 4 + 276), 600);
+  assert.equal(job.readUInt32BE(raster + 4 + 400), 18);
+  paper.stop();
+});

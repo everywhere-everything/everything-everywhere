@@ -1,4 +1,4 @@
-// Pages for the family's printer, drawn in the browser so they use the page's fonts, and sent to the Pi as a JPEG.
+// Pages for the family's printer, drawn in the browser so they use the page's fonts, and sent to the Pi as a PNG.
 import { PAGE } from '#shared/paper.ts';
 import type { World } from '#shared/worlds.ts';
 import type { PageLayout } from '#shared/lab.ts';
@@ -122,8 +122,8 @@ export function drawTestPage(world: World): HTMLCanvasElement {
 
 // Sends a drawn page to the Pi's printer. The answer is the printer's, in words.
 export async function printPage(canvas: HTMLCanvasElement, name: string): Promise<string> {
-  const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+  const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
   if (!blob) return 'The page could not be drawn.';
-  const response = await fetch(`/paper/print?${new URLSearchParams({ name })}`, { method: 'POST', body: blob, headers: { 'Content-Type': 'image/jpeg' } });
+  const response = await fetch(`/paper/print?${new URLSearchParams({ name })}`, { method: 'POST', body: blob, headers: { 'Content-Type': 'image/png' } });
   return response.ok ? 'Sent to the printer.' : await response.text();
 }

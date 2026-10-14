@@ -1,13 +1,15 @@
 // The family's printer and scanner, reached over the home network from the server: IPP Everywhere to print
 // (app/server/src/ipp.ts) and eSCL to scan (app/server/src/escl.ts). Found through the Pi helper's Bonjour browse,
 // or by the address a parent types. Without either, nothing here does anything and the games play as before.
-import { getPrinterAttributes, printJob, readResponse, succeeded } from './ipp.ts';
+import { getPrinterAttributes, printJob, readResponse, succeeded, type DocumentFormat } from './ipp.ts';
 import { chooseResolution, readCapabilities, readState, scanSettings, type Capabilities } from './escl.ts';
 import { nextScan } from '#shared/family-art.ts';
 import { deviceUrl, findProblem, printerNotes, printerState, readFound, NO_PAPER, MAX_PAGE_BYTES, type PaperDevice, type PaperKind, type PaperStatus } from '#shared/paper.ts';
 import type { ActivityKind } from '#shared/protocol.ts';
 import type { FamilyArt } from './family-art.ts';
 import type { Helper } from './helper.ts';
+import { isPng, readPng, type Pixels } from './png.ts';
+import { pixelPdf, pwgRaster, rasterResolution, rasterType } from './pwg.ts';
 import type { Store } from './store.ts';
 
 export type Printed = { ok: true } | { ok: false; reason: string };
@@ -42,6 +44,8 @@ const TIMEOUT_MS = 6000;
 export function createPaper({ store, helper, familyArt, fetcher = fetch, onChange, note, everyMs = 30_000, scanWaitMs = 90_000, scanPollMs = 1000 }: Options): Paper {
   let status: PaperStatus = structuredClone(NO_PAPER);
   let formats: string[] = [];
+  // What a PWG Raster page may be for this printer: its resolutions in dots per inch and its colour types.
+  let raster: { resolutions: number[]; types: string[] } = { resolutions: [], types: [] };
   let capabilities: Capabilities | undefined;
   let scanned: Uint8Array | undefined;
   const saved = store?.get('paper');
@@ -70,6 +74,10 @@ export function createPaper({ store, helper, familyArt, fetcher = fetch, onChang
       if (!succeeded(reply)) return { ...printer, state: 'unreachable', notes: ['it did not accept the question'] };
       const reasons = (reply.attributes.get('printer-state-reasons') ?? []).map(String);
       formats = (reply.attributes.get('document-format-supported') ?? []).map(String);
+      raster = {
+        resolutions: (reply.attributes.get('pwg-raster-document-resolution-supported') ?? []).map(Number).filter(dpi => dpi > 0),
+        types: (reply.attributes.get('pwg-raster-document-type-supported') ?? []).map(String),
+      };
       const state = printerState(Number(reply.attributes.get('printer-state')?.[0]), reasons);
       return { ...printer, state, notes: printerNotes(reasons) };
     } catch {
@@ -100,6 +108,24 @@ export function createPaper({ store, helper, familyArt, fetcher = fetch, onChang
     });
   }
 
+  type Prepared = { format: DocumentFormat; document: Uint8Array } | { reason: string };
+  // A JPEG goes as it is, or wrapped in a PDF for a printer that takes PDF but not JPEG.
+  function fromJpeg(page: Uint8Array): Prepared {
+    if (formats.includes('image/jpeg')) return { format: 'image/jpeg', document: page };
+    if (formats.includes('application/pdf')) return { format: 'application/pdf', document: jpegPdf(page) };
+    return { reason: 'The printer takes neither JPEG nor PDF.' };
+  }
+  // A PNG becomes PWG Raster, which every IPP Everywhere printer takes, or else a PDF.
+  function fromPng(page: Uint8Array): Prepared {
+    let pixels: Pixels;
+    try { pixels = readPng(page); } catch (caught) { return { reason: `The page could not be read: ${caught instanceof Error ? caught.message : 'not a PNG'}` }; }
+    const type = rasterType(raster.types);
+    const dpi = rasterResolution(raster.resolutions);
+    if (formats.includes('image/pwg-raster') && type && dpi) return { format: 'image/pwg-raster', document: pwgRaster(pixels, dpi, type) };
+    if (formats.includes('application/pdf')) return { format: 'application/pdf', document: pixelPdf(pixels) };
+    return { reason: 'The printer takes neither PWG Raster nor PDF.' };
+  }
+
   const timer = setInterval(() => { if (status.printer || status.scanner) void check(); }, everyMs);
   timer.unref?.();
 
@@ -109,7 +135,7 @@ export function createPaper({ store, helper, familyArt, fetcher = fetch, onChang
       const checked = url === null ? null : deviceUrl(kind, url);
       if (checked === undefined) return false;
       const device: PaperDevice | null = checked ? { url: checked, name: (name ?? '').slice(0, 80) || new URL(checked).hostname, state: 'unreachable', notes: [] } : null;
-      if (kind === 'printer') { formats = []; changed({ printer: device }); } else { capabilities = undefined; changed({ scanner: device }); }
+      if (kind === 'printer') { formats = []; raster = { resolutions: [], types: [] }; changed({ printer: device }); } else { capabilities = undefined; changed({ scanner: device }); }
       save();
       note({ kind: 'setup', message: device ? `${kind === 'printer' ? 'Printer' : 'Scanner'} chosen: ${device.name}` : `${kind === 'printer' ? 'Printer' : 'Scanner'} forgotten` });
       void check();
@@ -130,11 +156,11 @@ export function createPaper({ store, helper, familyArt, fetcher = fetch, onChang
       if (!printer) return { ok: false, reason: 'No printer is chosen on the setup page.' };
       if (page.length > MAX_PAGE_BYTES) return { ok: false, reason: 'The page is too large.' };
       if (!formats.length) changed({ printer: await checkPrinter(printer) });
-      // JPEG goes as it is; a printer that only takes PDF gets the picture wrapped in a one-page PDF.
-      const format = formats.includes('image/jpeg') ? 'image/jpeg' : formats.includes('application/pdf') ? 'application/pdf' : undefined;
-      if (!format) return { ok: false, reason: status.printer?.state === 'unreachable' ? 'The printer did not answer.' : 'The printer takes neither JPEG nor PDF.' };
+      if (status.printer?.state === 'unreachable' && !formats.length) return { ok: false, reason: 'The printer did not answer.' };
+      const prepared = isPng(page) ? fromPng(page) : fromJpeg(page);
+      if ('reason' in prepared) return { ok: false, reason: prepared.reason };
+      const { format, document } = prepared;
       try {
-        const document = format === 'image/jpeg' ? page : jpegPdf(page);
         const reply = await ipp(printer.url, printJob(printer.url, format, document, jobName));
         if (!succeeded(reply)) return { ok: false, reason: `The printer refused the page (status ${reply.status.toString(16)}).` };
         note({ kind: 'device', message: `Printed: ${jobName}` });
