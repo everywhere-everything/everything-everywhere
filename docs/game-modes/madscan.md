@@ -1,6 +1,6 @@
 # Madscan
 
-Status: **first version built** (decisions 91, 92, 95 and 96). Not yet tried on the Pi with real phones or with the family. The design, what comes next and the questions are in the [proposal](../proposals/madscan.md).
+Status: **first version built** (decisions 91, 92, 95 and 96). Tried on the Pi with a phone on 2026-10-14: the TV read the cards and the eggs could be found. Not yet played with the family; the reading distance and the delay are not yet measured. The design, what comes next and the questions are in the [proposal](../proposals/madscan.md).
 
 An egg hunt through the house. The searcher walks around with a phone, its camera live on the TV. Virtual eggs sit on printed cards around the house. Only the TV can see them, so the sitter on the sofa shouts the way: "Left! Closer! There, on the shelf!"
 
