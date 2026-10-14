@@ -1,6 +1,6 @@
 # Madscan: a searcher with a camera, a sitter who knows what to find
 
-Status: **decided in part** (decision 91), not built. Written by the model (Claude) on 2026-10-14 from the user's brief, with virtual things only the TV can see added at the user's request: an Easter egg hunt using a live phone-to-TV connection, where one player (the searcher) goes through the house with a camera looking for specific things, but only the sitter at the TV knows what they are, and must shout directions. The user named it Madscan, allowed the live picture on the terms below, chose WebRTC, egg cards as the first targets and the camera view on the searcher's screen. The rest of the rules and devices are the model's design and not decided. The open questions are at the end.
+Status: **decided in part** (decision 91), not built. Written by the model (Claude) on 2026-10-14 from the user's brief, with virtual things only the TV can see added at the user's request: an Easter egg hunt using a live phone-to-TV connection, where one player (the searcher) goes through the house with a camera looking for specific things, but only the sitter at the TV knows what they are, and must shout directions. The user named it Madscan, allowed the live picture on the terms below, chose WebRTC, egg cards as the first targets and the camera view on the searcher's screen (decision 91), then chose virtual things on printed cards, read by the TV, in place of real targets (decision 92). The rest of the rules and devices are the model's design and not decided. The open questions are at the end.
 
 ## Experience goal
 
@@ -12,26 +12,26 @@ The sitter on the sofa yells "Back! Back! There, on the chair, go closer!" at th
 | --- | --- | --- | --- |
 | The Crystal Maze (TV, 1990) | A team outside a room watches one player through a window and shouts directions | One player moves, the others see and shout | Format, rooms, games, look |
 | Keep Talking and Nobody Explodes | One player sees the problem, the others hold the manual | The information split: only the sitter knows the target | Puzzles, text |
-| Emoji Scavenger Hunt (Google, 2018) | Find a real object matching an emoji before time runs out; the phone's camera recognises it | Recognising found things on the phone | The emoji and timer design |
+| Emoji Scavenger Hunt (Google, 2018) | Find a real object matching an emoji before time runs out; the phone's camera recognises it | A list of things to find against the clock | Recognising real objects (decision 92), the emoji and timer design |
 | Hot and cold, Easter egg hunts | Someone who knows guides someone who looks | "Warmer, colder"; eggs hidden by a parent | Nothing to leave; common ground |
-| Our cockpit (decision 71) | The pilot reads the mission; the repairer finds an object and shows the phone | Recognition on the phone, the same objects, "on trust" fallbacks | |
+| Our cockpit (decision 71) | The pilot reads the mission; the repairer finds an object and shows the phone | "On trust" fallbacks | Recognising real objects (decision 92) |
 
 ## The loop
 
 | | Notices | Decides | Does | The game answers |
 | --- | --- | --- | --- | --- |
-| **Sitter** (at the TV) | The target card and the live picture from the searcher's phone | Where the target might be; whether the picture shows it | Shouts; presses arrows that appear on the searcher's phone | The phone buzzes and shows the arrow; the picture moves |
-| **Searcher** (walking) | The shouting, arrows and buzzes on the phone | Which way to go and where to point | Walks, points the camera, gets close | The TV and phone celebrate when the target is in the picture |
-| **Parent** (director) | Both, plus the house | When to help, which things are fair game | Picks or hides targets, confirms "found it" when recognition fails | |
+| **Sitter** (at the TV) | The list and the live picture from the searcher's phone, with the virtual things drawn in it | Where the target might be; when it is in the middle of the picture | Shouts; presses arrows that appear on the searcher's phone | The phone buzzes and shows the arrow; the picture moves |
+| **Searcher** (walking) | The shouting, arrows and buzzes on the phone | Which way to go and where to point | Walks, points the camera, gets close, taps "Grab!" | The TV and phone celebrate when a grab catches a thing |
+| **Parent** (director) | Both, plus the house | When to help, which things are fair game | Hangs the cards and places the virtual things on them; confirms "found it" when a card cannot be read | |
 
 The searcher never sees the target; the sitter never leaves the sofa. Roles swap after each round ("Swap places!", as in the cockpit).
 
 ## A round
 
-1. The TV shows a list of three to five things to find, as pictures and words: an everyday object ("a cup"), a colour ("something yellow") or, later, one of the family's eggs. Only the TV and the director show it.
+1. The TV shows a list of three to five virtual things to find, as pictures and words: at first, eggs ("the golden egg", "the striped egg"). Each sits on one of the printed cards around the house. Only the TV and the director show the list.
 2. The searcher's phone shows the camera's view (decision 91), the sitter's arrows and the found count. It never shows the list.
 3. The TV shows the live picture from the searcher's phone, big, with the list beside it.
-4. When the phone recognises a thing on the list in the picture and holds it for about a second, the TV and phone celebrate and it is ticked off. Recognition works as now: the phone reports every steady thing it sees (by name), and the TV decides whether it is on the list, so the phone never knows the target.
+4. The TV reads the cards in the live picture and draws each thing on its card. When the searcher taps "Grab!" with a thing near the middle of the picture and close enough, the TV and phone celebrate and it is ticked off (see [grabbing](#how-it-plays)). The phone only sends video, so it never knows where the things are.
 5. The round ends when the list is done or the time runs out (a plan parameter, five minutes by default). The score is how many were found; the best is kept, like the cockpit's rings.
 
 ## Shouting is not enough upstairs
@@ -48,14 +48,9 @@ A searcher out of earshot still needs directions, so the sitter has buttons as w
 
 ## Targets
 
-| Kind | Recognised by | Ready |
-| --- | --- | --- |
-| Everyday objects (cup, teddy bear, banana, book...) | The phone's object detector (EfficientDet-Lite0, as in decision 71) | Yes |
-| Colours ("something red") | The phone's colour reading | Yes |
-| The family's eggs | Printed egg cards, each with a big code in a coloured egg shape, hidden by a parent; read by a small code reader on the phone (such as jsQR, MIT, a new dependency) | First (decision 91); the real Easter egg hunt |
-| Anything else | The sitter or the parent presses "Found it" (on trust) | Yes |
+Virtual things on printed cards, read by the TV (decision 92), replace real targets: no everyday objects, colours or real egg cards to recognise. The first things are eggs, for a real Easter egg hunt, so the egg cards of decision 91 are anchor cards that each carry a virtual egg. The family can colour the cards' borders. Chocolate eggs could still be hidden by a parent as the prize: the card says where the chocolate is.
 
-Chocolate eggs cannot be told apart by a camera, so the egg cards stand in for them. Or the card says where the chocolate is.
+If a card cannot be read, the sitter or the parent presses "Found it" (on trust).
 
 ## Virtual things only the TV can see
 
@@ -81,7 +76,7 @@ A virtual thing needs something real to hang on, which the TV can find again in 
 
 ### What it adds to the build
 
-Step 1 (the link test) is unchanged. Step 5 becomes "anchor cards and virtual things": printable cards, the marker reader on the TV page, drawing things in perspective, placing them from the director, and grabbing. Whether the Pi's Chromium can read markers from the video fast enough (aim: ten times a second at 640 × 480) is measured in the link test.
+Step 1 (the link test) is unchanged. Since decision 92, anchor cards and virtual things are step 2: printable cards, the marker reader on the TV page, drawing things in perspective, placing them from the director, and grabbing. Whether the Pi's Chromium can read markers from the video fast enough (aim: ten times a second at 640 × 480) is measured in the link test.
 
 ## The live picture
 
@@ -108,18 +103,17 @@ The first step would be a small test on the real Pi, kiosk and both phone kinds:
 | --- | --- | --- | --- |
 | Searcher | A camera that moves (new capability `roam-camera`), a screen | Phone | A parent's phone. There is no fallback without a phone camera: the game needs one |
 | Sitter | Sees the TV; sends directions | Stream Deck, DualSense, Pico panel | Keyboard, or voice alone |
-| Confirmer | Says "found it" | Recognition on the phone | Sitter or parent ("Found it" key or button) |
+| Confirmer | Says "found it" | The TV reading the cards | Sitter or parent ("Found it" key or button) |
 
 Smallest kit: TV, Pi, one phone, voices.
 
 ## Building it, in steps
 
 1. **The link test**: phone to TV video over WebRTC on the Pi, with the delay measured on an iPhone and an Android phone. Recorded in the runbook.
-2. **Madscan on the TV, with egg cards**: a new game with the live picture, the list of eggs, the found count and the timer; the searcher's phone screen with the camera view; printable egg cards (printed from the director on the family's printer, decision 85) and the code reader; "Found it" for the parent and sitter.
+2. **Madscan on the TV, with egg cards**: a new game with the live picture, the list of eggs, the found count and the timer; the searcher's phone screen with the camera view and "Grab!"; printable cards (printed from the director on the family's printer, decision 85); the marker reader on the TV page; eggs drawn in perspective on their cards; placing them from the director; "Found it" for the parent and sitter.
 3. **Directions**: arrows and warmer/colder from the Stream Deck, DualSense, Pico panel and keyboard to the phone, with buzz.
-4. **Everyday objects and colours** as targets alongside the eggs, recognised as in decision 71.
-5. **Plans and the storyteller**: list length, time, kinds of target; the storyteller may pick targets that fit the story.
-6. **Anchor cards and virtual things**, as above.
+4. **Plans and the storyteller**: list length, time, kinds of virtual thing; the storyteller may pick things that fit the story.
+5. **More virtual things**: a creature that moves to another card when found, keys and chests.
 
 ## To watch for in a play test
 
@@ -127,7 +121,6 @@ Whether the sitter can tell from the picture where the searcher is; whether the 
 
 ## Questions for the user
 
-Answered in decision 91: the live picture (allowed, on the terms above), the transport (WebRTC first), the first targets (egg cards), the searcher's screen (the camera view) and the name (Madscan). Still open:
+Answered in decisions 91 and 92: the live picture (allowed, on the terms above), the transport (WebRTC first), the first targets (egg cards), the searcher's screen (the camera view), the name (Madscan), where the cards are read (on the TV, from the live picture) and that virtual things replace real targets. Still open:
 
-1. **The code reader**: egg cards read on the phone (a QR reader such as jsQR, MIT), or on the TV from the live picture with the same markers as the anchor cards (such as js-aruco, MIT)? The model recommends the TV: one kind of card and one new dependency for both, and the phone never learns which card is which. It depends on the link test showing the Pi can read markers fast enough. Either is a new dependency, so it needs the user's choice.
-2. **Virtual things**: printed anchor cards were chosen ("printed things ftw"). Should virtual things replace real targets, or play alongside them?
+1. **The marker library**: js-aruco (MIT) is the model's candidate; its licence, upkeep and speed on the Pi are to be checked in the link test, and the choice comes back to the user before it is added.
