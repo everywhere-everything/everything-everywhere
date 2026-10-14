@@ -14,7 +14,7 @@ Status: **decided for the prototype** (decision 50). Requested by the user on 20
 ```
 
 - **Pilot**: steers the spacecraft through glowing rings with the DualSense (left stick or d-pad; keyboard arrows on the TV), reads the dashboard and the pilot phone, and tells the repairer what to do: "the red one is loose!", "more... more... stop!". The phone has 👍 Better! and 👎 Worse! buttons that pop up big (and buzz, where the phone can) on the repairer's phone.
-- **Repairer**: goes to the back with their phone. Fixes the engine with the Pico panel's coloured buttons, the phone's spanners and pressure dial, and the phone's camera.
+- **Repairer**: goes to the back with a phone. Fixes the engine with the Pico panel's coloured buttons, the phone's spanners and pressure dial, and the phone's camera.
 - **Stream Deck** (between the seats): Start, **Swap seats** (nothing changes on the devices: the TV says "Swap places!" aloud and in a banner, and the two players change seats in the room), **Toot** (the horn), Switch game.
 - **Director** (laptop): ask the players to swap seats, break something now, fix everything, plus the phone QR codes.
 

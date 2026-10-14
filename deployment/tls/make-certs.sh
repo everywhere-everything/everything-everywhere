@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Make the home certificate authority (once) and a certificate for the Pi, so the kids' phones can open
+# Make the home certificate authority (once) and a certificate for the Pi, so phones can open
 # the phone app over HTTPS, which their browsers require for the camera.
 # Usage: deployment/tls/make-certs.sh [name-or-ip ...]   (default: machine-room.local; `yarn setup` adds the Pi's address)
 # Output in ignored .local/tls/: ca.key stays on this Mac; ca.crt goes on the phones; server.* go to the Pi.

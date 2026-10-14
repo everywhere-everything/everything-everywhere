@@ -12,7 +12,7 @@ const copyRecogniser = {
   },
 };
 
-// The kids' phone app is served by the Pi's server under /phone/, over HTTPS for the camera.
+// The phone app is served by the Pi's server under /phone/, over HTTPS for the camera.
 export default defineConfig({
   root: 'app/pages/phone',
   base: '/phone/',

@@ -26,7 +26,7 @@ export function mobileConfig(caPem: Buffer): string {
       <key>PayloadVersion</key><integer>1</integer>
     </dict>
   </array>
-  <key>PayloadDescription</key><string>The Machine Room's home certificate, for the kids' phone app.</string>
+  <key>PayloadDescription</key><string>The Machine Room's home certificate, for the phone app.</string>
   <key>PayloadDisplayName</key><string>Machine Room home CA</string>
   <key>PayloadIdentifier</key><string>local.machine-room.ca</string>
   <key>PayloadRemovalDisallowed</key><false/>

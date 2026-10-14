@@ -7,7 +7,7 @@ import type { MidiProfile, Sound } from './midi-profile.ts';
 import type { FamilyArtStatus } from './family-art.ts';
 import type { UsbDevice } from './usb.ts';
 
-// Messages between the Pi's session server, the TV, the director, the kids' phones and the Pico panel.
+// Messages between the Pi's session server, the TV, the director, the phones and the Pico panel.
 export const MAX_PLAYERS = 4;
 export const MAX_NAME_LENGTH = 16;
 

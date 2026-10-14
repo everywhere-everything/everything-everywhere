@@ -12,7 +12,7 @@ Status: **decided for the prototype**, piece by piece in [decisions](decisions.m
      session and commands, Stream Deck, MIDI, voice (Piper, whisper.cpp),
      music (Spotify Web API), gamekeeper (Claude or OpenAI, optional)
           ↕ WebSocket                  ↕ WebSocket (HTTPS 8443)        ↕ WebSocket over Wi-Fi
-   Director (Vue, a laptop)      Phone app (Vue, the children)      Pico panel (MicroPython)
+   Director (Vue, a laptop)      Phone app (Vue, on phones)         Pico panel (MicroPython)
 ```
 
 Only the Pi and the TV are required (decision 55); every other device and service is optional and skipped when absent.

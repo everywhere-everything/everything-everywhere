@@ -69,7 +69,7 @@ The **Voice** panel (on the setup page) switches the [TV narrator](voice.md) on 
 
 ## Phones
 
-The **Phones** panel shows QR codes for the kids' [phone app](phone.md): first the home certificate (once per phone), then the app itself, using the Pi's IPv4 address because phones resolve it more reliably than a `.local` name. The dashboard lists connected phones by seat and whether the Pico panel is connected. Phones and the panel do not receive the health reports.
+The **Phones** panel shows QR codes for the [phone app](phone.md): first the home certificate (once per phone), then the app itself, using the Pi's IPv4 address because phones resolve it more reliably than a `.local` name. The dashboard lists connected phones by seat and whether the Pico panel is connected. Phones and the panel do not receive the health reports.
 
 ## Access
 
