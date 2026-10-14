@@ -1,0 +1,38 @@
+---
+name: platformer
+description: Change, test and preview the platformer, and add or replace the family's drawings, background photo and voice takes it uses. Use for platformer rules, characters, art, sound or player joining.
+---
+
+# Platformer
+
+Rules and controls are in [the platformer spec](../../../docs/game-modes/platformer.md); the look and the family art are decisions 36 to 40. Load `game-design` too when the change alters how the game plays.
+
+## Code
+
+- `examples/platformer/src/`: `world.ts` (pure fixed tick), `render.ts`, `sound.ts`, `input.ts`, `main.ts`; tests in `examples/platformer/tests/*.test.mjs`.
+- Built by type stripping, not Vite: `scripts/build-platformer.mjs` copies every `shared/*.ts` beside the game and rewrites their imports (`../../../shared/protocol.ts` becomes `protocol.js`). Shared file names must not clash with the game's own, and it does not typecheck. Node's type stripping rejects TypeScript parameter properties (`constructor(readonly x)`).
+- Floating platforms sway via `platformsAt(tick)` and diamonds ride them via `starsAt(tick)`, pure functions of the tick. Use these, not `PLATFORMS`/`STARS`, wherever positions matter. Swaying platforms are cached as sprites; only the ground is in the static scenery.
+- Player ids start with the player number (`1:pad0`, `2:arrows`) because the world sorts ids to assign slots. Controllers take the first slots; each keyboard half joins as the next player on first press, so one person alone is player 1. Every active player must reach the flag, so an accidental join needs a reload.
+- Session `round` grows on every start; the TV restarts the level when it sees a new round, and asks to start only once per waiting screen because held buttons repeat every frame.
+- Sound: `cues(before, after)` derives jump, diamond, rescue and win from one tick's change; `SoundBoard` synthesises tones, or plays a random family take for the cue (never the same twice in a row). `start` fires on the first tick and after every restart; `fall` fires when feet drop 20 px below the ground, and the respawn is silent.
+
+## Look
+
+Picture-book ink and watercolour (decision 37): loose dark ink lines with deterministic wobble (`noise()`, so nothing shimmers), translucent washes offset from the line, warm paper `#f7f2e7`, brick red with white polka dots, ochre, wood, URW Gothic (installed on the Pi; no web fonts). Static scenery is painted once offscreen. The children's book page behind the style is a reference only: never store it, copy its characters or trace it.
+
+## The family's art and voices
+
+Never commit drawings, photos or voices; they live in ignored `.local/family-art/`, which `yarn build` copies into `dist/platformer/family-art/`. The game falls back to outlines, paper and tones when a file is missing. `.local/` is not backed up: the iCloud originals plus the scripts below rebuild it.
+
+- **Getting photos**: the parent saves them via Photos, Share, Save to Files, a shared folder (HEIC). Convert with `sips -s format jpeg`, then `magick -auto-orient`, or coordinates refer to the sideways image.
+- **Characters**: `CHARACTERS` in `render.ts` maps player slots to drawings (`player.png`, `player2.png`) with the body's position as fractions of the image (so the hitbox fits the body, not protruding details), the way the child drew it facing, and a finish: `green-wash` for line drawings (painted at runtime by `paint()`: `source-in` once for the silhouette, then `source-atop` per blotch), `as-painted` for painted ones. A slot without its own file borrows the first character. Update the fractions when art is replaced and check a screenshot. Keep the child's lines and shapes; do not restyle.
+- **Cut-outs**: `scripts/art/cutout-polygon.sh` with a hand-traced outline (player 2 was traced over a labelled grid, `.local/family-art/sources/player2-outline.txt`, because colour masks could not separate yellow paint from yellow card).
+- **Background**: `scripts/art/stylise-background.sh <photo> [crop-top-fraction]` (16:9 crop, kuwahara wash, light ink edges; this ImageMagick lacks HEIC, so convert with sips first). Pick the crop so a real shelf or floor sits at the ground line (y 620 of 720).
+- **Voice takes**: `scripts/art/split-sounds.py <recording> <jump|fall|start>` splits a phone recording into takes (silence at -35 dB, clicks quieter than -15 dB peak dropped, normalised to -3 dB, Opus `.ogg` in `.local/family-art/sounds/`); the build lists them in `sounds.json`.
+- **Where the current files came from**: a family photo became `player.png` (a cleaned trace made by Codex image generation, kept as `sources/player-traced.png`, not reproducible by script); a family photo is the style reference only; a family photo became `background.png`; a family photo became `player2.png`.
+
+## Preview and test
+
+- `yarn test` from the repo root. A stale `dist` silently shows the old renderer, so build first.
+- Still preview: copy `dist/platformer` to `.local/tmp/preview-dist`, add a `preview.html` that calls `render()` with a hand-built world, and screenshot with headless Chrome.
+- Live: `yarn dev`, open `http://127.0.0.1:8080/tv/`. Chrome on the Mac blocks sound until a click; press R after clicking to hear the start cue. Headless `--dump-dom` cannot verify playback.
