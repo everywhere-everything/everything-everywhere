@@ -59,7 +59,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .phones .url { text-align: center; overflow-wrap: anywhere; font-size: 14px; }
 .panel fieldset + fieldset, .panel fieldset + .levers { margin-top: 10px; }
 .panel .levers + dl { margin-top: 12px; }
-.panel select, .world-band select { font: inherit; color: var(--ink); padding: 6px 8px; border: 2px solid var(--ink); border-radius: var(--radius-field); background: var(--field); max-width: 100%; }
+.panel select { font: inherit; color: var(--ink); padding: 6px 8px; border: 2px solid var(--ink); border-radius: var(--radius-field); background: var(--field); max-width: 100%; }
 .panel .volume, .panel .assign { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
 .panel .volume input { flex: 1; }
 .panel .assign span { min-width: 9em; }
@@ -266,8 +266,6 @@ form.inline { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center
 form.inline label { margin: 0; flex: 1 1 14em; }
 form.inline label input { flex: 1; min-width: 0; }
 .setup-grid > .gamekeeper-setup label { max-width: 640px; }
-.world-band .directing { margin: 0; gap: 8px; font-weight: bold; }
-.world-band .directing span { width: auto; }
 .setup-grid > .language { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
 .setup-grid > .language h2, .setup-grid > .language fieldset, .setup-grid > .language .hint { margin: 0; }
 .setup-grid > .language fieldset { display: flex; gap: 18px; }

@@ -61,7 +61,7 @@ The director has five pages in one single-page app, with a navigation bar in the
 
 The Setup page groups its panels: **Family, language and voices** (the family's **Language**, a setting of its own for the TV, the phones, the room's name, the narrator and listening; the director stays in English), **Devices**, and **Services and keys**.
 
-Beside the navigation bar, **Directing** picks who is directing from this browser, out of the people on the Setup page. Each browser remembers its own choice; the Pi hears it on every reconnect and the Live page's Device status shows who is directing. The name stays out of the activity log, which the gamekeeper reads.
+On the Live page, **Directing** at the top of Tonight picks who is directing from this browser, out of the people on the Setup page. Each browser remembers its own choice; the Pi hears it on every reconnect and the Live page's Device status shows who is directing. The name stays out of the activity log, which the gamekeeper reads.
 
 **Worlds** has its own page: the shelf of the family's worlds, the active one marked, and an editor for its name, kind, motif, what is true there, four colours (checked for readability), letters, corners, the words each game uses and what the home's places are called there. Changes preview on the page while editing; built-in worlds are copied rather than changed. Every page wears the active world (decision 64), with its motif drifting behind the header. With an AI key, the **World builder** turns a few sentences of what the children imagine into a new world, or changes the active one (decision 66).
 

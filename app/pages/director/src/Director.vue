@@ -8,6 +8,7 @@ import LivePanel from './LivePanel.vue';
 import ChatPanel from './ChatPanel.vue';
 import GamekeeperBar from './GamekeeperBar.vue';
 import PlayerSlots from './PlayerSlots.vue';
+import { direct, directing } from './directing.ts';
 
 const { link, session, status: report, phoneUrls, send } = inject<Connection>('connection')!;
 
@@ -27,6 +28,10 @@ const status = computed(() => {
 const choosePlan = (id: string) => send(id ? { type: 'plan-activate', id } : { type: 'plan-clear' });
 
 const start = () => send({ type: 'start' });
+
+const people = computed(() => session.value?.people ?? []);
+// A name taken off the people list no longer counts.
+const chosen = computed(() => people.value.find(person => person.name === directing.value)?.name ?? '');
 </script>
 
 <template>
@@ -43,6 +48,13 @@ const start = () => send({ type: 'start' });
     <div class="layout">
       <form class="panel tonight" aria-labelledby="tonight-heading" @submit.prevent="start">
         <h2 id="tonight-heading">Tonight</h2>
+        <label v-if="people.length" class="plan-pick">
+          <span>Directing</span>
+          <select :value="chosen" @change="direct(($event.target as HTMLSelectElement).value, send)">
+            <option value="">choose who</option>
+            <option v-for="person in people" :key="person.name" :value="person.name">{{ person.name }}</option>
+          </select>
+        </label>
         <fieldset class="games" :disabled="link !== 'connected'">
           <legend>Game</legend>
           <label v-for="game in GAMES" :key="game">
