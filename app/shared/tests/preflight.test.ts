@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { answer, planPreflight, rgb, startPreflight } from '../preflight.ts';
+import { PREFLIGHT_AGAIN_AFTER_MS, answer, planPreflight, preflightNeed, rgb, startPreflight, type PreflightReport } from '../preflight.ts';
 
 test('a Pi and a TV alone get the screen', () => {
   const parts = planPreflight({ pi: 1, tv: 1 }, 'absent');
@@ -31,6 +31,43 @@ test('a device that takes part can answer at any time, and others are ignored', 
   assert.equal(early.results.phone, 'answered');
   assert.equal(late.results.phone, 'answered');
   assert.equal(stranger, preflight);
+});
+
+function lastPreflight(at: number, results: PreflightReport['results']): PreflightReport {
+  return { at: new Date(at).toISOString(), ended: 'finished', results };
+}
+
+test('the first start runs the preflight', () => {
+  const need = preflightNeed(null, ['tv'], Date.now());
+
+  assert.equal(need, 'due');
+});
+
+test('a later start with the same devices goes straight into the round', () => {
+  const now = Date.parse('2026-10-14T19:00:00Z');
+  const last = lastPreflight(now - 10 * 60 * 1000, { tv: 'answered', phone: 'silent' });
+
+  const need = preflightNeed(last, ['tv'], now);
+
+  assert.equal(need, 'not-due');
+});
+
+test('a device that was not in the last preflight brings it back', () => {
+  const now = Date.parse('2026-10-14T19:00:00Z');
+  const last = lastPreflight(now - 10 * 60 * 1000, { tv: 'answered' });
+
+  const need = preflightNeed(last, ['tv', 'controllers'], now);
+
+  assert.equal(need, 'due');
+});
+
+test('a long break brings the preflight back', () => {
+  const now = Date.parse('2026-10-14T19:00:00Z');
+  const last = lastPreflight(now - PREFLIGHT_AGAIN_AFTER_MS, { tv: 'answered' });
+
+  const need = preflightNeed(last, ['tv'], now);
+
+  assert.equal(need, 'due');
 });
 
 test('colours become channels, and nonsense becomes white', () => {

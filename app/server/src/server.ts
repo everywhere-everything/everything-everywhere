@@ -40,7 +40,7 @@ import { readUsb } from './usb.ts';
 import { FAMILY_ART_PATH, MAX_PICTURE_BYTES, takeListing } from '#shared/family-art.ts';
 import { startMidi, type Midi, type MidiLibrary, type Profiles } from './midi.ts';
 import { checkProfile, describeProfile } from '#shared/midi-profile.ts';
-import { answer, currentPart, planPreflight, startPreflight, type PreflightReport } from '#shared/preflight.ts';
+import { answer, currentPart, planPreflight, preflightNeed, startPreflight, type PreflightReport } from '#shared/preflight.ts';
 import { DEFAULT_ELEVENLABS_MODEL, applyCommand, familyOf, parseCommand, restoreSession } from './session.ts';
 
 // `deck` looks for a Stream Deck and `midi` for a music keyboard; tests leave them off so they never touch real USB
@@ -641,9 +641,9 @@ export async function startServer({
   let preflightReport: PreflightReport | null = null;
   let stepStartedAt = 0;
   const speakerPlaying = () => Boolean(music?.status().playing && music.status().playing?.paused === false);
+  const preflightParts = () => planPreflight(connected(), music?.status().spotify === 'ready' && music.status().device ? 'ready' : 'absent');
   function beginPreflight() {
-    const ready = music?.status().spotify === 'ready' && music.status().device ? 'ready' : 'absent';
-    const preflight = startPreflight(planPreflight(connected(), ready));
+    const preflight = startPreflight(preflightParts());
     // Spotify can take a while, so the music is asked for now and plays on into the round.
     if (session.music.auto === 'on' && !storyteller?.ownsMusic()) startMusic('preflight');
     apply({ type: 'preflight-set', preflight });
@@ -938,11 +938,11 @@ export async function startServer({
       case 'music-search': return withMusic(m => m.search(command.query));
       case 'music-keep': music?.keep(command.song); note(describeCommand(command, session, session)!); return pushStatus();
       case 'music-forget': music?.forget(command.uri, command.list); return pushStatus();
-      // A start from the waiting screen runs the preflight first; a start during it skips the rest.
+      // A start from the waiting screen runs the preflight first when one is due; a start during it skips the rest.
       // Whoever presses start (the Live page, the TV, the deck, the gamekeeper) wants a round, so the lab closes first.
       case 'start':
         if (session.lab) apply({ type: 'lab-close' });
-        if (session.phase === 'waiting') return beginPreflight();
+        if (session.phase === 'waiting' && preflightNeed(preflightReport, preflightParts(), Date.now()) === 'due') return beginPreflight();
         if (session.phase === 'preflight') return endPreflight('skipped');
         // Each round starts with music for its game and world, unless a story chapter brings its own.
         if (session.music.auto === 'on' && !storyteller?.ownsMusic()) startMusic();

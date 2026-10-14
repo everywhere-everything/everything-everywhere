@@ -1,4 +1,4 @@
-// Preflight: at every start the room wakes up in the world's accent colour. Every device that is here shows its
+// Preflight: at the first start of a session the room wakes up in the world's accent colour. Every device that is here shows its
 // part at the same moment, then a finale starts the round. It is a show for the children and a check for the
 // parent: each device that shows its part says so, and Device status lists which answered. It never waits for
 // anyone. See docs/proposals/system-check.md.
@@ -42,6 +42,15 @@ export function startPreflight(parts: CheckedPart[]): Preflight {
   const results: Preflight['results'] = {};
   for (const part of parts) results[part] = 'silent';
   return { parts, steps: [{ part: 'together', ms: TOGETHER_MS }, { part: 'finale', ms: FINALE_MS }], step: 0, results };
+}
+
+// The preflight runs at the first start, again once a new device has joined, and again after a long break
+// (a new evening). Other starts go straight into the round, whether the last preflight finished or was skipped.
+export const PREFLIGHT_AGAIN_AFTER_MS = 4 * 60 * 60 * 1000;
+export type PreflightNeed = 'due' | 'not-due';
+export function preflightNeed(last: PreflightReport | null, parts: CheckedPart[], now: number): PreflightNeed {
+  if (!last || now - Date.parse(last.at) >= PREFLIGHT_AGAIN_AFTER_MS) return 'due';
+  return parts.some(part => !(part in last.results)) ? 'due' : 'not-due';
 }
 
 export const currentPart = (preflight: Preflight | null): PreflightStage | undefined => preflight?.steps[preflight.step]?.part;
