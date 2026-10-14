@@ -243,3 +243,4 @@ details summary { cursor: pointer; font-weight: bold; margin: 8px 0; }
 .paper .scan-result img, .family-art .scans img { max-width: min(320px, 100%); height: auto; border: 1.5px solid var(--ink); display: block; }
 .family-art .scans { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
 .family-art .scans img { max-width: 140px; }
+.panel .assign .sentence { min-width: 0; flex: 1; }

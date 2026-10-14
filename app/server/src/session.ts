@@ -6,6 +6,8 @@ import { checkPlan } from '#shared/plans.ts';
 import { BUILT_IN_WORLDS, DEFAULT_WORLD, checkWorld, type World } from '#shared/worlds.ts';
 import { CHECKED_PARTS } from '#shared/preflight.ts';
 import { DEFAULT_LANGUAGE, isLanguage } from '#shared/i18n.ts';
+import { EXPERIMENTS, parseLabSound, parsePadOutput } from '#shared/lab.ts';
+import { QUIET_OUTPUT } from '#shared/dualsense.ts';
 import { bandSlot, bringThing, clearThing, freshJamback, setRow, setSlot, songColour, songPart, thingRow, thingSlot, thingSound } from '#shared/jamback.ts';
 
 export const DEFAULT_ELEVENLABS_MODEL = 'eleven_multilingual_v2';
@@ -26,6 +28,7 @@ export function createSession(): Session {
     world: DEFAULT_WORLD,
     preflight: null,
     welcome: 'showing',
+    lab: null,
   };
 }
 
@@ -125,6 +128,19 @@ export function parseCommand(raw: unknown): Command | undefined {
   }
   if (message.type === 'set-language' && isLanguage(message.language)) return { type: 'set-language', language: message.language };
   if (message.type === 'welcome' && (message.welcome === 'showing' || message.welcome === 'done')) return { type: 'welcome', welcome: message.welcome };
+  if (message.type === 'lab-open') {
+    const experiment = EXPERIMENTS.find(item => item === message.experiment);
+    if (experiment) return { type: 'lab-open', experiment };
+  }
+  if (message.type === 'lab-close') return { type: 'lab-close' };
+  if (message.type === 'lab-pad') {
+    const output = parsePadOutput(message.output);
+    if (output) return { type: 'lab-pad', output };
+  }
+  if (message.type === 'lab-sound') {
+    const sound = parseLabSound(message.sound);
+    if (sound) return { type: 'lab-sound', sound };
+  }
   if (message.type === 'music-resume' || message.type === 'music-pause' || message.type === 'music-ban-current') return { type: message.type };
   if (message.type === 'music-volume' && Number.isFinite(message.percent)) {
     return { type: 'music-volume', percent: Math.round(Math.max(0, Math.min(100, message.percent as number))) };
@@ -317,6 +333,8 @@ export function applyCommand(session: Session, command: Command): Session {
   switch (command.type) {
     case 'start':
     case 'preflight-done': {
+      // The lab tries the preflight on its own; it never starts a round.
+      if (session.lab) return { ...session, phase: 'waiting', preflight: null };
       const fresh = createSession();
       return { ...session, phase: 'playing', preflight: null, round: session.round + 1, firefly: fresh.firefly, cockpit: { ...fresh.cockpit, pilot: session.cockpit.pilot }, jamback: fresh.jamback };
     }
@@ -396,8 +414,8 @@ export function applyCommand(session: Session, command: Command): Session {
     // A new game starts at its own waiting screen, with the director's levers reset; names and settings stay.
     case 'select-game': {
       if (session.game === command.game) return session;
-      const { names, round, voice, music, world, language } = session;
-      return { ...createSession(), game: command.game, names, round, voice, music, world, language };
+      const { names, round, voice, music, world, language, welcome, lab } = session;
+      return { ...createSession(), game: command.game, names, round, voice, music, world, language, welcome, lab };
     }
     case 'firefly-release': return { ...session, firefly: { ...session.firefly, releases: session.firefly.releases + 1 } };
     case 'firefly-rain': return session.firefly.rain === command.on ? session : { ...session, firefly: { ...session.firefly, rain: command.on } };
@@ -409,6 +427,13 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'jamback-thing': return { ...session, jamback: bringThing(session.jamback, command.sound) };
     case 'jamback-row': return { ...session, jamback: setRow(session.jamback, command.slot, command.steps) };
     case 'jamback-clear': return { ...session, jamback: clearThing(session.jamback, command.slot) };
+    // Opening the lab stops a round in play; the controllers start quiet in every experiment.
+    case 'lab-open':
+      if (session.lab?.experiment === command.experiment) return session;
+      return { ...session, phase: 'waiting', preflight: null, lab: { experiment: command.experiment, pad: QUIET_OUTPUT, cue: session.lab?.cue ?? null } };
+    case 'lab-close': return session.lab ? { ...session, lab: null } : session;
+    case 'lab-pad': return session.lab ? { ...session, lab: { ...session.lab, pad: command.output } } : session;
+    case 'lab-sound': return session.lab ? { ...session, lab: { ...session.lab, cue: { n: (session.lab.cue?.n ?? 0) + 1, sound: command.sound } } } : session;
     case 'rename': {
       if (session.names[command.slot] === command.name) return session;
       const names = session.names.with(command.slot, command.name);

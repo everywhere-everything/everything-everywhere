@@ -537,3 +537,38 @@ test('the Spotify speaker can be changed without a new login, and a long speaker
   assert.equal(store.get('spotify')?.refreshToken, 'token');
   director.socket.close();
 });
+
+test('while the lab is open the TV is sent there, and a start runs only the preflight', async t => {
+  const { running, cleanup } = await fixture(undefined, { store: setUpStore(), preflightPace: 0.01 });
+  t.after(cleanup);
+  const director = await connect(running.port);
+  t.after(() => director.socket.close());
+
+  const opened = nextMessage(director.socket, 'session', message => message.session.lab !== null);
+  director.socket.send(JSON.stringify({ type: 'lab-open', experiment: 'preflight-sound' }));
+  await opened;
+  const tv = await fetch(`http://127.0.0.1:${running.port}/tv/`, { redirect: 'manual' });
+  const preflight = nextMessage(director.socket, 'session', message => message.session.phase === 'preflight');
+  const back = nextMessage(director.socket, 'session', message => message.session.phase === 'waiting');
+  director.socket.send(JSON.stringify({ type: 'start' }));
+  await preflight;
+  const after = await back;
+
+  assert.equal(tv.headers.get('location'), '/tv/lab/');
+  assert.equal(after.session.round, 0);
+  assert.equal(after.session.lab.experiment, 'preflight-sound');
+});
+
+test('the lab can hear a sentence in another language and voice than the family\'s', async t => {
+  const cacheDir = await mkdtemp(path.join(tmpdir(), 'machine-room-cache-'));
+  t.after(() => rm(cacheDir, { recursive: true, force: true }));
+  const speech = createSpeech({ cacheDir, runPiper: async (text, out) => writeFile(out, `wav:${text}`) });
+  const { running, cleanup } = await fixture(undefined, { speech });
+  t.after(cleanup);
+
+  const english = await fetch(`http://127.0.0.1:${running.port}/voice/phrase/cockpit-fixed?language=en&engine=piper`);
+  const odd = await fetch(`http://127.0.0.1:${running.port}/voice/phrase/cockpit-fixed?language=fr&engine=piper`);
+
+  assert.equal(await english.text(), 'wav:Fixed! Well done.');
+  assert.equal(await odd.text(), 'wav:Gerepareerd! Goed gedaan.');
+});

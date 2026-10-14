@@ -7,6 +7,8 @@ import type { MidiProfile, Sound } from './midi-profile.ts';
 import type { FamilyArtStatus } from './family-art.ts';
 import type { UsbDevice } from './usb.ts';
 import type { PaperKind, PaperStatus } from './paper.ts';
+import type { Experiment, Lab, LabSound } from './lab.ts';
+import type { DualSenseOutput } from './dualsense.ts';
 
 // Messages between the Pi's session server, the TV, the director, the phones and the Pico panel.
 export const MAX_PLAYERS = 4;
@@ -135,6 +137,8 @@ export type Session = { game: Game; phase: Phase; round: number; names: string[]
   preflight: Preflight | null;
   // A new Machine Room shows the welcome screen on the TV until the family marks onboarding done.
   welcome: Welcome;
+  // Set while the director's Dev page has the lab open; the TV then shows the lab instead of any game. Never saved.
+  lab: Lab | null;
 };
 export type Welcome = 'showing' | 'done';
 export const WELCOME_PATH = '/tv/welcome/';
@@ -177,6 +181,11 @@ export type Command =
   | { type: 'voice-engine'; engine: VoiceEngine }
   | { type: 'set-language'; language: Language }
   | { type: 'welcome'; welcome: Welcome }
+  // The lab, from the director's Dev page: open an experiment, close the lab, set what the controllers show, play a sound.
+  | { type: 'lab-open'; experiment: Experiment }
+  | { type: 'lab-close' }
+  | { type: 'lab-pad'; output: DualSenseOutput }
+  | { type: 'lab-sound'; sound: LabSound }
   // Music is chosen by the gamekeeper; the parent can resume, stop, change the volume, and shape each world's songs.
   | { type: 'music-resume' }
   | { type: 'music-pause' }

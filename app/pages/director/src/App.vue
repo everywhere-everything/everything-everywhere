@@ -7,17 +7,19 @@ import Worlds from './Worlds.vue';
 import Games from './Games.vue';
 import Activity from './Activity.vue';
 import Setup from './Setup.vue';
+import Dev from './Dev.vue';
 import LaptopFlash from './LaptopFlash.vue';
 import { readySoundOnTouch } from '#shared/tune.ts';
 
-// One page, five routes, sharing one socket to the Pi.
-type Page = 'director' | 'worlds' | 'games' | 'activity' | 'setup';
+// One page, six routes, sharing one socket to the Pi.
+type Page = 'director' | 'worlds' | 'games' | 'activity' | 'setup' | 'dev';
 const PAGES: { page: Page; path: string; label: string }[] = [
   { page: 'director', path: '/director/', label: 'Live' },
   { page: 'worlds', path: '/director/worlds', label: 'Worlds' },
   { page: 'games', path: '/director/games', label: 'Games' },
   { page: 'activity', path: '/director/activity', label: 'Activity' },
   { page: 'setup', path: '/director/setup', label: 'Setup' },
+  { page: 'dev', path: '/director/dev', label: 'Dev' },
 ];
 const pageAt = (): Page => {
   const last = location.pathname.replace(/\/$/, '').split('/').pop();
@@ -51,6 +53,7 @@ window.addEventListener('popstate', () => { page.value = pageAt(); });
     <Worlds v-else-if="page === 'worlds'" />
     <Games v-else-if="page === 'games'" />
     <Activity v-else-if="page === 'activity'" />
+    <Dev v-else-if="page === 'dev'" />
     <Director v-else />
     <LaptopFlash v-if="session?.phase === 'preflight' && session.preflight" :session="session" @send="connection.send" />
   </main>

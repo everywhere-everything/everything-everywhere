@@ -1,4 +1,5 @@
 import { GAME_PATHS, SOCKET_PATH, type ServerMessage } from '#shared/protocol.ts';
+import { LAB_PATH } from '#shared/lab.ts';
 import { setLanguage, t } from '#shared/i18n.ts';
 import { paintPage } from '#shared/worlds.ts';
 import { qrPath } from '../../../director/src/qr.ts';
@@ -39,6 +40,7 @@ function connect() {
   socket.onmessage = event => {
     const message = JSON.parse(event.data) as ServerMessage;
     if (message.type !== 'session') return;
+    if (message.session.lab) { location.assign(LAB_PATH); return; }
     if (message.session.welcome === 'done') { location.assign(GAME_PATHS[message.session.game]); return; }
     game = message.session.game;
     setLanguage(message.session.language);

@@ -2,6 +2,7 @@
 // child said: a rename says which player, not the new name.
 import { GAME_TITLES } from '#shared/protocol.ts';
 import { LANGUAGE_NAMES } from '#shared/i18n.ts';
+import { EXPERIMENT_TITLES } from '#shared/lab.ts';
 import type { ActivityKind, Command, EngineState, Game, Session } from '#shared/protocol.ts';
 
 export type Note = { kind: ActivityKind; message: string };
@@ -12,7 +13,9 @@ export function describeCommand(command: Command, before: Session, after: Sessio
   switch (command.type) {
     case 'select-game': return after.game !== before.game ? { kind: 'game', message: `Game chosen: ${GAME_TITLES[after.game]}` } : undefined;
     case 'start':
-    case 'preflight-done': return { kind: 'game', message: `Round ${after.round} started: ${GAME_TITLES[after.game]}` };
+    case 'preflight-done': return after.phase === 'playing' ? { kind: 'game', message: `Round ${after.round} started: ${GAME_TITLES[after.game]}` } : undefined;
+    case 'lab-open': return after !== before ? { kind: 'system', message: `Lab: ${EXPERIMENT_TITLES[command.experiment]}` } : undefined;
+    case 'lab-close': return after !== before ? { kind: 'system', message: 'Lab closed: the TV shows the games' } : undefined;
     case 'stop': return before.phase !== 'waiting' ? { kind: 'game', message: `Round ${before.round} stopped` } : undefined;
     case 'rename': return after !== before ? { kind: 'game', message: `Player ${command.slot + 1} renamed` } : undefined;
     case 'voice-narrator': return after !== before ? { kind: 'voice', message: `Narrator ${command.narrator}` } : undefined;

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Lab · Machine Room</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="bar">
+    <h1>Lab <span id="experiment"></span></h1>
+    <p>Close the lab on the director's Dev page</p>
+  </header>
+  <main id="stage" class="stage">
+    <section id="controllers" class="experiment" hidden>
+      <canvas id="pads" aria-label="Every controller the TV can see, live"></canvas>
+      <p id="no-pads" class="empty" hidden>No controllers yet. Plug one into the Pi or press a button on it.</p>
+      <button id="connect" hidden>Connect PS5 controllers</button>
+    </section>
+    <section id="sound" class="experiment" hidden>
+      <p id="sound-what" class="said">Waiting for a sound from the Dev page</p>
+      <p id="sound-how" class="how"></p>
+    </section>
+  </main>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

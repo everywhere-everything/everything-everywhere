@@ -6,6 +6,8 @@ import path from 'node:path';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { GAMES, GAME_PATHS, SOCKET_PATH, TV_PATH, WELCOME_PATH } from '#shared/protocol.ts';
+import { LAB_PATH } from '#shared/lab.ts';
+import { isLanguage } from '#shared/i18n.ts';
 import type { CockpitView, Command, Health, MusicChoice, Seat, ServerMessage, Session, Status, TvStatus, WifiBand } from '#shared/protocol.ts';
 import { parseBand, readHealth } from './health.ts';
 import { mobileConfig } from './profile.ts';
@@ -70,7 +72,7 @@ const TYPES: Record<string, string> = {
 };
 // Where each built folder is served. The TV's games live under /tv/games/; /tv/ itself opens the chosen game.
 const MOUNTS: [string, string][] = [
-  ['/director/', 'director'], ['/phone/', 'phone'], [WELCOME_PATH, 'welcome'],
+  ['/director/', 'director'], ['/phone/', 'phone'], [WELCOME_PATH, 'welcome'], [LAB_PATH, 'lab'],
   ...GAMES.map(game => [GAME_PATHS[game], game] as [string, string]),
 ];
 const FOLDERS = new Set(MOUNTS.map(([prefix]) => prefix.slice(0, -1)).filter(Boolean));
@@ -280,7 +282,11 @@ export async function startServer({
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return send(response, 405, 'Method not allowed');
     if (pathname.startsWith('/voice/phrase/')) {
-      return void (speech?.phrase(pathname.slice('/voice/phrase/'.length), session.voice.engine, session.language) ?? Promise.resolve(undefined))
+      // The lab asks for a language and voice of its own; everything else speaks with the family's settings.
+      const asked = { language: url.searchParams.get('language'), engine: url.searchParams.get('engine') };
+      const language = isLanguage(asked.language) ? asked.language : session.language;
+      const engine = asked.engine === 'piper' || asked.engine === 'elevenlabs' ? asked.engine : session.voice.engine;
+      return void (speech?.phrase(pathname.slice('/voice/phrase/'.length), engine, language) ?? Promise.resolve(undefined))
         .then(audio => sendAudio(request, response, audio));
     }
     if (pathname.startsWith('/voice/line/')) {
@@ -303,7 +309,7 @@ export async function startServer({
     // The TV's address opens whichever game the director chose; the bare address is the TV too. Kiosks set up
     // before the TV moved under /tv/ wait for /index.html before opening the browser, so that leads there as well.
     if (pathname === '/' || pathname === '/index.html') return redirect(response, `${TV_PATH}/`, 'for-now');
-    if (pathname === TV_PATH || pathname === `${TV_PATH}/`) return redirect(response, session.welcome === 'showing' ? WELCOME_PATH : GAME_PATHS[session.game], 'for-now');
+    if (pathname === TV_PATH || pathname === `${TV_PATH}/`) return redirect(response, session.lab ? LAB_PATH : session.welcome === 'showing' ? WELCOME_PATH : GAME_PATHS[session.game], 'for-now');
     void serveStatic(dist, request, response);
   };
   const server = createServer(handle);

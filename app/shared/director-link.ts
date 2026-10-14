@@ -1,4 +1,5 @@
 import { GAME_PATHS, SOCKET_PATH, WELCOME_PATH } from './protocol.ts';
+import { LAB_PATH } from './lab.ts';
 import { setLanguage } from './i18n.ts';
 import { paintPage } from './worlds.ts';
 import type { CockpitInput, Command, Game, ServerMessage, Session } from './protocol.ts';
@@ -6,10 +7,13 @@ import type { CockpitInput, Command, Game, ServerMessage, Session } from './prot
 // `standalone` means no session server answered (a static preview), so the game plays without a director.
 export type DirectorMode = 'connecting' | 'directed' | 'standalone';
 
-// Each TV game holds one link. When the director picks another game, the TV opens that game's page.
+// Each TV page holds one link: a game's, or the lab's (docs/proposals/lab.md).
+export type TvPage = Game | 'lab';
+
+// When the director picks another game or opens the lab, the TV opens that page.
 export class DirectorLink {
   mode: DirectorMode = 'connecting';
-  readonly game: Game;
+  readonly page: TvPage;
   session: Session | undefined;
   directorUrls: string[] = [];
   phoneUrls: string[] = [];
@@ -20,8 +24,8 @@ export class DirectorLink {
   private socket: WebSocket | undefined;
   private watchers: ((session: Session) => void)[] = [];
 
-  constructor(game: Game) {
-    this.game = game;
+  constructor(page: TvPage) {
+    this.page = page;
   }
 
   connect(): void {
@@ -35,8 +39,8 @@ export class DirectorLink {
       if (message.type === 'cockpit-input') this.onInput(message.input);
       if (message.type === 'narrate') this.onNarrate(message.url);
       if (message.type !== 'session') return;
-      if (message.session.welcome === 'showing') { location.assign(WELCOME_PATH); return; }
-      if (message.session.game !== this.game) { location.assign(GAME_PATHS[message.session.game]); return; }
+      const page = pageFor(message.session);
+      if (page !== this.page) { location.assign(page === 'lab' ? LAB_PATH : page === 'welcome' ? WELCOME_PATH : GAME_PATHS[page]); return; }
       this.session = message.session;
       setLanguage(message.session.language);
       // A new world reaches the page the moment the director picks it.
@@ -61,10 +65,17 @@ export class DirectorLink {
 
   // Tells the storyteller about a moment in the game (see GAME_EVENTS).
   event(event: string, detail = ''): void {
-    this.send({ type: 'game-event', game: this.game, event, detail });
+    if (this.page !== 'lab') this.send({ type: 'game-event', game: this.page, event, detail });
   }
 
   send(command: Command): void {
     if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(command));
   }
+}
+
+// The page the TV should show: the lab while it is open, then the welcome screen on a new Machine Room, then the game.
+export function pageFor(session: Session): TvPage | 'welcome' {
+  if (session.lab) return 'lab';
+  if (session.welcome === 'showing') return 'welcome';
+  return session.game;
 }

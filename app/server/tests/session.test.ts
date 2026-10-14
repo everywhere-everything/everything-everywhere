@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyCommand, cleanName, createSession, familyOf, parseCommand, restoreSession } from '../src/session.ts';
+import { QUIET_OUTPUT } from '#shared/dualsense.ts';
+import { pageFor } from '#shared/director-link.ts';
 
 test('a new session waits for the director with unnamed players', () => {
   const session = createSession();
@@ -279,4 +281,83 @@ test('a new round of Jamback starts from the beat alone in yellow', () => {
   assert.equal(again.jamback.colour, 'yellow');
   assert.equal(again.jamback.slots.bass, 'off');
   assert.equal(again.jamback.things['thing-1'], null);
+});
+
+test('opening the lab stops a round in play and starts the controllers quiet', () => {
+  const playing = applyCommand(createSession(), { type: 'start' });
+
+  const lab = applyCommand(playing, { type: 'lab-open', experiment: 'controllers' });
+
+  assert.equal(playing.phase, 'playing');
+  assert.equal(lab.phase, 'waiting');
+  assert.deepEqual(lab.lab, { experiment: 'controllers', pad: QUIET_OUTPUT, cue: null });
+});
+
+test('the lab\'s settings and sounds change nothing while the lab is closed', () => {
+  const closed = createSession();
+  const loud = { ...QUIET_OUTPUT, rumble: { left: 1, right: 1 } };
+
+  const padded = applyCommand(closed, { type: 'lab-pad', output: loud });
+  const sounded = applyCommand(closed, { type: 'lab-sound', sound: { kind: 'tune' } });
+
+  assert.equal(padded, closed);
+  assert.equal(sounded, closed);
+});
+
+test('each sound asked for in the lab is a new cue, even the same sound twice', () => {
+  const lab = applyCommand(createSession(), { type: 'lab-open', experiment: 'preflight-sound' });
+
+  const once = applyCommand(lab, { type: 'lab-sound', sound: { kind: 'tune' } });
+  const twice = applyCommand(once, { type: 'lab-sound', sound: { kind: 'tune' } });
+
+  assert.deepEqual(once.lab?.cue, { n: 1, sound: { kind: 'tune' } });
+  assert.deepEqual(twice.lab?.cue, { n: 2, sound: { kind: 'tune' } });
+});
+
+test('a preflight in the lab ends back at waiting, without starting a round', () => {
+  const lab = applyCommand(createSession(), { type: 'lab-open', experiment: 'preflight-sound' });
+  const preflight = applyCommand(lab, { type: 'preflight-set', preflight: { parts: ['tv'], steps: [{ part: 'together', ms: 1 }], step: 0, results: { tv: 'silent' } } });
+
+  const done = applyCommand(preflight, { type: 'preflight-done' });
+
+  assert.equal(done.phase, 'waiting');
+  assert.equal(done.round, 0);
+  assert.equal(done.preflight, null);
+});
+
+test('choosing another game keeps the lab open and does not bring back the welcome screen', () => {
+  const setUp = applyCommand(createSession(), { type: 'welcome', welcome: 'done' });
+  const lab = applyCommand(setUp, { type: 'lab-open', experiment: 'controllers' });
+
+  const cockpit = applyCommand(lab, { type: 'select-game', game: 'cockpit' });
+
+  assert.equal(cockpit.welcome, 'done');
+  assert.equal(cockpit.lab?.experiment, 'controllers');
+});
+
+test('the lab is never saved with the family', () => {
+  const lab = applyCommand(createSession(), { type: 'lab-open', experiment: 'controllers' });
+
+  const restored = restoreSession(familyOf(lab));
+
+  assert.equal('lab' in familyOf(lab), false);
+  assert.equal(restored.lab, null);
+});
+
+test('only known experiments open the lab', () => {
+  const known = parseCommand({ type: 'lab-open', experiment: 'controllers' });
+  const unknown = parseCommand({ type: 'lab-open', experiment: 'laser' });
+
+  assert.deepEqual(known, { type: 'lab-open', experiment: 'controllers' });
+  assert.equal(unknown, undefined);
+});
+
+test('the TV shows the lab while it is open, before the welcome screen and the game', () => {
+  const fresh = createSession();
+  const lab = { ...fresh, lab: { experiment: 'controllers' as const, pad: QUIET_OUTPUT, cue: null } };
+  const setUp = { ...fresh, welcome: 'done' as const, game: 'cockpit' as const };
+
+  assert.equal(pageFor(lab), 'lab');
+  assert.equal(pageFor(fresh), 'welcome');
+  assert.equal(pageFor(setUp), 'cockpit');
 });
