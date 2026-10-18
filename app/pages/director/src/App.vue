@@ -12,10 +12,11 @@ import LaptopFlash from './LaptopFlash.vue';
 import { readySoundOnTouch } from '#shared/tune.ts';
 import { roomOf } from '#shared/i18n.ts';
 import { directingHello } from './directing.ts';
+import { PLANS_UI } from './gamekeeper-ui.ts';
 
 // One page, six routes, sharing one socket to the Pi.
 type Page = 'director' | 'worlds' | 'games' | 'activity' | 'setup' | 'dev';
-const PAGES: { page: Page; path: string; label: string }[] = [
+const ALL_PAGES: { page: Page; path: string; label: string }[] = [
   { page: 'director', path: '/director/', label: 'Live' },
   { page: 'worlds', path: '/director/worlds', label: 'Worlds' },
   { page: 'games', path: '/director/games', label: 'Games' },
@@ -23,6 +24,7 @@ const PAGES: { page: Page; path: string; label: string }[] = [
   { page: 'setup', path: '/director/setup', label: 'Setup' },
   { page: 'dev', path: '/director/dev', label: 'Dev lab' },
 ];
+const PAGES = ALL_PAGES.filter(item => item.page !== 'games' || PLANS_UI === 'shown');
 const pageAt = (): Page => {
   const last = location.pathname.replace(/\/$/, '').split('/').pop();
   return PAGES.find(item => item.page === last)?.page ?? 'director';

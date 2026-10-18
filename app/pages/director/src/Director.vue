@@ -9,6 +9,7 @@ import ChatPanel from './ChatPanel.vue';
 import GamekeeperBar from './GamekeeperBar.vue';
 import PlayerSlots from './PlayerSlots.vue';
 import { direct, directing } from './directing.ts';
+import { GAMEKEEPER_UI, PLANS_UI } from './gamekeeper-ui.ts';
 
 const { link, session, status: report, phoneUrls, send } = inject<Connection>('connection')!;
 
@@ -17,6 +18,7 @@ const preflight = computed(() => session.value?.phase === 'preflight');
 // The gamekeeper's chat appears once a model is set up on the setup page.
 const chatReady = computed(() => {
   const keeper = report.value?.gamekeeper;
+  if (GAMEKEEPER_UI === 'hidden') return false;
   return Boolean(keeper && (keeper.claude !== 'not-set-up' || keeper.openai !== 'not-set-up'));
 });
 const status = computed(() => {
@@ -41,7 +43,7 @@ const chosen = computed(() => people.value.find(person => person.name === direct
     <div class="control-bar">
       <button v-if="playing" type="button" class="start-big" :disabled="link !== 'connected'" @click="send({ type: 'stop' })">Stop</button>
       <button v-else type="button" class="start-big" :disabled="link !== 'connected'" @click="start">{{ preflight ? 'Skip preflight' : 'Start' }}</button>
-      <GamekeeperBar />
+      <GamekeeperBar v-if="GAMEKEEPER_UI === 'shown'" />
     </div>
 
     <div class="director" :class="{ 'with-chat': chatReady }">
@@ -62,14 +64,14 @@ const chosen = computed(() => people.value.find(person => person.name === direct
             {{ gameTitle(session?.world, game) }}
           </label>
         </fieldset>
-        <label v-if="report?.plans.length" class="plan-pick">
+        <label v-if="PLANS_UI === 'shown' && report?.plans.length" class="plan-pick">
           <span>Plan</span>
           <select :value="session?.plan?.id ?? ''" :disabled="link !== 'connected'" @change="choosePlan(($event.target as HTMLSelectElement).value)">
             <option value="">No plan: the game as it is</option>
             <option v-for="plan in report.plans" :key="plan.id" :value="plan.id">{{ plan.title }}</option>
           </select>
         </label>
-        <ul v-if="session?.plan?.checklist.length" class="hint checklist"><li v-for="item in session.plan.checklist" :key="item">{{ item }}</li></ul>
+        <ul v-if="PLANS_UI === 'shown' && session?.plan?.checklist.length" class="hint checklist"><li v-for="item in session.plan.checklist" :key="item">{{ item }}</li></ul>
         <PlayerSlots />
       </form>
       <LivePanel />
