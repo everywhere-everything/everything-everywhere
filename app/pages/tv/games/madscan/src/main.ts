@@ -62,8 +62,8 @@ const elapsed = () => (performance.now() - startedAt) / 1000;
 const freshSeen = () => (performance.now() - seenAt <= FRESH_READ_MS ? seen : []);
 
 director.onSession = (session: Session) => {
-  // The picture is only ever shown during a round, and only while a parent allows it.
-  if ((session.phase !== 'playing' || session.madscan.camera !== 'allowed') && receiver.connection) receiver.hangUp('quiet');
+  // The picture is only ever shown during a round.
+  if (session.phase !== 'playing' && receiver.connection) receiver.hangUp('quiet');
   if (session.phase !== 'playing') startRequested = false;
   if (session.phase === 'playing' && session.round !== round) {
     round = session.round;
@@ -139,7 +139,6 @@ let listed = '';
 function showSide(state: MadscanDirection) {
   get('find-title').textContent = t('tv.madscan.find');
   get('searcher').textContent = t('tv.madscan.searcher', { seat: seatName(state.searcher) });
-  get('out-of-bounds').textContent = state.outOfBounds.length ? t('tv.madscan.outOfBounds', { places: state.outOfBounds.join(', ') }) : '';
   const key = JSON.stringify([state.placements, state.found, director.session?.language]);
   if (key === listed) return;
   listed = key;
@@ -190,7 +189,6 @@ function drawLayer(now: number) {
 function showPicture(now: number) {
   const state = madscan();
   const note = !playing() ? ''
-    : state.camera !== 'allowed' ? t('tv.madscan.notAllowed')
     : picture === 'live' ? '' : t('tv.madscan.waitingCamera');
   get('picture-note').textContent = note;
   get('live-badge').hidden = !(playing() && picture === 'live');
@@ -209,9 +207,7 @@ function showOverlay() {
   const lines = result?.ending === 'won' ? [t('tv.madscan.wonMessage', { found: result.found, seconds: result.seconds })]
     : result?.ending === 'time-up' ? [t('tv.madscan.timeUpMessage', { found: result.found, total: result.total })]
     : [t('tv.madscan.goal')];
-  if (state.camera !== 'allowed') lines.push(t('tv.madscan.notAllowed'));
   if (!state.placements.length) lines.push(t('tv.madscan.noEggs'));
-  if (state.outOfBounds.length) lines.push(t('tv.madscan.outOfBounds', { places: state.outOfBounds.join(', ') }));
   lines.push(t('tv.madscan.pressStart'));
   get('overlay-message').textContent = lines.join('\n\n');
 }

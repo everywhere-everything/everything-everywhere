@@ -45,7 +45,6 @@ async function print() {
   <div class="live-game">
     <p class="hint">
       The {{ direction.searcher }} seat's phone searches; the other player sits at the TV.
-      <template v-if="direction.camera !== 'allowed'"> The camera is not allowed on the TV yet: allow it on the setup page.</template>
     </p>
     <div class="levers">
       <button type="button" :disabled="disabled" @click="emit('send', { type: 'madscan-swap' })">Swap places</button>

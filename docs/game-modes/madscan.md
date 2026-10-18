@@ -6,9 +6,8 @@ An egg hunt through the house. The searcher walks around with a phone, its camer
 
 ## Before playing
 
-1. **Allow the camera** on the setup page under "Madscan camera": "During a Madscan round". Until then the phone's camera never reaches the TV. Name rooms that are out of bounds; the TV and the searcher's phone show them.
-2. **Print the cards.** Each card is a black-and-white code in a white square, two to an A4 page. Print cards 1 and 2 from the Dev lab's printer experiment, or the cards that hold eggs from the Live panel ("Print these cards"). The family can colour the border, never the white edge or the code. Hang them flat where they can be seen.
-3. **Hide the eggs** from the director's Live panel: choose a card and an egg (golden, striped, spotted, starry, rainbow or silver). Eggs stay where they are between rounds and restarts until they are taken away.
+1. **Print the cards.** Each card is a black-and-white code in a white square, two to an A4 page. Print cards 1 and 2 from the Dev lab's printer experiment, or the cards that hold eggs from the Live panel ("Print these cards"). The family can colour the border, never the white edge or the code. Hang them flat where they can be seen.
+2. **Hide the eggs** from the director's Live panel: choose a card and an egg (golden, striped, spotted, starry, rainbow or silver). Eggs stay where they are between rounds and restarts until they are taken away.
 
 ## A round
 
@@ -22,7 +21,7 @@ An egg hunt through the house. The searcher walks around with a phone, its camer
 
 ## Privacy
 
-The picture goes straight from the phone to the TV over the home Wi-Fi (WebRTC). The Pi only passes on how the two find each other, and only during a Madscan round, once a parent allowed it, and only from the searcher's phone. Nothing is recorded, stored, logged or sent outside the house; the cards are read on the TV from the picture as it plays. The camera stops when the round ends, when the searcher turns it off, and when the phone's page is hidden. People other than the searcher may appear in the picture.
+The picture goes straight from the phone to the TV over the home Wi-Fi (WebRTC). The Pi only passes on how the two find each other, and only during a Madscan round, and only from the searcher's phone. Nothing is recorded, stored, logged or sent outside the house; the cards are read on the TV from the picture as it plays. The camera stops when the round ends, when the searcher turns it off, and when the phone's page is hidden. People other than the searcher may appear in the picture.
 
 ## Playing it
 

@@ -30,7 +30,7 @@ While the [preflight](proposals/system-check.md) runs, the phone's screen floods
 
 The camera only runs while "Fit a new part" is open, and stops when the page is hidden. Each tenth of a second the phone averages the colours in the middle square of the picture and keeps only the name of the colour (red, yellow, green, blue or none). No picture is stored, sent or shown anywhere but the phone's own screen. The server never receives camera data. Seat choice is the only thing stored on the phone.
 
-In [Madscan](game-modes/madscan.md) (decisions 91 and 96), once a parent allows it on the setup page, the searcher's camera picture goes live to the TV over WebRTC, phone to TV, during a round only, after the searcher turns the camera on; the phone shows "The TV can see this" while it does. It is never recorded or stored. Otherwise the picture never leaves the phone.
+In [Madscan](game-modes/madscan.md) (decisions 91 and 96), the searcher's camera picture goes live to the TV over WebRTC, phone to TV, during a round only, after the searcher turns the camera on; the phone shows "The TV can see this" while it does. It is never recorded or stored. Otherwise the picture never leaves the phone.
 
 ## Code
 

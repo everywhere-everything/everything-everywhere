@@ -49,8 +49,6 @@ export function describeCommand(command: Command, before: Session, after: Sessio
     case 'world-delete': return { kind: 'setup', message: `World deleted: ${command.id}` };
     case 'inventory-set': return { kind: 'setup', message: `Inventory: ${command.inventory.items.length} devices listed, ${command.inventory.places.length} places` };
     case 'story-setup': return { kind: 'setup', message: `Storyteller: ${command.character}, for ${command.ages}` };
-    case 'madscan-camera': return after !== before ? { kind: 'setup', message: command.camera === 'allowed' ? 'Madscan: the searcher\'s phone camera may be shown on the TV during a round' : 'Madscan: the phone camera is never shown on the TV' } : undefined;
-    case 'madscan-out-of-bounds': return { kind: 'setup', message: `Madscan: ${command.places.length} rooms out of bounds` };
     case 'madscan-place': return after !== before ? { kind: 'game', message: command.egg ? `Madscan: an egg on card ${command.card}` : `Madscan: no egg on card ${command.card}` } : undefined;
     case 'madscan-found': return after !== before ? { kind: 'game', message: `Madscan: the egg on card ${command.card} found on trust` } : undefined;
     case 'madscan-grabbed': return after !== before ? { kind: 'game', message: command.card ? `Madscan: grabbed the egg on card ${command.card}` : 'Madscan: a grab caught nothing' } : undefined;

@@ -9,7 +9,7 @@ import type { UsbDevice } from './usb.ts';
 import type { PaperKind, PaperStatus } from './paper.ts';
 import type { DeckKey, Experiment, Lab, LabEvent, LabSound, PageLayout, PhoneReport, PicoPattern, PictureSignal, ScreenTest, Visual } from './lab.ts';
 import type { DualSenseOutput } from './dualsense.ts';
-import type { CameraPermission, Egg, GrabOutcome, MadscanDirection } from './madscan.ts';
+import type { Egg, GrabOutcome, MadscanDirection } from './madscan.ts';
 
 // Messages between the Pi's session server, the TV, the director, the phones and the Pico panel.
 export const MAX_PLAYERS = 4;
@@ -187,11 +187,9 @@ export type Command =
   // A row of things lined up in front of a phone's camera, or set on the director, for one thing slot.
   | { type: 'jamback-row'; slot: ThingSlot; steps: ThingStep[] }
   | { type: 'jamback-clear'; slot: ThingSlot }
-  // Madscan: a parent allows the phone's camera on the TV and names rooms out of bounds (setup page), and places eggs
+  // Madscan: a parent places eggs
   // on cards or finds one on trust (director). The searcher's phone grabs; the TV says what the grab caught. The live
   // picture's connection details pass between the searcher's phone and the TV, during a round only.
-  | { type: 'madscan-camera'; camera: CameraPermission }
-  | { type: 'madscan-out-of-bounds'; places: string[] }
   | { type: 'madscan-place'; card: number; egg: Egg | null }
   | { type: 'madscan-found'; card: number }
   | { type: 'madscan-swap' }

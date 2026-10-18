@@ -16,7 +16,7 @@ const t = useTranslate();
 const SIZE = { width: 640, height: 480 };
 const OUTCOME_MS = 1600;
 const searcher = computed(() => props.madscan.searcher === props.seat);
-const allowed = computed(() => props.playing && searcher.value && props.madscan.camera === 'allowed');
+const allowed = computed(() => props.playing && searcher.value);
 const video = ref<HTMLVideoElement>();
 const state = ref<SenderState>('off');
 const problem = ref<SenderProblem | null>(null);
@@ -64,9 +64,7 @@ onBeforeUnmount(() => {
     </template>
     <template v-else>
       <p v-if="state === 'off' || state === 'failed'" class="hint">{{ t('madscan.searcher') }}</p>
-      <p v-if="madscan.outOfBounds.length" class="hint">{{ t('madscan.outOfBounds', { places: madscan.outOfBounds.join(', ') }) }}</p>
       <p v-if="!playing" class="hint">{{ t('madscan.waiting') }}</p>
-      <p v-else-if="madscan.camera !== 'allowed'" class="hint">{{ t('madscan.notAllowed') }}</p>
       <template v-else>
         <button v-if="state === 'off' || state === 'failed'" type="button" class="big" @click="cameraOn">{{ t('madscan.cameraOn') }}</button>
         <p v-if="problem" class="hint">{{ problem === 'no-camera' ? t('madscan.noCamera') : t('madscan.failed') }}</p>

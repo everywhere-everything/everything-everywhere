@@ -85,7 +85,7 @@ Today the camera picture never leaves the phone (decision 71, [phone app](../pho
 - **Off until a parent allows it** on the setup page ("Show the phone's camera on the TV"), and on only during a Madscan round, while the searcher's screen is open.
 - **Phone to TV, nothing in between.** The picture goes straight from the phone to the TV over the home Wi-Fi (WebRTC). The Pi's server only introduces the two (it passes their connection details over the existing WebSocket) and never receives the picture. Nothing is recorded, stored, logged or sent outside the house. No still is ever kept, not even of a found thing. The gamekeeper and storyteller never see it.
 - **Everyone can tell.** The phone shows a red "the TV can see this" dot; the TV shows that it is live.
-- **Out of bounds.** The parent names rooms that are out of the game (bathrooms, bedrooms), and the rules on the TV say so. The camera faces away from the searcher, but other people will appear in the picture.
+- **People in the picture.** The camera faces away from the searcher, but other people may appear in the picture. (Naming rooms out of bounds was built and then removed, decision 98.)
 - **The docs change with it:** decision 71's rule, the phone app's privacy section and [privacy and safety](../privacy-safety.md).
 
 ### How the picture travels

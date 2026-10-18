@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshMadscan, grabTarget, markFound, newRound, parseOutOfBounds, place, restoreMadscan, savedMadscan } from '../madscan.ts';
+import { freshMadscan, grabTarget, markFound, newRound, place, restoreMadscan, savedMadscan } from '../madscan.ts';
 import type { SeenCard } from '../card-geometry.ts';
 
 // A card seen square-on, `size` pixels across, with its middle at (x, y).
@@ -47,7 +47,7 @@ test('a grab catches the egg near the middle of the picture, close enough, that 
 });
 
 test('a new round forgets what was found and keeps the eggs and the settings', () => {
-  const played = { ...markFound(place(freshMadscan(), 2, 'golden'), 2), camera: 'allowed' as const, grabs: 4, grab: { n: 4, outcome: 'found' as const } };
+  const played = { ...markFound(place(freshMadscan(), 2, 'golden'), 2), grabs: 4, grab: { n: 4, outcome: 'found' as const } };
 
   const next = newRound(played);
 
@@ -55,24 +55,14 @@ test('a new round forgets what was found and keeps the eggs and the settings', (
   assert.equal(next.grabs, 0);
   assert.equal(next.grab, null);
   assert.deepEqual(next.placements, played.placements);
-  assert.equal(next.camera, 'allowed');
 });
 
-test('rooms out of bounds are trimmed, kept short and listed once', () => {
-  const places = parseOutOfBounds(['  Bathroom ', 'bathroom', '', 'A very long name for a room that goes on and on', 7]);
-
-  assert.deepEqual(places, ['Bathroom', 'A very long name for a room th']);
-});
-
-test('the permission, the rooms and the eggs come back after a restart; anything odd is dropped', () => {
-  const saved = savedMadscan({ ...place(freshMadscan(), 5, 'rainbow'), camera: 'allowed', outOfBounds: ['bedrooms'] });
+test('the eggs come back after a restart; anything odd is dropped', () => {
+  const saved = savedMadscan({ ...place(freshMadscan(), 5, 'rainbow') });
 
   const restored = restoreMadscan(JSON.parse(JSON.stringify(saved)));
-  const odd = restoreMadscan({ camera: 'yes', placements: [{ card: 99, egg: 'golden' }, { card: 2, egg: 'dragon' }] });
+  const odd = restoreMadscan({ placements: [{ card: 99, egg: 'golden' }, { card: 2, egg: 'dragon' }] });
 
-  assert.equal(restored.camera, 'allowed');
-  assert.deepEqual(restored.outOfBounds, ['bedrooms']);
   assert.deepEqual(restored.placements, [{ card: 5, egg: 'rainbow' }]);
-  assert.equal(odd.camera, 'not-allowed');
   assert.deepEqual(odd.placements, []);
 });

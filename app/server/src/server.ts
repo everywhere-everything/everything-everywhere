@@ -885,10 +885,10 @@ export async function startServer({
         if (from === picturePhone) broadcast(message, client => tvSockets.has(client));
         return;
       }
-      // Madscan's live picture (decision 91): only during a round, once a parent has allowed it, and only between the
+      // Madscan's live picture (decision 91): only during a round, and only between the
       // searcher's phone and the TV. The Pi passes on how the two find each other and never sees the picture.
       case 'madscan-signal': {
-        if (!from || session.game !== 'madscan' || session.phase !== 'playing' || session.madscan.camera !== 'allowed' || session.lab) return;
+        if (!from || session.game !== 'madscan' || session.phase !== 'playing' || session.lab) return;
         const message = JSON.stringify({ type: 'madscan-signal', signal: command.signal } satisfies ServerMessage);
         if (tvSockets.has(from)) {
           if (searchPhone?.readyState === searchPhone?.OPEN) searchPhone?.send(message);

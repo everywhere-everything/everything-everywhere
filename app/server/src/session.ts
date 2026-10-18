@@ -8,7 +8,7 @@ import { CHECKED_PARTS } from '#shared/preflight.ts';
 import { DEFAULT_LANGUAGE, isLanguage } from '#shared/i18n.ts';
 import { EXPERIMENTS, MAX_DECK_KEYS, MAX_TV_NOTE, PAGE_LAYOUTS, PICO_PATTERNS, SCREEN_TESTS, hexColour, isScene, openLab, parseDeckKey, parseLabSound, parsePadOutput, parsePhoneReport, parsePictureSignal } from '#shared/lab.ts';
 import { QUIET_OUTPUT } from '#shared/dualsense.ts';
-import { freshMadscan, isCard, isEgg, markFound, newRound, parseOutOfBounds, place, restoreMadscan, savedMadscan } from '#shared/madscan.ts';
+import { freshMadscan, isCard, isEgg, markFound, newRound, place, restoreMadscan, savedMadscan } from '#shared/madscan.ts';
 import { bandSlot, bringThing, clearThing, freshJamback, setRow, setSlot, songColour, songPart, thingRow, thingSlot, thingSound } from '#shared/jamback.ts';
 
 export const DEFAULT_ELEVENLABS_MODEL = 'eleven_multilingual_v2';
@@ -115,11 +115,6 @@ export function parseCommand(raw: unknown): Command | undefined {
   if (message.type === 'jamback-clear') {
     const slot = thingSlot(message.slot);
     if (slot) return { type: 'jamback-clear', slot };
-  }
-  if (message.type === 'madscan-camera' && (message.camera === 'allowed' || message.camera === 'not-allowed')) return { type: 'madscan-camera', camera: message.camera };
-  if (message.type === 'madscan-out-of-bounds') {
-    const places = parseOutOfBounds(message.places);
-    if (places) return { type: 'madscan-out-of-bounds', places };
   }
   if (message.type === 'madscan-place' && isCard(message.card) && (message.egg === null || isEgg(message.egg))) return { type: 'madscan-place', card: message.card, egg: message.egg };
   if (message.type === 'madscan-found' && isCard(message.card)) return { type: 'madscan-found', card: message.card };
@@ -544,8 +539,6 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'lab-page': return session.lab ? { ...session, lab: { ...session.lab, page: command.layout } } : session;
     case 'lab-parent-ask': return session.lab ? { ...session, lab: { ...session.lab, ask: { ...command.ask, n: (session.lab.ask?.n ?? 0) + 1, answer: 'waiting' } } } : session;
     case 'lab-parent-answer': return session.lab?.ask?.answer === 'waiting' ? { ...session, lab: { ...session.lab, ask: { ...session.lab.ask, answer: command.answer } } } : session;
-    case 'madscan-camera': return session.madscan.camera === command.camera ? session : { ...session, madscan: { ...session.madscan, camera: command.camera } };
-    case 'madscan-out-of-bounds': return { ...session, madscan: { ...session.madscan, outOfBounds: command.places } };
     case 'madscan-place': return { ...session, madscan: place(session.madscan, command.card, command.egg) };
     case 'madscan-found': return session.phase === 'playing' ? { ...session, madscan: markFound(session.madscan, command.card) } : session;
     // The players swap places in the room: the other seat's phone becomes the searcher's.

@@ -722,7 +722,7 @@ test('every Dev lab button gets an answer from the Pi, even when nothing can hap
 
 test('Madscan\'s live picture passes between the searcher\'s phone and the TV only during a round', async t => {
   const store = openStore(':memory:');
-  store.set('family', { game: 'madscan', names: [], voice: null, music: null, welcome: 'done', madscan: { camera: 'allowed', outOfBounds: [], placements: [{ card: 1, egg: 'golden' }] } });
+  store.set('family', { game: 'madscan', names: [], voice: null, music: null, welcome: 'done', madscan: { placements: [{ card: 1, egg: 'golden' }] } });
   const { running, cleanup } = await fixture(undefined, { store, preflightPace: 0.01 });
   t.after(cleanup);
   const tv = await connect(running.port);

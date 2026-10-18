@@ -7,15 +7,8 @@ export const EGGS = ['golden', 'striped', 'spotted', 'starry', 'rainbow', 'silve
 export type Egg = typeof EGGS[number];
 // A virtual egg sits on one printed card. The parent places them once; they stay until moved.
 export type Placement = { card: number; egg: Egg };
-// The phone's camera may be shown on the TV only after a parent allows it on the setup page (decision 91).
-export type CameraPermission = 'allowed' | 'not-allowed';
 export type GrabOutcome = 'found' | 'nothing';
-export const MAX_OUT_OF_BOUNDS = 8;
-export const MAX_PLACE_NAME = 30;
 export type MadscanDirection = {
-  camera: CameraPermission;
-  // Rooms the searcher must not take the camera into, named by a parent and shown in the rules.
-  outOfBounds: string[];
   placements: Placement[];
   // The seat whose phone searches; the other player sits at the TV.
   searcher: Seat;
@@ -29,7 +22,7 @@ export type MadscanDirection = {
 };
 
 export function freshMadscan(): MadscanDirection {
-  return { camera: 'not-allowed', outOfBounds: [], placements: [], searcher: 'left', found: [], grabs: 0, grab: null, swaps: 0 };
+  return { placements: [], searcher: 'left', found: [], grabs: 0, grab: null, swaps: 0 };
 }
 
 // A new round keeps the parent's settings and the eggs where they are, and forgets what was found.
@@ -62,18 +55,6 @@ export function grabTarget(seen: SeenCard[], width: number, height: number, mads
 export const isCard = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 1 && (value as number) <= CARD_COUNT;
 export const isEgg = (value: unknown): value is Egg => EGGS.includes(value as Egg);
 
-// A room's name as a parent typed it: short, on one line.
-export function placeName(value: unknown): string {
-  return typeof value === 'string' ? value.replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, MAX_PLACE_NAME).trim() : '';
-}
-
-// The parent's settings, as saved in the database or sent from the setup page. Anything odd is dropped.
-export function parseOutOfBounds(raw: unknown): string[] | undefined {
-  if (!Array.isArray(raw)) return undefined;
-  const names = raw.map(placeName).filter(Boolean);
-  return names.filter((name, i) => names.findIndex(other => other.toLowerCase() === name.toLowerCase()) === i).slice(0, MAX_OUT_OF_BOUNDS);
-}
-
 export function parsePlacements(raw: unknown): Placement[] {
   if (!Array.isArray(raw)) return [];
   const placements: Placement[] = [];
@@ -84,14 +65,12 @@ export function parsePlacements(raw: unknown): Placement[] {
   return placements.sort((a, b) => a.card - b.card);
 }
 
-// What is kept between restarts: the permission, the rooms out of bounds and where the eggs are.
-export const savedMadscan = (madscan: MadscanDirection) => ({ camera: madscan.camera, outOfBounds: madscan.outOfBounds, placements: madscan.placements });
+// What is kept between restarts: where the eggs are.
+export const savedMadscan = (madscan: MadscanDirection) => ({ placements: madscan.placements });
 export function restoreMadscan(raw: unknown): MadscanDirection {
   const saved = raw as Record<string, unknown> | null | undefined;
   return {
     ...freshMadscan(),
-    camera: saved?.camera === 'allowed' ? 'allowed' : 'not-allowed',
-    outOfBounds: parseOutOfBounds(saved?.outOfBounds) ?? [],
     placements: parsePlacements(saved?.placements),
   };
 }
