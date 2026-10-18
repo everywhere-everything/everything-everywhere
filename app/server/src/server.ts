@@ -744,6 +744,8 @@ export async function startServer({
   let picturePhone: WebSocket | undefined;
   // Madscan's searcher phone that offered its camera last.
   let searchPhone: WebSocket | undefined;
+  // The cockpit engineer's phone that offered its camera last.
+  let engineerPhone: WebSocket | undefined;
   // Each phone camera reports several times a second; the log keeps a reading only when it changes.
   const lastSeen = new Map<string, string>();
   function labEvent(event: LabEvent) {
@@ -919,6 +921,21 @@ export async function startServer({
         if (known?.device !== 'phone' || known.seat !== session.madscan.searcher) return;
         if (command.signal.kind === 'offer') searchPhone = from;
         if (from === searchPhone) broadcast(message, client => tvSockets.has(client));
+        return;
+      }
+      // The cockpit's camera jobs show the engineer's camera on the TV, the same way: only during a round, and only
+      // between the engineer's phone (the seat that is not flying) and the TV.
+      case 'cockpit-signal': {
+        if (!from || session.game !== 'cockpit' || session.phase !== 'playing' || session.lab) return;
+        const message = JSON.stringify({ type: 'cockpit-signal', signal: command.signal } satisfies ServerMessage);
+        if (tvSockets.has(from)) {
+          if (engineerPhone?.readyState === engineerPhone?.OPEN) engineerPhone?.send(message);
+          return;
+        }
+        const known = devices.get(from);
+        if (known?.device !== 'phone' || known.seat === session.cockpit.pilot) return;
+        if (command.signal.kind === 'offer') engineerPhone = from;
+        if (from === engineerPhone) broadcast(message, client => tvSockets.has(client));
         return;
       }
       // The TV's own account of what it did, passed on to the Dev lab page.

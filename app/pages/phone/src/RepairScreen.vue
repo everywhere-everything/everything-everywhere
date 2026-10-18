@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { FETCH_OBJECTS, PART_COLOURS } from '#shared/protocol.ts';
 import type { CockpitKit, CockpitView, Command, Feeling, FetchObject, PartColour, RepairOutcome } from '#shared/protocol.ts';
 import { FAULT_REPAIRS } from '#shared/binding.ts';
@@ -9,10 +9,14 @@ import ObjectScan from './ObjectScan.vue';
 import { useTranslate } from '#shared/i18n-vue.ts';
 import { colourName, objectName } from '#shared/i18n.ts';
 import { dialFromTilt, tiltAxes } from './tilt.ts';
+import { PictureSender, type SenderProblem, type SenderState } from './picture-sender.ts';
+import type { PictureSignal } from '#shared/lab.ts';
 
 const props = defineProps<{ view: CockpitView | undefined; words: Words['cockpit']; playing: boolean; feeling: Feeling | undefined; phoneUrls: string[]; kit: CockpitKit | undefined;
   // The flow bench pretends what the camera sees with buttons, so a laptop's camera is not opened.
-  camera?: 'real' | 'pretend' }>();
+  camera?: 'real' | 'pretend';
+  // The TV's answers to this phone's camera, which it shows during a camera job.
+  listen?: (listener: (signal: PictureSignal) => void) => void }>();
 const emit = defineEmits<{ send: [command: Command] }>();
 
 const t = useTranslate();
@@ -58,9 +62,26 @@ const job = computed(() => (props.playing && props.view?.state === 'flying' ? pr
 const mine = computed(() => job.value !== null && (!props.kit || props.kit[FAULT_REPAIRS[job.value]] === 'phone'));
 const control = computed(() => (mine.value ? job.value : null));
 watch(control, now => { if (now !== 'pressure') stopTilt(); });
-// The camera opens by itself for a camera job and stays open until the job is done; Back closes it until reopened.
-const cameraClosed = ref(false);
-watch(job, () => { cameraClosed.value = false; });
+// For a camera job the engineer turns the camera on with a tap (phones only allow it that way). The picture goes to
+// the TV, like Madscan's, and the colour or object is read on the phone from the same picture. It stops when the job does.
+const sendVideo = ref<HTMLVideoElement>();
+const picture = shallowRef<MediaStream>();
+const cameraState = ref<SenderState>('off');
+const cameraProblem = ref<SenderProblem | null>(null);
+const sender = new PictureSender(signal => emit('send', { type: 'cockpit-signal', signal }), (now, why) => {
+  cameraState.value = now;
+  cameraProblem.value = why;
+  picture.value = now === 'connecting' || now === 'live' ? sender.picture : undefined;
+});
+props.listen?.(signal => sender.signal(signal));
+const cameraOn = () => void sender.start(sendVideo.value!, { width: 640, height: 480 });
+function cameraOff() {
+  sender.stop();
+  cameraState.value = 'off';
+  picture.value = undefined;
+}
+watch(control, now => { if (now !== 'worn' && now !== 'fetch') cameraOff(); });
+onBeforeUnmount(cameraOff);
 // Phones only allow the camera on a secure page (the https address).
 const secure = window.isSecureContext;
 
@@ -150,9 +171,18 @@ const settle = () => emit('send', { type: 'cockpit-repair', action: { kind: 'dia
     </div>
     <template v-else-if="control === 'worn' || control === 'fetch'">
       <p v-if="!secure" class="hint">{{ phoneUrls[0] ? t('repair.needsSecureAt', { url: phoneUrls[0] }) : t('repair.needsCertificate') }}</p>
-      <button v-else-if="cameraClosed" type="button" class="big" @click="cameraClosed = false">{{ control === 'worn' ? t('repair.fitPart') : t('repair.showObject') }}</button>
-      <CameraScan v-else-if="control === 'worn'" @part="fitPart" @close="cameraClosed = true" />
-      <ObjectScan v-else @object="showObject" @close="cameraClosed = true" />
+      <template v-else>
+        <video ref="sendVideo" muted playsinline hidden />
+        <template v-if="!picture">
+          <button type="button" class="big" :disabled="cameraState === 'starting'" @click="cameraOn">{{ t('repair.cameraOn') }}</button>
+          <p v-if="cameraProblem" class="hint">{{ cameraProblem === 'no-camera' ? t('camera.failed') : t('repair.tvFailed') }}</p>
+        </template>
+        <template v-else>
+          <p class="hint">{{ cameraState === 'live' ? t('repair.onTv') : t('repair.toTv') }}</p>
+          <CameraScan v-if="control === 'worn'" :source="picture" @part="fitPart" @close="cameraOff" />
+          <ObjectScan v-else :source="picture" @object="showObject" @close="cameraOff" />
+        </template>
+      </template>
     </template>
 
     <div class="toasts">

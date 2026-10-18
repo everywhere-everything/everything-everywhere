@@ -87,7 +87,7 @@ onInput(input => {
     </section>
 
     <PilotScreen v-else-if="role === 'pilot'" :view="view" :words="words" :playing="session?.phase === 'playing'" @send="send" />
-    <RepairScreen v-else :view="view" :words="words" :playing="session?.phase === 'playing'" :feeling="feeling" :phone-urls="phoneUrls" :kit="kit" @send="send" />
+    <RepairScreen v-else :view="view" :words="words" :playing="session?.phase === 'playing'" :feeling="feeling" :phone-urls="phoneUrls" :kit="kit" :listen="onPictureSignal" @send="send" />
 
     <footer v-if="seat">
       {{ seat === 'left' ? t('seat.leftShort') : t('seat.rightShort') }}<template v-if="inCockpit"> · {{ (role === 'pilot' ? words.pilot : words.repairer).toLowerCase() }}</template>

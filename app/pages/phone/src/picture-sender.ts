@@ -19,6 +19,11 @@ export class PictureSender {
     this.changed = changed;
   }
 
+  // The camera's picture once it is on, for reading colours or objects from the same picture the TV shows.
+  get picture(): MediaStream | undefined {
+    return this.stream;
+  }
+
   get sending(): boolean {
     return this.connection !== undefined;
   }

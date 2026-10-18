@@ -316,6 +316,24 @@ function drawMission(ctx: CanvasRenderingContext2D, world: World, job: string, s
   ctx.restore();
 }
 
+// The engineer's camera during a camera job, as a monitor in the corner of the window: shown, never kept.
+export function drawPicture(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, label: string): void {
+  if (!video.videoWidth) return;
+  const width = 400, height = Math.round(width * video.videoHeight / video.videoWidth);
+  const x = WIDTH - width - 40, y = 140;
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(x, y, width, height, 16); ctx.clip();
+  ctx.drawImage(video, x, y, width, height);
+  ctx.restore();
+  inkPath(ctx, [[x, y], [x + width, y], [x + width, y + height], [x, y + height], [x, y]], 600, 4);
+  ctx.save();
+  ctx.font = `bold 22px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  const labelWidth = ctx.measureText(label).width + 28;
+  wash(ctx, PAPER, 1, () => { ctx.beginPath(); ctx.roundRect(x + 12, y + 12, labelWidth, 36, 12); ctx.fill(); });
+  ctx.fillStyle = INK; ctx.fillText(label, x + 26, y + 31);
+  ctx.restore();
+}
+
 export function render(ctx: CanvasRenderingContext2D, world: World, overlay: Overlay): void {
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);

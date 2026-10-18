@@ -9,7 +9,8 @@ import { averageColour, classifyColour, steady } from './colour.ts';
 // Looks at the middle of the camera picture until one part colour holds steady. Frames are read
 // on the phone and thrown away: nothing is recorded, stored or sent, only the colour's name.
 // `hint` says what to hold up; the cockpit asks for a new part.
-const props = defineProps<{ hint?: string }>();
+// `source` is a camera picture someone else opened (the one going to the TV); without it this opens its own.
+const props = defineProps<{ hint?: string; source?: MediaStream }>();
 const emit = defineEmits<{ part: [colour: PartColour]; close: [] }>();
 const t = useTranslate();
 const video = ref<HTMLVideoElement>();
@@ -36,7 +37,7 @@ function look() {
 
 function stop() {
   clearInterval(timer);
-  for (const track of stream?.getTracks() ?? []) track.stop();
+  if (!props.source) for (const track of stream?.getTracks() ?? []) track.stop();
   stream = undefined;
 }
 // The camera turns off as soon as the page is hidden.
@@ -45,7 +46,7 @@ const hidden = () => { if (document.hidden) emit('close'); };
 onMounted(async () => {
   document.addEventListener('visibilitychange', hidden);
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 320 }, height: { ideal: 240 } }, audio: false });
+    stream = props.source ?? await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 320 }, height: { ideal: 240 } }, audio: false });
     video.value!.srcObject = stream;
     await video.value!.play();
     timer = setInterval(look, 100);

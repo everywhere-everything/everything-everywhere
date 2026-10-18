@@ -1,5 +1,6 @@
 import { createWorld, stepWorld, pauseWorld, restartWorld, secondsLeft, DT, DEFAULT_SETTINGS, type CockpitSettings, type Inputs } from './world.ts';
-import { render } from './render.ts';
+import { drawPicture, render } from './render.ts';
+import { PictureReceiver, type PictureState } from '#shared/picture-receiver.ts';
 import { missionStep, missionText } from './mission.ts';
 import { cockpitView, noteRepair, type LastRepair } from './view.ts';
 import { joltFor, outputFor, pilotFrom, repairFrom, type Jolt } from './controls.ts';
@@ -26,6 +27,12 @@ const ctx = canvas.getContext('2d')!;
 const sound = new CockpitSound();
 const pads = new DualSenses();
 const director = new DirectorLink('cockpit');
+// The engineer's camera during a camera job (worn parts and objects to find), shown on the TV like Madscan's.
+const cameraVideo = document.createElement('video');
+let picture: PictureState = 'waiting';
+const receiver = new PictureReceiver(cameraVideo, signal => director.send({ type: 'cockpit-signal', signal }), state => { picture = state; });
+director.onMessage = message => { if (message.type === 'cockpit-signal') receiver.signal(message.signal); };
+const cameraJob = () => world.fault?.kind === 'worn' || world.fault?.kind === 'fetch';
 const preflight = new PreflightShow(director, () => pads.pads);
 const CALM: CockpitDirection = { pilot: 'left', breaks: 0, fixes: 0, swaps: 0 };
 const narrator = new Narrator(() => director.session);
@@ -105,6 +112,7 @@ director.onSession = (session: Session) => {
   }
   names = session.names;
   if (session.phase === 'waiting') startRequested = false;
+  if (session.phase !== 'playing' && receiver.connection) receiver.hangUp('quiet');
   if (session.phase === 'playing' && session.round !== round) {
     round = session.round;
     startRequested = false;
@@ -332,6 +340,9 @@ function frame(time: number) {
   feedback(time);
   const seat = SEATS.indexOf(pilotSeat());
   render(ctx, world, { pilotName: names[seat] || `${pilotSeat()} seat`, hornUntil, now: time, best, sky: director.session?.world.palette.sky ?? '#141a33', mission: { job: missionText(world.fault), step: missionStep(world.fault, director.kit, director.session?.world.words.cockpit.repairer ?? 'Engineer') }, notice: time < swapUntil ? t('tv.cockpit.swap') : null });
+  // The picture is shown only while a camera job is open; when the job ends, the phone is told to stop.
+  if (receiver.connection && (!cameraJob() || world.flight !== 'flying')) receiver.hangUp();
+  if (picture === 'live' || picture === 'dropped') drawPicture(ctx, cameraVideo, `📷 ${director.session?.world.words.cockpit.repairer ?? 'Engineer'}`);
   look.draw(ctx, director.session?.look, time);
   shareView(time);
   updateOverlay();

@@ -802,6 +802,36 @@ test('Madscan\'s live picture passes between the searcher\'s phone and the TV on
   assert.deepEqual(answer.signal, { kind: 'answer', sdp: 'v=0 from the TV' });
 });
 
+test('the cockpit engineer\'s camera passes to the TV only during a round, and never from the pilot\'s phone', async t => {
+  const store = openStore(':memory:');
+  store.set('family', { game: 'cockpit', names: [], voice: null, music: null, welcome: 'done' });
+  const { running, cleanup } = await fixture(undefined, { store, preflightPace: 0.01 });
+  t.after(cleanup);
+  const tv = await connect(running.port);
+  const pilot = await connect(running.port);
+  const engineer = await connect(running.port);
+  t.after(() => { tv.socket.close(); pilot.socket.close(); engineer.socket.close(); });
+  pilot.socket.send(JSON.stringify({ type: 'hello', device: 'phone', seat: 'left' }));
+  engineer.socket.send(JSON.stringify({ type: 'hello', device: 'phone', seat: 'right' }));
+  tv.socket.send(JSON.stringify({ type: 'tv-status', status: { game: 'cockpit', state: 'waiting', players: 2, score: '', controllers: [], fps: 60, viewport: '1920×1080', sound: 'on' } }));
+  const atTv = nextMessage(tv.socket, 'cockpit-signal');
+  engineer.socket.send(JSON.stringify({ type: 'cockpit-signal', signal: { kind: 'offer', sdp: 'v=0 before the round' } }));
+  const playing = nextMessage(tv.socket, 'session', message => message.session.phase === 'playing');
+  tv.socket.send(JSON.stringify({ type: 'start' }));
+  tv.socket.send(JSON.stringify({ type: 'start' }));
+  await playing;
+
+  pilot.socket.send(JSON.stringify({ type: 'cockpit-signal', signal: { kind: 'offer', sdp: 'v=0 from the pilot' } }));
+  engineer.socket.send(JSON.stringify({ type: 'cockpit-signal', signal: { kind: 'offer', sdp: 'v=0 from the engineer' } }));
+  const offer = await atTv;
+  const atEngineer = nextMessage(engineer.socket, 'cockpit-signal');
+  tv.socket.send(JSON.stringify({ type: 'cockpit-signal', signal: { kind: 'answer', sdp: 'v=0 from the TV' } }));
+  const answer = await atEngineer;
+
+  assert.deepEqual(offer.signal, { kind: 'offer', sdp: 'v=0 from the engineer' });
+  assert.deepEqual(answer.signal, { kind: 'answer', sdp: 'v=0 from the TV' });
+});
+
 test('a message over the size limit closes only that socket, and a camera\'s offer fits', async t => {
   const { running, cleanup } = await fixture(undefined, { store: setUpStore() });
   t.after(cleanup);

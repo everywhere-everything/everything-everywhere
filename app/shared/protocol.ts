@@ -203,6 +203,8 @@ export type Command =
   | { type: 'madscan-grab' }
   | { type: 'madscan-grabbed'; outcome: GrabOutcome; card: number | null }
   | { type: 'madscan-signal'; signal: PictureSignal }
+  // The engineer's camera to the TV during a camera job in the cockpit, passed on like Madscan's.
+  | { type: 'cockpit-signal'; signal: PictureSignal }
   | { type: 'voice-narrator'; narrator: 'on' | 'off' }
   | { type: 'voice-engine'; engine: VoiceEngine }
   | { type: 'set-language'; language: Language }
@@ -458,6 +460,7 @@ export type ServerMessage =
   // Something a device did in the lab, for the TV and the Dev lab page. `at` is the server's clock in milliseconds.
   | { type: 'lab-event'; event: LabEvent; at: number }
   // Madscan's live picture: connection details between the searcher's phone and the TV.
-  | { type: 'madscan-signal'; signal: PictureSignal };
+  | { type: 'madscan-signal'; signal: PictureSignal }
+  | { type: 'cockpit-signal'; signal: PictureSignal };
 
 export const SOCKET_PATH = '/socket';

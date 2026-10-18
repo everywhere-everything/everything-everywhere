@@ -122,9 +122,9 @@ export function parseCommand(raw: unknown): Command | undefined {
   if (message.type === 'madscan-grabbed' && (message.outcome === 'found' || message.outcome === 'nothing') && (message.card === null || isCard(message.card))) {
     return { type: 'madscan-grabbed', outcome: message.outcome, card: message.outcome === 'found' ? message.card : null };
   }
-  if (message.type === 'madscan-signal') {
+  if (message.type === 'madscan-signal' || message.type === 'cockpit-signal') {
     const signal = parsePictureSignal(message.signal);
-    if (signal) return { type: 'madscan-signal', signal };
+    if (signal) return { type: message.type, signal };
   }
   if (message.type === 'tv-status') {
     const status = parseTvStatus(message.status);
@@ -553,7 +553,8 @@ export function applyCommand(session: Session, command: Command): Session {
       const madscan = { ...session.madscan, grab: { n: session.madscan.grabs, outcome: command.outcome } };
       return { ...session, madscan: command.card === null ? madscan : markFound(madscan, command.card) };
     }
-    case 'madscan-signal': return session;
+    case 'madscan-signal':
+    case 'cockpit-signal': return session;
     case 'lab-phone-report':
     case 'lab-tv-note':
     case 'lab-midi-note':

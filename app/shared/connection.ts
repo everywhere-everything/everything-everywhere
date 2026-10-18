@@ -44,7 +44,7 @@ export function useConnection(hello: () => Command | undefined = () => undefined
       if (message.type === 'cockpit-view') view.value = message.view;
       if (message.type === 'cockpit-input') inputs.listener(message.input);
       if (message.type === 'lab-event') inputs.lab(message.event);
-      if (message.type === 'madscan-signal') inputs.picture(message.signal);
+      if (message.type === 'madscan-signal' || message.type === 'cockpit-signal') inputs.picture(message.signal);
       if (message.type === 'gamekeeper-history') { chat.value = message.entries; drafts.value = {}; }
       if (message.type === 'gamekeeper') {
         const event = message.event;
@@ -73,7 +73,7 @@ export function useConnection(hello: () => Command | undefined = () => undefined
   open();
   const onInput = (listener: (input: CockpitInput) => void) => { inputs.listener = listener; };
   const onLabEvent = (listener: (event: LabEvent) => void) => { inputs.lab = listener; };
-  // Madscan's live picture: the TV's answer to this phone's camera.
+  // A live picture (Madscan's, or the cockpit engineer's): the TV's answer to this phone's camera.
   const onPictureSignal = (listener: (signal: PictureSignal) => void) => { inputs.picture = listener; };
   return { link, session, status, view, phoneUrls, kit, activity, chat, drafts, thinking, send, onInput, onLabEvent, onPictureSignal };
 }

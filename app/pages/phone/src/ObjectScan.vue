@@ -8,6 +8,8 @@ import { bestObject, fetchObjectFor, steadyObject, topLabel } from './objects.ts
 
 // Looks at the camera picture until one known object holds steady. Frames are read by a model on the phone
 // and thrown away: nothing is recorded, stored or sent, only the object's name.
+// `source` is a camera picture someone else opened (the one going to the TV); without it this opens its own.
+const props = defineProps<{ source?: MediaStream }>();
 const emit = defineEmits<{ object: [object: FetchObject]; close: [] }>();
 const t = useTranslate();
 const video = ref<HTMLVideoElement>();
@@ -22,7 +24,7 @@ const history: (FetchObject | null)[] = [];
 function stop() {
   stopped = true;
   clearInterval(timer);
-  for (const track of stream?.getTracks() ?? []) track.stop();
+  if (!props.source) for (const track of stream?.getTracks() ?? []) track.stop();
   stream = undefined;
 }
 // The camera turns off as soon as the page is hidden.
@@ -39,7 +41,7 @@ onMounted(async () => {
       baseOptions: { modelAssetPath: `${base}models/efficientdet_lite0.tflite` },
       runningMode: 'VIDEO', scoreThreshold: 0.4, maxResults: 5,
     });
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    stream = props.source ?? await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
     if (stopped) { stop(); detector.close(); return; }
     video.value!.srcObject = stream;
     await video.value!.play();
