@@ -189,6 +189,8 @@ export type Command =
   | { type: 'cockpit-break'; kind?: FaultKind }
   // A level on the cockpit's ladder: the next one after docking safely, or any one chosen on the director.
   | { type: 'cockpit-level'; level: number }
+  // Turns the Pi off, through the Pi helper; only a director page may ask.
+  | { type: 'pi-shutdown' }
   | { type: 'cockpit-fix' }
   | { type: 'cockpit-repair'; action: RepairAction }
   | { type: 'cockpit-feedback'; feeling: Feeling }

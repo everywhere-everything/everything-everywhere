@@ -14,6 +14,8 @@ import { openStore } from '../src/store.ts';
 import { createSpotify } from '../src/spotify.ts';
 import type { MidiLibrary } from '../src/midi.ts';
 import { emptyProfile } from '#shared/midi-profile.ts';
+import type { Helper } from '../src/helper.ts';
+import type { Provider } from '../src/gamekeeper/provider.ts';
 
 async function fixture(tls?: Tls, extra: Partial<Options> = {}) {
   const dist = await mkdtemp(path.join(tmpdir(), 'machine-room-'));
@@ -830,6 +832,31 @@ test('the cockpit engineer\'s camera passes to the TV only during a round, and n
 
   assert.deepEqual(offer.signal, { kind: 'offer', sdp: 'v=0 from the engineer' });
   assert.deepEqual(answer.signal, { kind: 'answer', sdp: 'v=0 from the TV' });
+});
+
+// A Pi helper that only notes which actions it was asked for, and providers that are never ready.
+function pretendHelper(asked: string[]): Helper {
+  return { available: async () => true, run: async action => { asked.push(action); return { ok: true, output: '' }; } };
+}
+const asleep = (): Provider => ({ state: () => 'not-set-up', turn: async () => { throw new Error('no key'); }, json: async () => { throw new Error('no key'); } });
+
+test('the setup page can shut the Pi down through the helper, and a phone cannot', async t => {
+  const asked: string[] = [];
+  const { running, cleanup } = await fixture(undefined, { store: setUpStore(), ai: { claude: asleep(), openai: asleep(), helper: pretendHelper(asked) } });
+  t.after(cleanup);
+  const director = await connect(running.port);
+  const phone = await connect(running.port);
+  t.after(() => { director.socket.close(); phone.socket.close(); });
+  phone.socket.send(JSON.stringify({ type: 'hello', device: 'phone', seat: 'left' }));
+  phone.socket.send(JSON.stringify({ type: 'pi-shutdown' }));
+  await new Promise(resolve => setTimeout(resolve, 100));
+  const before = [...asked];
+
+  director.socket.send(JSON.stringify({ type: 'pi-shutdown' }));
+  await new Promise(resolve => setTimeout(resolve, 100));
+
+  assert.deepEqual(before.filter(action => action === 'shutdown'), []);
+  assert.deepEqual(asked.filter(action => action === 'shutdown'), ['shutdown']);
 });
 
 test('a message over the size limit closes only that socket, and a camera\'s offer fits', async t => {

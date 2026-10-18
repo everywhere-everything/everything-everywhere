@@ -923,6 +923,16 @@ export async function startServer({
         if (from === searchPhone) broadcast(message, client => tvSockets.has(client));
         return;
       }
+      // The setup page's Power panel: a director (not a phone, panel or the TV) turns the Pi off through the helper.
+      case 'pi-shutdown': {
+        if (!from || devices.has(from) || tvSockets.has(from)) return;
+        const helper = rawAi?.helper;
+        return void (helper?.available() ?? Promise.resolve(false)).then(ready => {
+          if (!ready || !helper) return note({ kind: 'system', message: 'Shut down asked, but the Pi helper is not installed' });
+          note({ kind: 'system', message: 'The Pi is shutting down (asked on the setup page)' });
+          return void helper.run('shutdown');
+        });
+      }
       // The cockpit's camera jobs show the engineer's camera on the TV, the same way: only during a round, and only
       // between the engineer's phone (the seat that is not flying) and the TV.
       case 'cockpit-signal': {

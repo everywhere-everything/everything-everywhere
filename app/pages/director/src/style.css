@@ -266,3 +266,4 @@ form.inline label input { flex: 1; min-width: 0; }
 .madscan-eggs li span { flex: 1; min-width: 12em; }
 .madscan-hide { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .madscan-hide label { margin: 0; }
+button.danger { background: var(--bad); color: var(--paper); }

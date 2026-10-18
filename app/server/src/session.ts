@@ -132,6 +132,7 @@ export function parseCommand(raw: unknown): Command | undefined {
     const status = parseTvStatus(message.status);
     if (status) return { type: 'tv-status', status };
   }
+  if (message.type === 'pi-shutdown') return { type: 'pi-shutdown' };
   if (message.type === 'cockpit-level' && Number.isInteger(message.level)) return { type: 'cockpit-level', level: levelNumber(message.level) };
   if (message.type === 'cockpit-break') {
     const kind = FAULT_KINDS.find(item => item === message.kind);
@@ -566,7 +567,8 @@ export function applyCommand(session: Session, command: Command): Session {
       return { ...session, madscan: command.card === null ? madscan : markFound(madscan, command.card) };
     }
     case 'madscan-signal':
-    case 'cockpit-signal': return session;
+    case 'cockpit-signal':
+    case 'pi-shutdown': return session;
     case 'lab-phone-report':
     case 'lab-tv-note':
     case 'lab-midi-note':
