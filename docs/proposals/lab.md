@@ -13,7 +13,7 @@ A developer mode for trying mechanics, technology, tools, devices and visuals on
 
 ## Game flow bench
 
-For working on how a game plays rather than on a device (decision 100). The Dev lab page links to it; it runs on the laptop and never touches the TV or the session. So far there is one, for the cockpit, at `/director/flow/`.
+For working on how a game plays rather than on a device (decision 100). It is a page under the Dev lab in the director's navigation; it runs on the laptop and never changes the TV or the session, only reading the family's language and world from it as a starting point. So far there is one, for the cockpit, at `/director/flow`.
 
 - **Start from any moment**: take-off, each kind of fault just broken, a fault left open for 15 seconds, the last 15 seconds; a seed picks the colours and the rings.
 - **Time**: play, pause, one tick, one second, speeds from a quarter to four times.

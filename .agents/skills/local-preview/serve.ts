@@ -9,4 +9,4 @@ const store = openStore(':memory:');
 // A family that finished getting started, so /tv/ shows the games rather than the welcome screen.
 store.set('family', { game, names: [], voice: null, music: null, welcome: 'done' } as never);
 await startServer({ dist: 'dist', port, host: '127.0.0.1', store, deck: false, midi: 'off', preflight: 'off' } as never);
-console.log(`Machine Room on http://127.0.0.1:${port}/ (cockpit flow bench: http://127.0.0.1:${port}/director/flow/)`);
+console.log(`Machine Room on http://127.0.0.1:${port}/ (cockpit flow bench: http://127.0.0.1:${port}/director/flow)`);

@@ -11,6 +11,7 @@ import ActivityPanel from './ActivityPanel.vue';
 
 // The lab (docs/proposals/lab.md): try devices, sound and visuals on the TV without a round.
 const { link, session, status, activity, send } = inject<Connection>('connection')!;
+const navigate = inject<(page: 'flow') => void>('navigate')!;
 // Ask for the log on every (re)connection; what happens in the lab then arrives with everything else.
 watch(link, state => { if (state === 'connected') send({ type: 'activity-request' }); }, { immediate: true });
 // These experiments have panels of their own; the rest share one.
@@ -57,7 +58,7 @@ function needs(experiment: Experiment): string {
       <section class="panel" aria-labelledby="flow-heading">
         <h2 id="flow-heading">Game flow</h2>
         <p>Work on how a game plays without the TV or the children: start from any moment, pause, step, rewind, and try any kit of devices.</p>
-        <a class="button small" href="/director/flow/" target="_blank" rel="noopener">Open the cockpit flow bench</a>
+        <a class="button small" href="/director/flow" @click.prevent="navigate('flow')">Open the cockpit flow bench</a>
       </section>
       <LabControllersPanel v-if="session.lab?.experiment === 'controllers'" :output="session.lab.pad" :disabled="link !== 'connected'" @send="send" />
       <LabSoundPanel v-if="session.lab?.experiment === 'preflight-sound'" :session="session" :disabled="link !== 'connected'" @send="send" />

@@ -22,7 +22,7 @@ With the quick preview on port 8099:
 
 | Page | URL | Notes |
 | --- | --- | --- |
-| Cockpit flow bench | http://127.0.0.1:8099/director/flow/ | The cockpit's world, TV picture and both phone screens on one page, without the Pi or the TV. See below |
+| Cockpit flow bench | http://127.0.0.1:8099/director/flow | The cockpit's world, TV picture and both phone screens on one page, without the Pi or the TV. See below |
 | Director | http://127.0.0.1:8099/director/ | The Dev lab page links to the flow bench |
 | TV | http://127.0.0.1:8099/tv/ | Leads to the chosen game, such as `/tv/games/cockpit/` |
 | Phone | http://127.0.0.1:8099/phone/ | Asks for a seat first; the seat is kept in `localStorage` (`machine-room-seat`). The camera needs HTTPS, so camera screens do not work here; the flow bench pretends them |
@@ -52,6 +52,6 @@ For a still TV picture, the cockpit skill's preview (`.local/tmp/cockpit-preview
 ## Traps
 
 - Pages may not be framed: the server sends `frame-ancestors 'none'`, except for the flow bench's phone page (`FRAMED` in `app/server/src/server.ts`). A new page that needs framing has to be added there, with a test.
-- The flow bench lives in the director's Vite build (`app/pages/director/vite.config.ts` lists `flow/index.html` and `flow/phone.html`); a new page there must be added to that list or it is not built.
+- The flow bench is a page of the director app (`app/pages/director/src/flow/Bench.vue`, routed in `App.vue` under the Dev lab). Its phone frame is a separate page, `flow/phone.html`, listed in `app/pages/director/vite.config.ts`; a new separate page there must be added to that list or it is not built.
 - Run the server from the repo root: run from a subfolder, it creates a stray `.local/data` there (orientation skill).
 - Hardware (DualSense, Pico panel, Stream Deck, phone cameras and tilt) is not checked by a local preview. Say so rather than claiming it works.

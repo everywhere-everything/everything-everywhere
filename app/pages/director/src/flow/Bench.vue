@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, inject, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import type { Connection } from '#shared/connection.ts';
 import { FETCH_OBJECTS, PART_COLOURS } from '#shared/protocol.ts';
 import type { FaultKind, FetchObject, Feeling, RepairAction } from '#shared/protocol.ts';
 import { MANIFESTS, type Capability, type Connected, type DeviceKind } from '#shared/capabilities.ts';
@@ -13,14 +14,19 @@ import { cockpitView } from '../../../tv/games/cockpit/src/view.ts';
 import { autopilot, begin, branch, inputFor, record, replayTo, SCENARIOS, SCENARIO_TITLES, step } from '../../../tv/games/cockpit/src/flow.ts';
 import type { Lever, Moment, Run, Scenario, Take, TakeInput } from '../../../tv/games/cockpit/src/flow.ts';
 import type { FromFrame, ToFrame } from './frame.ts';
+import './bench.css';
 
 // The flow bench: the cockpit's real world, TV picture and phone screens on one laptop, without the Pi.
 // Start from any moment, pause and step, scrub back through what happened, and try any kit of devices.
 
-// The language, and the world that names the crew and colours the sky.
-const language = ref<Language>('en');
-const worldId = ref(BUILT_IN_WORLDS[0].id);
-const world = computed(() => localised(BUILT_IN_WORLDS.find(item => item.id === worldId.value) ?? BUILT_IN_WORLDS[0], language.value));
+// The language, and the world that names the crew and colours the sky: the family's own until changed here.
+const { session } = inject<Connection>('connection')!;
+const language = ref<Language>(session.value?.language ?? 'nl');
+const worldId = ref('family');
+const familyWorld = computed(() => session.value?.world ?? BUILT_IN_WORLDS[0]);
+const world = computed(() => localised(worldId.value === 'family' ? familyWorld.value : BUILT_IN_WORLDS.find(item => item.id === worldId.value) ?? BUILT_IN_WORLDS[0], language.value));
+// The family's language arrives with the first message from the Pi.
+const unwatchFamily = watch(() => session.value?.language, value => { if (value) { language.value = value; unwatchFamily(); } }, { immediate: true });
 watch(language, value => setLanguage(value), { immediate: true });
 
 // Where the flight starts, and the plan parameters it flies with.
@@ -50,6 +56,7 @@ const devices = computed<Connected>(() => ({ tv: 1, pi: 1, ...counts.value, pare
 const bound = computed(() => bind(cockpitRoles(settings.value.faults), devices.value));
 const kit = computed(() => cockpitKit(bound.value));
 const deviceName = (kind: DeviceKind | null) => (kind ? MANIFESTS[kind].name : 'nothing');
+// A player's phone is on the bench only when the kit gives that player one.
 const phoneFor = (role: 'pilot' | 'repairer') => bound.value.some(item => item.role === role && item.kind === 'phone');
 
 // Who flies: the autopilot, the arrow keys, or nobody.
@@ -68,7 +75,6 @@ const startTick = ref(0);
 const timeline = shallowRef<Moment[]>([]);
 const readout = shallowRef({ engine: '', malfunction: 0, unrest: 0, dial: 0, rings: 0, left: 0, flight: 'flying' });
 let pending: { actions: RepairAction[]; notes: string[]; horn: boolean; lever?: Lever } = { actions: [], notes: [], horn: false };
-const waitingInputs = ref(0);
 const keys = new Set<string>();
 let hornUntil = 0;
 
@@ -86,7 +92,6 @@ function sync() {
   cursor.value = run.world.tick;
   reached.value = reachedTick;
   startTick.value = start;
-  waitingInputs.value = pending.actions.length + pending.notes.length + (pending.horn ? 1 : 0) + (pending.lever ? 1 : 0);
   const w = run.world;
   readout.value = {
     engine: w.fault ? `${w.fault.colour} ${w.fault.kind}${w.fault.kind === 'loose' ? `, ${w.fault.turnsLeft} turns left` : ''}${w.fault.kind === 'fetch' ? ` (${w.fault.object})` : ''}${w.fault.kind === 'pressure' ? `, target ${w.fault.target.toFixed(2)}` : ''}` : 'running smoothly',
@@ -152,9 +157,14 @@ function offer(device: DeviceKind, action: RepairAction) {
     const note = `${deviceName(device)}: ${action.kind === 'dial' ? 'dial' : ACTION_WORDS(action)} ignored, ${deviceName(kit.value[action.kind])} does that`;
     if (pending.notes.at(-1) !== note) pending.notes.push(note);
   }
-  sync();
+  settle();
 }
-const pull = (lever: Lever) => { pending.lever = lever; sync(); };
+// While paused, whatever was just done happens at once: the bench steps one tick, so it shows straight away.
+function settle() {
+  if (transport.value === 'paused') stepTicks(1);
+  else sync();
+}
+const pull = (lever: Lever) => { pending.lever = lever; settle(); };
 
 // The phones: the real phone screens in frames, told what the TV would tell them.
 const pilotFrame = ref<HTMLIFrameElement>();
@@ -174,13 +184,13 @@ function onFrameMessage(event: MessageEvent) {
   if (event.origin !== location.origin) return;
   const { role, command } = event.data as FromFrame;
   if (command.type === 'cockpit-repair' && role === 'repair') offer('phone', command.action);
-  if (command.type === 'cockpit-horn') { pending.horn = true; sync(); }
+  if (command.type === 'cockpit-horn') { pending.horn = true; settle(); }
   if (command.type === 'cockpit-feedback') {
     feeling.value = command.feeling;
     pending.notes.push(`Pilot's phone: ${command.feeling}`);
     clearTimeout(feelingTimer);
     feelingTimer = setTimeout(() => { feeling.value = null; }, 1600);
-    sync();
+    settle();
   }
 }
 
@@ -224,7 +234,7 @@ function onKeyDown(event: KeyboardEvent) {
   if (event.code === 'BracketLeft' || event.code === 'BracketRight') offer('keyboard', { kind: 'dial', level: Math.max(0, Math.min(1, run.world.dial + (event.code === 'BracketLeft' ? -0.05 : 0.05))) });
   if (event.code === 'Space') { transport.value = transport.value === 'playing' ? 'paused' : 'playing'; event.preventDefault(); }
   if (event.code === 'Period' && transport.value === 'paused') stepTicks(1);
-  if (event.code === 'KeyH') { pending.horn = true; sync(); }
+  if (event.code === 'KeyH') { pending.horn = true; settle(); }
 }
 const onKeyUp = (event: KeyboardEvent) => keys.delete(event.code);
 
@@ -289,13 +299,15 @@ function loadTake() {
   }
 }
 
+// The latest thing that happened, with its time, so every press shows what it did.
+const latest = computed(() => timeline.value.filter(moment => moment.tick <= cursor.value && moment.kind !== 'ring' && moment.kind !== 'missed').at(-1) ?? null);
 const time = (tick: number) => ((tick - startTick.value) / SECOND).toFixed(1);
 const showRings = ref<'shown' | 'hidden'>('hidden');
 const moments = computed(() => timeline.value.filter(moment => showRings.value === 'shown' || (moment.kind !== 'ring' && moment.kind !== 'missed')));
 </script>
 
 <template>
-  <main class="bench">
+  <div class="bench">
     <header class="bench-head">
       <h1>Cockpit flow bench</h1>
       <p class="hint">The real cockpit world, TV picture and phone screens, run here on this computer. Nothing reaches the Pi or the TV.</p>
@@ -315,22 +327,23 @@ const moments = computed(() => timeline.value.filter(moment => showRings.value =
           <input class="scrub" type="range" :min="startTick" :max="Math.max(reached, startTick + 1)" :value="cursor" aria-label="Moment in the flight" @input="seek(Number(($event.target as HTMLInputElement).value))">
           <span class="clock">{{ time(cursor) }} s / {{ time(reached) }} s</span>
         </div>
+        <p class="latest" role="status">{{ latest ? `${time(latest.tick)} s · ${latest.text}` : 'Nothing has happened yet.' }}</p>
         <p class="hint">
           <template v-if="cursor < reached">Playing back what happened. Doing anything here starts a new branch from this moment. </template>
           <template v-if="readout.flight !== 'flying'">{{ readout.flight === 'crashed' ? 'Crashed.' : 'Docked: the flight is over.' }} </template>
-          <template v-if="waitingInputs && transport === 'paused'">{{ waitingInputs }} waiting for the next tick. </template>
           Space plays and pauses, full stop steps, arrows fly (pilot on keys), 1–4 tighten, Shift+1–4 show a colour, [ ] dial, H toots.
         </p>
       </div>
       <div class="phones">
-        <figure>
-          <figcaption>{{ world.words.cockpit.pilot }}'s phone<small v-if="!phoneFor('pilot')"> (no phone for the pilot in this kit)</small></figcaption>
-          <iframe ref="pilotFrame" src="./phone.html?role=pilot" title="Pilot's phone" @load="reshare" />
+        <figure v-if="phoneFor('pilot')">
+          <figcaption>{{ world.words.cockpit.pilot }}</figcaption>
+          <iframe ref="pilotFrame" src="/director/flow/phone.html?role=pilot" :title="`${world.words.cockpit.pilot}: phone`" @load="reshare" />
         </figure>
-        <figure>
-          <figcaption>{{ world.words.cockpit.repairer }}'s phone<small v-if="!phoneFor('repairer')"> (not used for any repair in this kit)</small></figcaption>
-          <iframe ref="repairFrame" src="./phone.html?role=repair" title="Repairer's phone" @load="reshare" />
+        <figure v-if="phoneFor('repairer')">
+          <figcaption>{{ world.words.cockpit.repairer }}</figcaption>
+          <iframe ref="repairFrame" src="/director/flow/phone.html?role=repair" :title="`${world.words.cockpit.repairer}: phone`" @load="reshare" />
         </figure>
+        <p v-if="!phoneFor('pilot') && !phoneFor('repairer')" class="hint">No phones in this kit.</p>
       </div>
     </section>
 
@@ -345,7 +358,10 @@ const moments = computed(() => timeline.value.filter(moment => showRings.value =
           <select v-model="language"><option value="en">English</option><option value="nl">Nederlands</option></select>
         </label>
         <label class="row">World
-          <select v-model="worldId"><option v-for="item in BUILT_IN_WORLDS" :key="item.id" :value="item.id">{{ item.name }}</option></select>
+          <select v-model="worldId">
+            <option value="family">The family's world ({{ familyWorld.name }})</option>
+            <option v-for="item in BUILT_IN_WORLDS" :key="item.id" :value="item.id">{{ item.name }}</option>
+          </select>
         </label>
         <fieldset class="choices">
           <legend>Pilot</legend>
@@ -436,5 +452,5 @@ const moments = computed(() => timeline.value.filter(moment => showRings.value =
         </div>
       </section>
     </div>
-  </main>
+  </div>
 </template>
