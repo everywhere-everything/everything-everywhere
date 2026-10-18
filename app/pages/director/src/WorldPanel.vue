@@ -14,7 +14,7 @@ const editing = ref<World>();
 const BY = { 'built-in': 'built in', parent: 'yours', builder: 'from the world builder' };
 const PALETTE_LABELS = { paper: 'Paper', ink: 'Ink', accent: 'Accent', sky: 'Sky' };
 const SLOT_LABELS: Record<string, string> = {
-  craft: 'Craft', pilot: 'Pilot', repairer: 'Repairer', rings: 'Rings', station: 'Destination',
+  craft: 'Craft', pilot: 'Pilot', repairer: 'Engineer', rings: 'Rings', station: 'Destination',
   critters: 'Things to catch', jar: 'Jar', gems: 'Things to collect', flag: 'Finish',
 };
 

@@ -31,7 +31,7 @@ export type Palette = { paper: string; ink: string; accent: string; sky: string 
 // What things are called in this world, per game. The games themselves keep one name everywhere (`gameTitle`);
 // only their things change. Shown to children and the parent, in the family's language where the world has one.
 export const WORD_SLOTS = {
-  cockpit: { craft: 'spacecraft', pilot: 'Pilot', repairer: 'Repairer', rings: 'rings', station: 'space station' },
+  cockpit: { craft: 'spacecraft', pilot: 'Pilot', repairer: 'Engineer', rings: 'rings', station: 'space station' },
   firefly: { critters: 'fireflies', jar: 'jar' },
   platformer: { gems: 'diamonds', flag: 'flag' },
 } as const satisfies Partial<Record<Game, Record<string, string>>>;

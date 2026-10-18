@@ -53,11 +53,11 @@ export const COCKPIT_ROLES: Role[] = [
     id: 'pilot', name: 'Pilot', needs: [
       { capability: 'steer2d', required: 'required', why: 'fly through the rings' },
       { capability: 'haptic', required: 'optional', why: 'feel the engine shake' },
-      { capability: 'private-screen', required: 'optional', why: 'read what to tell the repairer' },
+      { capability: 'private-screen', required: 'optional', why: 'read what to tell the engineer' },
     ],
   },
   {
-    id: 'repairer', name: 'Repairer', needs: [
+    id: 'repairer', name: 'Engineer', needs: [
       { capability: 'pick-colour', required: 'required', why: 'tighten a loose part' },
       { capability: 'dial', required: 'required', why: 'set the pressure' },
       { capability: 'sense-colour', required: 'required', why: 'fit a new part' },

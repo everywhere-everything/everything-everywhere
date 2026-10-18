@@ -323,7 +323,7 @@ function frame(time: number) {
   }
   feedback(time);
   const seat = SEATS.indexOf(pilotSeat());
-  render(ctx, world, { pilotName: names[seat] || `${pilotSeat()} seat`, hornUntil, now: time, best, sky: director.session?.world.palette.sky ?? '#141a33', mission: { job: missionText(world.fault), step: missionStep(world.fault, director.kit, director.session?.world.words.cockpit.repairer ?? 'Repairer') }, notice: time < swapUntil ? t('tv.cockpit.swap') : null });
+  render(ctx, world, { pilotName: names[seat] || `${pilotSeat()} seat`, hornUntil, now: time, best, sky: director.session?.world.palette.sky ?? '#141a33', mission: { job: missionText(world.fault), step: missionStep(world.fault, director.kit, director.session?.world.words.cockpit.repairer ?? 'Engineer') }, notice: time < swapUntil ? t('tv.cockpit.swap') : null });
   look.draw(ctx, director.session?.look, time);
   shareView(time);
   updateOverlay();
