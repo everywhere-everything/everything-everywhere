@@ -54,6 +54,11 @@ function needs(experiment: Experiment): string {
         </fieldset>
         <p class="hint">Opening the lab stops a round in play, and starting a round closes it. The lab is not saved: after a restart the TV shows the games.</p>
       </section>
+      <section class="panel" aria-labelledby="flow-heading">
+        <h2 id="flow-heading">Game flow</h2>
+        <p>Work on how a game plays without the TV or the children: start from any moment, pause, step, rewind, and try any kit of devices.</p>
+        <a class="button small" href="/director/flow/" target="_blank" rel="noopener">Open the cockpit flow bench</a>
+      </section>
       <LabControllersPanel v-if="session.lab?.experiment === 'controllers'" :output="session.lab.pad" :disabled="link !== 'connected'" @send="send" />
       <LabSoundPanel v-if="session.lab?.experiment === 'preflight-sound'" :session="session" :disabled="link !== 'connected'" @send="send" />
       <LabDeckPanel v-if="session.lab?.experiment === 'stream-deck'" :deck="session.lab.deck" :status="status?.deck" :disabled="link !== 'connected'" @send="send" />

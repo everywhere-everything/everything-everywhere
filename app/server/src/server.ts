@@ -97,18 +97,20 @@ async function serveStatic(dist: string, request: IncomingMessage, response: Ser
   try {
     if (route && !(await stat(file).then(found => found.isFile(), () => false))) return sendFile(request, response, route);
     if (!(await stat(file)).isFile()) return send(response, 404, 'Not found');
-    await sendFile(request, response, file);
+    await sendFile(request, response, file, FRAMED.has(url.pathname) ? { 'Content-Security-Policy': "frame-ancestors 'self'" } : {});
   } catch {
     send(response, 404, 'Not found');
   }
 }
 
-async function sendFile(request: IncomingMessage, response: ServerResponse, file: string) {
+async function sendFile(request: IncomingMessage, response: ServerResponse, file: string, extra: Record<string, string> = {}) {
   const body = await readFile(file);
-  response.writeHead(200, { ...HEADERS, 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
+  response.writeHead(200, { ...HEADERS, ...extra, 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
   response.end(request.method === 'HEAD' ? undefined : body);
 }
 
+// Pages may not be shown inside another site's frame, except the flow bench's phone, which its own page frames.
+const FRAMED = new Set(['/director/flow/phone.html']);
 const HEADERS = { 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "frame-ancestors 'none'" };
 function send(response: ServerResponse, status: number, text: string) {
   response.writeHead(status, { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });

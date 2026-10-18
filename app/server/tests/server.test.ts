@@ -29,7 +29,7 @@ async function fixture(tls?: Tls, extra: Partial<Options> = {}) {
   await mkdir(path.join(dist, 'welcome'));
   await writeFile(path.join(dist, 'welcome/index.html'), 'welcome');
   const running = await startServer({ dist, port: 0, host: '127.0.0.1', statusEveryMs: 50, tls, ...extra });
-  return { running, cleanup: async () => { await running.close(); await rm(dist, { recursive: true }); } };
+  return { running, dist, cleanup: async () => { await running.close(); await rm(dist, { recursive: true }); } };
 }
 
 function nextMessage(socket: WebSocket, type = 'session', matches: (message: any) => boolean = () => true): Promise<any> {
@@ -328,6 +328,19 @@ test('directors see who is directing, only for people on the list, until that di
   assert.deepEqual(directing.status.devices.directors, ['Max']);
   assert.deepEqual(left.status.devices.directors, []);
   for (const client of [watcher, stranger]) client.socket.close();
+});
+
+test('only the flow bench\'s phone may be shown in a frame, and only by the Pi\'s own pages', async t => {
+  const { running, dist, cleanup } = await fixture();
+  t.after(cleanup);
+  await mkdir(path.join(dist, 'director/flow'), { recursive: true });
+  await writeFile(path.join(dist, 'director/flow/phone.html'), 'phone frame');
+
+  const frame = await fetch(`http://127.0.0.1:${running.port}/director/flow/phone.html`);
+  const director = await fetch(`http://127.0.0.1:${running.port}/director/`);
+
+  assert.equal(frame.headers.get('content-security-policy'), "frame-ancestors 'self'");
+  assert.equal(director.headers.get('content-security-policy'), "frame-ancestors 'none'");
 });
 
 test('the phone recogniser\'s WebAssembly is served as WebAssembly', async t => {

@@ -11,6 +11,19 @@ A developer mode for trying mechanics, technology, tools, devices and visuals on
 - Experiments are small modules: a TV part in `app/pages/tv/lab/src/`, a Dev lab page panel in `app/pages/director/src/`, and their state in `Session.lab`, checked by `parseCommand` like every other command. They use the same shared code as the games (`dualsense-hid.ts`, `preflight-show.ts`, `tune.ts`, `narrator.ts`), so what works in the lab works in a game.
 - Nothing from the lab is kept: no recordings, pictures or scans unless a parent keeps them the way the setup page already does. Child privacy holds as everywhere else.
 
+## Game flow bench
+
+For working on how a game plays rather than on a device (decision 100). The Dev lab page links to it; it runs on the laptop and never touches the TV or the session. So far there is one, for the cockpit, at `/director/flow/`.
+
+- **Start from any moment**: take-off, each kind of fault just broken, a fault left open for 15 seconds, the last 15 seconds; a seed picks the colours and the rings.
+- **Time**: play, pause, one tick, one second, speeds from a quarter to four times.
+- **Takes**: every input is recorded with the tick it happened on. The world is pure and seeded, so the scrubber plays the take again to any moment and it comes out the same. Doing anything at an earlier moment drops what came after and starts a new branch. A take can be copied as text and pasted back to share a moment.
+- **Players**: an autopilot flies towards the rings and away from asteroids, or the arrow keys, or nobody. The real phone screens run in two frames, fed what the TV would send them; their camera is replaced by pretend buttons.
+- **Kit**: device counts and presets, cast by the same binding as the real cockpit. Every device in the kit has pretend controls for what it could do; only the cast one counts, and the others show in the timeline as ignored.
+- **Plan**: the cockpit's plan parameters (seconds of flight, time between breakdowns, which kinds happen).
+
+The simulation is in `app/pages/tv/games/cockpit/src/flow.ts` (tested in the cockpit tests); the page in `app/pages/director/src/flow/`. Feel numbers in `world.ts` are still constants: tuning them from the bench means making them settings first.
+
 ## The rule: every device is part of the lab
 
 Every kind of device Machine Room knows (`DEVICE_KINDS` in `app/shared/capabilities.ts`) has a part in the lab: an experiment that shows everything the device reports and lets the Dev lab page drive everything it can do. A new device is not finished until it has one. `LAB_DEVICES` in `app/shared/lab.ts` lists each kind with its experiment or what is still to build, and a test fails when a kind is missing.

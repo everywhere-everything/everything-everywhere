@@ -1,0 +1,35 @@
+/* The flow bench: the TV and two phones side by side, the panels underneath. */
+.bench-head h1 { margin: 0 0 4px; font-size: 24px; }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; margin: 16px 0 20px; align-items: start; }
+.tv canvas { width: 100%; aspect-ratio: 16 / 9; display: block; border: 2.5px solid var(--ink); border-radius: 10px; background: #000; }
+.transport { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 6px; }
+.transport button { padding: 6px 12px; }
+.transport .play { min-width: 7em; }
+.transport .scrub { flex: 1; min-width: 160px; }
+.transport .clock { font-variant-numeric: tabular-nums; min-width: 9em; text-align: right; }
+.phones { display: flex; gap: 14px; }
+.phones figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.phones figcaption { font-weight: bold; max-width: 300px; }
+.phones figcaption small { display: block; font-weight: normal; color: var(--muted); }
+.phones iframe { width: 300px; height: 700px; border: 2.5px solid var(--ink); border-radius: 26px; background: var(--paper); }
+.bench .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0; }
+.bench .row input[type="number"] { flex: none; width: 5.5em; font: inherit; padding: 4px 6px; }
+.bench .row select { flex: none; max-width: 62%; }
+.bench .levers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.bench .gap { margin-top: 14px; }
+.device h3 { font-size: 15px; margin: 12px 0 4px; }
+.repair-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; padding: 4px 6px; border-radius: 8px; }
+.repair-row.cast { background: var(--note); }
+.repair-row > span { min-width: 8.5em; }
+.repair-row input[type="range"] { flex: 1; }
+.swatch { padding: 4px 10px; font-size: 13px; }
+.swatch.red { background: #d2493b; color: #fff; } .swatch.yellow { background: #f2c53d; }
+.swatch.green { background: #5fa055; color: #fff; } .swatch.blue { background: #4f86c6; color: #fff; }
+.timeline ol { list-style: none; margin: 8px 0 0; padding: 0; max-height: 360px; overflow: auto; font-size: 14px; }
+.timeline li { padding: 2px 0; }
+.timeline li.future { opacity: 0.4; }
+.timeline li.note { color: var(--muted); }
+.timeline li.fault, .timeline li.crash { color: var(--bad); font-weight: bold; }
+.timeline li.fixed { color: var(--ok); font-weight: bold; }
+.timeline .link { border: 0; background: none; padding: 0; text-decoration: underline; font-weight: normal; font-variant-numeric: tabular-nums; }
+@media (max-width: 1300px) { .stage { grid-template-columns: 1fr; } }

@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import { PART_COLOURS } from '#shared/protocol.ts';
+import { FETCH_OBJECTS, PART_COLOURS } from '#shared/protocol.ts';
 import type { CockpitKit, CockpitView, Command, Feeling, FetchObject, PartColour, RepairOutcome } from '#shared/protocol.ts';
 import { FAULT_REPAIRS } from '#shared/binding.ts';
 import type { Words } from '#shared/worlds.ts';
 import CameraScan from './CameraScan.vue';
 import ObjectScan from './ObjectScan.vue';
 import { useTranslate } from '#shared/i18n-vue.ts';
-import { colourName } from '#shared/i18n.ts';
+import { colourName, objectName } from '#shared/i18n.ts';
 import { dialFromTilt, tiltAxes } from './tilt.ts';
 
-const props = defineProps<{ view: CockpitView | undefined; words: Words['cockpit']; playing: boolean; feeling: Feeling | undefined; phoneUrls: string[]; kit: CockpitKit | undefined }>();
+const props = defineProps<{ view: CockpitView | undefined; words: Words['cockpit']; playing: boolean; feeling: Feeling | undefined; phoneUrls: string[]; kit: CockpitKit | undefined;
+  // The flow bench pretends what the camera sees with buttons, so a laptop's camera is not opened.
+  camera?: 'real' | 'pretend' }>();
 const emit = defineEmits<{ send: [command: Command] }>();
 
 const t = useTranslate();
@@ -126,6 +128,12 @@ const settle = () => emit('send', { type: 'cockpit-repair', action: { kind: 'dia
         <p v-if="tilting" class="hint">{{ t('repair.tiltHint') }}</p>
       </template>
     </template>
+    <div v-else-if="camera === 'pretend' && control === 'worn'" class="spanners">
+      <button v-for="colour in PART_COLOURS" :key="colour" type="button" class="spanner pretend" :class="colour" @click="fitPart(colour)">📷 {{ colourName(colour) }}</button>
+    </div>
+    <div v-else-if="camera === 'pretend' && control === 'fetch'" class="pretend-objects">
+      <button v-for="object in FETCH_OBJECTS" :key="object" type="button" class="big" @click="showObject(object)">🔍 {{ objectName(object) }}</button>
+    </div>
     <template v-else-if="control === 'worn' || control === 'fetch'">
       <p v-if="!secure" class="hint">{{ phoneUrls[0] ? t('repair.needsSecureAt', { url: phoneUrls[0] }) : t('repair.needsCertificate') }}</p>
       <button v-else-if="cameraClosed" type="button" class="big" @click="cameraClosed = false">{{ control === 'worn' ? t('repair.fitPart') : t('repair.showObject') }}</button>

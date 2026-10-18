@@ -11,7 +11,7 @@ export const HEIGHT = 720;
 export const DT = 1 / 120;
 // The default flight length; a game plan may set another (see CockpitSettings).
 export const FLIGHT_SECONDS = 120;
-const SECOND = 120; // ticks
+export const SECOND = 120; // ticks
 // The craft and rings live in a view box from -1 to 1 each way; rings travel from z 1 (far) to 0.
 export const RING_RADIUS = 0.3;
 const RING_SPEED = 0.36; // z a second

@@ -54,6 +54,10 @@ meter { width: 100%; height: 28px; }
 .spanner { font-size: 44px; min-height: 96px; }
 .spanner.red { background: var(--red); } .spanner.yellow { background: var(--yellow); }
 .spanner.green { background: var(--green); } .spanner.blue { background: var(--blue); }
+/* The flow bench's pretend camera. */
+.spanner.pretend { font-size: 22px; }
+.pretend-objects { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pretend-objects .big { font-size: 18px; min-height: 56px; }
 .dial { display: flex; flex-direction: column; gap: 8px; font-size: 20px; font-weight: bold; text-align: center; }
 .dial input { width: 100%; height: 48px; accent-color: var(--accent); }
 
