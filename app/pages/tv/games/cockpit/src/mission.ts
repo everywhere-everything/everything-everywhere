@@ -1,6 +1,7 @@
 // What the engine needs, in words for the TV: the pilot reads it out to the repairer.
 import { colourName, objectName, t, type MessageKey } from '#shared/i18n.ts';
 import { FAULT_REPAIRS } from '#shared/binding.ts';
+import { isPhrase } from '#shared/phrases.ts';
 import type { CockpitKit } from '#shared/protocol.ts';
 import type { DeviceKind } from '#shared/capabilities.ts';
 import type { Fault } from './world.ts';
@@ -14,6 +15,13 @@ export function missionText(fault: Fault | null): string {
     case 'fetch': return t('mission.fetch', { colour, object: objectName(fault.object) });
     case 'pressure': return t('mission.pressure', { colour });
   }
+}
+
+// The narrator's sentence for doing this fault's repair with the device cast for it, if there is one.
+export function useLine(fault: Fault['kind'], kit: CockpitKit | undefined): string | null {
+  const device = kit?.[FAULT_REPAIRS[fault]];
+  const id = device ? `cockpit-use-${FAULT_REPAIRS[fault]}-${device}` : null;
+  return id && isPhrase(id) ? id : null;
 }
 
 // Devices whose four buttons are coloured, not numbered: the step says which colour is which digit.

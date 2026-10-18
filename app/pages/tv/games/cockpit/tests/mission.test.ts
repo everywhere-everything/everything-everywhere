@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { missionStep, missionText } from '../src/mission.ts';
+import { missionStep, missionText, useLine } from '../src/mission.ts';
+import { PHRASES } from '#shared/phrases.ts';
 import { setLanguage } from '#shared/i18n.ts';
 import { createWorld, stepWorld, type Fault, type Inputs, type World } from '../src/world.ts';
 import type { CockpitKit, RepairAction } from '#shared/protocol.ts';
@@ -105,4 +106,14 @@ test('a wrong attempt in each flow costs nothing and leaves the fault open', () 
     assert.equal(after.malfunction, 1);
     assert.deepEqual(after.events, [{ kind: 'no-effect' }]);
   }
+});
+
+test('the narrator says how to do each repair with the device cast for it, in both languages', () => {
+  const kit = kitWith({ tighten: 'pico-panel', dial: 'music-keyboard', part: 'parent', object: null });
+
+  const lines = (['loose', 'pressure', 'worn', 'fetch'] as const).map(fault => useLine(fault, kit));
+
+  assert.deepEqual(lines, ['cockpit-use-tighten-pico-panel', 'cockpit-use-dial-music-keyboard', 'cockpit-use-part-parent', null]);
+  assert.equal(PHRASES.en['cockpit-use-dial-music-keyboard'], 'Adjust the pressure on the music keyboard.');
+  assert.equal(PHRASES.nl['cockpit-use-dial-music-keyboard'], 'Stel de druk in op het muziekkeyboard.');
 });

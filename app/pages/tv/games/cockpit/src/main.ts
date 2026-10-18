@@ -1,7 +1,7 @@
 import { createWorld, stepWorld, pauseWorld, restartWorld, secondsLeft, DT, DEFAULT_SETTINGS, type CockpitSettings, type Inputs } from './world.ts';
 import { drawPicture, render } from './render.ts';
 import { PictureReceiver, type PictureState } from '#shared/picture-receiver.ts';
-import { missionStep, missionText } from './mission.ts';
+import { missionStep, missionText, useLine } from './mission.ts';
 import { cockpitView, noteRepair, type LastRepair } from './view.ts';
 import { joltFor, outputFor, pilotFrom, repairFrom, type Jolt } from './controls.ts';
 import type { DualSenseState } from '#shared/dualsense.ts';
@@ -237,7 +237,11 @@ function tellStoryteller(event: WorldEvent) {
 }
 
 function narrate(event: WorldEvent) {
-  if (event.kind === 'fault') narrator.say(event.fault === 'pressure' ? 'cockpit-pressure' : `cockpit-${event.fault}-${event.object ?? event.colour}`);
+  if (event.kind === 'fault') {
+    narrator.say(event.fault === 'pressure' ? 'cockpit-pressure' : `cockpit-${event.fault}-${event.object ?? event.colour}`);
+    const use = useLine(event.fault, director.kit);
+    if (use) narrator.say(use);
+  }
   if (event.kind === 'fixed') narrator.say('cockpit-fixed');
   if (event.kind === 'landed') narrator.say('cockpit-docked');
   if (event.kind === 'crash') narrator.say(event.wreck === 'engine' ? 'cockpit-exploded' : 'cockpit-crash');

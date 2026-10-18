@@ -20,7 +20,7 @@ Status: **decided for the prototype** (decision 50). Requested by the user on 20
 
 ## The engine
 
-Four parts: red, yellow, green and blue. Something breaks 8 seconds after take-off and then every 15 to 28 seconds after the last fix; the director can break something at once. Only one fault at a time.
+Four parts: red, yellow, green and blue. When something breaks the narrator says what, then how to fix it with the device cast for that repair ("Adjust the pressure on the music keyboard."), never the code. Something breaks 8 seconds after take-off and then every 15 to 28 seconds after the last fix; the director can break something at once. Only one fault at a time.
 
 | Fault | The dashboard shows | Fix |
 | --- | --- | --- |
