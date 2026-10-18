@@ -19,6 +19,7 @@ Read [the Pi runbook](../../../docs/pi-setup.md) for commands and measured hardw
 ## SSH and secrets
 
 - Identity and host keys in ignored `.local/ssh/`: `ssh -i .local/ssh/machineroom_ed25519 -o IdentitiesOnly=yes -o UserKnownHostsFile=.local/ssh/known_hosts machineroom@machine-room.local`. Keep the private key out of commits, logs, artifacts and the Pi.
+- The Pi helper (`app/host/machine-room-helper.py`) goes to the Pi with every deployment and restarts, and settles the desktop when it starts: it adds the DualSense touchpads to `~/.config/labwc/rc.xml` (labwc runs with `-m`, merging it with the system's) so they do not move the pointer, without sudo. Desktop settings that the desktop user may change belong there, not in udev rules that need the password.
 - Never ask for or handle the sudo, account or Wi-Fi password, the Spotify login or API keys. Pi administration from the gamekeeper goes only through the allowlisted helper (`app/host/machine-room-helper.py`).
 - Power: a polkit rule from `install-kiosk.sh` lets the desktop account `systemctl poweroff` or reboot over SSH. Without it the command fails with `Interactive authentication required`.
 

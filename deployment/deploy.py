@@ -138,6 +138,9 @@ def main():
     def remote(command, interactive=False):
         subprocess.run(['ssh', *options, *(['-t'] if interactive else []), target, command], check=True)
 
+    def remote_ok(command):
+        return subprocess.run(['ssh', *options, target, command]).returncode == 0
+
     if args.check:
         remote("hostname; tr -d '\\000' </proc/device-tree/model; printf '\\n'; uname -m; cat /etc/os-release")
         return
@@ -168,6 +171,11 @@ def main():
             subprocess.run(['scp', *options, *[str(tls / name) for name in TLS_FILES], f'{target}:{TLS_DIR}/'], check=True)
             remote(f'chmod 600 {TLS_DIR}/server.key')
         remote('python3 -c ' + shlex.quote(activate_program(release)))
+        # The Pi helper goes with every deployment and restarts, as it settles the desktop when it starts
+        # (the controllers' touchpads). Only once the kiosk installer has set its service up.
+        if remote_ok('systemctl --user cat machine-room-helper.service >/dev/null 2>&1'):
+            subprocess.run(['scp', *options, str(ROOT / 'app/host/machine-room-helper.py'), f'{target}:machine-room/machine-room-helper.py'], check=True)
+            remote('systemctl --user restart machine-room-helper.service')
         art = ROOT / '.local/family-art'
         # Only files the Pi does not have yet: what the setup page uploaded or removed there is left alone.
         listing = subprocess.run(['ssh', *options, target, f'test -d {FAMILY_ART_DIR} && cd {FAMILY_ART_DIR} && find . -type f | sed "s|^./||" || true'], check=True, capture_output=True, text=True).stdout

@@ -163,14 +163,8 @@ sudo tee /etc/udev/rules.d/70-machine-room-hid.rules >/dev/null <<'UDEV'
 KERNEL=="hidraw*", ATTRS{idVendor}=="054c", ATTRS{idProduct}=="0ce6|0df2", MODE="0660", GROUP="plugdev", TAG+="uaccess"
 KERNEL=="hidraw*", ATTRS{idVendor}=="0fd9", MODE="0660", GROUP="plugdev"
 UDEV
-# The DualSense touchpad would move the desktop's pointer over the TV; the desktop ignores it. The games read the
-# touchpad over WebHID, which this does not touch.
-sudo tee /etc/udev/rules.d/71-machine-room-touchpad.rules >/dev/null <<'UDEV'
-SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="*Wireless Controller Touchpad", ENV{LIBINPUT_IGNORE_DEVICE}="1"
-UDEV
 sudo udevadm control --reload-rules
 sudo udevadm trigger --subsystem-match=hidraw
-sudo udevadm trigger --subsystem-match=input
 
 # Lets this account power off or reboot over SSH without a password, and nothing else.
 # Overriding shutdown inhibitors still requires authentication.

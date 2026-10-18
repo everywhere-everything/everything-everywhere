@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -9,6 +10,28 @@ spec.loader.exec_module(helper)
 
 
 class HelperTests(unittest.TestCase):
+    def test_the_touchpads_are_added_to_new_desktop_settings_once(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'labwc/rc.xml'
+
+            first = helper.quiet_touchpads(path)
+            again = helper.quiet_touchpads(path)
+
+            self.assertTrue(first)
+            self.assertFalse(again)
+            self.assertEqual(path.read_text().count('DualSense Wireless Controller Touchpad'), 1)
+            self.assertIn('<sendEventsMode>no</sendEventsMode>', path.read_text())
+
+    def test_settings_already_there_are_kept(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'rc.xml'
+            path.write_text('<openbox_config>\n  <keyboard><numlock>on</numlock></keyboard>\n</openbox_config>\n')
+
+            helper.quiet_touchpads(path)
+
+            self.assertIn('<numlock>on</numlock>', path.read_text())
+            self.assertTrue(path.read_text().rstrip().endswith('</openbox_config>'))
+
     def test_a_reading_action_runs_its_fixed_commands(self):
         ran = []
 

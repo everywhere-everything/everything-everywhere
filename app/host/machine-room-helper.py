@@ -14,6 +14,8 @@ import threading
 from pathlib import Path
 
 SOCKET = Path(os.environ.get('MACHINE_ROOM_HELPER_SOCKET', str(Path.home() / 'machine-room/helper/helper.sock')))
+# The desktop's own settings. The Pi starts labwc with -m, which adds this file to the system's.
+LABWC_RC = Path(os.environ.get('MACHINE_ROOM_LABWC_RC', str(Path.home() / '.config/labwc/rc.xml')))
 OUTPUT_LIMIT = 4000
 TIMEOUT_SECONDS = 30
 
@@ -30,6 +32,9 @@ ACTIONS = {
     'reboot': [['systemctl', 'reboot']],
     'shutdown': [['systemctl', 'poweroff']],
     # Printers and scanners that announce themselves on the home network (Bonjour), for the setup page.
+    # The DualSense touchpads would move the desktop's pointer over the TV; the desktop ignores them (see
+    # quiet_touchpads). The games read the touchpad over WebHID, which this does not touch.
+    'controller-touchpad-off': [['labwc', '--reconfigure']],
     'paper-devices': [
         # --no-db-lookup keeps the service types as they are ("_ipp._tcp"); without it avahi names them ("Internet Printer").
         ['avahi-browse', '--parsable', '--resolve', '--terminate', '--no-db-lookup', '_ipp._tcp'],
@@ -45,6 +50,27 @@ KEEP = {
 }
 # These would cut off the reply, so they start a moment after it is sent.
 DELAYED = {'restart-server', 'reboot', 'shutdown'}
+
+
+TOUCHPADS = ['Sony Interactive Entertainment DualSense Wireless Controller Touchpad', 'Sony Interactive Entertainment DualSense Edge Wireless Controller Touchpad']
+MARK = '<!-- Machine Room: the controllers\' touchpads do not move the pointer. -->'
+BLOCK = '\n'.join([
+    f'  {MARK}', '  <libinput>',
+    *[f'    <device category="{name}"><sendEventsMode>no</sendEventsMode></device>' for name in TOUCHPADS],
+    '  </libinput>',
+])
+
+
+def quiet_touchpads(path=LABWC_RC):
+    """Adds the touchpads to the desktop's settings once, keeping anything else the file holds."""
+    text = path.read_text() if path.exists() else '<?xml version="1.0"?>\n<openbox_config xmlns="http://openbox.org/3.4/rc">\n</openbox_config>\n'
+    if MARK in text:
+        return False
+    if '</openbox_config>' not in text:
+        raise ValueError(f'{path} is not a labwc settings file')
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text.replace('</openbox_config>', f'{BLOCK}\n</openbox_config>', 1))
+    return True
 
 
 def run(commands):
@@ -72,6 +98,11 @@ def handle(line, runner=run, later=None):
     if action in DELAYED:
         (later or (lambda work: threading.Timer(1.0, work).start()))(lambda: runner(ACTIONS[action]))
         return {'ok': True, 'output': f'{action} started'}
+    if action == 'controller-touchpad-off':
+        try:
+            quiet_touchpads()
+        except (OSError, ValueError) as error:
+            return {'ok': False, 'output': str(error)}
     ok, output = runner(ACTIONS[action])
     if action in KEEP:
         output = '\n'.join(line.strip() for line in output.split('\n') if KEEP[action](line))
@@ -90,6 +121,12 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
 
 
 def main():
+    # Settled on every start, so a Pi gets it with the first deployment of this helper.
+    try:
+        if quiet_touchpads():
+            run(ACTIONS['controller-touchpad-off'])
+    except (OSError, ValueError) as error:
+        print(f'Could not quiet the controller touchpads: {error}')
     SOCKET.parent.mkdir(parents=True, exist_ok=True)
     SOCKET.parent.chmod(0o700)
     if SOCKET.exists():
