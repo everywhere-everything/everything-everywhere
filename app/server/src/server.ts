@@ -62,6 +62,8 @@ export type Options = {
   usbRoot?: string;
   // Multiplies each preflight step's length; tests run it fast.
   preflightPace?: number;
+  // Whether a start from the waiting screen runs the preflight first; the lab can still run it.
+  preflight?: 'on' | 'off';
   // How the server reaches the printer and scanner; tests pass pretend ones.
   paperFetch?: typeof fetch;
 };
@@ -166,7 +168,7 @@ const noUsage = () => ({ calls: 0, costUsd: 0, inputTokens: 0, outputTokens: 0, 
 
 export async function startServer({
   dist, port, host, statusEveryMs = 2000, healthRoot = '/', deck: useDeck = false, midi: useMidi = 'off', tls, speech, listener, music, spotify, musicEveryMs = 10_000, store, ai: rawAi,
-  preflightPace = 1, familyArt, usbRoot, paperFetch,
+  preflightPace = 1, preflight: preflightAtStart = 'on', familyArt, usbRoot, paperFetch,
 }: Options): Promise<Running> {
   // Built-in worlds first, then the family's own (checked again, as anything read back from storage is).
   function allWorlds(): World[] {
@@ -942,7 +944,7 @@ export async function startServer({
       // Whoever presses start (the Live page, the TV, the deck, the gamekeeper) wants a round, so the lab closes first.
       case 'start':
         if (session.lab) apply({ type: 'lab-close' });
-        if (session.phase === 'waiting' && preflightNeed(preflightReport, preflightParts(), Date.now()) === 'due') return beginPreflight();
+        if (preflightAtStart === 'on' && session.phase === 'waiting' && preflightNeed(preflightReport, preflightParts(), Date.now()) === 'due') return beginPreflight();
         if (session.phase === 'preflight') return endPreflight('skipped');
         // Each round starts with music for its game and world, unless a story chapter brings its own.
         if (session.music.auto === 'on' && !storyteller?.ownsMusic()) startMusic();
