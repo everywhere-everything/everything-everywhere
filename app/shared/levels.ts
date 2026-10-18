@@ -17,22 +17,22 @@ export type CockpitLevel = { name: Record<Language, string>; news: Record<Langua
 export const COCKPIT_LEVELS: CockpitLevel[] = [
   {
     name: { en: 'Lift-off', nl: 'Lancering' },
-    news: { en: 'Only reset codes break: four digits, 20 seconds each.', nl: 'Alleen resetcodes gaan kapot: vier cijfers, 20 seconden per keer.' },
+    news: { en: 'Only reset codes: four digits, and 20 seconds to enter them.', nl: 'Alleen resetcodes: vier cijfers, en 20 seconden de tijd.' },
     settings: { seconds: 90, faultGap: { min: 15, max: 25 }, faults: ['loose'], fuse: { quick: 20, search: 30 }, codeLength: 4, asteroidGap: 8 },
   },
   {
     name: { en: 'Under pressure', nl: 'Onder druk' },
-    news: { en: 'New: the pressure dial.', nl: 'Nieuw: de drukknop.' },
+    news: { en: 'New: the pressure dial.', nl: 'Nieuw: de druk instellen.' },
     settings: { seconds: 90, faultGap: { min: 15, max: 25 }, faults: ['loose', 'pressure'], fuse: { quick: 20, search: 30 }, codeLength: 4, asteroidGap: 7 },
   },
   {
     name: { en: 'Spare parts', nl: 'Reserveonderdelen' },
-    news: { en: 'New: worn parts. Show the camera the right colour. Codes have five digits, 15 seconds each.', nl: 'Nieuw: versleten onderdelen. Laat de camera de goede kleur zien. Codes hebben vijf cijfers, 15 seconden per keer.' },
+    news: { en: 'New: worn parts. Show the camera the right colour. Codes have five digits, and 15 seconds to enter them.', nl: 'Nieuw: versleten onderdelen. Laat de camera de goede kleur zien. Codes van vijf cijfers, en 15 seconden de tijd.' },
     settings: { seconds: 120, faultGap: { min: 15, max: 25 }, faults: ['loose', 'pressure', 'worn'], fuse: { quick: 15, search: 30 }, codeLength: 5, asteroidGap: 6 },
   },
   {
     name: { en: 'Asteroid field', nl: 'Asteroïdenveld' },
-    news: { en: 'More asteroids, and breakdowns come sooner.', nl: 'Meer asteroïden, en het gaat sneller kapot.' },
+    news: { en: 'More asteroids, and breakdowns come sooner.', nl: 'Meer asteroïden, en de motor gaat vaker kapot.' },
     settings: { seconds: 120, faultGap: { min: 12, max: 22 }, faults: ['loose', 'pressure', 'worn'], fuse: { quick: 15, search: 30 }, codeLength: 5, asteroidGap: 4 },
   },
   {
@@ -42,7 +42,7 @@ export const COCKPIT_LEVELS: CockpitLevel[] = [
   },
   {
     name: { en: 'Ace pilots', nl: 'Topvliegers' },
-    news: { en: 'Six-digit codes, shorter fuses, and asteroids everywhere.', nl: 'Codes van zes cijfers, kortere lonten en overal asteroïden.' },
+    news: { en: 'Six-digit codes, less time to fix, and asteroids everywhere.', nl: 'Codes van zes cijfers, minder tijd en overal asteroïden.' },
     settings: { seconds: 120, faultGap: { min: 10, max: 18 }, faults: ['loose', 'pressure', 'worn', 'fetch'], fuse: { quick: 12, search: 25 }, codeLength: 6, asteroidGap: 4 },
   },
 ];

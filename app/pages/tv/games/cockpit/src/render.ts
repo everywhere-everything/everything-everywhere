@@ -5,7 +5,7 @@
 import { WIDTH, HEIGHT, RING_RADIUS, ASTEROID_RADIUS, DIAL_TOLERANCE, fuseSeconds, fuseLeft, secondsLeft, unrest } from './world.ts';
 import type { World, Ring, Asteroid } from './world.ts';
 import { MAX_MALFUNCTION, PART_COLOURS } from '#shared/protocol.ts';
-import { colourName, objectName, t } from '#shared/i18n.ts';
+import { t } from '#shared/i18n.ts';
 import type { PartColour } from '#shared/protocol.ts';
 import { INK, PAPER, FONT, noise, inkPath, circlePoints, wash } from '#shared/ink.ts';
 
@@ -14,7 +14,6 @@ export const PART_COLOURS_CSS: Record<PartColour, string> = {
 };
 const BRICK = '#be3e32';
 const GOLD = '#f2c53d';
-const GREEN = '#3f8a32';
 const VIEW = { height: 440, centreX: WIDTH / 2, centreY: 220, unitX: 520, unitY: 185 };
 const DASH = { top: VIEW.height };
 
@@ -269,57 +268,78 @@ function drawFuse(ctx: CanvasRenderingContext2D, world: World, x: number, y: num
   }
 }
 
-// What the board computer says, line by line, in capitals: what is wrong, how long until the engine blows up,
-// how hard the craft shakes; or that everything is fine.
+// The board computer's status lines below the mission: how long until the engine blows up and how hard the craft
+// shakes; or that everything is fine; or how the flight ended.
 export function computerLines(world: World): string[] {
   if (world.flight === 'crashed') return [t(world.wreck === 'engine' ? 'computer.exploded' : 'computer.crashed')];
   if (world.flight === 'docked') return [t('computer.docked')];
   const fault = world.fault;
   if (!fault) return [t('computer.ok'), t('computer.watch')];
-  const colour = colourName(fault.colour);
-  const lines = [
-    fault.kind === 'loose' ? t('computer.loose', { colour, entered: fault.entered, length: fault.code.length })
-      : fault.kind === 'worn' ? t('computer.worn', { colour })
-      : fault.kind === 'fetch' ? t('computer.fetch', { object: objectName(fault.object) })
-      : t('computer.pressure', { percent: Math.round(Math.max(0, 1 - Math.abs(world.dial - fault.target)) * 100) }),
-  ];
+  const lines: string[] = [];
+  if (fault.kind === 'pressure') lines.push(t('computer.pressure', { percent: Math.round(Math.max(0, 1 - Math.abs(world.dial - fault.target)) * 100) }));
   const left = fuseLeft(world);
   if (left !== null) lines.push(t('computer.fuse', { seconds: Math.ceil(left) }));
   if (world.malfunction > 0) lines.push(t('computer.shaking', { level: world.malfunction, max: MAX_MALFUNCTION }));
   return lines;
 }
 
-// The board computer's screen: green letters on a dark screen, or the engineer's camera with the first line beneath.
-function drawComputer(ctx: CanvasRenderingContext2D, world: World, x: number, y: number, width: number, height: number, camera: Overlay['camera']) {
+const SCREEN = { text: '#8dff9a', dim: '#4fae5c', alert: '#ffd27a', alertDim: '#c99a4a', back: '#0c1f12' };
+const COMPUTER_FONT = '"DejaVu Sans Mono", Menlo, Consolas, monospace';
+
+// The reset code on the board computer: each digit on its button's colour, ticked off once entered.
+function drawCode(ctx: CanvasRenderingContext2D, code: number[], entered: number, x: number, y: number) {
+  code.forEach((digit, index) => {
+    const cx = x + 26 + index * 52, done = index < entered;
+    wash(ctx, PART_COLOURS_CSS[PART_COLOURS[digit - 1]], done ? 0.3 : 1, () => { ctx.beginPath(); ctx.arc(cx, y, 22, 0, Math.PI * 2); ctx.fill(); });
+    ctx.lineWidth = 2.5; ctx.strokeStyle = PAPER; ctx.beginPath(); ctx.arc(cx, y, 22, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = INK; ctx.font = `bold 28px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(done ? '✓' : String(digit), cx, y + 1);
+  });
+  ctx.textAlign = 'left';
+}
+
+// The board computer: the mission (what is wrong, the code to read out, the next step with the device), then the
+// status lines; or the engineer's camera above the mission during a camera job; or a notice such as "Swap places!".
+function drawComputer(ctx: CanvasRenderingContext2D, world: World, overlay: Overlay, x: number, y: number, width: number, height: number) {
   ctx.save();
   ctx.beginPath(); ctx.roundRect(x, y, width, height, 12); ctx.clip();
-  ctx.fillStyle = '#0c1f12'; ctx.fillRect(x, y, width, height);
-  const lines = computerLines(world).map(line => line.toUpperCase());
-  const urgent = world.fault !== null || world.flight === 'crashed';
+  ctx.fillStyle = SCREEN.back; ctx.fillRect(x, y, width, height);
   const blink = Math.floor(world.tick / 40) % 2 === 0;
-  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-  if (camera && camera.video.videoWidth) {
-    // The picture fills the screen above one line of status.
-    const strip = 34;
-    const room = { width, height: height - strip };
-    const scale = Math.max(room.width / camera.video.videoWidth, room.height / camera.video.videoHeight);
+  const fault = world.flight === 'flying' ? world.fault : null;
+  const pad = 16, wide = width - pad * 2;
+  const say = (text: string, size: number, colour: string, at: number) => {
+    ctx.font = `bold ${size}px ${COMPUTER_FONT}`; ctx.fillStyle = colour; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText(text.toUpperCase(), x + pad, at, wide);
+  };
+  const camera = overlay.camera && overlay.camera.video.videoWidth ? overlay.camera : null;
+  if (overlay.notice) {
+    say(t('computer.title'), 15, SCREEN.dim, y + 12);
+    say(overlay.notice, 30, blink ? SCREEN.alert : SCREEN.alertDim, y + height / 2 - 18);
+  } else if (camera) {
+    // The picture fills the screen above the mission and its step.
+    const strip = 62, room = height - strip;
+    const scale = Math.max(width / camera.video.videoWidth, room / camera.video.videoHeight);
     const w = camera.video.videoWidth * scale, h = camera.video.videoHeight * scale;
-    ctx.drawImage(camera.video, x + (room.width - w) / 2, y + (room.height - h) / 2, w, h);
-    ctx.fillStyle = '#0c1f12'; ctx.fillRect(x, y + height - strip, width, strip);
+    ctx.drawImage(camera.video, x + (width - w) / 2, y + (room - h) / 2, w, h);
+    ctx.fillStyle = SCREEN.back; ctx.fillRect(x, y + room, width, strip);
     const tag = `● ${camera.label}`.toUpperCase();
-    ctx.font = `bold 18px ${COMPUTER_FONT}`;
-    ctx.fillStyle = 'rgba(12, 31, 18, 0.8)'; ctx.fillRect(x + 8, y + 8, ctx.measureText(tag).width + 16, 30);
-    ctx.fillStyle = '#ff6a5a'; ctx.fillText(tag, x + 16, y + 14);
-    ctx.fillStyle = urgent ? '#ffd27a' : '#8dff9a';
-    ctx.fillText(lines[0], x + 12, y + height - strip + 8, width - 24);
+    ctx.font = `bold 17px ${COMPUTER_FONT}`; ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(12, 31, 18, 0.8)'; ctx.fillRect(x + 8, y + 8, ctx.measureText(tag).width + 16, 28);
+    ctx.fillStyle = '#ff6a5a'; ctx.textBaseline = 'top'; ctx.fillText(tag, x + 16, y + 14);
+    const left = fuseLeft(world);
+    say(`${overlay.mission.job}${left !== null ? ` · ${Math.ceil(left)} s` : ''}`, 19, blink ? SCREEN.alert : SCREEN.alertDim, y + room + 8);
+    if (overlay.mission.step) say(overlay.mission.step, 15, SCREEN.text, y + room + 36);
+  } else if (fault) {
+    say(t('mission.title'), 15, SCREEN.dim, y + 12);
+    let line = y + 36;
+    say(overlay.mission.job, 22, blink ? SCREEN.alert : SCREEN.alertDim, line);
+    line += 34;
+    if (fault.kind === 'loose') { drawCode(ctx, fault.code, fault.entered, x + pad - 4, line + 22); line += 54; }
+    if (overlay.mission.step) { say(overlay.mission.step, 16, SCREEN.text, line); line += 28; }
+    computerLines(world).forEach((text, index, all) => { say(`> ${text}${index === all.length - 1 && blink ? ' _' : ''}`, 17, SCREEN.text, line); line += 24; });
   } else {
-    ctx.font = `bold 15px ${COMPUTER_FONT}`; ctx.fillStyle = '#4fae5c';
-    ctx.fillText(t('computer.title').toUpperCase(), x + 14, y + 12);
-    ctx.font = `bold 21px ${COMPUTER_FONT}`;
-    lines.forEach((line, index) => {
-      ctx.fillStyle = index === 0 && urgent ? (blink ? '#ffd27a' : '#c99a4a') : '#8dff9a';
-      ctx.fillText(`> ${line}${index === lines.length - 1 && blink ? ' _' : ''}`, x + 14, y + 42 + index * 34, width - 28);
-    });
+    say(t('computer.title'), 15, SCREEN.dim, y + 12);
+    computerLines(world).forEach((text, index, all) => say(`> ${text}${index === all.length - 1 && blink ? ' _' : ''}`, 22, world.flight === 'crashed' ? SCREEN.alert : SCREEN.text, y + 44 + index * 34));
   }
   // Scan lines, for the feel of an old screen.
   ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
@@ -327,7 +347,6 @@ function drawComputer(ctx: CanvasRenderingContext2D, world: World, x: number, y:
   ctx.restore();
   inkPath(ctx, [[x, y], [x + width, y], [x + width, y + height], [x, y + height], [x, y]], 380, 3);
 }
-const COMPUTER_FONT = '"DejaVu Sans Mono", Menlo, Consolas, monospace';
 
 function drawDashboard(ctx: CanvasRenderingContext2D, world: World, overlay: Overlay) {
   const top = DASH.top;
@@ -347,28 +366,28 @@ function drawDashboard(ctx: CanvasRenderingContext2D, world: World, overlay: Ove
   }
   // Each part's own lamp: green while it works, red while it is the broken one.
   const row = top + 48, height = HEIGHT - row - 14;
-  panel(ctx, 16, row, 372, height, t('dash.engine'), 440);
+  panel(ctx, 16, row, 292, height, t('dash.engine'), 440);
   PART_COLOURS.forEach((colour, i) => {
-    const x = 64 + i * 92;
-    drawPart(ctx, colour, x, row + 112, world, 30);
+    const x = 54 + i * 72;
+    drawPart(ctx, colour, x, row + 112, world, 24);
     const broken = world.fault?.colour === colour;
     wash(ctx, broken ? '#ff4a3a' : '#7fd36a', broken && Math.floor(world.tick / 20) % 2 ? 0.4 : 1, () => { ctx.beginPath(); ctx.arc(x, row + 48, 7, 0, Math.PI * 2); ctx.fill(); });
   });
-  panel(ctx, 400, row, 196, height, t('dash.pressure'), 450);
-  drawGauge(ctx, world, 498, row + 124, 74);
-  panel(ctx, 608, row, 400, height, '', 460);
-  drawComputer(ctx, world, 620, row + 12, 376, height - 24, overlay.camera);
-  panel(ctx, 1020, row, 244, height, t('dash.fuse'), 470);
-  drawFuse(ctx, world, 1082, row + 98, 52);
+  panel(ctx, 320, row, 170, height, t('dash.pressure'), 450);
+  drawGauge(ctx, world, 405, row + 124, 66);
+  panel(ctx, 502, row, 540, height, '', 460);
+  drawComputer(ctx, world, overlay, 512, row + 10, 520, height - 20);
+  panel(ctx, 1054, row, 210, height, t('dash.fuse'), 470);
+  drawFuse(ctx, world, 1110, row + 98, 46);
   // The readouts: rings, seconds left, the level, the pilot and the best score.
   ctx.fillStyle = PAPER; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.font = `bold 28px ${FONT}`;
-  ctx.fillText(`◯ ${world.collected}`, 1150, row + 70);
-  ctx.fillText(`⏱ ${secondsLeft(world)}`, 1150, row + 110);
-  ctx.font = `bold 18px ${FONT}`;
-  if (overlay.level !== null) ctx.fillText(t('tv.cockpit.levelShort', { level: overlay.level }), 1150, row + 146);
-  ctx.fillText(t('tv.cockpit.pilot', { name: overlay.pilotName }), 1036, row + 178, 214);
-  ctx.fillText(t('pilot.best', { best: Math.max(overlay.best, world.collected) }), 1036, row + 204, 214);
+  ctx.fillText(`◯ ${world.collected}`, 1166, row + 70);
+  ctx.fillText(`⏱ ${secondsLeft(world)}`, 1166, row + 110);
+  ctx.font = `bold 17px ${FONT}`;
+  if (overlay.level !== null) ctx.fillText(t('tv.cockpit.levelShort', { level: overlay.level }), 1166, row + 146);
+  ctx.fillText(t('tv.cockpit.pilot', { name: overlay.pilotName }), 1068, row + 178, 186);
+  ctx.fillText(t('pilot.best', { best: Math.max(overlay.best, world.collected) }), 1068, row + 204, 186);
   if (overlay.now < overlay.hornUntil) {
     ctx.save(); ctx.translate(1000, 120); ctx.rotate(-0.08);
     wash(ctx, PAPER, 0.95, () => { ctx.beginPath(); ctx.ellipse(0, 0, 150, 60, 0, 0, Math.PI * 2); ctx.fill(); });
@@ -379,70 +398,9 @@ function drawDashboard(ctx: CanvasRenderingContext2D, world: World, overlay: Ove
   }
 }
 
-// The mission label across the top of the window: a dot in the part's colour, the job, and below it the next
-// step with the device to use. A loose part's reset code follows the job as digits on their buttons' colours,
-// ticked off as they are entered; a bar along the bottom burns down until the engine blows up.
-function drawMission(ctx: CanvasRenderingContext2D, world: World, job: string, step: string | null, notice: boolean) {
-  const fault = notice ? null : world.fault;
-  const flash = !fault || Math.floor(world.tick / 30) % 2 === 0;
-  const CHIP = 38;
-  const chips = fault?.kind === 'loose' ? fault.code.length : 0;
-  ctx.save();
-  const title = notice ? '' : t('mission.title');
-  ctx.font = `bold 20px ${FONT}`;
-  const titleWidth = ctx.measureText(title).width;
-  ctx.font = `bold 30px ${FONT}`;
-  const jobWidth = ctx.measureText(job).width + (chips ? chips * CHIP + 14 : 0);
-  ctx.font = `bold 22px ${FONT}`;
-  const stepWidth = step ? ctx.measureText(step).width : 0;
-  const width = Math.min(WIDTH - 120, Math.max(jobWidth + titleWidth + 20, stepWidth) + 130);
-  const x = (WIDTH - width) / 2, y = 26, height = step ? 96 : 62;
-  const textX = x + 62, maxText = width - 100;
-  ctx.globalAlpha = 0.94;
-  wash(ctx, PAPER, 1, () => { ctx.beginPath(); ctx.roundRect(x, y, width, height, 24); ctx.fill(); });
-  ctx.globalAlpha = 1;
-  inkPath(ctx, [[x, y], [x + width, y], [x + width, y + height], [x, y + height], [x, y]], 500, 2.5);
-  const firstLine = y + 31;
-  if (fault) {
-    wash(ctx, PART_COLOURS_CSS[fault.colour], flash ? 1 : 0.4, () => { ctx.beginPath(); ctx.arc(x + 34, firstLine, 15, 0, Math.PI * 2); ctx.fill(); });
-    inkPath(ctx, circlePoints(x + 34, firstLine, 15, 14), 501, 2);
-  }
-  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  ctx.fillStyle = GREEN; ctx.font = `bold 20px ${FONT}`;
-  ctx.fillText(title, textX, firstLine);
-  ctx.fillStyle = INK; ctx.font = `bold 30px ${FONT}`;
-  const jobX = textX + titleWidth + 20;
-  ctx.fillText(job, jobX, firstLine + 2, maxText - titleWidth - 20 - (chips ? chips * CHIP + 14 : 0));
-  if (fault?.kind === 'loose') {
-    const chipsX = Math.min(jobX + ctx.measureText(job).width + 30, x + width - 24 - chips * CHIP);
-    fault.code.forEach((digit, index) => {
-      const cx = chipsX + index * CHIP;
-      const done = index < fault.entered;
-      wash(ctx, PART_COLOURS_CSS[PART_COLOURS[digit - 1]], done ? 0.35 : 1, () => { ctx.beginPath(); ctx.arc(cx, firstLine, 16, 0, Math.PI * 2); ctx.fill(); });
-      inkPath(ctx, circlePoints(cx, firstLine, 16, 14), 510 + index, 2);
-      ctx.fillStyle = INK; ctx.font = `bold 24px ${FONT}`; ctx.textAlign = 'center';
-      ctx.fillText(done ? '✓' : String(digit), cx, firstLine + 1);
-    });
-    ctx.textAlign = 'left';
-  }
-  // The fuse: a bar that burns down, red and flashing for the last five seconds.
-  const left = notice ? null : fuseLeft(world);
-  if (fault && left !== null) {
-    const share = left / fuseSeconds(world.settings, fault.kind);
-    const urgent = left <= 5;
-    if (!urgent || flash) wash(ctx, urgent ? BRICK : GOLD, 1, () => { ctx.beginPath(); ctx.roundRect(x + 24, y + height - 12, (width - 48) * share, 6, 3); ctx.fill(); });
-  }
-  if (step) {
-    ctx.fillStyle = INK; ctx.font = `bold 22px ${FONT}`;
-    ctx.fillText(step, textX, y + 70, maxText);
-  }
-  ctx.restore();
-}
-
 export function render(ctx: CanvasRenderingContext2D, world: World, overlay: Overlay): void {
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
   drawView(ctx, world, overlay.sky);
-  if (world.flight === 'flying') drawMission(ctx, world, overlay.notice ?? overlay.mission.job, overlay.notice ? null : overlay.mission.step, overlay.notice !== null);
   drawDashboard(ctx, world, overlay);
 }

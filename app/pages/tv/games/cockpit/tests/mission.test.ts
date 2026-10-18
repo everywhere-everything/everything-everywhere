@@ -23,12 +23,12 @@ test('every kind of fault says what the repairer must do, in both languages', ()
   const dutch = faults.map(fault => missionText(fault));
 
   assert.deepEqual(english, [
-    'Reset the red part: code',
+    'The red part: enter its code',
     'Replace the yellow part: find something yellow',
     'Swap the green part: find a teddy bear',
     'Tune the pressure of the blue part: get the dial into the green',
   ]);
-  assert.equal(dutch[0], 'Resetten: rood. Code');
+  assert.equal(dutch[0], 'Onderdeel rood: voer de code in');
   assert.match(dutch[2], /een knuffelbeer/);
   assert.notDeepEqual(english, dutch);
   assert.match(missionText(null), /./);

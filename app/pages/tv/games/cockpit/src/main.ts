@@ -29,7 +29,11 @@ const sound = new CockpitSound();
 const pads = new DualSenses();
 const director = new DirectorLink('cockpit');
 // The engineer's camera during a camera job (worn parts and objects to find), shown on the TV like Madscan's.
+// It sits on the page behind the canvas: Chrome pauses a muted video it thinks is off screen, and then no frames arrive.
 const cameraVideo = document.createElement('video');
+cameraVideo.className = 'camera-feed';
+cameraVideo.setAttribute('aria-hidden', 'true');
+document.body.append(cameraVideo);
 let picture: PictureState = 'waiting';
 const receiver = new PictureReceiver(cameraVideo, signal => director.send({ type: 'cockpit-signal', signal }), state => { picture = state; });
 director.onMessage = message => { if (message.type === 'cockpit-signal') receiver.signal(message.signal); };
@@ -288,7 +292,7 @@ function report(time: number) {
   const pixels = (n: number) => Math.round(n * devicePixelRatio);
   director.send({ type: 'tv-status', status: {
     game: 'cockpit', state: waiting() ? 'waiting' : world.flight === 'docked' ? 'won' : world.flight === 'crashed' ? 'lost' : world.paused ? 'paused' : 'playing',
-    players: 2, score: `Rings ${world.collected}, best ${best}, ${secondsLeft(world)} s left, malfunction ${world.malfunction}`,
+    players: 2, score: `Rings ${world.collected}, best ${best}, ${secondsLeft(world)} s left, malfunction ${world.malfunction}, camera ${picture}${cameraVideo.videoWidth ? ` ${cameraVideo.videoWidth}×${cameraVideo.videoHeight}` : ''}`,
     controllers: pads.pads.map(pad => `${pad.name} (${pad.transport}${pad.state ? `, battery ${pad.state.battery.percent}%` : ''})`),
     fps, viewport: `${pixels(screen.width)}×${pixels(screen.height)}`, sound: sound.muted ? 'muted' : 'on',
   } });

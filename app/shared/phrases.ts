@@ -64,7 +64,7 @@ const perColour = <K extends string>(prefix: string, names: Names<K>, text: (nam
 
 const nl = (): Record<string, string> => ({
   'cockpit-start': 'Drie, twee, één... lancering!',
-  ...perColour('cockpit-loose', COLOURS.nl.part, name => `Het ${name} onderdeel moet opnieuw worden ingesteld! Piloot, lees de code voor.`),
+  ...perColour('cockpit-loose', COLOURS.nl.part, name => `Het ${name} onderdeel heeft een resetcode nodig! Piloot, lees de code voor.`),
   ...perColour('cockpit-worn', COLOURS.nl.part, name => `Het ${name} onderdeel is versleten!`),
   ...perColour('cockpit-fetch', COLOURS.nl.object, name => `Een onderdeel moet vervangen worden! Zoek ${name}.`),
   'cockpit-pressure': 'De druk klopt niet!',
