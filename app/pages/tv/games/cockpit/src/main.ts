@@ -1,5 +1,5 @@
 import { createWorld, stepWorld, pauseWorld, restartWorld, secondsLeft, DT, DEFAULT_SETTINGS, type CockpitSettings, type Inputs } from './world.ts';
-import { drawPicture, render } from './render.ts';
+import { render } from './render.ts';
 import { PictureReceiver, type PictureState } from '#shared/picture-receiver.ts';
 import { missionStep, missionText, useLine } from './mission.ts';
 import { cockpitView, noteRepair, type LastRepair } from './view.ts';
@@ -366,10 +366,12 @@ function frame(time: number) {
   }
   feedback(time);
   const seat = SEATS.indexOf(pilotSeat());
-  render(ctx, world, { pilotName: names[seat] || `${pilotSeat()} seat`, hornUntil, now: time, best, sky: director.session?.world.palette.sky ?? '#141a33', mission: { job: missionText(world.fault), step: missionStep(world.fault, director.kit, director.session?.world.words.cockpit.repairer ?? 'Engineer') }, notice: time < swapUntil ? t('tv.cockpit.swap') : null });
+  render(ctx, world, { pilotName: names[seat] || `${pilotSeat()} seat`, hornUntil, now: time, best, sky: director.session?.world.palette.sky ?? '#141a33', mission: { job: missionText(world.fault), step: missionStep(world.fault, director.kit, director.session?.world.words.cockpit.repairer ?? 'Engineer') }, notice: time < swapUntil ? t('tv.cockpit.swap') : null,
+    level: planned(director.session) ? null : level(),
+    camera: picture === 'live' || picture === 'dropped' ? { video: cameraVideo, label: director.session?.world.words.cockpit.repairer ?? 'Engineer' } : null,
+  });
   // The picture is shown only while a camera job is open; when the job ends, the phone is told to stop.
   if (receiver.connection && (!cameraJob() || world.flight !== 'flying')) receiver.hangUp();
-  if (picture === 'live' || picture === 'dropped') drawPicture(ctx, cameraVideo, `📷 ${director.session?.world.words.cockpit.repairer ?? 'Engineer'}`);
   look.draw(ctx, director.session?.look, time);
   shareView(time);
   updateOverlay();

@@ -216,7 +216,7 @@ function draw(time: number) {
   if (!ctx) return;
   const fault = run.world.fault;
   render(ctx, run.world, {
-    pilotName: world.value.words.cockpit.pilot, hornUntil, now: time, best: 0, sky: world.value.palette.sky, notice: null,
+    pilotName: world.value.words.cockpit.pilot, hornUntil, now: time, best: 0, sky: world.value.palette.sky, notice: null, level: null, camera: null,
     mission: { job: missionText(fault), step: missionStep(fault, kit.value, world.value.words.cockpit.repairer) },
   });
 }
