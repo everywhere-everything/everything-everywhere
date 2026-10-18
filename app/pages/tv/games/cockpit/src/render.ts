@@ -237,15 +237,15 @@ function drawDashboard(ctx: CanvasRenderingContext2D, world: World, overlay: Ove
   // Warning lights: one per level of malfunction.
   for (let i = 0; i < MAX_MALFUNCTION; i++) {
     const lit = i < world.malfunction && Math.floor(world.tick / 20) % 2 === 0;
-    const x = 860 + i * 60, y = top + 70;
+    const x = 860 + i * 60, y = top + 52;
     wash(ctx, lit ? '#ff4a3a' : '#5a3a34', 1, () => { ctx.beginPath(); ctx.arc(x, y, 20, 0, Math.PI * 2); ctx.fill(); });
     inkPath(ctx, circlePoints(x, y, 20, 16), 420 + i, 2);
   }
   ctx.fillStyle = PAPER; ctx.font = `bold 34px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText(`◯ ${world.collected}   ⏱ ${secondsLeft(world)}`, 840, top + 150);
+  ctx.fillText(`◯ ${world.collected}   ⏱ ${secondsLeft(world)}`, 840, top + 110);
   ctx.font = `bold 24px ${FONT}`;
-  ctx.fillText(t('tv.cockpit.pilot', { name: overlay.pilotName }), 840, top + 192);
-  ctx.fillText(t('pilot.best', { best: Math.max(overlay.best, world.collected) }), 840, top + 226);
+  ctx.fillText(t('tv.cockpit.pilot', { name: overlay.pilotName }), 840, top + 150);
+  ctx.fillText(t('pilot.best', { best: Math.max(overlay.best, world.collected) }), 840, top + 184);
   if (overlay.now < overlay.hornUntil) {
     ctx.save(); ctx.translate(1000, 120); ctx.rotate(-0.08);
     wash(ctx, PAPER, 0.95, () => { ctx.beginPath(); ctx.ellipse(0, 0, 150, 60, 0, 0, Math.PI * 2); ctx.fill(); });
