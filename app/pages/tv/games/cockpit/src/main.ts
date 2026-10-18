@@ -76,6 +76,11 @@ const keys = new Set<string>();
 
 const direction = (): CockpitDirection => director.session?.cockpit ?? CALM;
 const waiting = () => director.mode !== 'standalone' && director.session?.phase !== 'playing';
+// After a crash or docking a new flight can start, once the end has been on screen for a moment.
+const END_PAUSE_MS = 1500;
+let endedAt = 0;
+const over = () => !waiting() && world.flight !== 'flying';
+const canStart = (time: number) => waiting() || (over() && director.mode !== 'standalone' && time - endedAt > END_PAUSE_MS);
 const pilotSeat = () => direction().pilot;
 // Each repair comes from the one device cast for it; the server already checks the phones, panel, deck and music keyboard.
 const fromHere = (device: DeviceKind) => (action: RepairAction) => !director.kit || accepts(director.kit, action.kind, device);
@@ -102,6 +107,7 @@ director.onSession = (session: Session) => {
   if (session.phase === 'waiting') startRequested = false;
   if (session.phase === 'playing' && session.round !== round) {
     round = session.round;
+    startRequested = false;
     world = restartWorld(world, session.cockpit, settingsFrom(session));
     accumulator = 0;
     beatBest = false;
@@ -132,7 +138,7 @@ window.addEventListener('keydown', event => {
   if (event.code === 'KeyM') narrator.muted = sound.muted = !sound.muted;
   if (event.code === 'KeyV' && !event.repeat) void talk.start();
   if (event.code === 'Slash' || event.key === '?') toggleDiagnostics();
-  if (event.code === 'Enter' && waiting()) startFromTv();
+  if (event.code === 'Enter' && canStart(performance.now())) startFromTv();
   if ((event.code === 'KeyP' || event.code === 'Escape') && !waiting()) world = pauseWorld(world, !world.paused);
   if (event.code === 'KeyH') horn = true;
   // Development stand-ins for the Pico panel and the repairer's phone.
@@ -149,7 +155,7 @@ window.addEventListener('keyup', event => {
   if (event.code === 'KeyV') void talk.stop();
 });
 window.addEventListener('wheel', event => { if (event.ctrlKey) event.preventDefault(); }, { passive: false });
-get('continue').onclick = () => { if (waiting()) startFromTv(); else world = pauseWorld(world, false); };
+get('continue').onclick = () => { if (canStart(performance.now())) startFromTv(); else world = pauseWorld(world, false); };
 function toggleDiagnostics() {
   const panel = get('diagnostics');
   panel.hidden = !panel.hidden;
@@ -273,10 +279,10 @@ function updateOverlay() {
     get('overlay-message').textContent = `${t('tv.cockpit.goal')}\n\n${t('tv.waiting.pressStart')}`;
   } else if (world.flight === 'crashed') {
     get('overlay-title').textContent = t('tv.cockpit.crashed');
-    get('overlay-message').textContent = t('tv.cockpit.crashedMessage', { rings: world.collected, best });
+    get('overlay-message').textContent = `${t('tv.cockpit.crashedMessage', { rings: world.collected, best })}\n\n${t('tv.cockpit.again')}`;
   } else if (world.flight === 'docked') {
     get('overlay-title').textContent = t('tv.cockpit.won');
-    get('overlay-message').textContent = t(beatBest ? 'tv.cockpit.newBest' : 'tv.cockpit.wonMessage', { rings: world.collected, best });
+    get('overlay-message').textContent = `${t(beatBest ? 'tv.cockpit.newBest' : 'tv.cockpit.wonMessage', { rings: world.collected, best })}\n\n${t('tv.cockpit.again')}`;
   } else {
     get('overlay-title').textContent = 'Ⅱ';
     get('overlay-message').textContent = '';
@@ -303,7 +309,7 @@ function frame(time: number) {
   const elapsed = lastTime ? Math.min((time - lastTime) / 1000, 0.1) : 0;
   lastTime = time;
   // Read every frame: the craft stands still while waiting, so the flight steps below do not run.
-  if (waiting() && pads.pads.some(each => each.state?.buttons.cross || each.state?.buttons.options)) startFromTv();
+  if (canStart(time) && pads.pads.some(each => each.state?.buttons.cross || each.state?.buttons.options)) startFromTv();
   const still = waiting() || world.paused || world.flight !== 'flying';
   accumulator = still ? 0 : Math.min(accumulator + elapsed, DT * 12);
   // Repairs made while the craft is not flying do not count.
@@ -316,6 +322,7 @@ function frame(time: number) {
       lastRepair = noteRepair(lastRepair, event);
       tellStoryteller(event);
       if (event.kind === 'horn') hornUntil = time + 900;
+      if (event.kind === 'landed' || event.kind === 'crash') endedAt = time;
       if ((event.kind === 'landed' || event.kind === 'crash') && world.collected > best) { best = world.collected; beatBest = true; saveBest(best); }
     }
     feedback(time);
