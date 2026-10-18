@@ -22,9 +22,10 @@ const { session, view } = inject<Connection>('connection')!;
 const words = computed(() => session.value?.world.words.cockpit ?? WORD_SLOTS.cockpit);
 const roleName = (id: string) => (id === 'pilot' ? words.value.pilot : id === 'repairer' ? words.value.repairer : id);
 
+// Each job, then the device that does it: "Reset codes: Pico button panel".
 const WHAT: Partial<Record<Capability, string>> = {
-  'steer2d': 'Steers', 'haptic': 'Feels', 'private-screen': 'Reads the engine on', 'pick-colour': 'Enters reset codes with',
-  'dial': 'Sets the pressure with', 'sense-colour': 'Fits new parts with', 'sense-object': 'Finds objects with',
+  'steer2d': 'Steering', 'haptic': 'Shaking', 'private-screen': 'Engine readout', 'pick-colour': 'Reset codes',
+  'dial': 'Pressure', 'sense-colour': 'New parts', 'sense-object': 'Objects to find',
 };
 const kit = computed(() => (props.inventory ? bindCockpit(props.inventory, props.inventory.connected, props.faults) : []));
 const roles = computed(() => cockpitRoles(props.faults).map(role => ({ ...role, bound: kit.value.filter(item => item.role === role.id) })));
@@ -108,8 +109,8 @@ function turn(settle: boolean) {
         <dt>{{ roleName(role.id) }}</dt>
         <dd>
           <span v-for="item in role.bound" :key="item.capability" :class="item.kind ? (item.kind === 'parent' ? 'you' : '') : item.required === 'required' ? 'missing' : 'optional'">
-            {{ WHAT[item.capability] }}
-            {{ item.kind === 'parent' ? 'you (stand in below)' : item.kind ? MANIFESTS[item.kind].name : item.required === 'required' ? 'nothing here yet' : 'nothing (optional)' }}{{ item.notes && item.kind !== 'parent' ? ` (${item.notes})` : '' }}<br>
+            {{ WHAT[item.capability] }}:
+            {{ item.kind === 'parent' ? 'you (stand in below)' : item.kind ? MANIFESTS[item.kind].name : item.required === 'required' ? 'no device yet' : 'none (optional)' }}{{ item.notes && item.kind !== 'parent' ? ` (${item.notes})` : '' }}<br>
           </span>
         </dd>
       </template>
