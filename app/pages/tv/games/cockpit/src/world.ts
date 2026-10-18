@@ -6,6 +6,7 @@
 // Rendering, sound and controllers read the world only.
 import { FETCH_OBJECTS, MAX_MALFUNCTION, PART_COLOURS } from '#shared/protocol.ts';
 import type { CockpitDirection, FaultKind, FetchObject, PartColour, RepairAction } from '#shared/protocol.ts';
+import type { CockpitSettings } from '#shared/levels.ts';
 
 export const WIDTH = 1280;
 export const HEIGHT = 720;
@@ -32,18 +33,16 @@ const MIN_GRIP = 0.35;
 export const ASTEROID_RADIUS = 0.14;
 export const CRAFT_RADIUS = 0.07;
 const FIRST_ASTEROID = 6 * SECOND;
-const ASTEROID_EVERY = 6 * SECOND;
 // A ring and an asteroid that arrive within this much depth of each other keep this far apart.
 const ARRIVAL_WINDOW = 0.5;
 const KEEP_APART = 0.6;
 // Each ring appears at least this far from the last ring and from the craft, so holding still catches nothing.
 const RING_SHIFT = 0.5;
 const FIRST_FAULT = 8 * SECOND;
-// A loose part needs its reset code: five digits from 1 to 4, one for each coloured button in part order
+// A loose part needs its reset code: digits from 1 to 4, one for each coloured button in part order
 // (1 red, 2 yellow, 3 green, 4 blue), so the Pico panel, the Stream Deck and a controller can enter it too.
-export const CODE_LENGTH = 5;
-// A fault left open this long blows up the engine and ends the flight; camera jobs mean a search, so they get longer.
-export const FUSE_SECONDS: Record<FaultKind, number> = { loose: 15, pressure: 15, worn: 30, fetch: 30 };
+// How long the code is, how long a fault may stay open before the engine blows up (camera jobs mean a search,
+// so they get longer) and how often asteroids come are settings, set by the level or a game plan.
 // The dial must sit this close to the target for this long to fix the pressure.
 export const DIAL_TOLERANCE = 0.07;
 const DIAL_HOLD = SECOND;
@@ -57,8 +56,13 @@ export type Fault =
   | { kind: 'pressure'; colour: PartColour; target: number; heldTicks: number };
 // What a game plan may change (app/shared/modules.ts): seconds of flight, seconds between faults, and which
 // kinds of fault happen (a kit without a camera leaves out worn parts and fetching, for example).
-export type CockpitSettings = { seconds: number; faultGap: { min: number; max: number }; faults: FaultKind[] };
-export const DEFAULT_SETTINGS: CockpitSettings = { seconds: FLIGHT_SECONDS, faultGap: { min: 15, max: 28 }, faults: ['loose', 'worn', 'pressure', 'fetch'] };
+export type { CockpitSettings };
+export const DEFAULT_SETTINGS: CockpitSettings = {
+  seconds: FLIGHT_SECONDS, faultGap: { min: 15, max: 28 }, faults: ['loose', 'worn', 'pressure', 'fetch'],
+  fuse: { quick: 15, search: 30 }, codeLength: 5, asteroidGap: 6,
+};
+// Seconds an open fault of this kind may stay open before the engine blows up.
+export const fuseSeconds = (settings: CockpitSettings, kind: FaultKind): number => (kind === 'worn' || kind === 'fetch' ? settings.fuse.search : settings.fuse.quick);
 
 export type Ring = { id: number; x: number; y: number; z: number };
 export type Asteroid = { id: number; x: number; y: number; z: number };
@@ -142,7 +146,7 @@ function breakSomething(world: World, rng: Rng, events: WorldEvent[]): Fault {
   } else if (kind === 'fetch') {
     fault = { kind, colour, object: rng.pick(FETCH_OBJECTS) };
   } else {
-    fault = kind === 'loose' ? { kind, colour, code: Array.from({ length: CODE_LENGTH }, () => 1 + Math.floor(rng.next() * PART_COLOURS.length)), entered: 0 } : { kind, colour };
+    fault = kind === 'loose' ? { kind, colour, code: Array.from({ length: world.settings.codeLength }, () => 1 + Math.floor(rng.next() * PART_COLOURS.length)), entered: 0 } : { kind, colour };
   }
   events.push(fault.kind === 'fetch' ? { kind: 'fault', fault: kind, colour, object: fault.object } : { kind: 'fault', fault: kind, colour });
   return fault;
@@ -284,10 +288,10 @@ export function stepWorld(world: World, inputs: Inputs, direction: CockpitDirect
     let x = rng.between(-1, 1), y = rng.between(-1, 1);
     for (let attempt = 0; attempt < 5 && !clear(x, y, rings); attempt++) { x = rng.between(-1, 1); y = rng.between(-1, 1); }
     if (clear(x, y, rings)) asteroids.push({ id: nextId++, x, y, z: 1 });
-    nextAsteroid = tick + ASTEROID_EVERY;
+    nextAsteroid = tick + world.settings.asteroidGap * SECOND;
   }
   // A fault left open past its fuse blows up the engine.
-  const blown = engine.fault !== null && engine.faultSince !== null && tick - engine.faultSince >= FUSE_SECONDS[engine.fault.kind] * SECOND;
+  const blown = engine.fault !== null && engine.faultSince !== null && tick - engine.faultSince >= fuseSeconds(world.settings, engine.fault.kind) * SECOND;
   const wreck: Wreck | null = hit ? 'asteroid' : blown ? 'engine' : null;
   const flight: Flight = wreck ? 'crashed' : tick >= flightTicks ? 'docked' : 'flying';
   if (wreck) events.push({ kind: 'crash', wreck });
@@ -305,9 +309,9 @@ export function secondsLeft(world: World): number {
 }
 
 // Seconds until an open fault blows up the engine, or null while the engine is fine.
-export function fuseLeft(world: Pick<World, 'fault' | 'faultSince' | 'tick'>): number | null {
+export function fuseLeft(world: Pick<World, 'fault' | 'faultSince' | 'tick' | 'settings'>): number | null {
   if (!world.fault || world.faultSince === null) return null;
-  return Math.max(0, FUSE_SECONDS[world.fault.kind] - (world.tick - world.faultSince) / SECOND);
+  return Math.max(0, fuseSeconds(world.settings, world.fault.kind) - (world.tick - world.faultSince) / SECOND);
 }
 
 // How close the dial is to the pressure target, for the gauges and the pilot's phone.

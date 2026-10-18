@@ -139,7 +139,8 @@ export const LOOK_WEATHERS: Record<Game, readonly Look['weather'][]> = {
 // `preflight` is the show that runs through every device before each round (app/shared/preflight.ts).
 export type Phase = 'waiting' | 'preflight' | 'playing';
 // `round` grows on every start, so the TV can tell a fresh start from a repeated state message.
-export type Session = { game: Game; phase: Phase; round: number; names: string[]; firefly: FireflyDirection; cockpit: CockpitDirection;
+// `cockpitLevel` is how far the family has come on the cockpit's ladder (app/shared/levels.ts), from 1.
+export type Session = { game: Game; phase: Phase; round: number; names: string[]; firefly: FireflyDirection; cockpit: CockpitDirection; cockpitLevel: number;
   jamback: JambackDirection;
   madscan: MadscanDirection;
   voice: VoiceSetting; music: MusicSetting; look: Look; plan: ActivePlan | null;
@@ -180,6 +181,8 @@ export type Command =
   | { type: 'tv-status'; status: TvStatus }
   | { type: 'cockpit-swap' }
   | { type: 'cockpit-break' }
+  // A level on the cockpit's ladder: the next one after docking safely, or any one chosen on the director.
+  | { type: 'cockpit-level'; level: number }
   | { type: 'cockpit-fix' }
   | { type: 'cockpit-repair'; action: RepairAction }
   | { type: 'cockpit-feedback'; feeling: Feeling }

@@ -14,6 +14,7 @@ import { cockpitView } from '../../../tv/games/cockpit/src/view.ts';
 import { autopilot, begin, branch, inputFor, record, replayTo, SCENARIOS, SCENARIO_TITLES, step } from '../../../tv/games/cockpit/src/flow.ts';
 import type { Lever, Moment, Run, Scenario, Take, TakeInput } from '../../../tv/games/cockpit/src/flow.ts';
 import type { FromFrame, ToFrame } from './frame.ts';
+import { COCKPIT_LEVELS, cockpitLevel } from '#shared/levels.ts';
 import './bench.css';
 
 // The flow bench: the cockpit's real world, TV picture and phone screens on one laptop, without the Pi.
@@ -37,7 +38,20 @@ const gapMin = ref(DEFAULT_SETTINGS.faultGap.min);
 const gapMax = ref(DEFAULT_SETTINGS.faultGap.max);
 const FAULT_KINDS: FaultKind[] = ['loose', 'worn', 'pressure', 'fetch'];
 const faults = ref<FaultKind[]>([...DEFAULT_SETTINGS.faults]);
-const settings = computed<CockpitSettings>(() => ({ seconds: seconds.value, faultGap: { min: gapMin.value, max: Math.max(gapMin.value, gapMax.value) }, faults: [...faults.value] }));
+const fuseQuick = ref(DEFAULT_SETTINGS.fuse.quick);
+const fuseSearch = ref(DEFAULT_SETTINGS.fuse.search);
+const codeLength = ref(DEFAULT_SETTINGS.codeLength);
+const asteroidGap = ref(DEFAULT_SETTINGS.asteroidGap);
+const settings = computed<CockpitSettings>(() => ({
+  seconds: seconds.value, faultGap: { min: gapMin.value, max: Math.max(gapMin.value, gapMax.value) }, faults: [...faults.value],
+  fuse: { quick: fuseQuick.value, search: fuseSearch.value }, codeLength: codeLength.value, asteroidGap: asteroidGap.value,
+}));
+// A level on the ladder fills in all of the settings above, which can then be changed one by one.
+function useLevel(number: number) {
+  const given = cockpitLevel(number).settings;
+  seconds.value = given.seconds; gapMin.value = given.faultGap.min; gapMax.value = given.faultGap.max; faults.value = [...given.faults];
+  fuseQuick.value = given.fuse.quick; fuseSearch.value = given.fuse.search; codeLength.value = given.codeLength; asteroidGap.value = given.asteroidGap;
+}
 
 // The kit in the room: the same casting as the real cockpit decides which device does which repair.
 const BENCH_DEVICES = ['dualsense', 'gamepad', 'keyboard', 'phone', 'pico-panel', 'stream-deck', 'music-keyboard'] as const;
@@ -286,6 +300,9 @@ function loadTake() {
     if (!SCENARIOS.includes(given.scenario) || typeof given.seed !== 'number' || !Array.isArray(given.inputs) || typeof given.settings?.seconds !== 'number') throw new Error('not a take');
     scenario.value = given.scenario; seed.value = given.seed;
     seconds.value = given.settings.seconds; gapMin.value = given.settings.faultGap.min; gapMax.value = given.settings.faultGap.max; faults.value = [...given.settings.faults];
+    const fallback = DEFAULT_SETTINGS;
+    fuseQuick.value = given.settings.fuse?.quick ?? fallback.fuse.quick; fuseSearch.value = given.settings.fuse?.search ?? fallback.fuse.search;
+    codeLength.value = given.settings.codeLength ?? fallback.codeLength; asteroidGap.value = given.settings.asteroidGap ?? fallback.asteroidGap;
     // The watcher above restarts on the next tick; the take is put in after it.
     setTimeout(() => {
       take = given;
@@ -389,9 +406,16 @@ const moments = computed(() => timeline.value.filter(moment => showRings.value =
           <dt>Time left</dt><dd>{{ readout.left }} s</dd>
         </dl>
         <h2 class="gap">Plan</h2>
+        <div class="levers">
+          <button v-for="(item, index) in COCKPIT_LEVELS" :key="index" type="button" class="small" :title="item.news.en" @click="useLevel(index + 1)">Level {{ index + 1 }}</button>
+        </div>
         <label class="row">Seconds of flight <input v-model.number="seconds" type="number" min="30" max="300" step="10"></label>
         <label class="row">Fewest seconds between breakdowns <input v-model.number="gapMin" type="number" min="8" max="60"></label>
         <label class="row">Most seconds between breakdowns <input v-model.number="gapMax" type="number" min="10" max="90"></label>
+        <label class="row">Seconds before a code or the pressure blows up <input v-model.number="fuseQuick" type="number" min="8" max="60"></label>
+        <label class="row">Seconds before a camera job blows up <input v-model.number="fuseSearch" type="number" min="15" max="90"></label>
+        <label class="row">Digits in a reset code <input v-model.number="codeLength" type="number" min="3" max="8"></label>
+        <label class="row">Seconds between asteroids <input v-model.number="asteroidGap" type="number" min="2" max="20"></label>
         <fieldset class="choices">
           <legend>Kinds of breakdown</legend>
           <label v-for="kind in FAULT_KINDS" :key="kind"><input v-model="faults" type="checkbox" :value="kind"> {{ kind }}</label>

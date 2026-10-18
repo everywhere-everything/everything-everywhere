@@ -8,6 +8,7 @@ import { bindCockpit, cockpitRoles } from '#shared/binding.ts';
 import { MANIFESTS } from '#shared/capabilities.ts';
 import type { Capability, Connected, Inventory } from '#shared/capabilities.ts';
 import { translate, type MessageKey } from '#shared/i18n.ts';
+import { COCKPIT_LEVELS } from '#shared/levels.ts';
 
 // The parent's levers in the cockpit, the kit it found for each player, and a stand-in for whatever is missing.
 const props = defineProps<{
@@ -103,6 +104,13 @@ function turn(settle: boolean) {
       <button type="button" :disabled="disabled || !playing" @click="emit('send', { type: 'cockpit-break' })">Break something</button>
       <button type="button" :disabled="disabled || !playing" @click="emit('send', { type: 'cockpit-fix' })">Fix everything</button>
     </div>
+    <!-- The ladder (decision 104): docking safely opens the next level; the parent can set any level here. -->
+    <label class="assign"><span>Level</span>
+      <select :value="session?.cockpitLevel ?? 1" :disabled="disabled" @change="emit('send', { type: 'cockpit-level', level: Number(($event.target as HTMLSelectElement).value) })">
+        <option v-for="(item, index) in COCKPIT_LEVELS" :key="index" :value="index + 1">{{ index + 1 }}. {{ item.name.en }}</option>
+      </select>
+    </label>
+    <p class="hint">{{ session?.plan?.game === 'cockpit' ? `The game plan "${session.plan.title}" sets up the flight while it is active, in place of the level.` : `${COCKPIT_LEVELS[(session?.cockpitLevel ?? 1) - 1].news.en} Docking safely opens the next level; a crash tries the same level again.` }}</p>
     <h3>The kit</h3>
     <dl class="kit-list">
       <template v-for="role in roles" :key="role.id">

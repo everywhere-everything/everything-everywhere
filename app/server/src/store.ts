@@ -13,7 +13,7 @@ export type GamekeeperSettings = { provider: GamekeeperProvider; dailyCapEur: nu
 
 // What each key holds. Adding a key here is the whole schema change.
 export type Stored = {
-  'family': { game: string; names: string[]; people?: unknown; language?: unknown; voice: unknown; music: unknown; plan?: unknown; world?: unknown; welcome?: unknown };
+  'family': { game: string; names: string[]; people?: unknown; language?: unknown; voice: unknown; music: unknown; plan?: unknown; world?: unknown; welcome?: unknown; madscan?: unknown; cockpitLevel?: unknown };
   'elevenlabs': ElevenLabsSettings;
   'spotify': SpotifySettings;
   // Per world id: the songs the family kept for it and the ones never to play there.

@@ -39,6 +39,19 @@ The engineer cannot see which part is broken: the Pico panel only shows that som
 
 A broken engine also slows the craft. **Asteroids** fly towards the craft like rings do, about one every six seconds, never straight at the next ring. Touching one ends the flight at once: the TV flashes red, the controllers thump, and the screen says "Crashed!" with the rings gathered. The shoving of an open fault is what makes that likely, since the pilot cannot hold a line. A flight lasts two minutes (a game plan may change that, 30 to 300 seconds); the score is the number of rings gathered, and a crashed flight keeps its rings. The TV keeps the best score of any flight, and the end screen says when it was beaten. Decision 75 replaced the earlier rules (wrong repairs, no crashing).
 
+## Levels
+
+A ladder of six levels (decision 104; the levels and their numbers are the model's design). Each adds at most one new thing; docking safely opens the next, and a crash or a blown engine tries the same level again. The level is kept on the Pi, shown on the TV's start screen with what is new, and can be set on the director. While a game plan is active it sets up the flight instead. The flow bench can load any level's settings.
+
+| Level | Breakdowns | Code | Fuse (code, pressure / camera) | Asteroids every | Flight |
+| --- | --- | --- | --- | --- | --- |
+| 1 Lift-off | reset codes | 4 digits | 20 / 30 s | 8 s | 90 s |
+| 2 Under pressure | + pressure | 4 | 20 / 30 s | 7 s | 90 s |
+| 3 Spare parts | + worn parts | 5 | 15 / 30 s | 6 s | 120 s |
+| 4 Asteroid field | the same, breaking sooner | 5 | 15 / 30 s | 4 s | 120 s |
+| 5 Treasure hunt | + objects to find | 5 | 15 / 30 s | 5 s | 120 s |
+| 6 Ace pilots | all, breaking sooner | 6 | 12 / 25 s | 4 s | 120 s |
+
 ## Any kit can play
 
 The cockpit casts its two roles onto whatever is there (`app/shared/binding.ts`, [mix and match](../proposals/mix-and-match.md)). The director's Cockpit panel shows the kit it found and offers a stand-in for the parent.

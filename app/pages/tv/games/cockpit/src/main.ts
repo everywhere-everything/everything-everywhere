@@ -18,6 +18,7 @@ import { LookLayer } from '#shared/look.ts';
 import type { WorldEvent } from './world.ts';
 import { PART_COLOURS, SEATS } from '#shared/protocol.ts';
 import { accepts } from '#shared/binding.ts';
+import { cockpitLevel, MAX_LEVEL } from '#shared/levels.ts';
 import type { DeviceKind } from '#shared/capabilities.ts';
 import type { CockpitDirection, RepairAction, Session } from '#shared/protocol.ts';
 
@@ -92,16 +93,25 @@ const pilotSeat = () => direction().pilot;
 // Each repair comes from the one device cast for it; the server already checks the phones, panel, deck and music keyboard.
 const fromHere = (device: DeviceKind) => (action: RepairAction) => !director.kit || accepts(director.kit, action.kind, device);
 
-// A game plan may set the length of the flight, the time between breakdowns and which kinds happen (app/shared/plans.ts).
+// The flight is set up by the family's level on the ladder (app/shared/levels.ts), or by a game plan while one is
+// active (app/shared/plans.ts), which then stands in for the ladder.
+const planned = (session: Session | undefined) => session?.plan?.game === 'cockpit';
 function settingsFrom(session: Session): CockpitSettings {
-  const parameters = session.plan?.game === 'cockpit' ? session.plan.parameters : {};
+  if (!planned(session)) return cockpitLevel(session.cockpitLevel).settings;
+  const parameters = session.plan!.parameters;
   const number = (name: string, fallback: number) => (typeof parameters[name] === 'number' ? parameters[name] as number : fallback);
   const faults = Array.isArray(parameters.faults) ? parameters.faults as CockpitSettings['faults'] : DEFAULT_SETTINGS.faults;
   return {
     seconds: number('seconds', DEFAULT_SETTINGS.seconds), faults,
     faultGap: { min: number('faultGapMin', DEFAULT_SETTINGS.faultGap.min), max: number('faultGapMax', DEFAULT_SETTINGS.faultGap.max) },
+    fuse: { quick: number('fuseQuick', DEFAULT_SETTINGS.fuse.quick), search: number('fuseSearch', DEFAULT_SETTINGS.fuse.search) },
+    codeLength: number('codeLength', DEFAULT_SETTINGS.codeLength), asteroidGap: number('asteroidGap', DEFAULT_SETTINGS.asteroidGap),
   };
 }
+// Docking safely on the ladder opens the next level; this flight's level, and whether it opened one.
+const level = () => director.session?.cockpitLevel ?? 1;
+let flownLevel = 1;
+let opened = false;
 
 director.onSession = (session: Session) => {
   // The players swap seats in the room: the TV says so and shows it for a while, and nothing changes on the devices.
@@ -120,6 +130,8 @@ director.onSession = (session: Session) => {
     accumulator = 0;
     beatBest = false;
     lastRepair = null;
+    flownLevel = session.cockpitLevel;
+    opened = false;
     sound.start();
     narrator.say('cockpit-start');
     look.roundStarted(performance.now());
@@ -287,15 +299,21 @@ function updateOverlay() {
   get('overlay').hidden = !show;
   if (!show) return;
   if (waiting()) {
+    // Short and big: what the game is, the level and what is new in it, and how to start.
+    const ladder = cockpitLevel(level());
     get('overlay-title').textContent = director.mode === 'connecting' ? '…' : t('tv.title.cockpit');
-    get('overlay-message').textContent = `${t('tv.cockpit.goal')}\n\n${t('tv.waiting.pressStart')}`;
+    get('overlay-message').textContent = planned(director.session)
+      ? `${t('tv.cockpit.goal')}\n\n${t('tv.waiting.pressStart')}`
+      : `${t('tv.cockpit.goal')}\n\n${t('tv.cockpit.level', { level: level(), name: ladder.name[getLanguage()] })}\n${ladder.news[getLanguage()]}\n\n${t('tv.waiting.pressStart')}`;
   } else if (world.flight === 'crashed') {
     const engine = world.wreck === 'engine';
     get('overlay-title').textContent = t(engine ? 'tv.cockpit.exploded' : 'tv.cockpit.crashed');
-    get('overlay-message').textContent = `${t(engine ? 'tv.cockpit.explodedMessage' : 'tv.cockpit.crashedMessage', { rings: world.collected, best })}\n\n${t('tv.cockpit.again')}`;
+    const retry = planned(director.session) ? '' : `\n${t('tv.cockpit.tryAgain', { level: flownLevel })}`;
+    get('overlay-message').textContent = `${t(engine ? 'tv.cockpit.explodedMessage' : 'tv.cockpit.crashedMessage', { rings: world.collected, best })}${retry}\n\n${t('tv.cockpit.again')}`;
   } else if (world.flight === 'docked') {
     get('overlay-title').textContent = t('tv.cockpit.won');
-    get('overlay-message').textContent = `${t(beatBest ? 'tv.cockpit.newBest' : 'tv.cockpit.wonMessage', { rings: world.collected, best })}\n\n${t('tv.cockpit.again')}`;
+    const next = opened ? `\n${t('tv.cockpit.levelUp', { level: flownLevel + 1, name: cockpitLevel(flownLevel + 1).name[getLanguage()] })}` : '';
+    get('overlay-message').textContent = `${t(beatBest ? 'tv.cockpit.newBest' : 'tv.cockpit.wonMessage', { rings: world.collected, best })}${next}\n\n${t('tv.cockpit.again')}`;
   } else {
     get('overlay-title').textContent = 'Ⅱ';
     get('overlay-message').textContent = '';
@@ -336,6 +354,11 @@ function frame(time: number) {
       tellStoryteller(event);
       if (event.kind === 'horn') hornUntil = time + 900;
       if (event.kind === 'landed' || event.kind === 'crash') endedAt = time;
+      if (event.kind === 'landed' && !planned(director.session) && flownLevel < MAX_LEVEL && !opened) {
+        opened = true;
+        director.send({ type: 'cockpit-level', level: flownLevel + 1 });
+        narrator.say('cockpit-level-up');
+      }
       if ((event.kind === 'landed' || event.kind === 'crash') && world.collected > best) { best = world.collected; beatBest = true; saveBest(best); }
     }
     feedback(time);

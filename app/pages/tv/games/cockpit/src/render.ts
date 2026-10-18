@@ -1,6 +1,6 @@
 // The spacecraft cockpit in the picture-book style: a window onto space with glowing rings to fly
 // through, and a dashboard showing the engine. The pilot reads the dashboard and tells the repairer what to do.
-import { WIDTH, HEIGHT, RING_RADIUS, ASTEROID_RADIUS, DIAL_TOLERANCE, FUSE_SECONDS, fuseLeft, secondsLeft, unrest } from './world.ts';
+import { WIDTH, HEIGHT, RING_RADIUS, ASTEROID_RADIUS, DIAL_TOLERANCE, fuseSeconds, fuseLeft, secondsLeft, unrest } from './world.ts';
 import type { World, Ring, Asteroid } from './world.ts';
 import { MAX_MALFUNCTION, PART_COLOURS } from '#shared/protocol.ts';
 import { t } from '#shared/i18n.ts';
@@ -305,7 +305,7 @@ function drawMission(ctx: CanvasRenderingContext2D, world: World, job: string, s
   // The fuse: a bar that burns down, red and flashing for the last five seconds.
   const left = notice ? null : fuseLeft(world);
   if (fault && left !== null) {
-    const share = left / FUSE_SECONDS[fault.kind];
+    const share = left / fuseSeconds(world.settings, fault.kind);
     const urgent = left <= 5;
     if (!urgent || flash) wash(ctx, urgent ? BRICK : GOLD, 1, () => { ctx.beginPath(); ctx.roundRect(x + 24, y + height - 12, (width - 48) * share, 6, 3); ctx.fill(); });
   }

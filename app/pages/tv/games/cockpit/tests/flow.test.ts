@@ -35,7 +35,7 @@ test('a take plays back the same flight, and replaying to a moment matches playi
 
   assert.deepEqual(replayed.world, run.world);
   assert.equal(run.world.fault, null);
-  assert.deepEqual(run.moments.filter(moment => moment.kind === 'code').map(moment => moment.text), [1, 2, 3, 4, 5].map(entered => `Code: ${entered} of 5 digits in`));
+  assert.deepEqual(run.moments.filter(moment => moment.kind === 'code').map(moment => moment.text), [1, 2, 3, 4, 5].map(entered => `Code: ${entered} digits in`));
   assert.ok(run.moments.some(moment => moment.kind === 'fixed'));
 });
 

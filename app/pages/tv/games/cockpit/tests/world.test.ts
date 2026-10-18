@@ -389,3 +389,17 @@ test('holding still catches no rings: each ring appears away from the last one a
 
   assert.deepEqual(flights.map(world => world.collected), seeds.map(() => 0));
 });
+
+test('the settings choose the reset code\'s length, the fuses and how often asteroids come', () => {
+  const settings = { ...DEFAULT_SETTINGS, faults: ['loose' as const], fuse: { quick: 20, search: 40 }, codeLength: 4, asteroidGap: 3 };
+  const world = { ...createWorld(9, settings), nextFault: 1 };
+
+  const broken = run(world, 2);
+  const almost = run(broken, 20 * 120 - 3);
+  const afterFirstAsteroid = run({ ...createWorld(9, settings), nextFault: Infinity }, 6 * 120);
+
+  assert.equal(broken.fault?.kind === 'loose' && broken.fault.code.length, 4);
+  assert.equal(almost.flight, 'flying');
+  assert.equal(run(almost, 2).wreck, 'engine');
+  assert.equal(afterFirstAsteroid.nextAsteroid - afterFirstAsteroid.tick, 3 * 120);
+});

@@ -141,6 +141,18 @@ test('the TV view of the engine is clamped and an unknown fault is dropped', () 
   assert.equal(parseCommand({ type: 'cockpit-view', view: { state: 'crashed', fault: null, closeness: null, malfunction: 0, repair: { n: 1, outcome: 'smashed' } } })?.type, 'cockpit-view');
 });
 
+test('the cockpit level is set by a command, kept through a new round, and saved with the family', () => {
+  const session = applyCommand(createSession(), parseCommand({ type: 'cockpit-level', level: 3 })!);
+
+  const next = applyCommand(session, { type: 'start' });
+  const restored = restoreSession(familyOf(next));
+
+  assert.equal(next.cockpitLevel, 3);
+  assert.equal(restored.cockpitLevel, 3);
+  assert.equal((parseCommand({ type: 'cockpit-level', level: 40 }) as { level: number }).level, 6);
+  assert.equal(parseCommand({ type: 'cockpit-level', level: 'two' }), undefined);
+});
+
 test('voice and music settings survive a change of game', () => {
   const session = [{ type: 'voice-narrator', narrator: 'off' }, { type: 'voice-engine', engine: 'piper' }, { type: 'music-auto', auto: 'off' }]
     .map(parseCommand).reduce((state, command) => applyCommand(state, command!), createSession());

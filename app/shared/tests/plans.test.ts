@@ -17,7 +17,7 @@ test('a plan cannot ask a game for more than its module allows', () => {
 
   const plan = checkPlan(raw);
 
-  assert.deepEqual(plan?.parameters, { seconds: 300, faultGapMin: 30, faultGapMax: 30, faults: ['loose'] });
+  assert.deepEqual(plan?.parameters, { seconds: 300, faultGapMin: 30, faultGapMax: 30, faults: ['loose'], fuseQuick: 15, fuseSearch: 30, codeLength: 5, asteroidGap: 6 });
   assert.deepEqual(plan?.levers, ['break']);
   assert.equal(plan?.by, 'designer');
 });

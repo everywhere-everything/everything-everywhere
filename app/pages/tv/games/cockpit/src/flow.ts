@@ -2,7 +2,7 @@
 // recorded inputs so any moment can be replayed exactly, with an autopilot for trying the repairer's side alone.
 import { FETCH_OBJECTS, PART_COLOURS } from '#shared/protocol.ts';
 import type { CockpitDirection, RepairAction } from '#shared/protocol.ts';
-import { CODE_LENGTH, createWorld, stepWorld, SECOND, type CockpitSettings, type Fault, type World, type WorldEvent } from './world.ts';
+import { createWorld, stepWorld, SECOND, type CockpitSettings, type Fault, type World, type WorldEvent } from './world.ts';
 import { noteRepair, type LastRepair } from './view.ts';
 
 export const SCENARIOS = ['take-off', 'loose', 'worn', 'fetch', 'pressure', 'left-open', 'last-seconds'] as const;
@@ -50,7 +50,7 @@ export function startWorld(scenario: Scenario, seed: number, settings: CockpitSe
   const colour = PART_COLOURS[seed % PART_COLOURS.length];
   const object = FETCH_OBJECTS[seed % FETCH_OBJECTS.length];
   // A code that changes with the seed: each digit from the seed's own digits in base four.
-  const code = Array.from({ length: CODE_LENGTH }, (_, index) => 1 + Math.floor((seed * 7919) / 4 ** index) % 4);
+  const code = Array.from({ length: settings.codeLength }, (_, index) => 1 + Math.floor((seed * 7919) / 4 ** index) % 4);
   const start = scenario === 'last-seconds' ? Math.max(0, settings.seconds - 17) * SECOND : scenario === 'left-open' ? 18 * SECOND : 0;
   const warm = calmFor(at(fresh, start), 2 * SECOND);
   const faults: Partial<Record<Scenario, Fault>> = {
@@ -73,7 +73,7 @@ export function begin(take: Take): Run {
 const describe = (event: WorldEvent): string => {
   switch (event.kind) {
     case 'fault': return `Broke: ${event.colour} ${event.fault}${event.object ? ` (${event.object})` : ''}`;
-    case 'code': return event.outcome === 'right' ? `Code: ${event.entered} of ${CODE_LENGTH} digits in` : 'Code: wrong digit, starts again';
+    case 'code': return event.outcome === 'right' ? `Code: ${event.entered} digits in` : 'Code: wrong digit, starts again';
     case 'no-effect': return 'A repair did nothing';
     case 'worse': return `Malfunction ${event.malfunction}`;
     case 'fixed': return 'Fixed';
