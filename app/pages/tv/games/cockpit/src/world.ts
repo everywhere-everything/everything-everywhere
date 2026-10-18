@@ -135,9 +135,10 @@ export function pauseWorld(world: World, paused: boolean): World {
   return world.flight !== 'flying' ? world : { ...world, paused };
 }
 
-function breakSomething(world: World, rng: Rng, events: WorldEvent[]): Fault {
+// `asked` is a kind the director chose; otherwise one of the kinds this flight allows.
+function breakSomething(world: World, rng: Rng, events: WorldEvent[], asked: FaultKind | null = null): Fault {
   const colour = rng.pick(PART_COLOURS);
-  const kind = rng.pick(world.settings.faults.length ? world.settings.faults : DEFAULT_SETTINGS.faults);
+  const kind = asked ?? rng.pick(world.settings.faults.length ? world.settings.faults : DEFAULT_SETTINGS.faults);
   let fault: Fault;
   if (kind === 'pressure') {
     // The target is always well away from where the dial sits, so there is something to do.
@@ -230,8 +231,9 @@ export function stepWorld(world: World, inputs: Inputs, direction: CockpitDirect
     engine.nextFault = tick + engine.gap.min * SECOND;
     events.push({ kind: 'fixed', malfunction: 0 });
   }
-  if ((direction.breaks > world.breaks || tick >= engine.nextFault) && !engine.fault) {
-    engine.fault = breakSomething({ ...world, dial: engine.dial }, rng, events);
+  const asked = direction.breaks > world.breaks;
+  if ((asked || tick >= engine.nextFault) && !engine.fault) {
+    engine.fault = breakSomething({ ...world, dial: engine.dial }, rng, events, asked ? direction.breakKind ?? null : null);
     engine.faultSince = tick;
   }
   for (const action of inputs.actions) repair(engine, action, tick, rng, events);

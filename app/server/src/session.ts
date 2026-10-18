@@ -133,7 +133,11 @@ export function parseCommand(raw: unknown): Command | undefined {
     if (status) return { type: 'tv-status', status };
   }
   if (message.type === 'cockpit-level' && Number.isInteger(message.level)) return { type: 'cockpit-level', level: levelNumber(message.level) };
-  if (message.type === 'cockpit-swap' || message.type === 'cockpit-break' || message.type === 'cockpit-fix' || message.type === 'cockpit-horn') {
+  if (message.type === 'cockpit-break') {
+    const kind = FAULT_KINDS.find(item => item === message.kind);
+    return kind ? { type: 'cockpit-break', kind } : { type: 'cockpit-break' };
+  }
+  if (message.type === 'cockpit-swap' || message.type === 'cockpit-fix' || message.type === 'cockpit-horn') {
     return { type: message.type };
   }
   if (message.type === 'cockpit-repair') {
@@ -507,7 +511,7 @@ export function applyCommand(session: Session, command: Command): Session {
     // The players swap seats in the room; the devices keep their jobs, so this only asks.
     case 'cockpit-swap': return { ...session, cockpit: { ...session.cockpit, swaps: session.cockpit.swaps + 1 } };
     case 'cockpit-level': return session.cockpitLevel === command.level ? session : { ...session, cockpitLevel: command.level };
-    case 'cockpit-break': return { ...session, cockpit: { ...session.cockpit, breaks: session.cockpit.breaks + 1 } };
+    case 'cockpit-break': return { ...session, cockpit: { ...session.cockpit, breaks: session.cockpit.breaks + 1, breakKind: command.kind ?? null } };
     case 'cockpit-fix': return { ...session, cockpit: { ...session.cockpit, fixes: session.cockpit.fixes + 1 } };
     // A new game starts at its own waiting screen, with the director's levers reset; names and settings stay.
     case 'select-game': {

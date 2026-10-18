@@ -403,3 +403,13 @@ test('the settings choose the reset code\'s length, the fuses and how often aste
   assert.equal(run(almost, 2).wreck, 'engine');
   assert.equal(afterFirstAsteroid.nextAsteroid - afterFirstAsteroid.tick, 3 * 120);
 });
+
+test('the director can break a chosen kind, even one this flight leaves out', () => {
+  const world = { ...createWorld(4, { ...DEFAULT_SETTINGS, faults: ['loose' as const] }), nextFault: Infinity };
+
+  const broken = stepWorld(world, STILL, { ...CALM, breaks: 1, breakKind: 'fetch' });
+  const any = stepWorld(world, STILL, { ...CALM, breaks: 1 });
+
+  assert.equal(broken.fault?.kind, 'fetch');
+  assert.equal(any.fault?.kind, 'loose');
+});

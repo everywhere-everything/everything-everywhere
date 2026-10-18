@@ -43,7 +43,8 @@ export const FETCH_OBJECTS = ['cup', 'bottle', 'book', 'teddy-bear', 'banana', '
 export type FetchObject = typeof FETCH_OBJECTS[number];
 // `breaks` and `fixes` grow each time the director breaks something or fixes everything.
 // `swaps` counts the director's asks for the players to swap seats: nothing changes on the devices, the TV only asks.
-export type CockpitDirection = { pilot: Seat; breaks: number; fixes: number; swaps: number };
+// `breakKind` is the kind of breakdown the director asked for with the latest break, or null for any.
+export type CockpitDirection = { pilot: Seat; breaks: number; fixes: number; swaps: number; breakKind?: FaultKind | null };
 // What the repairer did: a press of a coloured button (the Pico panel or the phone), a new part
 // shown to the phone's camera, an object found and shown to it, or the phone's pressure dial (0..1).
 export type RepairAction =
@@ -180,7 +181,7 @@ export type Command =
   | { type: 'firefly-only'; colour: FireflyColour | null }
   | { type: 'tv-status'; status: TvStatus }
   | { type: 'cockpit-swap' }
-  | { type: 'cockpit-break' }
+  | { type: 'cockpit-break'; kind?: FaultKind }
   // A level on the cockpit's ladder: the next one after docking safely, or any one chosen on the director.
   | { type: 'cockpit-level'; level: number }
   | { type: 'cockpit-fix' }

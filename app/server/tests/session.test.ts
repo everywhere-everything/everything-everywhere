@@ -102,7 +102,7 @@ test('a new round resets the cockpit levers; asking to swap seats changes no dev
 
   const restarted = applyCommand(session, { type: 'start' });
 
-  assert.deepEqual(session.cockpit, { pilot: 'left', breaks: 2, fixes: 1, swaps: 1 });
+  assert.deepEqual(session.cockpit, { pilot: 'left', breaks: 2, fixes: 1, swaps: 1, breakKind: null });
   assert.deepEqual(restarted.cockpit, { pilot: 'left', breaks: 0, fixes: 0, swaps: 0 });
 });
 
@@ -151,6 +151,15 @@ test('the cockpit level is set by a command, kept through a new round, and saved
   assert.equal(restored.cockpitLevel, 3);
   assert.equal((parseCommand({ type: 'cockpit-level', level: 40 }) as { level: number }).level, 6);
   assert.equal(parseCommand({ type: 'cockpit-level', level: 'two' }), undefined);
+});
+
+test('a break may name the kind of breakdown, and an unknown kind breaks anything', () => {
+  const chosen = applyCommand(createSession(), parseCommand({ type: 'cockpit-break', kind: 'pressure' })!);
+  const unknown = parseCommand({ type: 'cockpit-break', kind: 'melted' });
+
+  assert.equal(chosen.cockpit.breaks, 1);
+  assert.equal(chosen.cockpit.breakKind, 'pressure');
+  assert.deepEqual(unknown, { type: 'cockpit-break' });
 });
 
 test('voice and music settings survive a change of game', () => {

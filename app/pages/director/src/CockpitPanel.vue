@@ -3,7 +3,7 @@ import { computed, inject, onBeforeUnmount, ref, watch } from 'vue';
 import type { Connection } from '#shared/connection.ts';
 import { WORD_SLOTS } from '#shared/worlds.ts';
 import { FETCH_OBJECTS, PART_COLOURS } from '#shared/protocol.ts';
-import type { CockpitDirection, Command, FetchObject, PartColour, RepairAction } from '#shared/protocol.ts';
+import type { CockpitDirection, Command, FaultKind, FetchObject, PartColour, RepairAction } from '#shared/protocol.ts';
 import { bindCockpit, cockpitRoles } from '#shared/binding.ts';
 import { MANIFESTS } from '#shared/capabilities.ts';
 import type { Capability, Connected, Inventory } from '#shared/capabilities.ts';
@@ -22,6 +22,12 @@ const emit = defineEmits<{ send: [command: Command] }>();
 const { session, view } = inject<Connection>('connection')!;
 const words = computed(() => session.value?.world.words.cockpit ?? WORD_SLOTS.cockpit);
 const roleName = (id: string) => (id === 'pilot' ? words.value.pilot : id === 'repairer' ? words.value.repairer : id);
+
+// What the director can break on purpose, besides anything at all. One breakdown at a time, as in play.
+const BREAKS: { kind: FaultKind; label: string }[] = [
+  { kind: 'loose', label: 'Reset code' }, { kind: 'pressure', label: 'Pressure' },
+  { kind: 'worn', label: 'Worn part' }, { kind: 'fetch', label: 'Object to find' },
+];
 
 // Each job, then the device that does it: "Reset codes: Pico button panel".
 const WHAT: Partial<Record<Capability, string>> = {
@@ -102,6 +108,7 @@ function turn(settle: boolean) {
     <div class="levers">
       <button type="button" :disabled="disabled" @click="emit('send', { type: 'cockpit-swap' })">Ask them to swap seats</button>
       <button type="button" :disabled="disabled || !playing" @click="emit('send', { type: 'cockpit-break' })">Break something</button>
+      <button v-for="kind in BREAKS" :key="kind.kind" type="button" class="small" :disabled="disabled || !playing" @click="emit('send', { type: 'cockpit-break', kind: kind.kind })">{{ kind.label }}</button>
       <button type="button" :disabled="disabled || !playing" @click="emit('send', { type: 'cockpit-fix' })">Fix everything</button>
     </div>
     <!-- The ladder (decision 104): docking safely opens the next level; the parent can set any level here. -->
