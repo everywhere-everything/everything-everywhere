@@ -359,7 +359,7 @@ test('the TV view of the engine goes to phones and panels, and directors see who
   const tv = await connect(running.port);
   const panel = await connect(running.port);
   const phone = await connect(running.port);
-  const view = { state: 'flying', fault: { kind: 'loose', colour: 'red' }, closeness: null, malfunction: 1, dial: 0.5, repair: { n: 2, outcome: 'progress' }, rings: 3, secondsLeft: 70, best: 9 };
+  const view = { state: 'flying', fault: { kind: 'loose', colour: 'red', code: [3, 1, 4, 4, 2], entered: 2 }, fuse: 12, wreck: null, closeness: null, malfunction: 1, dial: 0.5, repair: { n: 2, outcome: 'progress' }, rings: 3, secondsLeft: 70, best: 9 };
 
   panel.socket.send(JSON.stringify({ type: 'hello', device: 'panel' }));
   phone.socket.send(JSON.stringify({ type: 'hello', device: 'phone', seat: 'right' }));

@@ -2,7 +2,7 @@
 // recorded inputs so any moment can be replayed exactly, with an autopilot for trying the repairer's side alone.
 import { FETCH_OBJECTS, PART_COLOURS } from '#shared/protocol.ts';
 import type { CockpitDirection, RepairAction } from '#shared/protocol.ts';
-import { createWorld, stepWorld, SECOND, type CockpitSettings, type Fault, type World, type WorldEvent } from './world.ts';
+import { CODE_LENGTH, createWorld, stepWorld, SECOND, type CockpitSettings, type Fault, type World, type WorldEvent } from './world.ts';
 import { noteRepair, type LastRepair } from './view.ts';
 
 export const SCENARIOS = ['take-off', 'loose', 'worn', 'fetch', 'pressure', 'left-open', 'last-seconds'] as const;
@@ -13,7 +13,7 @@ export const SCENARIO_TITLES: Record<Scenario, string> = {
   worn: 'A worn part, just broken',
   fetch: 'A part to swap (find an object), just broken',
   pressure: 'Pressure off, just broken',
-  'left-open': 'A loose part left open for 15 s',
+  'left-open': 'A reset code left for 10 s (5 s before the engine blows up)',
   'last-seconds': 'The last 15 seconds of a flight',
 };
 
@@ -49,18 +49,20 @@ export function startWorld(scenario: Scenario, seed: number, settings: CockpitSe
   if (scenario === 'take-off') return fresh;
   const colour = PART_COLOURS[seed % PART_COLOURS.length];
   const object = FETCH_OBJECTS[seed % FETCH_OBJECTS.length];
+  // A code that changes with the seed: each digit from the seed's own digits in base four.
+  const code = Array.from({ length: CODE_LENGTH }, (_, index) => 1 + Math.floor((seed * 7919) / 4 ** index) % 4);
   const start = scenario === 'last-seconds' ? Math.max(0, settings.seconds - 17) * SECOND : scenario === 'left-open' ? 18 * SECOND : 0;
   const warm = calmFor(at(fresh, start), 2 * SECOND);
   const faults: Partial<Record<Scenario, Fault>> = {
-    loose: { kind: 'loose', colour, turnsLeft: 3 },
-    'left-open': { kind: 'loose', colour, turnsLeft: 3 },
+    loose: { kind: 'loose', colour, code, entered: 0 },
+    'left-open': { kind: 'loose', colour, code, entered: 0 },
     worn: { kind: 'worn', colour },
     fetch: { kind: 'fetch', colour, object },
     pressure: { kind: 'pressure', colour, target: warm.dial < 0.5 ? 0.8 : 0.2, heldTicks: 0 },
   };
   const fault = faults[scenario];
   if (!fault) return { ...warm, nextFault: warm.tick + settings.faultGap.min * SECOND };
-  const since = scenario === 'left-open' ? warm.tick - 15 * SECOND : warm.tick;
+  const since = scenario === 'left-open' ? warm.tick - 10 * SECOND : warm.tick;
   return { ...warm, fault, faultSince: since, malfunction: 1 };
 }
 
@@ -71,7 +73,7 @@ export function begin(take: Take): Run {
 const describe = (event: WorldEvent): string => {
   switch (event.kind) {
     case 'fault': return `Broke: ${event.colour} ${event.fault}${event.object ? ` (${event.object})` : ''}`;
-    case 'tighten': return `Tightened ${event.colour}, ${event.turnsLeft ? `${event.turnsLeft} to go` : 'the last turn'}`;
+    case 'code': return event.outcome === 'right' ? `Code: ${event.entered} of ${CODE_LENGTH} digits in` : 'Code: wrong digit, starts again';
     case 'no-effect': return 'A repair did nothing';
     case 'worse': return `Malfunction ${event.malfunction}`;
     case 'fixed': return 'Fixed';
@@ -79,7 +81,7 @@ const describe = (event: WorldEvent): string => {
     case 'missed': return 'Missed a ring';
     case 'horn': return 'Toot';
     case 'landed': return 'Docked';
-    case 'crash': return 'Crashed into an asteroid';
+    case 'crash': return event.wreck === 'engine' ? 'The engine blew up' : 'Crashed into an asteroid';
   }
 };
 

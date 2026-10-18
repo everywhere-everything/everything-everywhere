@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { autopilot, begin, branch, record, replayTo, SCENARIOS, startWorld, step, inputFor, type Take } from '../src/flow.ts';
+import { PART_COLOURS } from '#shared/protocol.ts';
 import { DEFAULT_SETTINGS, SECOND, stepWorld, type World } from '../src/world.ts';
 
 const takeOf = (scenario: Take['scenario'], inputs: Take['inputs'] = []): Take => ({ scenario, seed: 5, settings: DEFAULT_SETTINGS, inputs });
@@ -14,28 +15,27 @@ test('each scenario starts at its moment: the fault it names open, or none yet',
   assert.equal(worlds.worn.fault?.kind, 'worn');
   assert.equal(worlds.fetch.fault?.kind, 'fetch');
   assert.equal(worlds.pressure.fault?.kind, 'pressure');
-  assert.equal(worlds['left-open'].tick - (worlds['left-open'].faultSince ?? 0), 15 * SECOND);
+  assert.equal(worlds['left-open'].tick - (worlds['left-open'].faultSince ?? 0), 10 * SECOND);
   assert.equal(worlds['last-seconds'].fault, null);
   assert.equal(DEFAULT_SETTINGS.seconds * SECOND - worlds['last-seconds'].tick, 15 * SECOND);
   for (const scenario of SCENARIOS.filter(item => item !== 'take-off')) assert.ok(startWorld(scenario, 5, DEFAULT_SETTINGS).rings.length > 0, scenario);
 });
 
 test('a take plays back the same flight, and replaying to a moment matches playing up to it', () => {
-  const start = startWorld('loose', 5, DEFAULT_SETTINGS).tick;
+  const opening = startWorld('loose', 5, DEFAULT_SETTINGS);
+  const code = opening.fault?.kind === 'loose' ? opening.fault.code : [];
   const take = takeOf('loose', [
-    { tick: start + 10, pilot: { x: 0.5, y: 0 } },
-    { tick: start + 60, actions: [{ kind: 'tighten', colour: 'yellow' }] },
-    { tick: start + 61, actions: [{ kind: 'tighten', colour: 'yellow' }] },
-    { tick: start + 62, actions: [{ kind: 'tighten', colour: 'yellow' }] },
+    { tick: opening.tick + 10, pilot: { x: 0.5, y: 0 } },
+    ...code.map((digit, index) => ({ tick: opening.tick + 60 + index, actions: [{ kind: 'tighten' as const, colour: PART_COLOURS[digit - 1] }] })),
   ]);
 
   let run = begin(take);
-  while (run.world.tick < start + 200) run = step(run, inputFor(take, run));
-  const replayed = replayTo(take, start + 200);
+  while (run.world.tick < opening.tick + 200) run = step(run, inputFor(take, run));
+  const replayed = replayTo(take, opening.tick + 200);
 
   assert.deepEqual(replayed.world, run.world);
   assert.equal(run.world.fault, null);
-  assert.deepEqual(run.moments.filter(moment => moment.kind === 'tighten').map(moment => moment.text), ['Tightened yellow, 2 to go', 'Tightened yellow, 1 to go', 'Tightened yellow, the last turn']);
+  assert.deepEqual(run.moments.filter(moment => moment.kind === 'code').map(moment => moment.text), [1, 2, 3, 4, 5].map(entered => `Code: ${entered} of 5 digits in`));
   assert.ok(run.moments.some(moment => moment.kind === 'fixed'));
 });
 

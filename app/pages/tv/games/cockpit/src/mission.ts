@@ -2,6 +2,7 @@
 import { colourName, objectName, t, type MessageKey } from '#shared/i18n.ts';
 import { FAULT_REPAIRS } from '#shared/binding.ts';
 import type { CockpitKit } from '#shared/protocol.ts';
+import type { DeviceKind } from '#shared/capabilities.ts';
 import type { Fault } from './world.ts';
 
 export function missionText(fault: Fault | null): string {
@@ -15,7 +16,10 @@ export function missionText(fault: Fault | null): string {
   }
 }
 
-// The next thing to do, with the one device cast for it: "Engineer: press red on the button panel, 2 more times".
+// Devices whose four buttons are coloured, not numbered: the step says which colour is which digit.
+const COLOURED_KEYS: DeviceKind[] = ['pico-panel', 'stream-deck', 'dualsense', 'gamepad'];
+
+// The next thing to do, with the one device cast for it: "Engineer: tap the code on the phone".
 // Null without a fault, or when no server has cast the kit.
 export function missionStep(fault: Fault | null, kit: CockpitKit | undefined, who: string): string | null {
   if (!fault || !kit) return null;
@@ -24,7 +28,7 @@ export function missionStep(fault: Fault | null, kit: CockpitKit | undefined, wh
   if (device === null) return t('mission.step.nobody');
   const words = { who, device: t(`device.${device}` as MessageKey), colour: colourName(fault.colour) };
   switch (fault.kind) {
-    case 'loose': return fault.turnsLeft === 1 ? t('mission.step.tightenLast', words) : t('mission.step.tighten', { ...words, turns: fault.turnsLeft });
+    case 'loose': return t(COLOURED_KEYS.includes(device) ? 'mission.step.codeColours' : 'mission.step.code', words);
     case 'worn': return t('mission.step.part', words);
     case 'fetch': return t('mission.step.object', { ...words, object: objectName(fault.object) });
     case 'pressure': return t('mission.step.dial', words);

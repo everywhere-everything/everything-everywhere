@@ -58,7 +58,7 @@ export const COCKPIT_ROLES: Role[] = [
   },
   {
     id: 'repairer', name: 'Engineer', needs: [
-      { capability: 'pick-colour', required: 'required', why: 'tighten a loose part' },
+      { capability: 'pick-colour', required: 'required', why: 'enter a reset code (keys 1 to 4)' },
       { capability: 'dial', required: 'required', why: 'set the pressure' },
       { capability: 'sense-colour', required: 'required', why: 'fit a new part' },
       { capability: 'sense-object', required: 'required', why: 'show an object to the camera' },

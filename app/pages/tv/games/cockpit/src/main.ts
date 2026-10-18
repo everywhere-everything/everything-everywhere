@@ -222,7 +222,7 @@ function listenWhileMuteHeld() {
 function tellStoryteller(event: WorldEvent) {
   if (event.kind === 'fault') director.event('fault', `${event.colour} ${event.fault}${event.object ? ` ${event.object}` : ''}`);
   if (event.kind === 'fixed') director.event('fixed');
-  if (event.kind === 'crash') director.event('crash', `${world.collected} rings`);
+  if (event.kind === 'crash') director.event('crash', `${event.wreck === 'engine' ? 'the engine blew up' : 'an asteroid'} after ${world.collected} rings`);
   if (event.kind === 'ring') director.event('ring', `${world.collected}`);
   if (event.kind === 'missed') director.event('missed');
   if (event.kind === 'landed') director.event('won', `${world.collected} rings in ${world.settings.seconds} seconds`);
@@ -232,7 +232,7 @@ function narrate(event: WorldEvent) {
   if (event.kind === 'fault') narrator.say(event.fault === 'pressure' ? 'cockpit-pressure' : `cockpit-${event.fault}-${event.object ?? event.colour}`);
   if (event.kind === 'fixed') narrator.say('cockpit-fixed');
   if (event.kind === 'landed') narrator.say('cockpit-docked');
-  if (event.kind === 'crash') narrator.say('cockpit-crash');
+  if (event.kind === 'crash') narrator.say(event.wreck === 'engine' ? 'cockpit-exploded' : 'cockpit-crash');
 }
 
 function feedback(now: number) {
@@ -278,8 +278,9 @@ function updateOverlay() {
     get('overlay-title').textContent = director.mode === 'connecting' ? '…' : t('tv.title.cockpit');
     get('overlay-message').textContent = `${t('tv.cockpit.goal')}\n\n${t('tv.waiting.pressStart')}`;
   } else if (world.flight === 'crashed') {
-    get('overlay-title').textContent = t('tv.cockpit.crashed');
-    get('overlay-message').textContent = `${t('tv.cockpit.crashedMessage', { rings: world.collected, best })}\n\n${t('tv.cockpit.again')}`;
+    const engine = world.wreck === 'engine';
+    get('overlay-title').textContent = t(engine ? 'tv.cockpit.exploded' : 'tv.cockpit.crashed');
+    get('overlay-message').textContent = `${t(engine ? 'tv.cockpit.explodedMessage' : 'tv.cockpit.crashedMessage', { rings: world.collected, best })}\n\n${t('tv.cockpit.again')}`;
   } else if (world.flight === 'docked') {
     get('overlay-title').textContent = t('tv.cockpit.won');
     get('overlay-message').textContent = `${t(beatBest ? 'tv.cockpit.newBest' : 'tv.cockpit.wonMessage', { rings: world.collected, best })}\n\n${t('tv.cockpit.again')}`;

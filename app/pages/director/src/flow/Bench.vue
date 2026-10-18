@@ -7,7 +7,7 @@ import { MANIFESTS, type Capability, type Connected, type DeviceKind } from '#sh
 import { accepts, bind, cockpitKit, cockpitRoles } from '#shared/binding.ts';
 import { colourName, objectName, setLanguage, type Language } from '#shared/i18n.ts';
 import { BUILT_IN_WORLDS, localised } from '#shared/worlds.ts';
-import { DEFAULT_SETTINGS, DT, SECOND, secondsLeft, unrest, type CockpitSettings } from '../../../tv/games/cockpit/src/world.ts';
+import { DEFAULT_SETTINGS, DT, SECOND, fuseLeft, secondsLeft, unrest, type CockpitSettings } from '../../../tv/games/cockpit/src/world.ts';
 import { render } from '../../../tv/games/cockpit/src/render.ts';
 import { missionStep, missionText } from '../../../tv/games/cockpit/src/mission.ts';
 import { cockpitView } from '../../../tv/games/cockpit/src/view.ts';
@@ -73,7 +73,7 @@ const cursor = ref(0);
 const reached = ref(0);
 const startTick = ref(0);
 const timeline = shallowRef<Moment[]>([]);
-const readout = shallowRef({ engine: '', malfunction: 0, unrest: 0, dial: 0, rings: 0, left: 0, flight: 'flying' });
+const readout = shallowRef({ engine: '', fuse: '', malfunction: 0, unrest: 0, dial: 0, rings: 0, left: 0, flight: 'flying', wreck: '' });
 let pending: { actions: RepairAction[]; notes: string[]; horn: boolean; lever?: Lever } = { actions: [], notes: [], horn: false };
 const keys = new Set<string>();
 let hornUntil = 0;
@@ -94,7 +94,8 @@ function sync() {
   startTick.value = start;
   const w = run.world;
   readout.value = {
-    engine: w.fault ? `${w.fault.colour} ${w.fault.kind}${w.fault.kind === 'loose' ? `, ${w.fault.turnsLeft} turns left` : ''}${w.fault.kind === 'fetch' ? ` (${w.fault.object})` : ''}${w.fault.kind === 'pressure' ? `, target ${w.fault.target.toFixed(2)}` : ''}` : 'running smoothly',
+    engine: w.fault ? `${w.fault.colour} ${w.fault.kind}${w.fault.kind === 'loose' ? `, code ${w.fault.code.join(' ')}, ${w.fault.entered} in` : ''}${w.fault.kind === 'fetch' ? ` (${w.fault.object})` : ''}${w.fault.kind === 'pressure' ? `, target ${w.fault.target.toFixed(2)}` : ''}` : 'running smoothly',
+    fuse: fuseLeft(w) === null ? '—' : `${fuseLeft(w)!.toFixed(1)} s`, wreck: w.wreck ?? '',
     malfunction: w.malfunction, unrest: Math.round(unrest(w) * 10) / 10, dial: Math.round(w.dial * 100) / 100, rings: w.collected, left: secondsLeft(w), flight: w.flight,
   };
 }
@@ -147,7 +148,7 @@ function seek(tick: number) {
 }
 
 // A repair from a device: it counts only when that device is the one cast for it, as in the real cockpit.
-const ACTION_WORDS = (action: RepairAction) => action.kind === 'tighten' ? `tighten ${action.colour}` : action.kind === 'part' ? `show ${action.colour}`
+const ACTION_WORDS = (action: RepairAction) => action.kind === 'tighten' ? `key ${PART_COLOURS.indexOf(action.colour) + 1} (${action.colour})` : action.kind === 'part' ? `show ${action.colour}`
   : action.kind === 'object' ? `show ${action.object}` : `dial to ${action.level.toFixed(2)}`;
 function offer(device: DeviceKind, action: RepairAction) {
   if (accepts(kit.value, action.kind, device)) {
@@ -257,7 +258,7 @@ watch([scenario, seed, settings], () => { transport.value = 'paused'; restart();
 
 // The pretend devices: each device in the kit, with a control for each kind of repair it could do.
 const REPAIRS: { capability: Capability; title: string }[] = [
-  { capability: 'pick-colour', title: 'Tighten' }, { capability: 'dial', title: 'Pressure dial' },
+  { capability: 'pick-colour', title: 'Code keys' }, { capability: 'dial', title: 'Pressure dial' },
   { capability: 'sense-colour', title: 'Show a colour' }, { capability: 'sense-object', title: 'Show an object' },
 ];
 const KIND_OF: Record<string, RepairAction['kind']> = { 'pick-colour': 'tighten', dial: 'dial', 'sense-colour': 'part', 'sense-object': 'object' };
@@ -330,8 +331,8 @@ const moments = computed(() => timeline.value.filter(moment => showRings.value =
         <p class="latest" role="status">{{ latest ? `${time(latest.tick)} s · ${latest.text}` : 'Nothing has happened yet.' }}</p>
         <p class="hint">
           <template v-if="cursor < reached">Playing back what happened. Doing anything here starts a new branch from this moment. </template>
-          <template v-if="readout.flight !== 'flying'">{{ readout.flight === 'crashed' ? 'Crashed.' : 'Docked: the flight is over.' }} </template>
-          Space plays and pauses, full stop steps, arrows fly (pilot on keys), 1–4 tighten, Shift+1–4 show a colour, [ ] dial, H toots.
+          <template v-if="readout.flight !== 'flying'">{{ readout.flight === 'crashed' ? (readout.wreck === 'engine' ? 'The engine blew up.' : 'Crashed into an asteroid.') : 'Docked: the flight is over.' }} </template>
+          Space plays and pauses, full stop steps, arrows fly (pilot on keys), 1–4 code keys, Shift+1–4 show a colour, [ ] dial, H toots.
         </p>
       </div>
       <div class="phones">
@@ -380,6 +381,7 @@ const moments = computed(() => timeline.value.filter(moment => showRings.value =
         <h2>Engine</h2>
         <dl>
           <dt>Engine</dt><dd>{{ readout.engine }}</dd>
+          <dt>Boom in</dt><dd>{{ readout.fuse }}</dd>
           <dt>Malfunction</dt><dd>{{ readout.malfunction }}</dd>
           <dt>Shove</dt><dd>{{ readout.unrest }}× (grip falls above 1×)</dd>
           <dt>Dial</dt><dd>{{ readout.dial }}</dd>
@@ -408,7 +410,7 @@ const moments = computed(() => timeline.value.filter(moment => showRings.value =
           <select v-model="parentAt"><option value="present">Yes</option><option value="absent">No</option></select>
         </label>
         <dl class="gap">
-          <dt>Tighten</dt><dd>{{ deviceName(kit.tighten) }}</dd>
+          <dt>Reset code</dt><dd>{{ deviceName(kit.tighten) }}</dd>
           <dt>Pressure</dt><dd>{{ deviceName(kit.dial) }}</dd>
           <dt>New part</dt><dd>{{ deviceName(kit.part) }}</dd>
           <dt>Object</dt><dd>{{ deviceName(kit.object) }}</dd>
@@ -424,7 +426,7 @@ const moments = computed(() => timeline.value.filter(moment => showRings.value =
             <span>{{ repair.title }}<small v-if="repair.cast"> (cast)</small></span>
             <template v-if="repair.capability === 'pick-colour' || repair.capability === 'sense-colour'">
               <button v-for="colour in PART_COLOURS" :key="colour" type="button" class="swatch" :class="colour" :aria-label="`${repair.title} ${colour}`"
-                @click="offer(device.kind, { kind: repair.capability === 'pick-colour' ? 'tighten' : 'part', colour })">{{ colourName(colour) }}</button>
+                @click="offer(device.kind, { kind: repair.capability === 'pick-colour' ? 'tighten' : 'part', colour })">{{ repair.capability === 'pick-colour' ? `${PART_COLOURS.indexOf(colour) + 1} ` : '' }}{{ colourName(colour) }}</button>
             </template>
             <input v-else-if="repair.capability === 'dial'" type="range" min="0" max="1" step="0.01" :value="dialLevels[device.kind] ?? 0.5"
               @input="dialLevels[device.kind] = Number(($event.target as HTMLInputElement).value); offer(device.kind, { kind: 'dial', level: dialLevels[device.kind] })">

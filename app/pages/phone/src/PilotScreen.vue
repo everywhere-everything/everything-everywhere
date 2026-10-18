@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue';
-import { MAX_MALFUNCTION } from '#shared/protocol.ts';
+import { MAX_MALFUNCTION, PART_COLOURS } from '#shared/protocol.ts';
 import type { CockpitView, Command } from '#shared/protocol.ts';
 import type { Words } from '#shared/worlds.ts';
 import { useTranslate } from '#shared/i18n-vue.ts';
@@ -43,7 +43,7 @@ onBeforeUnmount(stopTilt);
 
 // What the pilot should tell the repairer; the TV shows the same on the dashboard.
 const advice = computed(() => {
-  if (props.view?.state === 'crashed') return t('pilot.crashed');
+  if (props.view?.state === 'crashed') return t(props.view.wreck === 'engine' ? 'pilot.exploded' : 'pilot.crashed');
   const fault = props.view?.fault;
   if (!fault) return t('pilot.fine', { rings: props.words.rings });
   const colour = colourName(fault.colour);
@@ -66,8 +66,12 @@ const advice = computed(() => {
     <div class="fault" :class="view?.fault?.colour ?? 'fine'">
       <span class="cog" aria-hidden="true">⚙</span>
       <p>{{ advice }}</p>
+      <p v-if="view?.fault?.code" class="code" :aria-label="view.fault.code.join(' ')">
+        <span v-for="(digit, index) in view.fault.code" :key="index" :class="[PART_COLOURS[digit - 1], { in: index < (view.fault.entered ?? 0) }]">{{ digit }}</span>
+      </p>
       <meter v-if="view?.closeness !== null && view?.closeness !== undefined" min="0" max="1" low="0.6" high="0.9" optimum="1" :value="view.closeness" />
     </div>
+    <p class="fuse" :class="{ urgent: view?.fuse !== null && view?.fuse !== undefined && view.fuse <= 5, hidden: view?.fuse === null || view?.fuse === undefined }">{{ view?.fuse !== null && view?.fuse !== undefined ? t('fuse.left', { seconds: view.fuse }) : '' }}</p>
     <div class="feedback">
       <button type="button" class="big better" :disabled="!playing" @click="emit('send', { type: 'cockpit-feedback', feeling: 'better' })">{{ t('pilot.better') }}</button>
       <button type="button" class="big worse" :disabled="!playing" @click="emit('send', { type: 'cockpit-feedback', feeling: 'worse' })">{{ t('pilot.worse') }}</button>

@@ -65,12 +65,17 @@ export type FaultKind = 'loose' | 'worn' | 'pressure' | 'fetch';
 // What the TV tells the phones and the panel about the engine. The pressure target is not shared:
 // the pilot reads it off the gauge and talks the repairer to it.
 // What came of the latest repair attempt, for the repairer's phone: `n` counts attempts so the same outcome twice
-// in a row still shows. Nothing is ever lost by a wrong attempt; it only does nothing.
-export type RepairOutcome = 'fixed' | 'progress' | 'nothing';
+// in a row still shows. Nothing is ever lost by a wrong attempt; a wrong digit only starts the reset code again.
+export type RepairOutcome = 'fixed' | 'progress' | 'nothing' | 'wrong';
 export type CockpitView = {
   state: 'waiting' | 'flying' | 'landed' | 'crashed';
-  // `object` is set for a fetch fault: the pilot's phone says what to find; the repairer is never told.
-  fault: { kind: FaultKind; colour: PartColour; object?: FetchObject } | null;
+  // `object` is set for a fetch fault and `code` for a loose part: the pilot's phone says them; the repairer's never shows them.
+  // `entered` is how many digits of the code are in, which the repairer may see.
+  fault: { kind: FaultKind; colour: PartColour; object?: FetchObject; code?: number[]; entered?: number } | null;
+  // Seconds until the open fault blows up the engine.
+  fuse: number | null;
+  // What ended a crashed flight.
+  wreck: 'asteroid' | 'engine' | null;
   // How close the dial is to the target, 0..1, while a pressure fault is open.
   closeness: number | null;
   malfunction: number;

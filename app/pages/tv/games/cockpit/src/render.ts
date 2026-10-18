@@ -1,6 +1,6 @@
 // The spacecraft cockpit in the picture-book style: a window onto space with glowing rings to fly
 // through, and a dashboard showing the engine. The pilot reads the dashboard and tells the repairer what to do.
-import { WIDTH, HEIGHT, RING_RADIUS, ASTEROID_RADIUS, DIAL_TOLERANCE, TIGHTEN_TURNS, secondsLeft, unrest } from './world.ts';
+import { WIDTH, HEIGHT, RING_RADIUS, ASTEROID_RADIUS, DIAL_TOLERANCE, FUSE_SECONDS, fuseLeft, secondsLeft, unrest } from './world.ts';
 import type { World, Ring, Asteroid } from './world.ts';
 import { MAX_MALFUNCTION, PART_COLOURS } from '#shared/protocol.ts';
 import { t } from '#shared/i18n.ts';
@@ -186,14 +186,14 @@ function drawPart(ctx: CanvasRenderingContext2D, colour: PartColour, x: number, 
   wash(ctx, PAPER, 1, () => { ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fill(); });
   inkPath(ctx, circlePoints(x, y, 12, 12), 210 + x, 2);
   if (!fault) return;
-  // What is wrong, drawn big on the part: a bolt to turn (with turns left), a crack, a question mark or a pressure arrow.
+  // What is wrong, drawn big on the part: a reset arrow (with the code's digits entered), a crack, a question mark or a pressure arrow.
   ctx.font = `bold 46px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round'; ctx.lineWidth = 8; ctx.strokeStyle = PAPER; ctx.fillStyle = INK;
   const glyph = (text: string, gx: number, gy: number) => { ctx.strokeText(text, gx, gy); ctx.fillText(text, gx, gy); };
   if (fault.kind === 'loose') {
     glyph('↻', x, y);
     ctx.font = `bold 22px ${FONT}`;
-    glyph('●'.repeat(fault.turnsLeft), x, y + 68);
+    glyph('●'.repeat(fault.entered) + '○'.repeat(fault.code.length - fault.entered), x, y + 68);
   } else if (fault.kind === 'worn') {
     ctx.lineWidth = 10; ctx.strokeStyle = PAPER;
     ctx.beginPath(); ctx.moveTo(x - 30, y - 34); ctx.lineTo(x - 8, y - 10); ctx.lineTo(x - 18, y + 4); ctx.lineTo(x + 6, y + 30); ctx.stroke();
@@ -257,17 +257,19 @@ function drawDashboard(ctx: CanvasRenderingContext2D, world: World, overlay: Ove
 }
 
 // The mission label across the top of the window: a dot in the part's colour, the job, and below it the next
-// step with the device to use. A loose part shows its turns left as pips that fill as each press lands.
+// step with the device to use. A loose part's reset code follows the job as digits on their buttons' colours,
+// ticked off as they are entered; a bar along the bottom burns down until the engine blows up.
 function drawMission(ctx: CanvasRenderingContext2D, world: World, job: string, step: string | null, notice: boolean) {
   const fault = notice ? null : world.fault;
   const flash = !fault || Math.floor(world.tick / 30) % 2 === 0;
-  const pips = fault?.kind === 'loose' ? TIGHTEN_TURNS : 0;
+  const CHIP = 38;
+  const chips = fault?.kind === 'loose' ? fault.code.length : 0;
   ctx.save();
   const title = notice ? '' : t('mission.title');
   ctx.font = `bold 20px ${FONT}`;
   const titleWidth = ctx.measureText(title).width;
   ctx.font = `bold 30px ${FONT}`;
-  const jobWidth = ctx.measureText(job).width + (pips ? pips * 30 + 10 : 0);
+  const jobWidth = ctx.measureText(job).width + (chips ? chips * CHIP + 14 : 0);
   ctx.font = `bold 22px ${FONT}`;
   const stepWidth = step ? ctx.measureText(step).width : 0;
   const width = Math.min(WIDTH - 120, Math.max(jobWidth + titleWidth + 20, stepWidth) + 130);
@@ -287,15 +289,25 @@ function drawMission(ctx: CanvasRenderingContext2D, world: World, job: string, s
   ctx.fillText(title, textX, firstLine);
   ctx.fillStyle = INK; ctx.font = `bold 30px ${FONT}`;
   const jobX = textX + titleWidth + 20;
-  ctx.fillText(job, jobX, firstLine + 2, maxText - titleWidth - 20 - (pips ? pips * 30 + 10 : 0));
+  ctx.fillText(job, jobX, firstLine + 2, maxText - titleWidth - 20 - (chips ? chips * CHIP + 14 : 0));
   if (fault?.kind === 'loose') {
-    const pipsX = Math.min(jobX + ctx.measureText(job).width + 24, x + width - 30 - pips * 30);
-    for (let index = 0; index < pips; index++) {
-      const done = index < TIGHTEN_TURNS - fault.turnsLeft;
-      const cx = pipsX + index * 30;
-      if (done) wash(ctx, PART_COLOURS_CSS[fault.colour], 1, () => { ctx.beginPath(); ctx.arc(cx, firstLine, 10, 0, Math.PI * 2); ctx.fill(); });
-      inkPath(ctx, circlePoints(cx, firstLine, 10, 12), 510 + index, 2);
-    }
+    const chipsX = Math.min(jobX + ctx.measureText(job).width + 30, x + width - 24 - chips * CHIP);
+    fault.code.forEach((digit, index) => {
+      const cx = chipsX + index * CHIP;
+      const done = index < fault.entered;
+      wash(ctx, PART_COLOURS_CSS[PART_COLOURS[digit - 1]], done ? 0.35 : 1, () => { ctx.beginPath(); ctx.arc(cx, firstLine, 16, 0, Math.PI * 2); ctx.fill(); });
+      inkPath(ctx, circlePoints(cx, firstLine, 16, 14), 510 + index, 2);
+      ctx.fillStyle = INK; ctx.font = `bold 24px ${FONT}`; ctx.textAlign = 'center';
+      ctx.fillText(done ? '✓' : String(digit), cx, firstLine + 1);
+    });
+    ctx.textAlign = 'left';
+  }
+  // The fuse: a bar that burns down, red and flashing for the last five seconds.
+  const left = notice ? null : fuseLeft(world);
+  if (fault && left !== null) {
+    const share = left / FUSE_SECONDS[fault.kind];
+    const urgent = left <= 5;
+    if (!urgent || flash) wash(ctx, urgent ? BRICK : GOLD, 1, () => { ctx.beginPath(); ctx.roundRect(x + 24, y + height - 12, (width - 48) * share, 6, 3); ctx.fill(); });
   }
   if (step) {
     ctx.fillStyle = INK; ctx.font = `bold 22px ${FONT}`;

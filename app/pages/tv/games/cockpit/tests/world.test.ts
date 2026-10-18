@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, stepWorld, restartWorld, pauseWorld, closeness, secondsLeft, unrest, FLIGHT_SECONDS, DEFAULT_SETTINGS, MAX_UNREST, type Fault, type Inputs, type World } from '../src/world.ts';
+import { createWorld, stepWorld, restartWorld, pauseWorld, closeness, fuseLeft, secondsLeft, unrest, FLIGHT_SECONDS, DEFAULT_SETTINGS, MAX_UNREST, type Fault, type Inputs, type World } from '../src/world.ts';
 import { FETCH_OBJECTS } from '#shared/protocol.ts';
 import { lighten } from '../src/render.ts';
 import type { CockpitDirection, RepairAction } from '#shared/protocol.ts';
@@ -49,16 +49,66 @@ test('the director can break something at once, and fix everything at once', () 
   assert.equal(mended.malfunction, 0);
 });
 
-test('a loose part is fixed by pressing its colour three times', () => {
-  const world = withFault({ kind: 'loose', colour: 'blue', turnsLeft: 3 }, 2);
+// The keys 1 to 4 are the coloured buttons in part order.
+const key = (digit: number): RepairAction => ({ kind: 'tighten', colour: (['red', 'yellow', 'green', 'blue'] as const)[digit - 1] });
 
-  const twice = act(act(world, { kind: 'tighten', colour: 'blue' }), { kind: 'tighten', colour: 'blue' });
-  const thrice = act(twice, { kind: 'tighten', colour: 'blue' });
+test('a loose part is fixed by entering its five-digit reset code', () => {
+  const world = withFault({ kind: 'loose', colour: 'blue', code: [3, 1, 4, 4, 2], entered: 0 }, 2);
 
-  assert.equal(twice.fault?.kind === 'loose' && twice.fault.turnsLeft, 1);
-  assert.equal(thrice.fault, null);
-  assert.equal(thrice.malfunction, 0);
-  assert.deepEqual(thrice.events.map(event => event.kind), ['tighten', 'fixed']);
+  const four = [3, 1, 4, 4].reduce((state, digit) => act(state, key(digit)), world);
+  const five = act(four, key(2));
+
+  assert.equal(four.fault?.kind === 'loose' && four.fault.entered, 4);
+  assert.equal(five.fault, null);
+  assert.equal(five.malfunction, 0);
+  assert.deepEqual(five.events.map(event => event.kind), ['code', 'fixed']);
+});
+
+test('a wrong digit starts the reset code again, counting as its first digit when it is one', () => {
+  const world = withFault({ kind: 'loose', colour: 'blue', code: [3, 1, 4, 4, 2], entered: 0 });
+
+  const wrong = act(act(act(world, key(3)), key(1)), key(2));
+  const restart = act(act(world, key(3)), key(3));
+
+  assert.equal(wrong.fault?.kind === 'loose' && wrong.fault.entered, 0);
+  assert.deepEqual(wrong.events, [{ kind: 'code', entered: 0, outcome: 'wrong' }]);
+  assert.equal(restart.fault?.kind === 'loose' && restart.fault.entered, 1);
+});
+
+test('a reset code or the pressure left for 15 seconds blows up the engine and ends the flight', () => {
+  const loose = withFault({ kind: 'loose', colour: 'red', code: [1, 1, 1, 1, 1], entered: 0 });
+  const pressure = withFault({ kind: 'pressure', colour: 'red', target: 0.9, heldTicks: 0 });
+
+  const almost = run(loose, 15 * 120 - 1);
+  const blown = run(loose, 15 * 120);
+  const pressureBlown = run(pressure, 15 * 120);
+
+  assert.equal(almost.flight, 'flying');
+  assert.equal(blown.flight, 'crashed');
+  assert.equal(blown.wreck, 'engine');
+  assert.deepEqual(blown.events.filter(event => event.kind === 'crash'), [{ kind: 'crash', wreck: 'engine' }]);
+  assert.equal(pressureBlown.wreck, 'engine');
+});
+
+test('camera jobs get 30 seconds before the engine blows up', () => {
+  const worn = withFault({ kind: 'worn', colour: 'red' });
+
+  const at20 = run(worn, 20 * 120);
+  const at30 = run(worn, 30 * 120);
+
+  assert.equal(at20.flight, 'flying');
+  assert.equal(fuseLeft(at20), 10);
+  assert.equal(at30.wreck, 'engine');
+});
+
+test('fixing in time stops the fuse', () => {
+  const world = withFault({ kind: 'loose', colour: 'red', code: [2, 2, 2, 2, 2], entered: 0 });
+
+  const fixedInTime = [2, 2, 2, 2, 2].reduce((state, digit) => act(state, key(digit)), run(world, 14 * 120));
+  const later = run({ ...fixedInTime, nextFault: Infinity }, 10 * 120);
+
+  assert.equal(fuseLeft(fixedInTime), null);
+  assert.equal(later.flight, 'flying');
 });
 
 test('a worn part is fixed by showing a new part of its colour', () => {
@@ -196,7 +246,7 @@ test('an open fault shoves the craft harder the longer it stays open', () => {
   const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
 
   const fresh = seeds.map(seed => push(60 * 120, seed)).reduce((a, b) => a + b);
-  const old = seeds.map(seed => push(60 * 120 - 30 * 120, seed)).reduce((a, b) => a + b);
+  const old = seeds.map(seed => push(60 * 120 - 20 * 120, seed)).reduce((a, b) => a + b);
 
   assert.ok(old > fresh * 1.5);
 });
@@ -204,7 +254,7 @@ test('an open fault shoves the craft harder the longer it stays open', () => {
 test('the stick has less grip while the engine is shoving the craft', () => {
   const steer: Inputs = { ...STILL, pilot: { x: 1, y: 0 } };
   const fresh = { ...withFault({ kind: 'worn', colour: 'red' }), tick: 100, faultSince: 99 };
-  const old = { ...fresh, faultSince: 99 - 30 * 120 };
+  const old = { ...fresh, faultSince: 99 - 20 * 120 };
   const fine = { ...createWorld(5), nextFault: Infinity, nextAsteroid: Infinity };
 
   const fineSpeed = run(fine, 30, () => steer).craft.vx;

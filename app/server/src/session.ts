@@ -370,7 +370,8 @@ function parseRepairAction(raw: unknown): RepairAction | undefined {
 }
 
 const VIEW_STATES = ['waiting', 'flying', 'landed', 'crashed'] as const;
-const REPAIR_OUTCOMES = ['fixed', 'progress', 'nothing'] as const;
+const REPAIR_OUTCOMES = ['fixed', 'progress', 'nothing', 'wrong'] as const;
+const WRECKS = ['asteroid', 'engine'] as const;
 const FAULT_KINDS = ['loose', 'worn', 'pressure', 'fetch'] as const;
 
 function parseCockpitView(raw: unknown): CockpitView | undefined {
@@ -383,9 +384,12 @@ function parseCockpitView(raw: unknown): CockpitView | undefined {
   const object = FETCH_OBJECTS.find(item => item === fault?.object);
   const repair = record(view.repair);
   const outcome = REPAIR_OUTCOMES.find(item => item === repair?.outcome);
+  const code = kind === 'loose' && Array.isArray(fault?.code) ? fault.code.slice(0, 8).map(digit => Math.max(1, count(digit, PART_COLOURS.length))) : undefined;
   return {
     state,
-    fault: kind && colour ? (object && kind === 'fetch' ? { kind, colour, object } : { kind, colour }) : null,
+    fault: kind && colour ? (object && kind === 'fetch' ? { kind, colour, object } : code ? { kind, colour, code, entered: count(fault?.entered, code.length) } : { kind, colour }) : null,
+    fuse: Number.isFinite(view.fuse) ? Math.max(0, Math.min(600, view.fuse as number)) : null,
+    wreck: WRECKS.find(item => item === view.wreck) ?? null,
     closeness: fraction(view.closeness) ?? null,
     malfunction: count(view.malfunction, MAX_MALFUNCTION),
     dial: fraction(view.dial) ?? 0.5,

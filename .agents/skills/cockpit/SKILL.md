@@ -13,7 +13,7 @@ The rules as decided are in [the cockpit spec](../../../docs/game-modes/cockpit.
 
 ## The one thing not to break
 
-The information split. The repairer's screens may say the kind of job, never the part's colour or the object, and the pressure target is never sent to any device. The pilot has to say it; that is what makes the children talk.
+The information split. The repairer's screens may say the kind of job and how many code digits are in, never the part's colour, the object or the reset code, and the pressure target is never sent to any device. The narrator never says the code. The pilot has to say it; that is what makes the children talk.
 
 ## Where things live
 

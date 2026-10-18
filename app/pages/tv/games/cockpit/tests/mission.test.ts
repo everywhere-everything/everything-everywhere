@@ -10,7 +10,7 @@ const STILL: Inputs = { pilot: { x: 0, y: 0 }, actions: [], horn: false };
 
 test('every kind of fault says what the repairer must do, in both languages', () => {
   const faults: Fault[] = [
-    { kind: 'loose', colour: 'red', turnsLeft: 2 },
+    { kind: 'loose', colour: 'red', code: [3, 1, 4, 4, 2], entered: 0 },
     { kind: 'worn', colour: 'yellow' },
     { kind: 'fetch', colour: 'green', object: 'teddy-bear' },
     { kind: 'pressure', colour: 'blue', target: 0.8, heldTicks: 0 },
@@ -22,12 +22,12 @@ test('every kind of fault says what the repairer must do, in both languages', ()
   const dutch = faults.map(fault => missionText(fault));
 
   assert.deepEqual(english, [
-    'Tighten the red part',
+    'Reset the red part: code',
     'Replace the yellow part: find something yellow',
     'Swap the green part: find a teddy bear',
     'Tune the pressure of the blue part: get the dial into the green',
   ]);
-  assert.equal(dutch[0], 'Vastdraaien: rood');
+  assert.equal(dutch[0], 'Resetten: rood. Code');
   assert.match(dutch[2], /een knuffelbeer/);
   assert.notDeepEqual(english, dutch);
   assert.match(missionText(null), /./);
@@ -38,8 +38,7 @@ const kitWith = (changes: Partial<CockpitKit>): CockpitKit => ({ tighten: 'phone
 test('the next step names the repairer and the one device cast for the job', () => {
   const kit = kitWith({ tighten: 'pico-panel', dial: 'music-keyboard' });
   const faults: Fault[] = [
-    { kind: 'loose', colour: 'red', turnsLeft: 2 },
-    { kind: 'loose', colour: 'red', turnsLeft: 1 },
+    { kind: 'loose', colour: 'red', code: [3, 1, 4, 4, 2], entered: 0 },
     { kind: 'worn', colour: 'yellow' },
     { kind: 'fetch', colour: 'green', object: 'cup' },
     { kind: 'pressure', colour: 'blue', target: 0.8, heldTicks: 0 },
@@ -49,8 +48,7 @@ test('the next step names the repairer and the one device cast for the job', () 
   const steps = faults.map(fault => missionStep(fault, kit, 'Engineer'));
 
   assert.deepEqual(steps, [
-    'Engineer: press red on the button panel, 2 more times',
-    'Engineer: press red on the button panel one more time',
+    'Engineer: press the code on the button panel: 1 red, 2 yellow, 3 green, 4 blue',
     'Engineer: show the phone something yellow',
     'Engineer: show the phone a cup',
     'Engineer: turn the dial on the music keyboard until the needle is in the green',
@@ -80,7 +78,7 @@ const broken = (fault: Fault): World => ({ ...createWorld(3), fault, faultSince:
 
 test('each repair flow ends with the engine fixed and the craft calm', () => {
   const worlds = [
-    play(broken({ kind: 'loose', colour: 'red', turnsLeft: 3 }), [{ kind: 'tighten', colour: 'red' }], [{ kind: 'tighten', colour: 'red' }], [{ kind: 'tighten', colour: 'red' }]),
+    play(broken({ kind: 'loose', colour: 'red', code: [1, 2, 3, 4, 1], entered: 0 }), ...(['red', 'yellow', 'green', 'blue', 'red'] as const).map(colour => [{ kind: 'tighten' as const, colour }])),
     play(broken({ kind: 'worn', colour: 'yellow' }), [{ kind: 'part', colour: 'yellow' }]),
     play(broken({ kind: 'fetch', colour: 'green', object: 'cup' }), [{ kind: 'object', object: 'cup' }]),
     Array.from({ length: 125 }).reduce<World>(state => stepWorld(state, STILL, CALM),
@@ -96,7 +94,6 @@ test('each repair flow ends with the engine fixed and the craft calm', () => {
 
 test('a wrong attempt in each flow costs nothing and leaves the fault open', () => {
   const attempts: [Fault, RepairAction][] = [
-    [{ kind: 'loose', colour: 'red', turnsLeft: 3 }, { kind: 'tighten', colour: 'blue' }],
     [{ kind: 'worn', colour: 'yellow' }, { kind: 'part', colour: 'red' }],
     [{ kind: 'fetch', colour: 'green', object: 'cup' }, { kind: 'object', object: 'book' }],
   ];

@@ -23,7 +23,7 @@ const words = computed(() => session.value?.world.words.cockpit ?? WORD_SLOTS.co
 const roleName = (id: string) => (id === 'pilot' ? words.value.pilot : id === 'repairer' ? words.value.repairer : id);
 
 const WHAT: Partial<Record<Capability, string>> = {
-  'steer2d': 'Steers', 'haptic': 'Feels', 'private-screen': 'Reads the engine on', 'pick-colour': 'Tightens with',
+  'steer2d': 'Steers', 'haptic': 'Feels', 'private-screen': 'Reads the engine on', 'pick-colour': 'Enters reset codes with',
   'dial': 'Sets the pressure with', 'sense-colour': 'Fits new parts with', 'sense-object': 'Finds objects with',
 };
 const kit = computed(() => (props.inventory ? bindCockpit(props.inventory, props.inventory.connected, props.faults) : []));
@@ -37,16 +37,20 @@ const engine = computed(() => {
   const now = view.value;
   if (!now || now.state === 'waiting') return 'The engine is not running yet.';
   if (now.state === 'landed') return 'The flight is over: docked at the station.';
-  if (now.state === 'crashed') return 'The craft hit an asteroid. The flight is over.';
+  if (now.state === 'crashed') return now.wreck === 'engine' ? 'The engine blew up: it stayed broken too long. The flight is over.' : 'The craft hit an asteroid. The flight is over.';
   const fault = now.fault;
   if (!fault) return 'The engine is running smoothly. Nothing to repair.';
+  const fuse = now.fuse !== null ? ` It blows up in ${now.fuse} s.` : '';
+  return `${repairNeeded(now, fault)}${fuse}`;
+});
+function repairNeeded(now: NonNullable<typeof view.value>, fault: NonNullable<NonNullable<typeof view.value>['fault']>): string {
   switch (fault.kind) {
-    case 'loose': return `The ${fault.colour} part is loose. Tighten ${fault.colour} three times.`;
+    case 'loose': return `The ${fault.colour} part needs its reset code: ${fault.code?.join(' ') ?? '…'} (${fault.entered ?? 0} digits in).`;
     case 'worn': return `The ${fault.colour} part is worn out. Fit a new ${fault.colour} part.`;
     case 'fetch': return `The ${fault.colour} part needs swapping. Show ${fault.object ? objectName(fault.object) : 'an object'}.`;
     case 'pressure': return `The pressure is off. Set the dial until the needle sits in the green zone (${Math.round((now.closeness ?? 0) * 100)}% close) and hold it for a second.`;
   }
-});
+}
 
 // What happened to the last press, worked out from the next engine view: fixed, or nothing.
 const outcome = ref('');
@@ -58,13 +62,14 @@ function press(action: RepairAction, said: string) {
   outcome.value = `Sent: ${said}.`;
   clearTimeout(waiting);
   waiting = setTimeout(() => {
-    if (pending) outcome.value = `Sent: ${pending.said}. Nothing changed yet; a loose part needs three turns, and a dial needs a second.`;
+    if (pending) outcome.value = `Sent: ${pending.said}. Nothing changed yet; a reset code needs all five digits, and a dial needs a second.`;
     pending = undefined;
   }, 1500);
 }
 watch(view, now => {
   if (!pending || !now) return;
   if (pending.fault && !now.fault) outcome.value = `Fixed! (${pending.said})`;
+  else if (now.repair?.outcome === 'wrong') outcome.value = `Wrong digit: ${pending.said}. The code starts again.`;
   else if (now.repair?.outcome === 'nothing') outcome.value = `That did nothing: ${pending.said}. Check the colour and the way of fixing.`;
   else return;
   clearTimeout(waiting);
@@ -72,7 +77,7 @@ watch(view, now => {
 });
 onBeforeUnmount(() => clearTimeout(waiting));
 
-const tighten = (colour: PartColour) => press({ kind: 'tighten', colour }, `tighten ${colour}`);
+const key = (colour: PartColour) => press({ kind: 'tighten', colour }, `key ${PART_COLOURS.indexOf(colour) + 1}`);
 const fitPart = (colour: PartColour) => press({ kind: 'part', colour }, `a new ${colour} part`);
 const showObject = (object: FetchObject) => press({ kind: 'object', object }, `${objectName(object)} shown to the camera`);
 const dial = ref(0.5);
@@ -114,7 +119,7 @@ function turn(settle: boolean) {
       <p class="hint">When the {{ words.repairer.toLowerCase() }} has no buttons, dial or camera, press for them. The pilot tells you what is wrong, and so does this line:</p>
       <p class="engine" role="status"><strong>{{ playing ? engine : 'Start the game to repair the engine.' }}</strong></p>
       <div class="levers">
-        <button v-for="colour in PART_COLOURS" :key="`tighten-${colour}`" type="button" class="small" :disabled="disabled || !playing" @click="tighten(colour)">Tighten {{ colour }}</button>
+        <button v-for="colour in PART_COLOURS" :key="`tighten-${colour}`" type="button" class="small" :disabled="disabled || !playing" @click="key(colour)">Key {{ PART_COLOURS.indexOf(colour) + 1 }}</button>
       </div>
       <div class="levers">
         <button v-for="colour in PART_COLOURS" :key="`part-${colour}`" type="button" class="small" :disabled="disabled || !playing" @click="fitPart(colour)">New {{ colour }} part</button>
@@ -128,6 +133,6 @@ function turn(settle: boolean) {
       </div>
       <p v-if="outcome" class="outcome" role="status" aria-live="polite">{{ outcome }}</p>
     </details>
-    <p class="hint">Something also breaks by itself every 15 to 30 seconds. The longer a fault is left, the harder the craft shakes; fixing calms it at once. An asteroid hit ends the flight. The kit follows the inventory on the setup page and what is connected now.</p>
+    <p class="hint">Something also breaks by itself every 15 to 30 seconds. The longer a fault is left, the harder the craft shakes; fixing calms it at once. A reset code or the pressure left for 15 seconds, or a part or an object left for 30, blows up the engine; an asteroid hit ends the flight too. The kit follows the inventory on the setup page and what is connected now.</p>
   </div>
 </template>

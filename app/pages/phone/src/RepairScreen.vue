@@ -47,7 +47,10 @@ function stopTilt() {
   tilting.value = false;
 }
 onBeforeUnmount(stopTilt);
+
+// The screen shakes while the craft is broken, and the phone buzzes each time it gets worse, where phones can.
 const shaking = computed(() => (props.view?.malfunction ?? 0) > 0);
+watch(() => props.view?.malfunction ?? 0, (now, before) => { if (now > before) navigator.vibrate?.([120, 60, 120]); });
 
 // The open job, and whether this phone is the device cast for it. Only that job's control is shown;
 // a job for another device (the panel, the deck, the music keyboard) leaves the screen with just the job line.
@@ -63,11 +66,17 @@ const secure = window.isSecureContext;
 
 // What the repairer is here to do: the kind of job, never which part or object. The pilot says that.
 const jobLine = computed(() => {
-  if (props.view?.state === 'crashed') return t('repair.mission.crashed');
+  if (props.view?.state === 'crashed') return t(props.view.wreck === 'engine' ? 'repair.mission.exploded' : 'repair.mission.crashed');
   return t(job.value ? `repair.mission.${job.value}` as const : 'repair.mission.none');
 });
 
-// Each attempt says what it did, so nobody wonders whether it counted.
+// How long until the engine blows up, and how much of the reset code is in (never the code itself: the pilot says that).
+const fuse = computed(() => (job.value ? props.view?.fuse ?? null : null));
+const codeLength = computed(() => props.view?.fault?.code?.length ?? 5);
+const entered = computed(() => props.view?.fault?.entered ?? 0);
+
+// Each attempt says what it did, so nobody wonders whether it counted. It pops up over the screen rather than
+// pushing the controls down, so a finger on the keypad never lands on the wrong key.
 const result = ref<RepairOutcome | undefined>();
 let clearResult: ReturnType<typeof setTimeout> | undefined;
 watch(() => props.view?.repair?.n, (now, before) => {
@@ -80,7 +89,8 @@ watch(() => props.view?.repair?.n, (now, before) => {
 });
 onBeforeUnmount(() => clearTimeout(clearResult));
 
-const tighten = (colour: PartColour) => emit('send', { type: 'cockpit-repair', action: { kind: 'tighten', colour } });
+// The keypad's 1 to 4 are the four coloured buttons in part order, so they reach the world as presses of those colours.
+const key = (colour: PartColour) => emit('send', { type: 'cockpit-repair', action: { kind: 'tighten', colour } });
 // The camera keeps reporting what it sees while it stays open, so the same thing counts once every few seconds.
 let lastShown = { what: '', at: 0 };
 function shown(what: string): boolean {
@@ -110,14 +120,18 @@ const settle = () => emit('send', { type: 'cockpit-repair', action: { kind: 'dia
   <section class="repair" :class="{ shaking }">
     <h1>{{ t('repair.title') }}</h1>
     <p v-if="!playing" class="hint goal">{{ t('repair.goal') }}</p>
-    <p v-if="feeling" class="said" :class="feeling" role="alert">{{ feeling === 'better' ? t('pilot.better') : t('pilot.worse') }}</p>
-    <p v-else class="hint">{{ t('repair.hint', { pilot: words.pilot.toLowerCase() }) }}</p>
+    <p class="hint">{{ t('repair.hint', { pilot: words.pilot.toLowerCase() }) }}</p>
     <p class="mission" :class="job ?? 'idle'">{{ jobLine }}</p>
-    <p v-if="result" class="result" :class="result" role="status">{{ t(`repair.result.${result}` as const) }}</p>
+    <p class="fuse" :class="{ urgent: fuse !== null && fuse <= 5, hidden: fuse === null }" aria-live="polite">{{ fuse !== null ? t('fuse.left', { seconds: fuse }) : '' }}</p>
 
-    <div v-if="control === 'loose'" class="spanners">
-      <button v-for="colour in PART_COLOURS" :key="colour" type="button" class="spanner" :class="colour" :aria-label="t('repair.tighten', { colour: colourName(colour) })" @click="tighten(colour)">🔧</button>
-    </div>
+    <template v-if="control === 'loose'">
+      <div class="keypad">
+        <button v-for="(colour, index) in PART_COLOURS" :key="colour" type="button" class="key" :class="colour" :aria-label="t('repair.key', { digit: index + 1 })" @click="key(colour)">{{ index + 1 }}</button>
+      </div>
+      <p class="code-progress" :aria-label="t('repair.code', { entered, length: codeLength })">
+        <span v-for="i in codeLength" :key="i" :class="{ in: i <= entered }" />
+      </p>
+    </template>
     <template v-else-if="control === 'pressure'">
       <label class="dial">
         <span>{{ t('repair.dial') }}</span>
@@ -140,5 +154,10 @@ const settle = () => emit('send', { type: 'cockpit-repair', action: { kind: 'dia
       <CameraScan v-else-if="control === 'worn'" @part="fitPart" @close="cameraClosed = true" />
       <ObjectScan v-else @object="showObject" @close="cameraClosed = true" />
     </template>
+
+    <div class="toasts">
+      <p v-if="feeling" class="said" :class="feeling" role="alert">{{ feeling === 'better' ? t('pilot.better') : t('pilot.worse') }}</p>
+      <p v-if="result" class="result" :class="result" role="status">{{ t(`repair.result.${result}` as const) }}</p>
+    </div>
   </section>
 </template>

@@ -24,11 +24,12 @@ const perColour = <K extends string>(prefix: string, names: Names<K>, text: (nam
 
 const nl = (): Record<string, string> => ({
   'cockpit-start': 'Drie, twee, één... lancering!',
-  ...perColour('cockpit-loose', COLOURS.nl.part, name => `Het ${name} onderdeel zit los!`),
+  ...perColour('cockpit-loose', COLOURS.nl.part, name => `Het ${name} onderdeel moet opnieuw worden ingesteld! Piloot, lees de code voor.`),
   ...perColour('cockpit-worn', COLOURS.nl.part, name => `Het ${name} onderdeel is versleten!`),
   ...perColour('cockpit-fetch', COLOURS.nl.object, name => `Een onderdeel moet vervangen worden! Zoek ${name}.`),
   'cockpit-pressure': 'De druk klopt niet! Draai aan de knop.',
   'cockpit-crash': 'Boem! We raakten een asteroïde!',
+  'cockpit-exploded': 'Boem! De motor is ontploft!',
   'cockpit-fixed': 'Gerepareerd! Goed gedaan.',
   'cockpit-swap': 'Wisselen! Ga op elkaars plek zitten.',
   'cockpit-docked': 'Aangemeerd bij het ruimtestation. Hoera!',
@@ -44,11 +45,12 @@ const nl = (): Record<string, string> => ({
 
 const en = (): Record<string, string> => ({
   'cockpit-start': 'Three, two, one... lift off!',
-  ...perColour('cockpit-loose', COLOURS.en.part, name => `The ${name} part is loose!`),
+  ...perColour('cockpit-loose', COLOURS.en.part, name => `The ${name} part needs its reset code! Pilot, read out the code.`),
   ...perColour('cockpit-worn', COLOURS.en.part, name => `The ${name} part is worn out!`),
   ...perColour('cockpit-fetch', COLOURS.en.object, name => `A part needs swapping! Find ${name}.`),
   'cockpit-pressure': 'The pressure is wrong! Turn the dial.',
   'cockpit-crash': 'Boom! We hit an asteroid!',
+  'cockpit-exploded': 'Boom! The engine blew up!',
   'cockpit-fixed': 'Fixed! Well done.',
   'cockpit-swap': 'Swap places! Sit in each other\'s seat.',
   'cockpit-docked': 'Docked at the space station. Hooray!',

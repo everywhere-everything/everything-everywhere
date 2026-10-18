@@ -137,7 +137,7 @@ test('the TV view of the engine is clamped and an unknown fault is dropped', () 
 
   const parsed = parseCommand(raw);
 
-  assert.deepEqual(parsed, { type: 'cockpit-view', view: { state: 'flying', fault: null, closeness: 1, malfunction: 3, dial: 1, repair: { n: 3, outcome: 'nothing' }, rings: 2, secondsLeft: 70, best: 9 } });
+  assert.deepEqual(parsed, { type: 'cockpit-view', view: { state: 'flying', fault: null, fuse: null, wreck: null, closeness: 1, malfunction: 3, dial: 1, repair: { n: 3, outcome: 'nothing' }, rings: 2, secondsLeft: 70, best: 9 } });
   assert.equal(parseCommand({ type: 'cockpit-view', view: { state: 'crashed', fault: null, closeness: null, malfunction: 0, repair: { n: 1, outcome: 'smashed' } } })?.type, 'cockpit-view');
 });
 

@@ -1,7 +1,8 @@
 // Cockpit rules: a pure fixed-tick simulation. The pilot steers the spacecraft through as many rings as
 // possible before the flight ends, while the engine breaks and asteroids drift in. The repairer in the back
 // fixes the engine with the Pico panel and a phone. The longer a fault stays open the harder the craft shakes
-// and the less the pilot's stick can do, until the engine is put right; an asteroid hit ends the flight.
+// and the less the pilot's stick can do, until the engine is put right; an asteroid hit, or a fault left open
+// past its fuse, ends the flight.
 // Rendering, sound and controllers read the world only.
 import { FETCH_OBJECTS, MAX_MALFUNCTION, PART_COLOURS } from '#shared/protocol.ts';
 import type { CockpitDirection, FaultKind, FetchObject, PartColour, RepairAction } from '#shared/protocol.ts';
@@ -38,13 +39,18 @@ const KEEP_APART = 0.6;
 // Each ring appears at least this far from the last ring and from the craft, so holding still catches nothing.
 const RING_SHIFT = 0.5;
 const FIRST_FAULT = 8 * SECOND;
-export const TIGHTEN_TURNS = 3;
+// A loose part needs its reset code: five digits from 1 to 4, one for each coloured button in part order
+// (1 red, 2 yellow, 3 green, 4 blue), so the Pico panel, the Stream Deck and a controller can enter it too.
+export const CODE_LENGTH = 5;
+// A fault left open this long blows up the engine and ends the flight; camera jobs mean a search, so they get longer.
+export const FUSE_SECONDS: Record<FaultKind, number> = { loose: 15, pressure: 15, worn: 30, fetch: 30 };
 // The dial must sit this close to the target for this long to fix the pressure.
 export const DIAL_TOLERANCE = 0.07;
 const DIAL_HOLD = SECOND;
 
 export type Fault =
-  | { kind: 'loose'; colour: PartColour; turnsLeft: number }
+  // `entered` is how many digits of the code have been entered right so far.
+  | { kind: 'loose'; colour: PartColour; code: number[]; entered: number }
   | { kind: 'worn'; colour: PartColour }
   // The repairer must find this object and show it to the phone's camera; only the pilot is told which.
   | { kind: 'fetch'; colour: PartColour; object: FetchObject }
@@ -56,14 +62,17 @@ export const DEFAULT_SETTINGS: CockpitSettings = { seconds: FLIGHT_SECONDS, faul
 
 export type Ring = { id: number; x: number; y: number; z: number };
 export type Asteroid = { id: number; x: number; y: number; z: number };
-// How the flight stands: still going, docked at the station when time ran out, or ended by an asteroid.
+// How the flight stands: still going, docked at the station when time ran out, or crashed. `wreck` says
+// what ended it: an asteroid, or an engine left broken until it blew up.
 export type Flight = 'flying' | 'docked' | 'crashed';
+export type Wreck = 'asteroid' | 'engine';
 export type Craft = { x: number; y: number; vx: number; vy: number; driftX: number; driftY: number };
 export type WorldEvent =
   | { kind: 'ring' }
   | { kind: 'missed' }
   | { kind: 'fault'; fault: FaultKind; colour: PartColour; object?: FetchObject }
-  | { kind: 'tighten'; colour: PartColour; turnsLeft: number }
+  // A digit of the reset code: right (one more entered) or wrong (the code starts again).
+  | { kind: 'code'; entered: number; outcome: 'right' | 'wrong' }
   // An attempt that did not help: nothing is lost, and the repairer is told so.
   | { kind: 'no-effect' }
   // An open fault has been left long enough for the shaking to get worse.
@@ -72,11 +81,11 @@ export type WorldEvent =
   | { kind: 'horn' }
   // The flight is over and the craft docks at the space station.
   | { kind: 'landed' }
-  | { kind: 'crash' };
+  | { kind: 'crash'; wreck: Wreck };
 // `pilot` is the stick, -1..1 each way; `actions` are repairs that arrived since the last tick.
 export type Inputs = { pilot: { x: number; y: number }; actions: RepairAction[]; horn: boolean };
 export type World = {
-  tick: number; rng: number; nextId: number; paused: boolean; flight: Flight;
+  tick: number; rng: number; nextId: number; paused: boolean; flight: Flight; wreck: Wreck | null;
   craft: Craft; rings: Ring[]; collected: number; nextRing: number;
   asteroids: Asteroid[]; nextAsteroid: number;
   // `faultSince` is the tick the open fault began, null while the engine is fine.
@@ -105,7 +114,7 @@ class Rng {
 
 export function createWorld(seed = 1, settings: CockpitSettings = DEFAULT_SETTINGS): World {
   return {
-    tick: 0, rng: seed, nextId: 0, paused: false, flight: 'flying',
+    tick: 0, rng: seed, nextId: 0, paused: false, flight: 'flying', wreck: null,
     craft: { x: 0, y: 0, vx: 0, vy: 0, driftX: 0, driftY: 0 }, rings: [], collected: 0, nextRing: SECOND,
     asteroids: [], nextAsteroid: FIRST_ASTEROID,
     fault: null, faultSince: null, nextFault: FIRST_FAULT, dial: 0.5, malfunction: 0,
@@ -133,7 +142,7 @@ function breakSomething(world: World, rng: Rng, events: WorldEvent[]): Fault {
   } else if (kind === 'fetch') {
     fault = { kind, colour, object: rng.pick(FETCH_OBJECTS) };
   } else {
-    fault = kind === 'loose' ? { kind, colour, turnsLeft: TIGHTEN_TURNS } : { kind, colour };
+    fault = kind === 'loose' ? { kind, colour, code: Array.from({ length: CODE_LENGTH }, () => 1 + Math.floor(rng.next() * PART_COLOURS.length)), entered: 0 } : { kind, colour };
   }
   events.push(fault.kind === 'fetch' ? { kind: 'fault', fault: kind, colour, object: fault.object } : { kind: 'fault', fault: kind, colour });
   return fault;
@@ -162,11 +171,14 @@ function repair(engine: Engine, action: RepairAction, tick: number, rng: Rng, ev
     return;
   }
   const rightPart = fault !== null && fault.colour === action.colour;
-  if (action.kind === 'tighten' && fault?.kind === 'loose' && rightPart) {
-    const turnsLeft = fault.turnsLeft - 1;
-    events.push({ kind: 'tighten', colour: action.colour, turnsLeft });
-    if (turnsLeft > 0) engine.fault = { ...fault, turnsLeft };
-    else fixed(engine, tick, rng, events);
+  if (action.kind === 'tighten' && fault?.kind === 'loose') {
+    // A coloured button is a digit of the reset code. A wrong one starts the code again (counting as its first digit if it is).
+    const digit = PART_COLOURS.indexOf(action.colour) + 1;
+    const right = digit === fault.code[fault.entered];
+    const entered = right ? fault.entered + 1 : digit === fault.code[0] ? 1 : 0;
+    events.push({ kind: 'code', entered, outcome: right ? 'right' : 'wrong' });
+    if (entered === fault.code.length) fixed(engine, tick, rng, events);
+    else engine.fault = { ...fault, entered };
   } else if (action.kind === 'part' && fault?.kind === 'worn' && rightPart) {
     fixed(engine, tick, rng, events);
   } else {
@@ -274,19 +286,28 @@ export function stepWorld(world: World, inputs: Inputs, direction: CockpitDirect
     if (clear(x, y, rings)) asteroids.push({ id: nextId++, x, y, z: 1 });
     nextAsteroid = tick + ASTEROID_EVERY;
   }
-  const flight: Flight = hit ? 'crashed' : tick >= flightTicks ? 'docked' : 'flying';
-  if (flight === 'crashed') events.push({ kind: 'crash' });
+  // A fault left open past its fuse blows up the engine.
+  const blown = engine.fault !== null && engine.faultSince !== null && tick - engine.faultSince >= FUSE_SECONDS[engine.fault.kind] * SECOND;
+  const wreck: Wreck | null = hit ? 'asteroid' : blown ? 'engine' : null;
+  const flight: Flight = wreck ? 'crashed' : tick >= flightTicks ? 'docked' : 'flying';
+  if (wreck) events.push({ kind: 'crash', wreck });
   if (flight === 'docked') events.push({ kind: 'landed' });
 
   return {
     ...world, fault: engine.fault, faultSince: engine.faultSince, dial: engine.dial, malfunction: engine.malfunction, nextFault: engine.nextFault,
-    tick, rng: rng.state, nextId, craft, rings, asteroids, collected, nextRing, nextAsteroid, flight,
+    tick, rng: rng.state, nextId, craft, rings, asteroids, collected, nextRing, nextAsteroid, flight, wreck,
     breaks: direction.breaks, fixes: direction.fixes, events,
   };
 }
 
 export function secondsLeft(world: World): number {
   return Math.max(0, Math.ceil((world.settings.seconds * SECOND - world.tick) / SECOND));
+}
+
+// Seconds until an open fault blows up the engine, or null while the engine is fine.
+export function fuseLeft(world: Pick<World, 'fault' | 'faultSince' | 'tick'>): number | null {
+  if (!world.fault || world.faultSince === null) return null;
+  return Math.max(0, FUSE_SECONDS[world.fault.kind] - (world.tick - world.faultSince) / SECOND);
 }
 
 // How close the dial is to the pressure target, for the gauges and the pilot's phone.
