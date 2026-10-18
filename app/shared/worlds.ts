@@ -204,12 +204,12 @@ export const BUILT_IN_WORLDS: World[] = [
     lore: 'An old wood with a hill in the middle, a stream, mossy stones and a treehouse village. Animals help out, the weather changes quickly, and fireflies come out at dusk.',
     palette: { paper: '#eef1df', ink: '#22301f', accent: '#3d6f38', sky: '#a9cfe0' }, type: 'rounded', shape: 'wobbly',
     words: {
-      cockpit: { craft: 'hot-air balloon', pilot: 'Pilot', repairer: 'Burner keeper', rings: 'clouds', station: 'treehouse' },
+      cockpit: { craft: 'hot-air balloon', pilot: 'Pilot', repairer: 'Engineer', rings: 'clouds', station: 'treehouse' },
       firefly: { critters: 'fireflies', jar: 'jar' },
       platformer: { gems: 'acorns', flag: 'nest' },
     },
     translations: { nl: { name: 'Mosbaardbos', theme: 'natuur', words: {
-      cockpit: { craft: 'luchtballon', pilot: 'Piloot', repairer: 'Brandermeester', rings: 'wolken', station: 'boomhut' },
+      cockpit: { craft: 'luchtballon', pilot: 'Piloot', repairer: 'Monteur', rings: 'wolken', station: 'boomhut' },
       firefly: { critters: 'vuurvliegjes', jar: 'pot' },
       platformer: { gems: 'eikels', flag: 'nest' },
     } } },
@@ -220,7 +220,7 @@ export const BUILT_IN_WORLDS: World[] = [
     lore: 'A town where everything is freshly painted: candy-striped houses, rainbow bridges and puddles of colour. The townsfolk love a parade and something is always being repainted.',
     palette: { paper: '#fff8ec', ink: '#2a1f3d', accent: '#c42f69', sky: '#ffd75e' }, type: 'rounded', shape: 'round',
     words: {
-      cockpit: { craft: 'paint plane', pilot: 'Pilot', repairer: 'Mechanic', rings: 'rainbows', station: 'Paint Palace' },
+      cockpit: { craft: 'paint plane', pilot: 'Pilot', repairer: 'Engineer', rings: 'rainbows', station: 'Paint Palace' },
       firefly: { critters: 'bubbles', jar: 'jar' },
       platformer: { gems: 'stars', flag: 'flag' },
     },
@@ -241,7 +241,7 @@ export const BUILT_IN_WORLDS: World[] = [
       platformer: { gems: 'crystals', flag: 'flag' },
     },
     translations: { nl: { name: 'Vuureiland', theme: 'gevaar: een vulkaaneiland', words: {
-      cockpit: { craft: 'zweefvliegtuig', pilot: 'Piloot', repairer: 'Ingenieur', rings: 'rookringen', station: 'de verre haven' },
+      cockpit: { craft: 'zweefvliegtuig', pilot: 'Piloot', repairer: 'Monteur', rings: 'rookringen', station: 'de verre haven' },
       firefly: { critters: 'vonken', jar: 'pot' },
       platformer: { gems: 'kristallen', flag: 'vlag' },
     } } },
