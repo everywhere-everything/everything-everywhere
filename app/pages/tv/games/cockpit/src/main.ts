@@ -292,7 +292,8 @@ function report(time: number) {
   const pixels = (n: number) => Math.round(n * devicePixelRatio);
   director.send({ type: 'tv-status', status: {
     game: 'cockpit', state: waiting() ? 'waiting' : world.flight === 'docked' ? 'won' : world.flight === 'crashed' ? 'lost' : world.paused ? 'paused' : 'playing',
-    players: 2, score: `Rings ${world.collected}, best ${best}, ${secondsLeft(world)} s left, malfunction ${world.malfunction}, camera ${picture}${cameraVideo.videoWidth ? ` ${cameraVideo.videoWidth}×${cameraVideo.videoHeight}` : ''}`,
+    players: 2, // The status line is cut at 40 characters, so the camera's state comes first while a camera job is open.
+    score: `${cameraJob() ? `camera ${picture}${cameraVideo.videoWidth ? ` ${cameraVideo.videoWidth}×${cameraVideo.videoHeight}` : ''}, ` : ''}rings ${world.collected}, ${secondsLeft(world)} s left, level ${level()}`,
     controllers: pads.pads.map(pad => `${pad.name} (${pad.transport}${pad.state ? `, battery ${pad.state.battery.percent}%` : ''})`),
     fps, viewport: `${pixels(screen.width)}×${pixels(screen.height)}`, sound: sound.muted ? 'muted' : 'on',
   } });
