@@ -4,7 +4,7 @@ import { MAX_MALFUNCTION, PART_COLOURS } from '#shared/protocol.ts';
 import type { CockpitView, Command } from '#shared/protocol.ts';
 import type { Words } from '#shared/worlds.ts';
 import { useTranslate } from '#shared/i18n-vue.ts';
-import { colourName, objectName } from '#shared/i18n.ts';
+import { colourName, objectName, somethingColour } from '#shared/i18n.ts';
 import { tiltAxes } from './tilt.ts';
 
 const props = defineProps<{ view: CockpitView | undefined; words: Words['cockpit']; playing: boolean }>();
@@ -49,7 +49,7 @@ const advice = computed(() => {
   const colour = colourName(fault.colour);
   switch (fault.kind) {
     case 'loose': return t('pilot.loose', { colour });
-    case 'worn': return t('pilot.worn', { colour });
+    case 'worn': return t('pilot.worn', { colour, something: fault.hunt ? somethingColour(fault.hunt) : '' });
     case 'fetch': return t('pilot.fetch', { colour, object: fault.object ? objectName(fault.object) : '' });
     case 'pressure': return t('pilot.pressure');
   }

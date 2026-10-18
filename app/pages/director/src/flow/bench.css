@@ -26,6 +26,8 @@
 .bench .swatch { padding: 4px 10px; font-size: 13px; }
 .bench .swatch.red { background: #d2493b; color: #fff; } .bench .swatch.yellow { background: #f2c53d; }
 .bench .swatch.green { background: #5fa055; color: #fff; } .bench .swatch.blue { background: #4f86c6; color: #fff; }
+.bench .swatch.orange { background: #ef8a2e; } .bench .swatch.purple { background: #8a4fc0; color: #fff; } .bench .swatch.pink { background: #f08cb8; }
+.bench .swatch.brown { background: #8a5a32; color: #fff; } .bench .swatch.white { background: #fbf8f0; } .bench .swatch.black { background: #1d1a24; color: #fff; }
 .bench .timeline ol { list-style: none; margin: 8px 0 0; padding: 0; max-height: 360px; overflow: auto; font-size: 14px; }
 .bench .timeline li { padding: 2px 0; }
 .bench .timeline li.future { opacity: 0.4; }

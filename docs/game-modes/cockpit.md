@@ -25,7 +25,7 @@ Four parts: red, yellow, green and blue. When something breaks the narrator says
 | Fault | The dashboard shows | Fix |
 | --- | --- | --- |
 | Needs its reset code (`loose` in code) | The part flashes with ↻ and dots for the digits entered; the mission label and the pilot's phone show a five-digit code from 1 to 4, each digit on its button's colour (1 red, 2 yellow, 3 green, 4 blue) | The pilot reads the code out; the engineer taps it in on the phone's keypad, or presses it on the four coloured buttons of the Pico panel, Stream Deck or a second controller. A wrong digit starts the code again (decision 102) |
-| Worn out | The part flashes with a crack | Show something of that colour to the phone's camera |
+| Worn out | The part flashes with a crack; the mission and the pilot's phone say which of ten colours to find (red, yellow, green, blue, orange, purple, pink, brown, white, black: decision 107) | Show something of that colour to the phone's camera, which shows the colour it measures and the three nearest colour names |
 | Needs swapping | The part flashes with a question mark; the pilot's phone and the narrator say which object to find (a cup, a banana, a teddy bear, and so on) | Find that object and show it to the phone's camera ("Show an object"). A different object from the list does nothing |
 | Pressure | The part flashes with ⇅; the gauge shows a green zone | Turn the phone's dial, or tilt the phone (forwards for more, back for less, from where the dial stood), until the needle sits in the green zone for a second |
 

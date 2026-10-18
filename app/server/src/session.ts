@@ -1,4 +1,4 @@
-import { FIREFLY_COLOURS, GAMES, GAME_EVENTS, LIGHTS, FETCH_OBJECTS, MAX_MALFUNCTION, TIMES_OF_DAY, USUAL_LOOK, WEATHERS, MAX_NAME_LENGTH, MAX_PEOPLE, MAX_PLAYERS, PART_COLOURS, SEATS, TRACK_URI } from '#shared/protocol.ts';
+import { FIREFLY_COLOURS, GAMES, GAME_EVENTS, LIGHTS, FETCH_OBJECTS, MAX_MALFUNCTION, TIMES_OF_DAY, USUAL_LOOK, WEATHERS, MAX_NAME_LENGTH, MAX_PEOPLE, MAX_PLAYERS, PART_COLOURS, HUNT_COLOURS, SEATS, TRACK_URI } from '#shared/protocol.ts';
 import { levelNumber } from '#shared/levels.ts';
 import type { CockpitView, Command, Look, Person, RepairAction, Session, Song, TvStatus } from '#shared/protocol.ts';
 import { CLIENT_ID, DEFAULT_DEVICE } from './spotify.ts';
@@ -368,7 +368,9 @@ function parseRepairAction(raw: unknown): RepairAction | undefined {
   const action = record(raw);
   if (!action) return undefined;
   const colour = PART_COLOURS.find(item => item === action.colour);
-  if ((action.kind === 'tighten' || action.kind === 'part') && colour) return { kind: action.kind, colour };
+  const hunt = HUNT_COLOURS.find(item => item === action.colour);
+  if (action.kind === 'tighten' && colour) return { kind: 'tighten', colour };
+  if (action.kind === 'part' && hunt) return { kind: 'part', colour: hunt };
   const object = FETCH_OBJECTS.find(item => item === action.object);
   if (action.kind === 'object' && object) return { kind: 'object', object };
   const level = fraction(action.level);
@@ -391,10 +393,12 @@ function parseCockpitView(raw: unknown): CockpitView | undefined {
   const object = FETCH_OBJECTS.find(item => item === fault?.object);
   const repair = record(view.repair);
   const outcome = REPAIR_OUTCOMES.find(item => item === repair?.outcome);
+  const hunt = HUNT_COLOURS.find(item => item === fault?.hunt);
   const code = kind === 'loose' && Array.isArray(fault?.code) ? fault.code.slice(0, 8).map(digit => Math.max(1, count(digit, PART_COLOURS.length))) : undefined;
   return {
     state,
-    fault: kind && colour ? (object && kind === 'fetch' ? { kind, colour, object } : code ? { kind, colour, code, entered: count(fault?.entered, code.length) } : { kind, colour }) : null,
+    fault: kind && colour ? (object && kind === 'fetch' ? { kind, colour, object } : code ? { kind, colour, code, entered: count(fault?.entered, code.length) }
+      : kind === 'worn' && hunt ? { kind, colour, hunt } : { kind, colour }) : null,
     fuse: Number.isFinite(view.fuse) ? Math.max(0, Math.min(600, view.fuse as number)) : null,
     wreck: WRECKS.find(item => item === view.wreck) ?? null,
     closeness: fraction(view.closeness) ?? null,

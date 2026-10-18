@@ -91,7 +91,7 @@ test('a reset code or the pressure left for 15 seconds blows up the engine and e
 });
 
 test('camera jobs get 30 seconds before the engine blows up', () => {
-  const worn = withFault({ kind: 'worn', colour: 'red' });
+  const worn = withFault({ kind: 'worn', colour: 'red', hunt: 'red' });
 
   const at20 = run(worn, 20 * 120);
   const at30 = run(worn, 30 * 120);
@@ -112,7 +112,7 @@ test('fixing in time stops the fuse', () => {
 });
 
 test('a worn part is fixed by showing a new part of its colour', () => {
-  const world = withFault({ kind: 'worn', colour: 'yellow' });
+  const world = withFault({ kind: 'worn', colour: 'yellow', hunt: 'yellow' });
 
   const after = act(world, { kind: 'part', colour: 'yellow' });
 
@@ -139,7 +139,7 @@ test('showing another object than the one asked for does nothing', () => {
 });
 
 test('an object shown when nothing needs fetching changes nothing', () => {
-  const world = withFault({ kind: 'worn', colour: 'red' });
+  const world = withFault({ kind: 'worn', colour: 'red', hunt: 'red' });
 
   const after = act(world, { kind: 'object', object: 'cup' });
 
@@ -159,7 +159,7 @@ test('a fetch breakdown names the object in its event', () => {
 });
 
 test('the wrong colour, or the right colour the wrong way, does nothing and costs nothing', () => {
-  const world = withFault({ kind: 'worn', colour: 'yellow' });
+  const world = withFault({ kind: 'worn', colour: 'yellow', hunt: 'yellow' });
 
   const after = act(world, { kind: 'tighten', colour: 'red' }, { kind: 'part', colour: 'green' }, { kind: 'tighten', colour: 'yellow' });
 
@@ -199,14 +199,14 @@ test('turning the dial the wrong way is not punished, and the gauge shows how cl
 
 test('a craft that needs a repair drifts even when the pilot holds still', () => {
   const calm = run({ ...createWorld(5), nextFault: Infinity }, 240);
-  const broken = run(withFault({ kind: 'worn', colour: 'red' }), 240);
+  const broken = run(withFault({ kind: 'worn', colour: 'red', hunt: 'red' }), 240);
 
   assert.equal(Math.hypot(calm.craft.x, calm.craft.y), 0);
   assert.ok(Math.hypot(broken.craft.x, broken.craft.y) > 0.1);
 });
 
 test('once the repair is done the craft stops drifting and the shaking stops', () => {
-  const broken = withFault({ kind: 'worn', colour: 'red' }, 3);
+  const broken = withFault({ kind: 'worn', colour: 'red', hunt: 'red' }, 3);
 
   const mended = act(broken, { kind: 'part', colour: 'red' });
   const later = run(mended, 240);
@@ -216,7 +216,7 @@ test('once the repair is done the craft stops drifting and the shaking stops', (
 });
 
 test('the longer a fault stays open, the worse the malfunction gets, up to the limit', () => {
-  const world = withFault({ kind: 'worn', colour: 'red' });
+  const world = withFault({ kind: 'worn', colour: 'red', hunt: 'red' });
 
   const early = run(world, 2 * 120);
   const later = run(world, 8 * 120);
@@ -228,7 +228,7 @@ test('the longer a fault stays open, the worse the malfunction gets, up to the l
 });
 
 test('the unrest keeps growing while a fault is open, and is gone when it is fixed', () => {
-  const world = withFault({ kind: 'worn', colour: 'red' });
+  const world = withFault({ kind: 'worn', colour: 'red', hunt: 'red' });
 
   const levels = [0, 4, 12, 60].map(seconds => unrest({ ...world, tick: seconds * 120 }));
   const fixed = act(run(world, 600), { kind: 'part', colour: 'red' });
@@ -239,7 +239,7 @@ test('the unrest keeps growing while a fault is open, and is gone when it is fix
 
 test('an open fault shoves the craft harder the longer it stays open', () => {
   const push = (since: number, seed: number) => {
-    const world = { ...withFault({ kind: 'worn', colour: 'red' }), rng: seed, tick: 60 * 120, faultSince: since };
+    const world = { ...withFault({ kind: 'worn', colour: 'red', hunt: 'red' }), rng: seed, tick: 60 * 120, faultSince: since };
     const after = run(world, 120);
     return Math.hypot(after.craft.x, after.craft.y);
   };
@@ -253,7 +253,7 @@ test('an open fault shoves the craft harder the longer it stays open', () => {
 
 test('the stick has less grip while the engine is shoving the craft', () => {
   const steer: Inputs = { ...STILL, pilot: { x: 1, y: 0 } };
-  const fresh = { ...withFault({ kind: 'worn', colour: 'red' }), tick: 100, faultSince: 99 };
+  const fresh = { ...withFault({ kind: 'worn', colour: 'red', hunt: 'red' }), tick: 100, faultSince: 99 };
   const old = { ...fresh, faultSince: 99 - 20 * 120 };
   const fine = { ...createWorld(5), nextFault: Infinity, nextAsteroid: Infinity };
 
@@ -318,7 +318,7 @@ const chase = (world: World): Inputs => {
 test('a fault left open makes hitting an asteroid more likely', () => {
   const outcome = (broken: boolean, seed: number) => {
     let world: World = { ...createWorld(seed), nextFault: Infinity };
-    if (broken) world = { ...world, fault: { kind: 'worn', colour: 'red' }, faultSince: 0, malfunction: 1 };
+    if (broken) world = { ...world, fault: { kind: 'worn', colour: 'red', hunt: 'red' }, faultSince: 0, malfunction: 1 };
     for (let i = 0; i < FLIGHT_SECONDS * 120 && world.flight === 'flying'; i++) world = stepWorld(world, chase(world), CALM);
     return world.flight;
   };

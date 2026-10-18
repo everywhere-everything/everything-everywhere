@@ -1,6 +1,6 @@
 // The flow bench (app/pages/director/flow/): the real cockpit world started from a chosen moment, driven by
 // recorded inputs so any moment can be replayed exactly, with an autopilot for trying the repairer's side alone.
-import { FETCH_OBJECTS, PART_COLOURS } from '#shared/protocol.ts';
+import { FETCH_OBJECTS, HUNT_COLOURS, PART_COLOURS } from '#shared/protocol.ts';
 import type { CockpitDirection, RepairAction } from '#shared/protocol.ts';
 import { createWorld, stepWorld, SECOND, type CockpitSettings, type Fault, type World, type WorldEvent } from './world.ts';
 import { noteRepair, type LastRepair } from './view.ts';
@@ -56,7 +56,7 @@ export function startWorld(scenario: Scenario, seed: number, settings: CockpitSe
   const faults: Partial<Record<Scenario, Fault>> = {
     loose: { kind: 'loose', colour, code, entered: 0 },
     'left-open': { kind: 'loose', colour, code, entered: 0 },
-    worn: { kind: 'worn', colour },
+    worn: { kind: 'worn', colour, hunt: HUNT_COLOURS[(seed * 3) % HUNT_COLOURS.length] },
     fetch: { kind: 'fetch', colour, object },
     pressure: { kind: 'pressure', colour, target: warm.dial < 0.5 ? 0.8 : 0.2, heldTicks: 0 },
   };

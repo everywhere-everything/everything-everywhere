@@ -18,7 +18,7 @@ test('two controllers and a Stream Deck: the second controller becomes the repai
 
   assert.deepEqual(kindsFor(bound), {
     'pilot.steer2d': 'dualsense', 'pilot.haptic': 'dualsense', 'pilot.private-screen': 'tv',
-    'repairer.pick-colour': 'dualsense', 'repairer.dial': 'dualsense', 'repairer.sense-colour': 'dualsense', 'repairer.sense-object': 'parent',
+    'repairer.pick-colour': 'dualsense', 'repairer.dial': 'dualsense', 'repairer.sense-colour': 'parent', 'repairer.sense-object': 'parent',
   });
 });
 

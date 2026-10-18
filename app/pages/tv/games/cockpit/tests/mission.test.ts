@@ -12,7 +12,7 @@ const STILL: Inputs = { pilot: { x: 0, y: 0 }, actions: [], horn: false };
 test('every kind of fault says what the repairer must do, in both languages', () => {
   const faults: Fault[] = [
     { kind: 'loose', colour: 'red', code: [3, 1, 4, 4, 2], entered: 0 },
-    { kind: 'worn', colour: 'yellow' },
+    { kind: 'worn', colour: 'yellow', hunt: 'yellow' },
     { kind: 'fetch', colour: 'green', object: 'teddy-bear' },
     { kind: 'pressure', colour: 'blue', target: 0.8, heldTicks: 0 },
   ];
@@ -40,7 +40,7 @@ test('the next step names the repairer and the one device cast for the job', () 
   const kit = kitWith({ tighten: 'pico-panel', dial: 'music-keyboard' });
   const faults: Fault[] = [
     { kind: 'loose', colour: 'red', code: [3, 1, 4, 4, 2], entered: 0 },
-    { kind: 'worn', colour: 'yellow' },
+    { kind: 'worn', colour: 'yellow', hunt: 'yellow' },
     { kind: 'fetch', colour: 'green', object: 'cup' },
     { kind: 'pressure', colour: 'blue', target: 0.8, heldTicks: 0 },
   ];
@@ -60,10 +60,10 @@ test('the next step points to the parent, or says nothing here can do it', () =>
   const kit = kitWith({ part: 'parent', object: null });
 
   setLanguage('nl');
-  const parent = missionStep({ kind: 'worn', colour: 'red' }, kit, 'Monteur');
+  const parent = missionStep({ kind: 'worn', colour: 'red', hunt: 'red' }, kit, 'Monteur');
   const nobody = missionStep({ kind: 'fetch', colour: 'red', object: 'cup' }, kit, 'Monteur');
   const calm = missionStep(null, kit, 'Monteur');
-  const standalone = missionStep({ kind: 'worn', colour: 'red' }, undefined, 'Monteur');
+  const standalone = missionStep({ kind: 'worn', colour: 'red', hunt: 'red' }, undefined, 'Monteur');
 
   assert.equal(parent, 'Een ouder doet dit vanuit de regie');
   assert.match(nobody ?? '', /Vraag een ouder/);
@@ -80,7 +80,7 @@ const broken = (fault: Fault): World => ({ ...createWorld(3), fault, faultSince:
 test('each repair flow ends with the engine fixed and the craft calm', () => {
   const worlds = [
     play(broken({ kind: 'loose', colour: 'red', code: [1, 2, 3, 4, 1], entered: 0 }), ...(['red', 'yellow', 'green', 'blue', 'red'] as const).map(colour => [{ kind: 'tighten' as const, colour }])),
-    play(broken({ kind: 'worn', colour: 'yellow' }), [{ kind: 'part', colour: 'yellow' }]),
+    play(broken({ kind: 'worn', colour: 'yellow', hunt: 'yellow' }), [{ kind: 'part', colour: 'yellow' }]),
     play(broken({ kind: 'fetch', colour: 'green', object: 'cup' }), [{ kind: 'object', object: 'cup' }]),
     Array.from({ length: 125 }).reduce<World>(state => stepWorld(state, STILL, CALM),
       play(broken({ kind: 'pressure', colour: 'blue', target: 0.8, heldTicks: 0 }), [{ kind: 'dial', level: 0.3 }], [{ kind: 'dial', level: 0.79 }])),
@@ -95,7 +95,7 @@ test('each repair flow ends with the engine fixed and the craft calm', () => {
 
 test('a wrong attempt in each flow costs nothing and leaves the fault open', () => {
   const attempts: [Fault, RepairAction][] = [
-    [{ kind: 'worn', colour: 'yellow' }, { kind: 'part', colour: 'red' }],
+    [{ kind: 'worn', colour: 'yellow', hunt: 'yellow' }, { kind: 'part', colour: 'red' }],
     [{ kind: 'fetch', colour: 'green', object: 'cup' }, { kind: 'object', object: 'book' }],
   ];
 

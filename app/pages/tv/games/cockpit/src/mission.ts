@@ -1,5 +1,5 @@
 // What the engine needs, in words for the TV: the pilot reads it out to the repairer.
-import { colourName, objectName, t, type MessageKey } from '#shared/i18n.ts';
+import { colourName, objectName, somethingColour, t, type MessageKey } from '#shared/i18n.ts';
 import { FAULT_REPAIRS } from '#shared/binding.ts';
 import { isPhrase } from '#shared/phrases.ts';
 import type { CockpitKit } from '#shared/protocol.ts';
@@ -11,7 +11,7 @@ export function missionText(fault: Fault | null): string {
   const colour = colourName(fault.colour);
   switch (fault.kind) {
     case 'loose': return t('mission.loose', { colour });
-    case 'worn': return t('mission.worn', { colour });
+    case 'worn': return t('mission.worn', { colour, something: somethingColour(fault.hunt) });
     case 'fetch': return t('mission.fetch', { colour, object: objectName(fault.object) });
     case 'pressure': return t('mission.pressure', { colour });
   }
@@ -37,7 +37,7 @@ export function missionStep(fault: Fault | null, kit: CockpitKit | undefined, wh
   const words = { who, device: t(`device.${device}` as MessageKey), colour: colourName(fault.colour) };
   switch (fault.kind) {
     case 'loose': return t(COLOURED_KEYS.includes(device) ? 'mission.step.codeColours' : 'mission.step.code', words);
-    case 'worn': return t('mission.step.part', words);
+    case 'worn': return t('mission.step.part', { ...words, something: somethingColour(fault.hunt) });
     case 'fetch': return t('mission.step.object', { ...words, object: objectName(fault.object) });
     case 'pressure': return t('mission.step.dial', words);
   }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
-import { FETCH_OBJECTS, PART_COLOURS } from '#shared/protocol.ts';
-import type { CockpitKit, CockpitView, Command, Feeling, FetchObject, PartColour, RepairOutcome } from '#shared/protocol.ts';
+import { FETCH_OBJECTS, HUNT_COLOURS, PART_COLOURS } from '#shared/protocol.ts';
+import type { CockpitKit, CockpitView, Command, Feeling, FetchObject, HuntColour, PartColour, RepairOutcome } from '#shared/protocol.ts';
 import { FAULT_REPAIRS } from '#shared/binding.ts';
 import type { Words } from '#shared/worlds.ts';
 import CameraScan from './CameraScan.vue';
@@ -71,8 +71,8 @@ const cameraProblem = ref<SenderProblem | null>(null);
 const sender = new PictureSender(signal => emit('send', { type: 'cockpit-signal', signal }), (now, why) => {
   cameraState.value = now;
   cameraProblem.value = why;
-  picture.value = now === 'connecting' || now === 'live' ? sender.picture : undefined;
-});
+  picture.value = sender.picture;
+}, 'keep-camera');
 props.listen?.(signal => sender.signal(signal));
 const cameraOn = () => void sender.start(sendVideo.value!, { width: 640, height: 480 });
 function cameraOff() {
@@ -120,7 +120,7 @@ function shown(what: string): boolean {
   lastShown = { what, at: now };
   return true;
 }
-function fitPart(colour: PartColour) {
+function fitPart(colour: HuntColour) {
   if (shown(colour)) emit('send', { type: 'cockpit-repair', action: { kind: 'part', colour } });
 }
 function showObject(object: FetchObject) {
@@ -164,7 +164,7 @@ const settle = () => emit('send', { type: 'cockpit-repair', action: { kind: 'dia
       </template>
     </template>
     <div v-else-if="camera === 'pretend' && control === 'worn'" class="spanners">
-      <button v-for="colour in PART_COLOURS" :key="colour" type="button" class="spanner pretend" :class="colour" @click="fitPart(colour)">📷 {{ colourName(colour) }}</button>
+      <button v-for="colour in HUNT_COLOURS" :key="colour" type="button" class="spanner pretend" :class="colour" @click="fitPart(colour)">📷 {{ colourName(colour) }}</button>
     </div>
     <div v-else-if="camera === 'pretend' && control === 'fetch'" class="pretend-objects">
       <button v-for="object in FETCH_OBJECTS" :key="object" type="button" class="big" @click="showObject(object)">🔍 {{ objectName(object) }}</button>
@@ -178,7 +178,7 @@ const settle = () => emit('send', { type: 'cockpit-repair', action: { kind: 'dia
           <p v-if="cameraProblem" class="hint">{{ cameraProblem === 'no-camera' ? t('camera.failed') : t('repair.tvFailed') }}</p>
         </template>
         <template v-else>
-          <p class="hint">{{ cameraState === 'live' ? t('repair.onTv') : t('repair.toTv') }}</p>
+          <p class="hint">{{ cameraState === 'live' ? t('repair.onTv') : cameraState === 'failed' ? t('repair.tvFailed') : t('repair.toTv') }}</p>
           <CameraScan v-if="control === 'worn'" :source="picture" @part="fitPart" @close="cameraOff" />
           <ObjectScan v-else :source="picture" @object="showObject" @close="cameraOff" />
         </template>

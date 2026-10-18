@@ -54,6 +54,8 @@ meter { width: 100%; height: 28px; }
 .spanner.green { background: var(--green); } .spanner.blue { background: var(--blue); }
 /* The flow bench's pretend camera. */
 .spanner.pretend { font-size: 22px; }
+.spanner.orange { background: #ef8a2e; } .spanner.purple { background: #8a4fc0; } .spanner.pink { background: #f08cb8; }
+.spanner.brown { background: #8a5a32; } .spanner.white { background: #fbf8f0; } .spanner.black { background: #1d1a24; color: #fff; }
 .pretend-objects { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .pretend-objects .big { font-size: 18px; min-height: 56px; }
 .dial { display: flex; flex-direction: column; gap: 8px; font-size: 20px; font-weight: bold; text-align: center; }
@@ -66,6 +68,7 @@ meter { width: 100%; height: 28px; }
 .viewfinder.yellow .target { border-color: var(--yellow); border-style: solid; }
 .viewfinder.green .target { border-color: var(--green); border-style: solid; }
 .viewfinder.blue .target { border-color: var(--blue); border-style: solid; }
+.viewfinder:is(.orange, .purple, .pink, .brown, .white, .black) .target { border-color: var(--ink); border-style: solid; }
 .viewfinder.found { border-color: var(--green); }
 
 /* The preflight: the whole screen floods with the world's colour. */
@@ -107,10 +110,15 @@ meter { width: 100%; height: 28px; }
 
 /* The camera screens say what they are looking for. */
 .scan-title { margin: 0; font-size: 26px; text-align: center; }
-.swatches { display: flex; justify-content: center; gap: 14px; margin: 0; padding: 0; list-style: none; }
-.swatches li { width: 44px; height: 44px; border: 3px solid var(--ink); border-radius: 50%; opacity: 0.55; }
+.swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.swatches li { width: 34px; height: 34px; border: 3px solid var(--ink); border-radius: 50%; opacity: 0.55; }
 .swatches li.red { background: var(--red); } .swatches li.yellow { background: var(--yellow); }
 .swatches li.green { background: var(--green); } .swatches li.blue { background: var(--blue); }
+.swatches li.orange { background: #ef8a2e; } .swatches li.purple { background: #8a4fc0; } .swatches li.pink { background: #f08cb8; }
+.swatches li.brown { background: #8a5a32; } .swatches li.white { background: #fbf8f0; } .swatches li.black { background: #1d1a24; }
+/* The colour the camera measures, and the nearest names, so the players see what the phone thinks it is. */
+.nearest { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0; font-size: 18px; font-weight: bold; }
+.nearest .measured { width: 30px; height: 30px; border: 3px solid var(--ink); border-radius: 8px; flex: none; }
 .swatches li.seen { opacity: 1; transform: scale(1.25); }
 .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .chips li { padding: 6px 12px; border: 2px solid var(--ink); border-radius: 999px; font-size: 17px; background: var(--field); }

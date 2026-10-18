@@ -37,6 +37,10 @@ export const SEATS = ['left', 'right'] as const;
 export type Seat = typeof SEATS[number];
 export const PART_COLOURS = ['red', 'yellow', 'green', 'blue'] as const;
 export type PartColour = typeof PART_COLOURS[number];
+// The colours a worn part may need to be replaced with: something of that colour found in the house and shown to
+// the camera. The four part colours come first.
+export const HUNT_COLOURS = ['red', 'yellow', 'green', 'blue', 'orange', 'purple', 'pink', 'brown', 'white', 'black'] as const;
+export type HuntColour = typeof HUNT_COLOURS[number];
 // Everyday things a repairer can be sent to find and show the phone's camera, named as the phone's
 // object detector (the COCO labels) names them, with the space as a hyphen.
 export const FETCH_OBJECTS = ['cup', 'bottle', 'book', 'teddy-bear', 'banana', 'apple', 'spoon', 'bowl', 'backpack', 'clock'] as const;
@@ -49,7 +53,7 @@ export type CockpitDirection = { pilot: Seat; breaks: number; fixes: number; swa
 // shown to the phone's camera, an object found and shown to it, or the phone's pressure dial (0..1).
 export type RepairAction =
   | { kind: 'tighten'; colour: PartColour }
-  | { kind: 'part'; colour: PartColour }
+  | { kind: 'part'; colour: HuntColour }
   | { kind: 'object'; object: FetchObject }
   | { kind: 'dial'; level: number };
 // The one device the repairer uses for each kind of repair, as cast by app/shared/binding.ts; null when nothing can.
@@ -72,7 +76,8 @@ export type CockpitView = {
   state: 'waiting' | 'flying' | 'landed' | 'crashed';
   // `object` is set for a fetch fault and `code` for a loose part: the pilot's phone says them; the repairer's never shows them.
   // `entered` is how many digits of the code are in, which the repairer may see.
-  fault: { kind: FaultKind; colour: PartColour; object?: FetchObject; code?: number[]; entered?: number } | null;
+  // `hunt` is the colour to find for a worn part, which the repairer's phone never shows either.
+  fault: { kind: FaultKind; colour: PartColour; object?: FetchObject; code?: number[]; entered?: number; hunt?: HuntColour } | null;
   // Seconds until the open fault blows up the engine.
   fuse: number | null;
   // What ended a crashed flight.

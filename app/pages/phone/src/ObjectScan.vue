@@ -57,7 +57,9 @@ onMounted(async () => {
       const found = steadyObject(history);
       if (found) emit('object', found);
     }, 250);
-  } catch {
+  } catch (error) {
+    // Said in the browser's console, so a failure can be traced on the phone.
+    console.error('The object recogniser did not start', error);
     state.value = 'failed';
   }
 });
@@ -76,7 +78,8 @@ onBeforeUnmount(() => {
     </ul>
     <p v-if="state === 'failed'" class="hint">{{ t('camera.failed') }}</p>
     <p v-else-if="state === 'loading'" class="hint">{{ t('object.loading') }}</p>
-    <div v-else class="viewfinder" :class="seen ? 'found' : 'none'">
+    <!-- Always on the page: the camera is connected to it while the recogniser is still loading. -->
+    <div v-show="state === 'looking'" class="viewfinder" :class="seen ? 'found' : 'none'">
       <video ref="video" muted playsinline />
     </div>
     <p v-if="state === 'looking'" class="hint">{{ seen ? t('object.looksLike', { object: objectName(seen) }) : t('object.hold') }}</p>

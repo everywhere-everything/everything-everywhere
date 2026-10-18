@@ -4,8 +4,8 @@
 // and the less the pilot's stick can do, until the engine is put right; an asteroid hit, or a fault left open
 // past its fuse, ends the flight.
 // Rendering, sound and controllers read the world only.
-import { FETCH_OBJECTS, MAX_MALFUNCTION, PART_COLOURS } from '#shared/protocol.ts';
-import type { CockpitDirection, FaultKind, FetchObject, PartColour, RepairAction } from '#shared/protocol.ts';
+import { FETCH_OBJECTS, HUNT_COLOURS, MAX_MALFUNCTION, PART_COLOURS } from '#shared/protocol.ts';
+import type { CockpitDirection, FaultKind, FetchObject, HuntColour, PartColour, RepairAction } from '#shared/protocol.ts';
 import type { CockpitSettings } from '#shared/levels.ts';
 
 export const WIDTH = 1280;
@@ -50,7 +50,8 @@ const DIAL_HOLD = SECOND;
 export type Fault =
   // `entered` is how many digits of the code have been entered right so far.
   | { kind: 'loose'; colour: PartColour; code: number[]; entered: number }
-  | { kind: 'worn'; colour: PartColour }
+  // A new part of the `hunt` colour must be found in the house and shown to the camera; only the pilot is told which.
+  | { kind: 'worn'; colour: PartColour; hunt: HuntColour }
   // The repairer must find this object and show it to the phone's camera; only the pilot is told which.
   | { kind: 'fetch'; colour: PartColour; object: FetchObject }
   | { kind: 'pressure'; colour: PartColour; target: number; heldTicks: number };
@@ -147,7 +148,8 @@ function breakSomething(world: World, rng: Rng, events: WorldEvent[], asked: Fau
   } else if (kind === 'fetch') {
     fault = { kind, colour, object: rng.pick(FETCH_OBJECTS) };
   } else {
-    fault = kind === 'loose' ? { kind, colour, code: Array.from({ length: world.settings.codeLength }, () => 1 + Math.floor(rng.next() * PART_COLOURS.length)), entered: 0 } : { kind, colour };
+    fault = kind === 'loose' ? { kind, colour, code: Array.from({ length: world.settings.codeLength }, () => 1 + Math.floor(rng.next() * PART_COLOURS.length)), entered: 0 }
+      : { kind, colour, hunt: rng.pick(HUNT_COLOURS) };
   }
   events.push(fault.kind === 'fetch' ? { kind: 'fault', fault: kind, colour, object: fault.object } : { kind: 'fault', fault: kind, colour });
   return fault;
@@ -175,7 +177,6 @@ function repair(engine: Engine, action: RepairAction, tick: number, rng: Rng, ev
     else events.push({ kind: 'no-effect' });
     return;
   }
-  const rightPart = fault !== null && fault.colour === action.colour;
   if (action.kind === 'tighten' && fault?.kind === 'loose') {
     // A coloured button is a digit of the reset code. A wrong one starts the code again (counting as its first digit if it is).
     const digit = PART_COLOURS.indexOf(action.colour) + 1;
@@ -184,7 +185,7 @@ function repair(engine: Engine, action: RepairAction, tick: number, rng: Rng, ev
     events.push({ kind: 'code', entered, outcome: right ? 'right' : 'wrong' });
     if (entered === fault.code.length) fixed(engine, tick, rng, events);
     else engine.fault = { ...fault, entered };
-  } else if (action.kind === 'part' && fault?.kind === 'worn' && rightPart) {
+  } else if (action.kind === 'part' && fault?.kind === 'worn' && action.colour === fault.hunt) {
     fixed(engine, tick, rng, events);
   } else {
     events.push({ kind: 'no-effect' });

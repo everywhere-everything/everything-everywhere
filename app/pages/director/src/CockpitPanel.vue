@@ -2,8 +2,8 @@
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue';
 import type { Connection } from '#shared/connection.ts';
 import { WORD_SLOTS } from '#shared/worlds.ts';
-import { FETCH_OBJECTS, PART_COLOURS } from '#shared/protocol.ts';
-import type { CockpitDirection, Command, FaultKind, FetchObject, PartColour, RepairAction } from '#shared/protocol.ts';
+import { FETCH_OBJECTS, HUNT_COLOURS, PART_COLOURS } from '#shared/protocol.ts';
+import type { CockpitDirection, Command, FaultKind, FetchObject, HuntColour, PartColour, RepairAction } from '#shared/protocol.ts';
 import { bindCockpit, cockpitRoles } from '#shared/binding.ts';
 import { MANIFESTS } from '#shared/capabilities.ts';
 import type { Capability, Connected, Inventory } from '#shared/capabilities.ts';
@@ -54,7 +54,7 @@ const engine = computed(() => {
 function repairNeeded(now: NonNullable<typeof view.value>, fault: NonNullable<NonNullable<typeof view.value>['fault']>): string {
   switch (fault.kind) {
     case 'loose': return `The ${fault.colour} part needs its reset code: ${fault.code?.join(' ') ?? '…'} (${fault.entered ?? 0} digits in).`;
-    case 'worn': return `The ${fault.colour} part is worn out. Fit a new ${fault.colour} part.`;
+    case 'worn': return `The ${fault.colour} part is worn out. Show something ${fault.hunt ?? 'of the right colour'}.`;
     case 'fetch': return `The ${fault.colour} part needs swapping. Show ${fault.object ? objectName(fault.object) : 'an object'}.`;
     case 'pressure': return `The pressure is off. Set the dial until the needle sits in the green zone (${Math.round((now.closeness ?? 0) * 100)}% close) and hold it for a second.`;
   }
@@ -86,7 +86,7 @@ watch(view, now => {
 onBeforeUnmount(() => clearTimeout(waiting));
 
 const key = (colour: PartColour) => press({ kind: 'tighten', colour }, `key ${PART_COLOURS.indexOf(colour) + 1}`);
-const fitPart = (colour: PartColour) => press({ kind: 'part', colour }, `a new ${colour} part`);
+const fitPart = (colour: HuntColour) => press({ kind: 'part', colour }, `something ${colour} shown`);
 const showObject = (object: FetchObject) => press({ kind: 'object', object }, `${objectName(object)} shown to the camera`);
 const dial = ref(0.5);
 let lastDial = 0;
@@ -138,7 +138,7 @@ function turn(settle: boolean) {
         <button v-for="colour in PART_COLOURS" :key="`tighten-${colour}`" type="button" class="small" :disabled="disabled || !playing" @click="key(colour)">Key {{ PART_COLOURS.indexOf(colour) + 1 }}</button>
       </div>
       <div class="levers">
-        <button v-for="colour in PART_COLOURS" :key="`part-${colour}`" type="button" class="small" :disabled="disabled || !playing" @click="fitPart(colour)">New {{ colour }} part</button>
+        <button v-for="colour in HUNT_COLOURS" :key="`part-${colour}`" type="button" class="small" :disabled="disabled || !playing" @click="fitPart(colour)">Shows {{ colour }}</button>
       </div>
       <label class="dial">
         Pressure dial

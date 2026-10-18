@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import type { Connection } from '#shared/connection.ts';
-import { FETCH_OBJECTS, PART_COLOURS } from '#shared/protocol.ts';
+import { FETCH_OBJECTS, HUNT_COLOURS, PART_COLOURS } from '#shared/protocol.ts';
 import type { FaultKind, FetchObject, Feeling, RepairAction } from '#shared/protocol.ts';
 import { MANIFESTS, type Capability, type Connected, type DeviceKind } from '#shared/capabilities.ts';
 import { accepts, bind, cockpitKit, cockpitRoles } from '#shared/binding.ts';
@@ -108,7 +108,7 @@ function sync() {
   startTick.value = start;
   const w = run.world;
   readout.value = {
-    engine: w.fault ? `${w.fault.colour} ${w.fault.kind}${w.fault.kind === 'loose' ? `, code ${w.fault.code.join(' ')}, ${w.fault.entered} in` : ''}${w.fault.kind === 'fetch' ? ` (${w.fault.object})` : ''}${w.fault.kind === 'pressure' ? `, target ${w.fault.target.toFixed(2)}` : ''}` : 'running smoothly',
+    engine: w.fault ? `${w.fault.colour} ${w.fault.kind}${w.fault.kind === 'loose' ? `, code ${w.fault.code.join(' ')}, ${w.fault.entered} in` : ''}${w.fault.kind === 'worn' ? `, find ${w.fault.hunt}` : ''}${w.fault.kind === 'fetch' ? ` (${w.fault.object})` : ''}${w.fault.kind === 'pressure' ? `, target ${w.fault.target.toFixed(2)}` : ''}` : 'running smoothly',
     fuse: fuseLeft(w) === null ? '—' : `${fuseLeft(w)!.toFixed(1)} s`, wreck: w.wreck ?? '',
     malfunction: w.malfunction, unrest: Math.round(unrest(w) * 10) / 10, dial: Math.round(w.dial * 100) / 100, rings: w.collected, left: secondsLeft(w), flight: w.flight,
   };
@@ -449,7 +449,7 @@ const moments = computed(() => timeline.value.filter(moment => showRings.value =
           <div v-for="repair in device.repairs" :key="repair.capability" class="repair-row" :class="{ cast: repair.cast }">
             <span>{{ repair.title }}<small v-if="repair.cast"> (cast)</small></span>
             <template v-if="repair.capability === 'pick-colour' || repair.capability === 'sense-colour'">
-              <button v-for="colour in PART_COLOURS" :key="colour" type="button" class="swatch" :class="colour" :aria-label="`${repair.title} ${colour}`"
+              <button v-for="colour in (repair.capability === 'pick-colour' ? PART_COLOURS : HUNT_COLOURS)" :key="colour" type="button" class="swatch" :class="colour" :aria-label="`${repair.title} ${colour}`"
                 @click="offer(device.kind, { kind: repair.capability === 'pick-colour' ? 'tighten' : 'part', colour })">{{ repair.capability === 'pick-colour' ? `${PART_COLOURS.indexOf(colour) + 1} ` : '' }}{{ colourName(colour) }}</button>
             </template>
             <input v-else-if="repair.capability === 'dial'" type="range" min="0" max="1" step="0.01" :value="dialLevels[device.kind] ?? 0.5"

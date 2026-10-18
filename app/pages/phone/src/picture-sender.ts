@@ -5,6 +5,9 @@ import type { PictureSignal } from '#shared/lab.ts';
 export type SenderState = 'off' | 'starting' | 'connecting' | 'live' | 'failed';
 export type SenderProblem = 'no-camera' | 'unreachable';
 export type PictureSize = { width: number; height: number };
+// What happens when the TV cannot be reached: the camera stops (Madscan, where the picture is the game), or the camera
+// stays on for the phone's own use and only the picture to the TV is dropped (the cockpit, which reads colours and objects).
+export type WhenUnreachable = 'stop-camera' | 'keep-camera';
 
 export class PictureSender {
   private readonly send: (signal: PictureSignal) => void;
@@ -13,10 +16,12 @@ export class PictureSender {
   private connection: RTCPeerConnection | undefined;
   private video: HTMLVideoElement | undefined;
   private settled: Promise<void> = Promise.resolve();
+  private readonly unreachable: WhenUnreachable;
 
-  constructor(send: (signal: PictureSignal) => void, changed: (state: SenderState, problem: SenderProblem | null) => void) {
+  constructor(send: (signal: PictureSignal) => void, changed: (state: SenderState, problem: SenderProblem | null) => void, unreachable: WhenUnreachable = 'stop-camera') {
     this.send = send;
     this.changed = changed;
+    this.unreachable = unreachable;
   }
 
   // The camera's picture once it is on, for reading colours or objects from the same picture the TV shows.
@@ -50,7 +55,8 @@ export class PictureSender {
       const ice = made.iceConnectionState;
       if (made.connectionState === 'connected' || ice === 'connected' || ice === 'completed') this.changed('live', null);
       if (made.connectionState === 'failed' || ice === 'failed') {
-        this.stop();
+        if (this.unreachable === 'keep-camera') this.hangUp();
+        else this.stop();
         this.changed('failed', 'unreachable');
       }
     };
@@ -72,6 +78,13 @@ export class PictureSender {
       this.stop();
       this.changed('off', null);
     }
+  }
+
+  // Drops the picture to the TV and keeps the camera on.
+  private hangUp(): void {
+    if (this.connection) this.send({ kind: 'hang-up' });
+    this.connection?.close();
+    this.connection = undefined;
   }
 
   // Turns the camera off and tells the TV.
