@@ -35,6 +35,8 @@ const ASTEROID_EVERY = 6 * SECOND;
 // A ring and an asteroid that arrive within this much depth of each other keep this far apart.
 const ARRIVAL_WINDOW = 0.5;
 const KEEP_APART = 0.6;
+// Each ring appears at least this far from the last ring and from the craft, so holding still catches nothing.
+const RING_SHIFT = 0.5;
 const FIRST_FAULT = 8 * SECOND;
 export const TIGHTEN_TURNS = 3;
 // The dial must sit this close to the target for this long to fix the pressure.
@@ -258,11 +260,11 @@ export function stepWorld(world: World, inputs: Inputs, direction: CockpitDirect
   const clear = (x: number, y: number, others: { x: number; y: number; z: number }[]) =>
     others.every(other => Math.abs(other.z - 1) > ARRIVAL_WINDOW || Math.hypot(other.x - x, other.y - y) > KEEP_APART);
   if (tick >= nextRing && reachable) {
-    // Each ring sits near the last, so the path reads as a gentle trail across the sky.
-    const last = rings.at(-1) ?? { x: craft.x, y: craft.y };
-    const wander = (from: number) => Math.max(-0.75, Math.min(0.75, from + rng.between(-0.6, 0.6)));
-    let x = wander(last.x), y = wander(last.y);
-    for (let attempt = 0; attempt < 5 && !clear(x, y, asteroids); attempt++) { x = wander(last.x); y = wander(last.y); }
+    // Each ring appears somewhere new: the pilot has to steer to every one.
+    const last = rings.at(-1);
+    const fresh = (x: number, y: number) => Math.hypot(x - craft.x, y - craft.y) > RING_SHIFT && (!last || Math.hypot(x - last.x, y - last.y) > RING_SHIFT);
+    let x = rng.between(-0.75, 0.75), y = rng.between(-0.75, 0.75);
+    for (let attempt = 0; attempt < 12 && !(fresh(x, y) && clear(x, y, asteroids)); attempt++) { x = rng.between(-0.75, 0.75); y = rng.between(-0.75, 0.75); }
     rings.push({ id: nextId++, x, y, z: 1 });
     nextRing = tick + Math.round(RING_EVERY / speed);
   }

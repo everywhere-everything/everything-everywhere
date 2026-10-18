@@ -331,3 +331,11 @@ test('the sky of a world is lightened towards white for the far end of the windo
   assert.equal(lighten('#0b1026', 0), '#0b1026');
   assert.equal(lighten('orange', 0.5), lighten('#141a33', 0.5));
 });
+
+test('holding still catches no rings: each ring appears away from the last one and from the craft', () => {
+  const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
+
+  const flights = seeds.map(seed => run({ ...createWorld(seed), nextFault: Infinity, nextAsteroid: Infinity }, 60 * 120));
+
+  assert.deepEqual(flights.map(world => world.collected), seeds.map(() => 0));
+});

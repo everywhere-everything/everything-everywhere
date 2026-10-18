@@ -33,6 +33,8 @@ The engineer cannot see which part is broken: the Pico panel only shows that som
 
 **Left open**: there are no wrong repairs. Pressing or showing the wrong colour or object, fixing the right part the wrong way, or turning the dial the wrong way simply does nothing, and the engineer's phone says so. What costs something is time. From the moment a fault opens the craft is shoved in a new random direction every second, harder the longer the fault stays open (a steady rise, up to five times the first shove), and the stick loses grip as it grows. The craft also shakes and rolls more, a level of malfunction (up to three) is added every six seconds, the warning lights flash, the pilot's controller rumbles and the Pico panel goes red. Fixing the fault calms everything at once.
 
+**Rings** appear one every three seconds at a random place, always well away from the last ring and from where the craft is, so the pilot has to steer to every one: holding still catches nothing (decision 101).
+
 A broken engine also slows the craft. **Asteroids** fly towards the craft like rings do, about one every six seconds, never straight at the next ring. Touching one ends the flight at once: the TV flashes red, the controllers thump, and the screen says "Crashed!" with the rings gathered. The shoving of an open fault is what makes that likely, since the pilot cannot hold a line. A flight lasts two minutes (a game plan may change that, 30 to 300 seconds); the score is the number of rings gathered, and a crashed flight keeps its rings. The TV keeps the best score of any flight, and the end screen says when it was beaten. Decision 75 replaced the earlier rules (wrong repairs, no crashing).
 
 ## Any kit can play
