@@ -45,6 +45,7 @@ const look = new LookLayer();
 const talk = new PushToTalk();
 talk.onChange = showHearing();
 let muteHeld = false;
+let optionsHeld = false;
 // Other ways to fly and repair (docs/proposals/mix-and-match.md): a phone held as a yoke, any other gamepad,
 // and a second DualSense as the repairer's kit.
 let phoneSteer = { x: 0, y: 0, at: 0 };
@@ -321,7 +322,7 @@ function updateOverlay() {
     get('overlay-message').textContent = `${t(beatBest ? 'tv.cockpit.newBest' : 'tv.cockpit.wonMessage', { rings: world.collected, best })}${next}\n\n${t('tv.cockpit.again')}`;
   } else {
     get('overlay-title').textContent = 'Ⅱ';
-    get('overlay-message').textContent = '';
+    get('overlay-message').textContent = t('tv.cockpit.paused');
   }
   get('connect').textContent = t('tv.connect');
   get('connect').hidden = !pads.available || pads.pads.length > 0;
@@ -345,7 +346,12 @@ function frame(time: number) {
   const elapsed = lastTime ? Math.min((time - lastTime) / 1000, 0.1) : 0;
   lastTime = time;
   // Read every frame: the craft stands still while waiting, so the flight steps below do not run.
-  if (canStart(time) && pads.pads.some(each => each.state?.buttons.cross || each.state?.buttons.options)) startFromTv();
+  // The options button (☰) pauses a flight and carries on; on the start and end screens it starts one, like ✕.
+  const options = pads.pads.some(each => each.state?.buttons.options);
+  const optionsPressed = options && !optionsHeld;
+  optionsHeld = options;
+  if (optionsPressed && !waiting() && world.flight === 'flying') world = pauseWorld(world, !world.paused);
+  else if (canStart(time) && (optionsPressed || pads.pads.some(each => each.state?.buttons.cross))) startFromTv();
   const still = waiting() || world.paused || world.flight !== 'flying';
   accumulator = still ? 0 : Math.min(accumulator + elapsed, DT * 12);
   // Repairs made while the craft is not flying do not count.
