@@ -111,6 +111,8 @@ test('repair actions are checked before they reach the TV', () => {
     { type: 'cockpit-repair', action: { kind: 'tighten', colour: 'red' } },
     { type: 'cockpit-repair', action: { kind: 'dial', level: 1.7 } },
     { type: 'cockpit-repair', action: { kind: 'part', colour: 'purple' } },
+    { type: 'cockpit-repair', action: { kind: 'part', colour: 'teal' } },
+    { type: 'cockpit-repair', action: { kind: 'tighten', colour: 'purple' } },
     { type: 'cockpit-repair', action: { kind: 'hammer' } },
     { type: 'cockpit-feedback', feeling: 'meh' },
   ];
@@ -120,7 +122,8 @@ test('repair actions are checked before they reach the TV', () => {
   assert.deepEqual(parsed, [
     { type: 'cockpit-repair', action: { kind: 'tighten', colour: 'red' } },
     { type: 'cockpit-repair', action: { kind: 'dial', level: 1 } },
-    undefined, undefined, undefined,
+    { type: 'cockpit-repair', action: { kind: 'part', colour: 'purple' } },
+    undefined, undefined, undefined, undefined,
   ]);
 });
 
