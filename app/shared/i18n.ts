@@ -372,7 +372,7 @@ const nl: Messages = {
   'mission.loose': 'Onderdeel {colour}: voer de code in',
   'mission.worn': 'Onderdeel {colour} is versleten: zoek iets {colour}s',
   'mission.fetch': 'Onderdeel {colour} wisselen: zoek {object}',
-  'mission.pressure': 'Stel de druk in: de naald moet in het groen',
+  'mission.pressure': 'Onderdeel {colour}: stel de druk in, de naald moet in het groen',
   'mission.none': 'De motor draait goed. Vlieg door!',
   'mission.step.code': '{who}: tik de code in op {device}',
   'mission.step.codeColours': '{who}: druk de code in op {device}: 1 rood, 2 geel, 3 groen, 4 blauw',
