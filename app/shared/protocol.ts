@@ -1,4 +1,4 @@
-import type { Connected, Inventory } from './capabilities.ts';
+import type { Connected, DeviceKind, Inventory } from './capabilities.ts';
 import type { GamePlan, Parameters } from './plans.ts';
 import type { World, WorldSummary } from './worlds.ts';
 import type { CheckedPart, Preflight, PreflightReport } from './preflight.ts';
@@ -51,6 +51,8 @@ export type RepairAction =
   | { kind: 'part'; colour: PartColour }
   | { kind: 'object'; object: FetchObject }
   | { kind: 'dial'; level: number };
+// The one device the repairer uses for each kind of repair, as cast by app/shared/binding.ts; null when nothing can.
+export type CockpitKit = Record<RepairAction['kind'], DeviceKind | null>;
 export type Feeling = 'better' | 'worse';
 // Inputs the server passes on from phones and the panel to the TV, and from the pilot to the repairer.
 export type CockpitInput =
@@ -436,8 +438,9 @@ export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: nu
 
 // `directorUrls` and `phoneUrls` are the addresses the TV shows, so laptops and phones on the home network
 // can find them. Phones need HTTPS for the camera, so `phoneUrls` is empty when the Pi has no certificate.
+// `kit` is the cockpit's cast for the repairer, so each screen knows which device does which repair.
 export type ServerMessage =
-  | { type: 'session'; session: Session; directorUrls: string[]; phoneUrls: string[] }
+  | { type: 'session'; session: Session; directorUrls: string[]; phoneUrls: string[]; kit: CockpitKit }
   | { type: 'status'; status: Status }
   | { type: 'cockpit-input'; input: CockpitInput }
   | { type: 'cockpit-view'; view: CockpitView }

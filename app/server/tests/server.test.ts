@@ -240,6 +240,45 @@ test('repairs from the panel reach the TV, and feedback from the pilot reaches t
   for (const client of [director, tv, panel, phone]) client.socket.close();
 });
 
+test('each repair comes from the one device cast for it: the panel tightens, so the phone\'s spanner does nothing', async t => {
+  const { running, cleanup } = await fixture();
+  t.after(cleanup);
+  const director = await selectCockpit(running.port);
+  const tv = await connect(running.port);
+  const panel = await connect(running.port);
+  const pilotPhone = await connect(running.port);
+  const phone = await connect(running.port);
+  const cast = nextMessage(tv.socket, 'session', message => message.kit.tighten === 'pico-panel' && message.kit.dial === 'phone');
+  panel.socket.send(JSON.stringify({ type: 'hello', device: 'panel' }));
+  pilotPhone.socket.send(JSON.stringify({ type: 'hello', device: 'phone', seat: 'left' }));
+  phone.socket.send(JSON.stringify({ type: 'hello', device: 'phone', seat: 'right' }));
+  await cast;
+
+  const first = nextMessage(tv.socket, 'cockpit-input');
+  phone.socket.send(JSON.stringify({ type: 'cockpit-repair', action: { kind: 'tighten', colour: 'red' } }));
+  phone.socket.send(JSON.stringify({ type: 'cockpit-repair', action: { kind: 'dial', level: 0.5 } }));
+
+  assert.deepEqual((await first).input, { kind: 'repair', action: { kind: 'dial', level: 0.5 } });
+  for (const client of [director, tv, panel, pilotPhone, phone]) client.socket.close();
+});
+
+test('the parent at the director can always stand in for a repair', async t => {
+  const { running, cleanup } = await fixture();
+  t.after(cleanup);
+  const director = await selectCockpit(running.port);
+  const tv = await connect(running.port);
+  const panel = await connect(running.port);
+  const cast = nextMessage(tv.socket, 'session', message => message.kit.tighten === 'pico-panel');
+  panel.socket.send(JSON.stringify({ type: 'hello', device: 'panel' }));
+  await cast;
+
+  const repair = nextMessage(tv.socket, 'cockpit-input');
+  director.socket.send(JSON.stringify({ type: 'cockpit-repair', action: { kind: 'tighten', colour: 'red' } }));
+
+  assert.deepEqual((await repair).input, { kind: 'repair', action: { kind: 'tighten', colour: 'red' } });
+  for (const client of [director, tv, panel]) client.socket.close();
+});
+
 // A keyboard plugged in before the server starts, in place of @julusian/midi.
 function fakeKeyboard() {
   const name = 'Keystation 49 MK3:Keystation 49 MK3 MIDI 1 20:0';

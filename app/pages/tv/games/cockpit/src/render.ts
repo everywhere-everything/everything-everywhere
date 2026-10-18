@@ -1,6 +1,6 @@
 // The spacecraft cockpit in the picture-book style: a window onto space with glowing rings to fly
 // through, and a dashboard showing the engine. The pilot reads the dashboard and tells the repairer what to do.
-import { WIDTH, HEIGHT, RING_RADIUS, ASTEROID_RADIUS, DIAL_TOLERANCE, secondsLeft, unrest } from './world.ts';
+import { WIDTH, HEIGHT, RING_RADIUS, ASTEROID_RADIUS, DIAL_TOLERANCE, TIGHTEN_TURNS, secondsLeft, unrest } from './world.ts';
 import type { World, Ring, Asteroid } from './world.ts';
 import { MAX_MALFUNCTION, PART_COLOURS } from '#shared/protocol.ts';
 import { t } from '#shared/i18n.ts';
@@ -16,7 +16,7 @@ const VIEW = { height: 500, centreX: WIDTH / 2, centreY: 250, unitX: 520, unitY:
 const DASH = { top: VIEW.height };
 
 // What the game page adds on top of the world: names and passing moments.
-export type Overlay = { pilotName: string; hornUntil: number; now: number; best: number; sky: string; mission: string; notice: string | null };
+export type Overlay = { pilotName: string; hornUntil: number; now: number; best: number; sky: string; mission: { job: string; step: string | null }; notice: string | null };
 
 // A hex colour moved towards white by `amount` (0..1), for the far end of the sky.
 export function lighten(hex: string, amount: number): string {
@@ -256,28 +256,51 @@ function drawDashboard(ctx: CanvasRenderingContext2D, world: World, overlay: Ove
   }
 }
 
-// The mission label across the top of the window: a dot in the part's colour, then what the repairer must do.
-function drawMission(ctx: CanvasRenderingContext2D, world: World, text: string, notice: boolean) {
+// The mission label across the top of the window: a dot in the part's colour, the job, and below it the next
+// step with the device to use. A loose part shows its turns left as pips that fill as each press lands.
+function drawMission(ctx: CanvasRenderingContext2D, world: World, job: string, step: string | null, notice: boolean) {
   const fault = notice ? null : world.fault;
   const flash = !fault || Math.floor(world.tick / 30) % 2 === 0;
+  const pips = fault?.kind === 'loose' ? TIGHTEN_TURNS : 0;
   ctx.save();
-  ctx.font = `bold 30px ${FONT}`;
   const title = notice ? '' : t('mission.title');
-  const width = Math.min(WIDTH - 120, ctx.measureText(text).width + ctx.measureText(title).width + 130);
-  const x = (WIDTH - width) / 2, y = 26, height = 62;
+  ctx.font = `bold 20px ${FONT}`;
+  const titleWidth = ctx.measureText(title).width;
+  ctx.font = `bold 30px ${FONT}`;
+  const jobWidth = ctx.measureText(job).width + (pips ? pips * 30 + 10 : 0);
+  ctx.font = `bold 22px ${FONT}`;
+  const stepWidth = step ? ctx.measureText(step).width : 0;
+  const width = Math.min(WIDTH - 120, Math.max(jobWidth + titleWidth + 20, stepWidth) + 130);
+  const x = (WIDTH - width) / 2, y = 26, height = step ? 96 : 62;
+  const textX = x + 62, maxText = width - 100;
   ctx.globalAlpha = 0.94;
   wash(ctx, PAPER, 1, () => { ctx.beginPath(); ctx.roundRect(x, y, width, height, 24); ctx.fill(); });
   ctx.globalAlpha = 1;
   inkPath(ctx, [[x, y], [x + width, y], [x + width, y + height], [x, y + height], [x, y]], 500, 2.5);
+  const firstLine = y + 31;
   if (fault) {
-    wash(ctx, PART_COLOURS_CSS[fault.colour], flash ? 1 : 0.4, () => { ctx.beginPath(); ctx.arc(x + 34, y + height / 2, 15, 0, Math.PI * 2); ctx.fill(); });
-    inkPath(ctx, circlePoints(x + 34, y + height / 2, 15, 14), 501, 2);
+    wash(ctx, PART_COLOURS_CSS[fault.colour], flash ? 1 : 0.4, () => { ctx.beginPath(); ctx.arc(x + 34, firstLine, 15, 0, Math.PI * 2); ctx.fill(); });
+    inkPath(ctx, circlePoints(x + 34, firstLine, 15, 14), 501, 2);
   }
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   ctx.fillStyle = BRICK; ctx.font = `bold 20px ${FONT}`;
-  ctx.fillText(title, x + 62, y + height / 2);
+  ctx.fillText(title, textX, firstLine);
   ctx.fillStyle = INK; ctx.font = `bold 30px ${FONT}`;
-  ctx.fillText(text, x + 62 + ctx.measureText(title).width + 20, y + height / 2 + 2, width - 100 - ctx.measureText(title).width);
+  const jobX = textX + titleWidth + 20;
+  ctx.fillText(job, jobX, firstLine + 2, maxText - titleWidth - 20 - (pips ? pips * 30 + 10 : 0));
+  if (fault?.kind === 'loose') {
+    const pipsX = Math.min(jobX + ctx.measureText(job).width + 24, x + width - 30 - pips * 30);
+    for (let index = 0; index < pips; index++) {
+      const done = index < TIGHTEN_TURNS - fault.turnsLeft;
+      const cx = pipsX + index * 30;
+      if (done) wash(ctx, PART_COLOURS_CSS[fault.colour], 1, () => { ctx.beginPath(); ctx.arc(cx, firstLine, 10, 0, Math.PI * 2); ctx.fill(); });
+      inkPath(ctx, circlePoints(cx, firstLine, 10, 12), 510 + index, 2);
+    }
+  }
+  if (step) {
+    ctx.fillStyle = INK; ctx.font = `bold 22px ${FONT}`;
+    ctx.fillText(step, textX, y + 70, maxText);
+  }
   ctx.restore();
 }
 
@@ -285,6 +308,6 @@ export function render(ctx: CanvasRenderingContext2D, world: World, overlay: Ove
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
   drawView(ctx, world, overlay.sky);
-  if (world.flight === 'flying') drawMission(ctx, world, overlay.notice ?? overlay.mission, overlay.notice !== null);
+  if (world.flight === 'flying') drawMission(ctx, world, overlay.notice ?? overlay.mission.job, overlay.notice ? null : overlay.mission.step, overlay.notice !== null);
   drawDashboard(ctx, world, overlay);
 }

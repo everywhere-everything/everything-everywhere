@@ -48,7 +48,7 @@ export const MANIFESTS: Record<DeviceKind, Manifest> = {
     name: 'Phone (phone app)', detected: 'server', needs: 'the home certificate for the camera and tilt',
     offers: [
       { capability: 'private-screen', quality: 3 }, { capability: 'pick-colour', quality: 2, notes: 'big colour buttons' },
-      { capability: 'dial', quality: 3, notes: 'slider' }, { capability: 'sense-colour', quality: 3, notes: 'camera, read on the phone' },
+      { capability: 'dial', quality: 2, notes: 'slider or tilt' }, { capability: 'sense-colour', quality: 3, notes: 'camera, read on the phone' },
       { capability: 'sense-object', quality: 3, notes: 'camera, recognised on the phone' },
       { capability: 'roam-camera', quality: 3, notes: 'camera to the TV, once a parent allows it' },
       { capability: 'steer2d', quality: 2, notes: 'tilt the phone' }, { capability: 'haptic', quality: 1, notes: 'vibration, not on iPhone' },

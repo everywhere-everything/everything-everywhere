@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { missionText } from '../src/mission.ts';
+import { missionStep, missionText } from '../src/mission.ts';
 import { setLanguage } from '#shared/i18n.ts';
 import { createWorld, stepWorld, type Fault, type Inputs, type World } from '../src/world.ts';
-import type { RepairAction } from '#shared/protocol.ts';
+import type { CockpitKit, RepairAction } from '#shared/protocol.ts';
 
 const CALM = { pilot: 'left' as const, breaks: 0, fixes: 0 };
 const STILL: Inputs = { pilot: { x: 0, y: 0 }, actions: [], horn: false };
@@ -22,15 +22,54 @@ test('every kind of fault says what the repairer must do, in both languages', ()
   const dutch = faults.map(fault => missionText(fault));
 
   assert.deepEqual(english, [
-    'Tighten the red part: 2 to go',
+    'Tighten the red part',
     'Replace the yellow part: find something yellow',
     'Swap the green part: find a teddy bear',
     'Tune the pressure of the blue part: get the dial into the green',
   ]);
-  assert.match(dutch[0], /Vastdraaien: rood, nog 2/);
+  assert.equal(dutch[0], 'Vastdraaien: rood');
   assert.match(dutch[2], /een knuffelbeer/);
   assert.notDeepEqual(english, dutch);
   assert.match(missionText(null), /./);
+});
+
+const kitWith = (changes: Partial<CockpitKit>): CockpitKit => ({ tighten: 'phone', dial: 'phone', part: 'phone', object: 'phone', ...changes });
+
+test('the next step names the repairer and the one device cast for the job', () => {
+  const kit = kitWith({ tighten: 'pico-panel', dial: 'music-keyboard' });
+  const faults: Fault[] = [
+    { kind: 'loose', colour: 'red', turnsLeft: 2 },
+    { kind: 'loose', colour: 'red', turnsLeft: 1 },
+    { kind: 'worn', colour: 'yellow' },
+    { kind: 'fetch', colour: 'green', object: 'cup' },
+    { kind: 'pressure', colour: 'blue', target: 0.8, heldTicks: 0 },
+  ];
+
+  setLanguage('en');
+  const steps = faults.map(fault => missionStep(fault, kit, 'Engineer'));
+
+  assert.deepEqual(steps, [
+    'Engineer: press red on the button panel, 2 more times',
+    'Engineer: press red on the button panel one more time',
+    'Engineer: show the phone something yellow',
+    'Engineer: show the phone a cup',
+    'Engineer: turn the dial on the music keyboard until the needle is in the green',
+  ]);
+});
+
+test('the next step points to the parent, or says nothing here can do it', () => {
+  const kit = kitWith({ part: 'parent', object: null });
+
+  setLanguage('nl');
+  const parent = missionStep({ kind: 'worn', colour: 'red' }, kit, 'Monteur');
+  const nobody = missionStep({ kind: 'fetch', colour: 'red', object: 'cup' }, kit, 'Monteur');
+  const calm = missionStep(null, kit, 'Monteur');
+  const standalone = missionStep({ kind: 'worn', colour: 'red' }, undefined, 'Monteur');
+
+  assert.equal(parent, 'Een ouder doet dit vanuit de regie');
+  assert.match(nobody ?? '', /Vraag een ouder/);
+  assert.equal(calm, null);
+  assert.equal(standalone, null);
 });
 
 // What the phones and the panel send, played against the world the way the TV does.

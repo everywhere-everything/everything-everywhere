@@ -25,7 +25,7 @@ function remembered(): Seat | undefined {
   try { return SEATS.find(item => item === localStorage.getItem(SEAT_KEY)); } catch { return undefined; }
 }
 const seat = ref<Seat | undefined>(remembered());
-const { link, session, view, phoneUrls, send, onInput, onLabEvent, onPictureSignal } = useConnection(
+const { link, session, view, phoneUrls, kit, send, onInput, onLabEvent, onPictureSignal } = useConnection(
   () => (seat.value ? { type: 'hello', device: 'phone', seat: seat.value } : undefined),
 );
 
@@ -87,7 +87,7 @@ onInput(input => {
     </section>
 
     <PilotScreen v-else-if="role === 'pilot'" :view="view" :words="words" :playing="session?.phase === 'playing'" @send="send" />
-    <RepairScreen v-else :view="view" :words="words" :playing="session?.phase === 'playing'" :feeling="feeling" :phone-urls="phoneUrls" @send="send" />
+    <RepairScreen v-else :view="view" :words="words" :playing="session?.phase === 'playing'" :feeling="feeling" :phone-urls="phoneUrls" :kit="kit" @send="send" />
 
     <footer v-if="seat">
       {{ seat === 'left' ? t('seat.leftShort') : t('seat.rightShort') }}<template v-if="inCockpit"> · {{ (role === 'pilot' ? words.pilot : words.repairer).toLowerCase() }}</template>

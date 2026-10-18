@@ -7,6 +7,10 @@ description: Change, tune, test and preview the Cockpit game (pilot flies throug
 
 The rules as decided are in [the cockpit spec](../../../docs/game-modes/cockpit.md); the history is decisions 50, 61, 62, 70, 71, 75 and 76 in [decisions](../../../docs/decisions.md). Read the spec before changing play. The user decides the rules; agent-designed rules are labelled as such in the spec and in [credits](../../../docs/credits.md).
 
+## One device per repair
+
+`cockpitKit` in `app/shared/binding.ts` turns the cast into one device for each repair kind; the server sends it with every `session` message as `kit`. The server drops a `cockpit-repair` from any other device (`accepts`), the TV does the same for its keyboard and controllers, the phone shows a control only for the open job when it is the cast device, and the TV's mission label names that device. A new repair input must be given a manifest offer, or it will be ignored.
+
 ## The one thing not to break
 
 The information split. The repairer's screens may say the kind of job, never the part's colour or the object, and the pressure target is never sent to any device. The pilot has to say it; that is what makes the children talk.

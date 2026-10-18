@@ -1,6 +1,7 @@
-import { createWorld, stepWorld, pauseWorld, restartWorld, closeness, secondsLeft, DT, DEFAULT_SETTINGS, type CockpitSettings, type Inputs } from './world.ts';
+import { createWorld, stepWorld, pauseWorld, restartWorld, secondsLeft, DT, DEFAULT_SETTINGS, type CockpitSettings, type Inputs } from './world.ts';
 import { render } from './render.ts';
-import { missionText } from './mission.ts';
+import { missionStep, missionText } from './mission.ts';
+import { cockpitView, noteRepair, type LastRepair } from './view.ts';
 import { joltFor, outputFor, pilotFrom, repairFrom, type Jolt } from './controls.ts';
 import type { DualSenseState } from '#shared/dualsense.ts';
 import { CockpitSound } from './sound.ts';
@@ -15,7 +16,9 @@ import { t, getLanguage } from '#shared/i18n.ts';
 import { LookLayer } from '#shared/look.ts';
 import type { WorldEvent } from './world.ts';
 import { PART_COLOURS, SEATS } from '#shared/protocol.ts';
-import type { CockpitDirection, CockpitView, RepairAction, RepairOutcome, Session } from '#shared/protocol.ts';
+import { accepts } from '#shared/binding.ts';
+import type { DeviceKind } from '#shared/capabilities.ts';
+import type { CockpitDirection, RepairAction, Session } from '#shared/protocol.ts';
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = get<HTMLCanvasElement>('game');
@@ -40,8 +43,7 @@ const gamepadPrevious: boolean[] = [];
 // The latest repair attempt's outcome, shared with the phones so the repairer sees what each try did.
 let swapUntil = 0;
 const SWAP_NOTICE_MS = 9000;
-let repairSeq = 0;
-let repairOutcome: RepairOutcome | null = null;
+let lastRepair: LastRepair = null;
 
 // The best number of rings in one flight, kept on this TV.
 const BEST_KEY = 'machine-room.cockpit.best';
@@ -75,6 +77,8 @@ const keys = new Set<string>();
 const direction = (): CockpitDirection => director.session?.cockpit ?? CALM;
 const waiting = () => director.mode !== 'standalone' && director.session?.phase !== 'playing';
 const pilotSeat = () => direction().pilot;
+// Each repair comes from the one device cast for it; the server already checks the phones, panel, deck and music keyboard.
+const fromHere = (device: DeviceKind) => (action: RepairAction) => !director.kit || accepts(director.kit, action.kind, device);
 
 // A game plan may set the length of the flight, the time between breakdowns and which kinds happen (app/shared/plans.ts).
 function settingsFrom(session: Session): CockpitSettings {
@@ -101,7 +105,7 @@ director.onSession = (session: Session) => {
     world = restartWorld(world, session.cockpit, settingsFrom(session));
     accumulator = 0;
     beatBest = false;
-    repairOutcome = null;
+    lastRepair = null;
     sound.start();
     narrator.say('cockpit-start');
     look.roundStarted(performance.now());
@@ -133,10 +137,12 @@ window.addEventListener('keydown', event => {
   if (event.code === 'KeyH') horn = true;
   // Development stand-ins for the Pico panel and the repairer's phone.
   const digit = /^Digit([1-4])$/.exec(event.code);
-  if (digit) actions.push({ kind: event.shiftKey ? 'part' : 'tighten', colour: PART_COLOURS[Number(digit[1]) - 1] });
+  const typed: RepairAction[] = [];
+  if (digit) typed.push({ kind: event.shiftKey ? 'part' : 'tighten', colour: PART_COLOURS[Number(digit[1]) - 1] });
   if (event.code === 'BracketLeft' || event.code === 'BracketRight') {
-    actions.push({ kind: 'dial', level: Math.max(0, Math.min(1, world.dial + (event.code === 'BracketLeft' ? -0.05 : 0.05))) });
+    typed.push({ kind: 'dial', level: Math.max(0, Math.min(1, world.dial + (event.code === 'BracketLeft' ? -0.05 : 0.05))) });
   }
+  actions.push(...typed.filter(fromHere('keyboard')));
 });
 window.addEventListener('keyup', event => {
   keys.delete(event.code);
@@ -165,13 +171,14 @@ function repairInputs(): RepairAction[] {
     const { actions: fromPad, dial } = repairFrom(repairPad.state, repairPrevious, repairDial);
     repairPrevious = repairPad.state;
     repairDial = dial;
-    found.push(...fromPad);
+    found.push(...fromPad.filter(fromHere('dualsense')));
   }
   const gamepad = otherGamepad();
   if (gamepad && pads.pads.length > 0) {
     GAMEPAD_COLOURS.forEach((colour, index) => {
       const down = Boolean(gamepad.buttons[index]?.pressed);
-      if (down && !gamepadPrevious[index]) found.push({ kind: gamepad.buttons[5]?.pressed ? 'part' : 'tighten', colour });
+      const action: RepairAction = { kind: gamepad.buttons[5]?.pressed ? 'part' : 'tighten', colour };
+      if (down && !gamepadPrevious[index] && fromHere('gamepad')(action)) found.push(action);
       gamepadPrevious[index] = down;
     });
   }
@@ -222,13 +229,6 @@ function narrate(event: WorldEvent) {
   if (event.kind === 'crash') narrator.say('cockpit-crash');
 }
 
-function noteRepair(event: WorldEvent) {
-  const outcome = event.kind === 'fixed' ? 'fixed' : event.kind === 'tighten' ? 'progress' : event.kind === 'no-effect' ? 'nothing' : null;
-  if (!outcome) return;
-  repairSeq += 1;
-  repairOutcome = outcome;
-}
-
 function feedback(now: number) {
   jolt = joltFor(world.events, now, jolt);
   if (preflight.active()) return;
@@ -243,15 +243,7 @@ function feedback(now: number) {
 
 // Phones and the Pico panel see the engine through this view; only changes are sent, at most ten a second.
 function shareView(time: number) {
-  const close = closeness(world);
-  const view: CockpitView = {
-    state: waiting() ? 'waiting' : world.flight === 'docked' ? 'landed' : world.flight === 'crashed' ? 'crashed' : 'flying',
-    fault: world.fault ? { kind: world.fault.kind, colour: world.fault.colour, ...(world.fault.kind === 'fetch' ? { object: world.fault.object } : {}) } : null,
-    closeness: close === null ? null : Math.round(close * 20) / 20,
-    malfunction: world.malfunction, dial: Math.round(world.dial * 100) / 100,
-    repair: repairOutcome ? { n: repairSeq, outcome: repairOutcome } : null,
-    rings: world.collected, secondsLeft: secondsLeft(world), best: Math.max(best, world.collected),
-  };
+  const view = cockpitView(world, waiting(), lastRepair, best);
   const text = JSON.stringify(view);
   if (text === lastView || time - lastViewAt < 100) return;
   lastView = text; lastViewAt = time;
@@ -321,7 +313,7 @@ function frame(time: number) {
     for (const event of world.events) {
       sound.play(event);
       narrate(event);
-      noteRepair(event);
+      lastRepair = noteRepair(lastRepair, event);
       tellStoryteller(event);
       if (event.kind === 'horn') hornUntil = time + 900;
       if ((event.kind === 'landed' || event.kind === 'crash') && world.collected > best) { best = world.collected; beatBest = true; saveBest(best); }
@@ -331,7 +323,7 @@ function frame(time: number) {
   }
   feedback(time);
   const seat = SEATS.indexOf(pilotSeat());
-  render(ctx, world, { pilotName: names[seat] || `${pilotSeat()} seat`, hornUntil, now: time, best, sky: director.session?.world.palette.sky ?? '#141a33', mission: missionText(world.fault), notice: time < swapUntil ? t('tv.cockpit.swap') : null });
+  render(ctx, world, { pilotName: names[seat] || `${pilotSeat()} seat`, hornUntil, now: time, best, sky: director.session?.world.palette.sky ?? '#141a33', mission: { job: missionText(world.fault), step: missionStep(world.fault, director.kit, director.session?.world.words.cockpit.repairer ?? 'Repairer') }, notice: time < swapUntil ? t('tv.cockpit.swap') : null });
   look.draw(ctx, director.session?.look, time);
   shareView(time);
   updateOverlay();

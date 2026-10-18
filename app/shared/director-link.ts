@@ -2,7 +2,7 @@ import { GAME_PATHS, SOCKET_PATH, WELCOME_PATH } from './protocol.ts';
 import { LAB_PATH } from './lab.ts';
 import { roomOf, setLanguage, translate, type MessageKey } from './i18n.ts';
 import { paintPage } from './worlds.ts';
-import type { CockpitInput, Command, Game, ServerMessage, Session } from './protocol.ts';
+import type { CockpitInput, CockpitKit, Command, Game, ServerMessage, Session } from './protocol.ts';
 
 // `standalone` means no session server answered (a static preview), so the game plays without a director.
 export type DirectorMode = 'connecting' | 'directed' | 'standalone';
@@ -17,6 +17,8 @@ export class DirectorLink {
   session: Session | undefined;
   directorUrls: string[] = [];
   phoneUrls: string[] = [];
+  // Unknown until the server answers; a standalone page takes repairs from anything.
+  kit: CockpitKit | undefined;
   onSession: (session: Session) => void = () => {};
   onInput: (input: CockpitInput) => void = () => {};
   // A storyteller line to play: `url` serves it in the narrator's voice.
@@ -51,6 +53,7 @@ export class DirectorLink {
       showRoomName(this.page, message.session);
       this.directorUrls = message.directorUrls;
       this.phoneUrls = message.phoneUrls;
+      this.kit = message.kit;
       this.onSession(message.session);
       for (const watcher of this.watchers) watcher(message.session);
     };

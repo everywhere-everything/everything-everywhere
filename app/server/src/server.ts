@@ -30,8 +30,8 @@ import { createStoryteller, NEW_STORY, type Storyteller } from './gamekeeper/sto
 import { createArtDirector, type ArtDirector } from './gamekeeper/art.ts';
 import { createDesigner, type Designer } from './gamekeeper/designer.ts';
 import { createWorldBuilder, type WorldBuilder } from './gamekeeper/builder.ts';
-import type { Connected, Inventory } from '#shared/capabilities.ts';
-import { bindCockpit } from '#shared/binding.ts';
+import type { Connected, DeviceKind, Inventory } from '#shared/capabilities.ts';
+import { accepts, bindCockpit, cockpitKit } from '#shared/binding.ts';
 import { BUILT_IN_PLANS, checkPlan, type GamePlan } from '#shared/plans.ts';
 import { BUILT_IN_WORLDS, checkWorld, gameTitle, localised, summary, type World } from '#shared/worlds.ts';
 import { startDeck, type Deck } from './deck.ts';
@@ -325,6 +325,7 @@ export async function startServer({
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 32 * 1024 });
   const message = (): string => JSON.stringify({
     type: 'session', session: { ...session, world: localised(session.world, session.language) }, directorUrls: directorUrls(actualPort), phoneUrls: phoneUrls(securePort),
+    kit: sentKit(),
   } satisfies ServerMessage);
   const broadcast = (text: string, to: (client: WebSocket) => boolean = () => true) => {
     for (const client of sockets.clients) if (client.readyState === client.OPEN && to(client)) client.send(text);
@@ -356,6 +357,22 @@ export async function startServer({
     add('parent', [...sockets.clients].filter(client => watchers(client) && !tvSockets.has(client)).length);
     return now;
   }
+  // The repairer's one device for each kind of repair (app/shared/binding.ts).
+  const kit = () => cockpitKit(bindCockpit(store?.get('inventory') ?? STARTING_INVENTORY, connected(), session.plan?.game === 'cockpit' ? session.plan.parameters.faults : undefined));
+  // The cast the screens were last told about.
+  let lastKit = '';
+  const sentKit = () => { const now = kit(); lastKit = JSON.stringify(now); return now; };
+  // Devices come and go without a command, so the screens hear about a new cast when it changes.
+  function refreshKit() {
+    if (JSON.stringify(kit()) === lastKit) return;
+    broadcast(message());
+    deck?.render();
+  }
+  // A phone or panel says what it is when it joins; any other socket is a parent at a director.
+  const sourceOf = (from: WebSocket | undefined): DeviceKind => {
+    const known = from ? devices.get(from) : undefined;
+    return known?.device === 'phone' ? 'phone' : known?.device === 'panel' ? 'pico-panel' : 'parent';
+  };
   async function status(): Promise<string> {
     const age = tv ? (Date.now() - tv.at) / 1000 : null;
     const known = [...devices.values()];
@@ -760,9 +777,10 @@ export async function startServer({
     }
     labEvent({ source: 'speaker', step: 'gave-up', ms: Date.now() - asked });
   }
-  function apply(command: Command, from?: WebSocket) {
+  // `source` names a device the server drives itself (the deck, the music keyboard); sockets say who they are.
+  function apply(command: Command, from?: WebSocket, source?: DeviceKind) {
     switch (command.type) {
-      case 'tv-status': tv = { status: command.status, at: Date.now() }; if (from) tvSockets.add(from); return;
+      case 'tv-status': tv = { status: command.status, at: Date.now() }; if (from) tvSockets.add(from); return refreshKit();
       case 'plan-activate': {
         const plan = allPlans().find(item => item.id === command.id);
         if (!plan) return;
@@ -825,12 +843,12 @@ export async function startServer({
         store?.set('inventory', command.inventory);
         note(describeCommand(command, session, session)!);
         pushStatus();
-        return;
+        return refreshKit();
       case 'hello':
         if (from && !devices.has(from)) note({ kind: 'device', message: command.device === 'phone' ? `Phone joined (${command.seat} seat)` : 'Pico panel connected' });
         if (from) devices.set(from, command);
         deck?.render();
-        return;
+        return refreshKit();
       case 'director-who':
         if (from && command.person) directing.set(from, command.person);
         else if (from) directing.delete(from);
@@ -863,6 +881,7 @@ export async function startServer({
       // In the lab the panel's buttons are only shown on the TV; they repair nothing.
       case 'cockpit-repair':
         if (session.lab && from && devices.get(from)?.device === 'panel' && command.action.kind === 'tighten') return labEvent({ source: 'pico-panel', colour: command.action.colour });
+        if (!accepts(kit(), command.action.kind, source ?? sourceOf(from))) return;
         return relay({ kind: 'repair', action: command.action });
       case 'lab-phone-report': {
         if (!session.lab) return;
@@ -976,20 +995,19 @@ export async function startServer({
     deck?.render();
   }
   // The deck turns into the repairer's colour panel when nothing better is here to pick colours with.
-  const deckIsColourPanel = () => bindCockpit(store?.get('inventory') ?? STARTING_INVENTORY, connected(), session.plan?.game === 'cockpit' ? session.plan.parameters.faults : undefined)
-    .some(item => item.role === 'repairer' && item.capability === 'pick-colour' && item.kind === 'stream-deck');
-  deck = useDeck ? await startDeck({ session: () => session, colourPanel: deckIsColourPanel, apply, stepMs: () => Date.now() - stepStartedAt, onChange: () => void status().then(text => broadcast(text, watchers)), onLabPress: key => labEvent({ source: 'stream-deck', key }) }) : undefined;
+  const deckIsColourPanel = () => kit().tighten === 'stream-deck';
+  deck = useDeck ? await startDeck({ session: () => session, colourPanel: deckIsColourPanel, apply: command => apply(command, undefined, 'stream-deck'), stepMs: () => Date.now() - stepStartedAt, onChange: () => void status().then(text => broadcast(text, watchers)), onLabPress: key => labEvent({ source: 'stream-deck', key }) }) : undefined;
   const profiles: Profiles = {
     get: name => { const saved = store?.get('midi.profiles')?.[name]; return saved === undefined ? undefined : checkProfile(saved); },
     set: (name, profile) => store?.set('midi.profiles', { ...store.get('midi.profiles'), [name]: profile }),
   };
   midi = useMidi === 'off' ? undefined : await startMidi({
-    session: () => session, apply, profiles, library: useMidi === 'on' ? undefined : useMidi, onChange: () => void status().then(text => broadcast(text, watchers)),
+    session: () => session, apply: command => apply(command, undefined, 'music-keyboard'), profiles, library: useMidi === 'on' ? undefined : useMidi, onChange: () => void status().then(text => broadcast(text, watchers)),
     onLab: bytes => labEvent({ source: 'music-keyboard', bytes }),
   });
   // Health is read only while someone is watching.
   note({ kind: 'system', message: 'Server started' });
-  const watcher = setInterval(() => { noticeChanges(); storyteller?.tick(); }, 5000);
+  const watcher = setInterval(() => { noticeChanges(); refreshKit(); storyteller?.tick(); }, 5000);
   const ticker = setInterval(() => { if ([...sockets.clients].some(watchers)) pushStatus(); }, statusEveryMs);
   // What the WiiM is playing, asked of Spotify only while a director is watching.
   void refreshBand();
@@ -1029,6 +1047,7 @@ export async function startServer({
       devices.delete(client);
       if (directing.delete(client)) pushStatus();
       deck?.render();
+      refreshKit();
     });
   });
   await new Promise<void>(resolve => server.listen(port, host, resolve));

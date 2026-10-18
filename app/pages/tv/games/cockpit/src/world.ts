@@ -36,7 +36,7 @@ const ASTEROID_EVERY = 6 * SECOND;
 const ARRIVAL_WINDOW = 0.5;
 const KEEP_APART = 0.6;
 const FIRST_FAULT = 8 * SECOND;
-const TIGHTEN_TURNS = 3;
+export const TIGHTEN_TURNS = 3;
 // The dial must sit this close to the target for this long to fix the pressure.
 export const DIAL_TOLERANCE = 0.07;
 const DIAL_HOLD = SECOND;

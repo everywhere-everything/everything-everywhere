@@ -3,6 +3,7 @@
 // and how devices behave (such as the Stream Deck becoming a colour panel).
 import { DEVICE_KINDS, MANIFESTS } from './capabilities.ts';
 import type { Capability, Connected, DeviceKind, Inventory } from './capabilities.ts';
+import type { CockpitKit, FaultKind, RepairAction } from './protocol.ts';
 
 export type Need = { capability: Capability; required: 'required' | 'optional'; why: string };
 export type Role = { id: string; name: string; needs: Need[] };
@@ -24,26 +25,26 @@ export function available(inventory: Inventory | undefined, connected: Connected
 export function bind(roles: Role[], devices: Connected): Bound[] {
   const left: Connected = { ...devices };
   const held = new Map<string, Set<DeviceKind>>();
-  const result: Bound[] = [];
-  for (const role of roles) {
+  const result = new Map<Need, Bound>();
+  // Required needs are cast first, so something nice to have never takes a device another player needs.
+  const order = (['required', 'optional'] as const).flatMap(required => roles.flatMap(role => role.needs.filter(need => need.required === required).map(need => ({ role, need }))));
+  for (const { role, need } of order) {
     const mine = held.get(role.id) ?? new Set<DeviceKind>();
     held.set(role.id, mine);
-    for (const need of role.needs) {
-      let best: { kind: DeviceKind; score: number; quality: number; notes: string } | undefined;
-      for (const kind of DEVICE_KINDS) {
-        const offer = MANIFESTS[kind].offers.find(item => item.capability === need.capability);
-        const usable = mine.has(kind) || SHARED.includes(kind) ? (devices[kind] ?? 0) > 0 : (left[kind] ?? 0) > 0;
-        if (!offer || !usable) continue;
-        // A device the role already holds wins a tie: one phone or controller per player where possible.
-        const score = offer.quality + (mine.has(kind) ? 0.5 : 0);
-        if (!best || score > best.score) best = { kind, score, quality: offer.quality, notes: offer.notes ?? '' };
-      }
-      if (best && !mine.has(best.kind) && !SHARED.includes(best.kind)) left[best.kind] = (left[best.kind] ?? 1) - 1;
-      if (best) mine.add(best.kind);
-      result.push({ role: role.id, capability: need.capability, required: need.required, kind: best?.kind ?? null, quality: best?.quality ?? 0, notes: best?.notes ?? '', why: need.why });
+    let best: { kind: DeviceKind; score: number; quality: number; notes: string } | undefined;
+    for (const kind of DEVICE_KINDS) {
+      const offer = MANIFESTS[kind].offers.find(item => item.capability === need.capability);
+      const usable = mine.has(kind) || SHARED.includes(kind) ? (devices[kind] ?? 0) > 0 : (left[kind] ?? 0) > 0;
+      if (!offer || !usable) continue;
+      // A device the role already holds wins a tie: one phone or controller per player where possible.
+      const score = offer.quality + (mine.has(kind) ? 0.5 : 0);
+      if (!best || score > best.score) best = { kind, score, quality: offer.quality, notes: offer.notes ?? '' };
     }
+    if (best && !mine.has(best.kind) && !SHARED.includes(best.kind)) left[best.kind] = (left[best.kind] ?? 1) - 1;
+    if (best) mine.add(best.kind);
+    result.set(need, { role: role.id, capability: need.capability, required: need.required, kind: best?.kind ?? null, quality: best?.quality ?? 0, notes: best?.notes ?? '', why: need.why });
   }
-  return result;
+  return roles.flatMap(role => role.needs.map(need => result.get(need)!));
 }
 
 // The cockpit's two players and what each must be able to do.
@@ -75,4 +76,19 @@ export function cockpitRoles(faults?: unknown): Role[] {
 
 export function bindCockpit(inventory: Inventory | undefined, connected: Connected, faults?: unknown): Bound[] {
   return bind(cockpitRoles(faults), available(inventory, connected));
+}
+
+// Each kind of repair is done with one device only, so nobody wonders which control counts.
+const REPAIR_NEEDS: Record<RepairAction['kind'], Capability> = { tighten: 'pick-colour', dial: 'dial', part: 'sense-colour', object: 'sense-object' };
+export function cockpitKit(bound: Bound[]): CockpitKit {
+  const kindFor = (capability: Capability) => bound.find(item => item.role === 'repairer' && item.capability === capability)?.kind ?? null;
+  return { tighten: kindFor(REPAIR_NEEDS.tighten), dial: kindFor(REPAIR_NEEDS.dial), part: kindFor(REPAIR_NEEDS.part), object: kindFor(REPAIR_NEEDS.object) };
+}
+
+// The kind of repair each fault asks for.
+export const FAULT_REPAIRS: Record<FaultKind, RepairAction['kind']> = { loose: 'tighten', worn: 'part', fetch: 'object', pressure: 'dial' };
+
+// The parent at the director can always step in. The keyboard on the TV covers a repair no device was cast for.
+export function accepts(kit: CockpitKit, kind: RepairAction['kind'], device: DeviceKind): boolean {
+  return device === 'parent' || kit[kind] === device || (kit[kind] === null && device === 'keyboard');
 }

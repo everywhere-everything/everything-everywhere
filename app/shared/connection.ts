@@ -2,7 +2,7 @@ import { ref, shallowRef } from 'vue';
 import { SOCKET_PATH } from './protocol.ts';
 import { paintPage } from './worlds.ts';
 import type { LabEvent, PictureSignal } from './lab.ts';
-import type { ActivityEntry, ChatEntry, CockpitInput, CockpitView, Command, ServerMessage, Session, Status } from './protocol.ts';
+import type { ActivityEntry, ChatEntry, CockpitInput, CockpitKit, CockpitView, Command, ServerMessage, Session, Status } from './protocol.ts';
 
 const KEEP_ACTIVITY = 200;
 
@@ -16,6 +16,7 @@ export function useConnection(hello: () => Command | undefined = () => undefined
   const status = shallowRef<Status>();
   const view = shallowRef<CockpitView>();
   const phoneUrls = shallowRef<string[]>([]);
+  const kit = shallowRef<CockpitKit>();
   // Newest first; filled only on pages that ask for it with `activity-request`.
   const activity = shallowRef<ActivityEntry[]>([]);
   // The gamekeeper chat: saved entries, words still streaming in by entry id, and whether it is thinking.
@@ -37,7 +38,7 @@ export function useConnection(hello: () => Command | undefined = () => undefined
       const message = JSON.parse(event.data) as ServerMessage;
       if (message.type === 'session') {
         paintPage(message.session.world);
-        session.value = message.session; phoneUrls.value = message.phoneUrls;
+        session.value = message.session; phoneUrls.value = message.phoneUrls; kit.value = message.kit;
       }
       if (message.type === 'status') status.value = message.status;
       if (message.type === 'cockpit-view') view.value = message.view;
@@ -74,6 +75,6 @@ export function useConnection(hello: () => Command | undefined = () => undefined
   const onLabEvent = (listener: (event: LabEvent) => void) => { inputs.lab = listener; };
   // Madscan's live picture: the TV's answer to this phone's camera.
   const onPictureSignal = (listener: (signal: PictureSignal) => void) => { inputs.picture = listener; };
-  return { link, session, status, view, phoneUrls, activity, chat, drafts, thinking, send, onInput, onLabEvent, onPictureSignal };
+  return { link, session, status, view, phoneUrls, kit, activity, chat, drafts, thinking, send, onInput, onLabEvent, onPictureSignal };
 }
 export type Connection = ReturnType<typeof useConnection>;

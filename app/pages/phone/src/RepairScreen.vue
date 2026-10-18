@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { PART_COLOURS } from '#shared/protocol.ts';
-import type { CockpitView, Command, Feeling, FetchObject, PartColour, RepairOutcome } from '#shared/protocol.ts';
+import type { CockpitKit, CockpitView, Command, Feeling, FetchObject, PartColour, RepairOutcome } from '#shared/protocol.ts';
+import { FAULT_REPAIRS } from '#shared/binding.ts';
 import type { Words } from '#shared/worlds.ts';
 import CameraScan from './CameraScan.vue';
 import ObjectScan from './ObjectScan.vue';
@@ -9,11 +10,10 @@ import { useTranslate } from '#shared/i18n-vue.ts';
 import { colourName } from '#shared/i18n.ts';
 import { dialFromTilt, tiltAxes } from './tilt.ts';
 
-const props = defineProps<{ view: CockpitView | undefined; words: Words['cockpit']; playing: boolean; feeling: Feeling | undefined; phoneUrls: string[] }>();
+const props = defineProps<{ view: CockpitView | undefined; words: Words['cockpit']; playing: boolean; feeling: Feeling | undefined; phoneUrls: string[]; kit: CockpitKit | undefined }>();
 const emit = defineEmits<{ send: [command: Command] }>();
 
 const t = useTranslate();
-const scanning = ref<'none' | 'colour' | 'object'>('none');
 const dial = ref(props.view?.dial ?? 0.5);
 // The dial follows the engine's, so a fresh flight or a swapped seat does not start with a jump;
 // while a finger is on it the finger wins.
@@ -46,14 +46,23 @@ function stopTilt() {
 }
 onBeforeUnmount(stopTilt);
 const shaking = computed(() => (props.view?.malfunction ?? 0) > 0);
+
+// The open job, and whether this phone is the device cast for it. Only that job's control is shown;
+// a job for another device (the panel, the deck, the music keyboard) leaves the screen with just the job line.
+const job = computed(() => (props.playing && props.view?.state === 'flying' ? props.view.fault?.kind ?? null : null));
+const mine = computed(() => job.value !== null && (!props.kit || props.kit[FAULT_REPAIRS[job.value]] === 'phone'));
+const control = computed(() => (mine.value ? job.value : null));
+watch(control, now => { if (now !== 'pressure') stopTilt(); });
+// The camera opens by itself for a camera job and stays open until the job is done; Back closes it until reopened.
+const cameraClosed = ref(false);
+watch(job, () => { cameraClosed.value = false; });
 // Phones only allow the camera on a secure page (the https address).
 const secure = window.isSecureContext;
 
 // What the repairer is here to do: the kind of job, never which part or object. The pilot says that.
-const job = computed(() => {
+const jobLine = computed(() => {
   if (props.view?.state === 'crashed') return t('repair.mission.crashed');
-  const kind = props.view?.fault?.kind;
-  return t(kind ? `repair.mission.${kind}` as const : 'repair.mission.none');
+  return t(job.value ? `repair.mission.${job.value}` as const : 'repair.mission.none');
 });
 
 // Each attempt says what it did, so nobody wonders whether it counted.
@@ -70,13 +79,19 @@ watch(() => props.view?.repair?.n, (now, before) => {
 onBeforeUnmount(() => clearTimeout(clearResult));
 
 const tighten = (colour: PartColour) => emit('send', { type: 'cockpit-repair', action: { kind: 'tighten', colour } });
+// The camera keeps reporting what it sees while it stays open, so the same thing counts once every few seconds.
+let lastShown = { what: '', at: 0 };
+function shown(what: string): boolean {
+  const now = performance.now();
+  if (what === lastShown.what && now - lastShown.at < 3000) return false;
+  lastShown = { what, at: now };
+  return true;
+}
 function fitPart(colour: PartColour) {
-  scanning.value = 'none';
-  emit('send', { type: 'cockpit-repair', action: { kind: 'part', colour } });
+  if (shown(colour)) emit('send', { type: 'cockpit-repair', action: { kind: 'part', colour } });
 }
 function showObject(object: FetchObject) {
-  scanning.value = 'none';
-  emit('send', { type: 'cockpit-repair', action: { kind: 'object', object } });
+  if (shown(object)) emit('send', { type: 'cockpit-repair', action: { kind: 'object', object } });
 }
 // The dial sends at most every 80 ms while it turns.
 let lastDial = 0;
@@ -95,28 +110,27 @@ const settle = () => emit('send', { type: 'cockpit-repair', action: { kind: 'dia
     <p v-if="!playing" class="hint goal">{{ t('repair.goal') }}</p>
     <p v-if="feeling" class="said" :class="feeling" role="alert">{{ feeling === 'better' ? t('pilot.better') : t('pilot.worse') }}</p>
     <p v-else class="hint">{{ t('repair.hint', { pilot: words.pilot.toLowerCase() }) }}</p>
-    <p class="mission" :class="view?.fault && view.state === 'flying' ? view.fault.kind : 'idle'">{{ job }}</p>
+    <p class="mission" :class="job ?? 'idle'">{{ jobLine }}</p>
     <p v-if="result" class="result" :class="result" role="status">{{ t(`repair.result.${result}` as const) }}</p>
 
-    <CameraScan v-if="scanning === 'colour'" @part="fitPart" @close="scanning = 'none'" />
-    <ObjectScan v-else-if="scanning === 'object'" @object="showObject" @close="scanning = 'none'" />
-    <template v-else>
-      <div class="spanners">
-        <button v-for="colour in PART_COLOURS" :key="colour" type="button" class="spanner" :class="colour" :disabled="!playing" :aria-label="t('repair.tighten', { colour: colourName(colour) })" @click="tighten(colour)">🔧</button>
-      </div>
+    <div v-if="control === 'loose'" class="spanners">
+      <button v-for="colour in PART_COLOURS" :key="colour" type="button" class="spanner" :class="colour" :aria-label="t('repair.tighten', { colour: colourName(colour) })" @click="tighten(colour)">🔧</button>
+    </div>
+    <template v-else-if="control === 'pressure'">
       <label class="dial">
         <span>{{ t('repair.dial') }}</span>
-        <input v-model.number="dial" type="range" min="0" max="1" step="0.01" :disabled="!playing" @pointerdown="touching = true" @pointerup="touching = false" @pointercancel="touching = false" @input="turn" @change="settle">
+        <input v-model.number="dial" type="range" min="0" max="1" step="0.01" @pointerdown="touching = true" @pointerup="touching = false" @pointercancel="touching = false" @input="turn" @change="settle">
       </label>
       <template v-if="canTilt">
-        <button type="button" class="big" :class="{ active: tilting }" :disabled="!playing" @click="tilting ? stopTilt() : startTilt()">{{ tilting ? t('repair.tiltStop') : t('repair.tilt') }}</button>
+        <button type="button" class="big" :class="{ active: tilting }" @click="tilting ? stopTilt() : startTilt()">{{ tilting ? t('repair.tiltStop') : t('repair.tilt') }}</button>
         <p v-if="tilting" class="hint">{{ t('repair.tiltHint') }}</p>
       </template>
-      <template v-if="secure">
-        <button type="button" class="big" :disabled="!playing" @click="scanning = 'colour'">{{ t('repair.fitPart') }}</button>
-        <button type="button" class="big" :disabled="!playing" @click="scanning = 'object'">{{ t('repair.showObject') }}</button>
-      </template>
-      <p v-else class="hint">{{ phoneUrls[0] ? t('repair.needsSecureAt', { url: phoneUrls[0] }) : t('repair.needsCertificate') }}</p>
+    </template>
+    <template v-else-if="control === 'worn' || control === 'fetch'">
+      <p v-if="!secure" class="hint">{{ phoneUrls[0] ? t('repair.needsSecureAt', { url: phoneUrls[0] }) : t('repair.needsCertificate') }}</p>
+      <button v-else-if="cameraClosed" type="button" class="big" @click="cameraClosed = false">{{ control === 'worn' ? t('repair.fitPart') : t('repair.showObject') }}</button>
+      <CameraScan v-else-if="control === 'worn'" @part="fitPart" @close="cameraClosed = true" />
+      <ObjectScan v-else @object="showObject" @close="cameraClosed = true" />
     </template>
   </section>
 </template>
