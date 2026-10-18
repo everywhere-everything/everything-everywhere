@@ -18,7 +18,9 @@ export const SECOND = 120; // ticks
 export const RING_RADIUS = 0.3;
 const RING_SPEED = 0.36; // z a second
 const RING_EVERY = 3 * SECOND;
-const MAX_SPEED = 1.3;
+// How fast the stick moves the craft, and how quickly the craft answers it (per second); faster since decision 108.
+const MAX_SPEED = 1.9;
+const RESPONSE = 10;
 // A broken engine slows the craft and, until it is repaired, pushes it around harder and harder.
 const FAULT_SPEED = 0.6;
 // One more level of malfunction (for the lights and the shaking) after each of these, up to the limit.
@@ -210,8 +212,8 @@ function fly(craft: Craft, pilot: Inputs['pilot'], drift: number, tick: number, 
   const clamp = (v: number) => Math.max(-1, Math.min(1, Number.isFinite(v) ? v : 0));
   const targetX = clamp(pilot.x) * MAX_SPEED * grip + next.driftX;
   const targetY = clamp(pilot.y) * MAX_SPEED * grip + next.driftY;
-  next.vx += (targetX - next.vx) * Math.min(1, 6 * DT);
-  next.vy += (targetY - next.vy) * Math.min(1, 6 * DT);
+  next.vx += (targetX - next.vx) * Math.min(1, RESPONSE * DT);
+  next.vy += (targetY - next.vy) * Math.min(1, RESPONSE * DT);
   next.x = Math.max(-1, Math.min(1, next.x + next.vx * DT));
   next.y = Math.max(-1, Math.min(1, next.y + next.vy * DT));
   return next;
