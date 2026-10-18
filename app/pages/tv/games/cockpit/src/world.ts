@@ -16,7 +16,7 @@ export const FLIGHT_SECONDS = 120;
 export const SECOND = 120; // ticks
 // The craft and rings live in a view box from -1 to 1 each way; rings travel from z 1 (far) to 0.
 export const RING_RADIUS = 0.3;
-const RING_SPEED = 0.36; // z a second
+export const RING_SPEED = 0.36; // z a second
 const RING_EVERY = 3 * SECOND;
 // How fast the stick moves the craft, and how quickly the craft answers it (per second); faster since decision 108.
 const MAX_SPEED = 1.9;

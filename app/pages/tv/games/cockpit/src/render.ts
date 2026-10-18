@@ -114,17 +114,26 @@ function drawRock(ctx: CanvasRenderingContext2D, rock: Asteroid, world: World) {
   ctx.restore();
 }
 
-function drawView(ctx: CanvasRenderingContext2D, world: World, sky: string) {
+function drawView(ctx: CanvasRenderingContext2D, world: World, sky: string, scenery: Scenery) {
   // An open fault rocks the whole view harder the longer it is left; the craft also leans into its turns.
   const m = unrest(world);
   const roll = world.craft.vx * 0.12 + Math.sin(world.tick / 9) * 0.035 * m;
   const shakeX = (noise(world.tick) - 0.5) * 10 * m;
   const shakeY = (noise(world.tick + 0.5) - 0.5) * 8 * m;
-  ctx.save();
-  ctx.beginPath(); ctx.rect(0, 0, WIDTH, VIEW.height); ctx.clip();
-  ctx.translate(VIEW.centreX + shakeX, VIEW.centreY + shakeY);
-  ctx.rotate(roll);
-  ctx.translate(-VIEW.centreX, -VIEW.centreY);
+  if (scenery === 'painted') {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, WIDTH, VIEW.height); ctx.clip();
+    ctx.translate(VIEW.centreX + shakeX, VIEW.centreY + shakeY);
+    ctx.rotate(roll);
+    ctx.translate(-VIEW.centreX, -VIEW.centreY);
+    drawScenery(ctx, world, sky);
+    ctx.restore();
+  }
+  drawCockpit(ctx, world, m, scenery);
+}
+
+// Space, the planet below and the rings and asteroids, all in the rolling, shaking part of the view.
+function drawScenery(ctx: CanvasRenderingContext2D, world: World, sky: string) {
   if (!space || spaceSky !== sky) { space = drawSpace(sky); spaceSky = sky; }
   ctx.drawImage(space, -80, -60, WIDTH + 160, VIEW.height + 120);
   // A big planet below moves against the craft, so climbing and turning read as movement.
@@ -145,17 +154,12 @@ function drawView(ctx: CanvasRenderingContext2D, world: World, sky: string) {
     ...world.asteroids.map(rock => ({ z: rock.z, draw: () => drawRock(ctx, rock, world) })),
   ];
   for (const arrival of arrivals.sort((a, b) => b.z - a.z)) arrival.draw();
-  ctx.restore();
-  // The spacecraft's red nose, with a white stripe, stays put at the bottom of the window.
+}
+
+// What stays put over the view: the nose, its sparks, the crash, the cross and the frame.
+function drawCockpit(ctx: CanvasRenderingContext2D, world: World, m: number, scenery: Scenery) {
   const cx = VIEW.centreX, base = VIEW.height;
-  const nose: [number, number][] = Array.from({ length: 13 }, (_, i) => {
-    const a = Math.PI - (i / 12) * Math.PI;
-    return [cx + Math.cos(a) * 120, base - Math.sin(a) * 88];
-  });
-  wash(ctx, BRICK, 1, () => { ctx.beginPath(); nose.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.fill(); });
-  wash(ctx, PAPER, 0.9, () => { ctx.beginPath(); ctx.ellipse(cx, base, 70, 44, 0, Math.PI, 0); ctx.fill(); });
-  wash(ctx, BRICK, 1, () => { ctx.beginPath(); ctx.ellipse(cx, base, 48, 26, 0, Math.PI, 0); ctx.fill(); });
-  inkPath(ctx, nose, 70, 3);
+  if (scenery === 'painted') drawNose(ctx, cx, base);
   // Sparks fly off the nose while something is malfunctioning.
   for (let i = 0; i < Math.round(m * 2); i++) {
     const a = noise(world.tick * 0.37 + i) * Math.PI;
@@ -170,8 +174,21 @@ function drawView(ctx: CanvasRenderingContext2D, world: World, sky: string) {
   inkPath(ctx, [[cx - 16, VIEW.centreY], [cx + 16, VIEW.centreY]], 72, 2);
   inkPath(ctx, [[cx, VIEW.centreY - 16], [cx, VIEW.centreY + 16]], 73, 2);
   // Window frame, with rounded corners like a porthole.
+  if (scenery === 'behind') return;
   ctx.lineWidth = 16; ctx.strokeStyle = INK;
   ctx.beginPath(); ctx.roundRect(8, 8, WIDTH - 16, VIEW.height - 8, 40); ctx.stroke();
+}
+
+// The spacecraft's red nose, with a white stripe, stays put at the bottom of the window.
+function drawNose(ctx: CanvasRenderingContext2D, cx: number, base: number) {
+  const nose: [number, number][] = Array.from({ length: 13 }, (_, i) => {
+    const a = Math.PI - (i / 12) * Math.PI;
+    return [cx + Math.cos(a) * 120, base - Math.sin(a) * 88];
+  });
+  wash(ctx, BRICK, 1, () => { ctx.beginPath(); nose.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.fill(); });
+  wash(ctx, PAPER, 0.9, () => { ctx.beginPath(); ctx.ellipse(cx, base, 70, 44, 0, Math.PI, 0); ctx.fill(); });
+  wash(ctx, BRICK, 1, () => { ctx.beginPath(); ctx.ellipse(cx, base, 48, 26, 0, Math.PI, 0); ctx.fill(); });
+  inkPath(ctx, nose, 70, 3);
 }
 
 function drawPart(ctx: CanvasRenderingContext2D, colour: PartColour, x: number, y: number, world: World, r = 40) {
@@ -398,9 +415,13 @@ function drawDashboard(ctx: CanvasRenderingContext2D, world: World, overlay: Ove
   }
 }
 
-export function render(ctx: CanvasRenderingContext2D, world: World, overlay: Overlay): void {
+// `behind` leaves the window clear, and the nose and frame out, for the 3D view (`view3d.ts`) to draw.
+export type Scenery = 'painted' | 'behind';
+
+export function render(ctx: CanvasRenderingContext2D, world: World, overlay: Overlay, scenery: Scenery = 'painted'): void {
   ctx.fillStyle = PAPER;
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
-  drawView(ctx, world, overlay.sky);
+  if (scenery === 'behind') ctx.clearRect(0, 0, WIDTH, VIEW.height);
+  ctx.fillRect(0, scenery === 'behind' ? VIEW.height : 0, WIDTH, HEIGHT);
+  drawView(ctx, world, overlay.sky, scenery);
   drawDashboard(ctx, world, overlay);
 }

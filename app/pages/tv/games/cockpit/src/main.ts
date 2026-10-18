@@ -1,5 +1,6 @@
 import { createWorld, stepWorld, pauseWorld, restartWorld, secondsLeft, DT, DEFAULT_SETTINGS, type CockpitSettings, type Inputs } from './world.ts';
 import { render } from './render.ts';
+import type { View3d } from './view3d.ts';
 import { PictureReceiver, type PictureState } from '#shared/picture-receiver.ts';
 import { missionStep, missionText, useLine } from './mission.ts';
 import { cockpitView, noteRepair, type LastRepair } from './view.ts';
@@ -25,6 +26,13 @@ import type { CockpitDirection, RepairAction, Session } from '#shared/protocol.t
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = get<HTMLCanvasElement>('game');
 const ctx = canvas.getContext('2d')!;
+// The cockpit is drawn in 3D once Three.js has loaded, and stays 2D without WebGL or with `?view=2d`.
+let view3d: View3d | null = null;
+if (new URLSearchParams(location.search).get('view') !== '2d') {
+  void import('./view3d.ts').then(({ View3d }) => {
+    try { view3d = new View3d(canvas.parentElement!, canvas); } catch (error) { console.warn('Cockpit stays 2D:', error); }
+  });
+}
 const sound = new CockpitSound();
 const pads = new DualSenses();
 const director = new DirectorLink('cockpit');
@@ -415,10 +423,11 @@ function frame(time: number) {
   render(ctx, world, { pilotName: names[seat] || `${pilotSeat()} seat`, hornUntil, now: time, best, sky: director.session?.world.palette.sky ?? '#141a33', mission: { job: missionText(world.fault), step: missionStep(world.fault, director.kit, director.session?.world.words.cockpit.repairer ?? 'Engineer') }, notice: time < swapUntil ? t('tv.cockpit.swap') : null,
     level: planned(director.session) ? null : level(),
     camera: picture === 'live' || picture === 'dropped' ? { video: cameraVideo, label: director.session?.world.words.cockpit.repairer ?? 'Engineer' } : null,
-  });
+  }, view3d ? 'behind' : 'painted');
   // The picture is shown only while a camera job is open; when the job ends, the phone is told to stop.
   if (receiver.connection && (!cameraJob() || world.flight !== 'flying')) receiver.hangUp();
   look.draw(ctx, director.session?.look, time);
+  view3d?.draw(world, director.session?.world.palette.sky ?? '#141a33');
   shareView(time);
   updateOverlay();
   updateDiagnostics();

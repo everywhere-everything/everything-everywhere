@@ -115,7 +115,20 @@ Update 18:49, 13 October: the Pi stopped answering during the playtest at 79.6 �
 
 ### WebGL in the kiosk
 
-Checked on 2026-10-18 through the kiosk's remote debugging port (an SSH tunnel to 9222, `SystemInfo.getInfo` and a `webgl2` context made in the open cockpit page): Chromium 154 on Wayland draws with the GPU through ANGLE on OpenGL ES (`--use-angle=gles`), on V3D 7.1 with Mesa 26.2.2. GPU compositing, 2D canvas, rasterisation and WebGL are hardware accelerated; Vulkan and WebGPU are off. The page gets WebGL 2.0, a 4096 px texture limit and 4× multisampling, at device pixel ratio 1 on 1920×1080. How fast a 3D scene runs has not been measured.
+Checked on 2026-10-18 through the kiosk's remote debugging port (an SSH tunnel to 9222, `SystemInfo.getInfo` and a `webgl2` context made in the open cockpit page): Chromium 154 on Wayland draws with the GPU through ANGLE on OpenGL ES (`--use-angle=gles`), on V3D 7.1 with Mesa 26.2.2. GPU compositing, 2D canvas, rasterisation and WebGL are hardware accelerated; Vulkan and WebGPU are off. The page gets WebGL 2.0, a 4096 px texture limit and 4× multisampling, at device pixel ratio 1 on 1920×1080.
+
+A test scene, run the same day in a blank kiosk tab through the same port and closed afterwards: raw WebGL 2 (no Three.js), one instanced draw of torus rings of 3,072 triangles each, turning and flying at the camera, lit per pixel with fog and 4× antialiasing, full screen at 1920×1080, 4 seconds per step. Frame rate is the browser's own count (`requestAnimationFrame`) with the display at 60 Hz:
+
+| Rings | Triangles | Frames a second | Frames over 20 ms |
+| --- | --- | --- | --- |
+| 0 | 0 | 60 | 0 of 210 |
+| 20 | 61 k | 60 | 0 of 210 |
+| 100 | 307 k | 59.1 | 3 of 207 |
+| 300 | 922 k | 57.4 | 9 of 202 |
+| 1,000 | 3.1 M | 45.1 | 46 of 151 |
+| 3,000 | 9.2 M | 23.6 | 55 of 65 |
+
+The cockpit page alone ran at 60 with no slow frames. The same scene laid over the running cockpit page, so that both drew every frame, managed only 41 frames a second with 20 rings (the cause, the cockpit's own drawing or putting two full-screen canvases together, was not separated), which suggests a 3D view should replace the 2D window drawing, not sit on top of it. 59 °C before and after, `throttled=0x0`. Not measured: Three.js's own overhead, many separate draw calls (one per object, as a scene graph does by default), textures, shadows, transparency, and long sessions.
 
 ### The helper on every deploy
 

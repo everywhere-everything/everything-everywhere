@@ -21,7 +21,7 @@ The information split. The repairer's screens may say the kind of job and how ma
 | --- | --- |
 | Rules, timings, faults, unrest, asteroids, scoring | `app/pages/tv/games/cockpit/src/world.ts` (pure, fixed tick at 120 Hz, seeded `random`; constants at the top are in ticks via `SECOND`) |
 | The mission label text | `app/pages/tv/games/cockpit/src/mission.ts` and `mission.*` keys in `app/shared/i18n.ts` (English and Dutch) |
-| Drawing (space, rings, asteroids, dashboard, gauge, mission) | `app/pages/tv/games/cockpit/src/render.ts`, helpers in `app/shared/ink.ts`; static scenery is painted once offscreen |
+| Drawing (space, rings, asteroids, dashboard, gauge, mission) | The 3D view (space, rings, asteroids, window frame, nose, the dashboard as a console): `app/pages/tv/games/cockpit/src/view3d.ts` (Three.js). The dashboard and what is painted over the window: `app/pages/tv/games/cockpit/src/render.ts`, which also draws the whole 2D picture for the flow bench and for `?view=2d`; helpers in `app/shared/ink.ts` |
 | Sound | `app/pages/tv/games/cockpit/src/sound.ts` (Web Audio, synthesised only) |
 | DualSense: pilot stick, repair kit, rumble, light bar, triggers | `app/pages/tv/games/cockpit/src/controls.ts` |
 | Frame loop, inputs from keyboard, gamepads, phones, overlay, best score, narration, storyteller events, the view sent to phones | `app/pages/tv/games/cockpit/src/main.ts` |
