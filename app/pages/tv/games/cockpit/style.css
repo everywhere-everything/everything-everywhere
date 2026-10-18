@@ -21,3 +21,10 @@ pre { white-space: pre-wrap; font-size: 13px; }
 .room-name { margin: 0; font-weight: bold; opacity: 0.8; }
 /* The engineer's camera: drawn into the board computer by the canvas, but kept on the page (behind it) so it keeps playing. */
 .camera-feed { position: fixed; left: 0; top: 0; width: 320px; height: 240px; z-index: -1; pointer-events: none; }
+/* The party after the last level: confetti falling over the end screen. */
+.overlay .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.overlay .confetti span { position: absolute; top: -5vh; width: 1.2vw; height: 2vw; border-radius: 3px; animation: confetti-fall linear infinite; }
+@keyframes confetti-fall { to { top: 105vh; rotate: 720deg; } }
+.overlay.party h2 { font-size: clamp(64px, 9vw, 160px); }
+.overlay.party > :not(.confetti) { z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .overlay .confetti span { animation: none; top: calc(var(--i) * 1%); } }

@@ -113,6 +113,10 @@ Update 18:00, 13 October: after release `20261013T155059Z-24717` the TV browser 
 
 Update 18:49, 13 October: the Pi stopped answering during the playtest at 79.6 °C with `throttled=0x50000`. Its `cooling_fan` device-tree node was `disabled` (the firmware enables it only when it finds a fan at boot), so the Active Cooler was not connected. After the user reseated the fan, ten minutes after boot the fan reads 3849 rpm (`pwm-fan` level 1 of 4, PWM 75), 56.0 °C, `throttled=0x0`, `usb_max_current_enable=1` and EXT5V 5.10 V. The supply is the Raspberry Pi 45 W USB-C. The cause of the stop is unconfirmed: the journal does not survive a reboot.
 
+### WebGL in the kiosk
+
+Checked on 2026-10-18 through the kiosk's remote debugging port (an SSH tunnel to 9222, `SystemInfo.getInfo` and a `webgl2` context made in the open cockpit page): Chromium 154 on Wayland draws with the GPU through ANGLE on OpenGL ES (`--use-angle=gles`), on V3D 7.1 with Mesa 26.2.2. GPU compositing, 2D canvas, rasterisation and WebGL are hardware accelerated; Vulkan and WebGPU are off. The page gets WebGL 2.0, a 4096 px texture limit and 4× multisampling, at device pixel ratio 1 on 1920×1080. How fast a 3D scene runs has not been measured.
+
 ### The helper on every deploy
 
 `yarn deploy` copies `machine-room-helper.py` to the Pi and restarts the helper if it is running, so new read-only actions (such as `wifi`, for the band on Device status, and `power`, for the power draw) arrive without another `--setup`. The `iw` it runs is expected to be installed on Raspberry Pi OS; not yet checked or run on the Pi.

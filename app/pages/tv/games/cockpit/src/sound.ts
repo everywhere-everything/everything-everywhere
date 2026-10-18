@@ -58,6 +58,14 @@ export class CockpitSound {
     }
   }
 
+  // The whole ladder done: a fanfare, up and up, then a chord.
+  party(): void {
+    if (this.muted) return;
+    const notes = [523, 659, 784, 1047, 784, 1047, 1319, 1568];
+    notes.forEach((f, i) => this.tone(0.6 + i * 0.13, f, f, 0.22, 0.14, 'triangle'));
+    for (const f of [1047, 1319, 1568]) this.tone(0.6 + notes.length * 0.13, f, f, 0.9, 0.1, 'triangle');
+  }
+
   start(): void {
     if (this.muted) return;
     this.tone(0, 110, 220, 0.6, 0.15, 'sawtooth');

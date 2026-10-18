@@ -117,6 +117,8 @@ function settingsFrom(session: Session): CockpitSettings {
 const level = () => director.session?.cockpitLevel ?? 1;
 let flownLevel = 1;
 let opened = false;
+// The ladder was finished on this flight, so the end screen is a party with confetti.
+let partying = false;
 
 director.onSession = (session: Session) => {
   // The players swap seats in the room: the TV says so and shows it for a while, and nothing changes on the devices.
@@ -137,6 +139,7 @@ director.onSession = (session: Session) => {
     lastRepair = null;
     flownLevel = session.cockpitLevel;
     opened = false;
+    partying = false;
     sound.start();
     narrator.say('cockpit-start');
     look.roundStarted(performance.now());
@@ -300,9 +303,32 @@ function report(time: number) {
   } });
 }
 
+// Confetti for the party: pieces in the part colours, falling at their own pace, made once.
+function confetti(on: boolean) {
+  const overlay = get('overlay');
+  overlay.classList.toggle('party', on);
+  if (!on || overlay.querySelector('.confetti')) return;
+  const layer = document.createElement('div');
+  layer.className = 'confetti';
+  layer.setAttribute('aria-hidden', 'true');
+  const colours = ['#d2493b', '#f2c53d', '#5fa055', '#4f86c6', '#ef8a2e'];
+  for (let i = 0; i < 90; i++) {
+    const piece = document.createElement('span');
+    piece.style.left = `${(i * 37) % 100}%`;
+    piece.style.background = colours[i % colours.length];
+    piece.style.animationDuration = `${3 + (i % 7) * 0.45}s`;
+    piece.style.animationDelay = `${-((i * 0.53) % 5)}s`;
+    piece.style.transform = `rotate(${(i * 47) % 360}deg)`;
+    piece.style.setProperty('--i', String((i * 61) % 100));
+    layer.append(piece);
+  }
+  overlay.prepend(layer);
+}
+
 function updateOverlay() {
   const show = waiting() || world.paused || world.flight !== 'flying';
   get('overlay').hidden = !show;
+  confetti(show && world.flight === 'docked' && partying);
   if (!show) return;
   if (waiting()) {
     // Short and big: what the game is, the level and what is new in it, and how to start.
@@ -316,6 +342,9 @@ function updateOverlay() {
     get('overlay-title').textContent = t(engine ? 'tv.cockpit.exploded' : 'tv.cockpit.crashed');
     const retry = planned(director.session) ? '' : `\n${t('tv.cockpit.tryAgain', { level: flownLevel })}`;
     get('overlay-message').textContent = `${t(engine ? 'tv.cockpit.explodedMessage' : 'tv.cockpit.crashedMessage', { rings: world.collected, best })}${retry}\n\n${t('tv.cockpit.again')}`;
+  } else if (world.flight === 'docked' && partying) {
+    get('overlay-title').textContent = t('tv.cockpit.party');
+    get('overlay-message').textContent = `${t('tv.cockpit.partyMessage', { rings: world.collected })}\n\n${t('tv.cockpit.again')}`;
   } else if (world.flight === 'docked') {
     get('overlay-title').textContent = t('tv.cockpit.won');
     const next = opened ? `\n${t('tv.cockpit.levelUp', { level: flownLevel + 1, name: cockpitLevel(flownLevel + 1).name[getLanguage()] })}` : '';
@@ -369,6 +398,12 @@ function frame(time: number) {
         opened = true;
         director.send({ type: 'cockpit-level', level: flownLevel + 1 });
         narrator.say('cockpit-level-up');
+      }
+      // Docking on the last level finishes the ladder: a party.
+      if (event.kind === 'landed' && !planned(director.session) && flownLevel === MAX_LEVEL) {
+        partying = true;
+        sound.party();
+        narrator.say('cockpit-party');
       }
       if ((event.kind === 'landed' || event.kind === 'crash') && world.collected > best) { best = world.collected; beatBest = true; saveBest(best); }
     }

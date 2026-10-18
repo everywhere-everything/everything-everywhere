@@ -41,7 +41,7 @@ A broken engine also slows the craft. **Asteroids** fly towards the craft like r
 
 ## Levels
 
-A ladder of six levels (decision 104; the levels and their numbers are the model's design). Each adds at most one new thing; docking safely opens the next, and a crash or a blown engine tries the same level again. The level is kept on the Pi, shown on the TV's start screen with what is new, and can be set on the director. While a game plan is active it sets up the flight instead. The flow bench can load any level's settings.
+A ladder of six levels (decision 104; the levels and their numbers are the model's design). Each adds at most one new thing; docking safely opens the next, and a crash or a blown engine tries the same level again. The level is kept on the Pi, shown on the TV's start screen with what is new, and can be set on the director. While a game plan is active it sets up the flight instead. The flow bench can load any level's settings. Docking safely on the last level throws a party: "Party!", confetti, a fanfare and the narrator (decision 109).
 
 | Level | Breakdowns | Code | Fuse (code, pressure / camera) | Asteroids every | Flight |
 | --- | --- | --- | --- | --- | --- |
