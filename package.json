@@ -8,8 +8,9 @@
   "packageManager": "yarn@1.22.22",
   "scripts": {
     "build": "node app/pages/tv/games/platformer/build.mjs && vite build --config app/pages/director/vite.config.ts --logLevel warn && vite build --config app/pages/tv/games/firefly/vite.config.ts --logLevel warn && vite build --config app/pages/tv/games/cockpit/vite.config.ts --logLevel warn && vite build --config app/pages/tv/games/jamback/vite.config.ts --logLevel warn && vite build --config app/pages/tv/games/madscan/vite.config.ts --logLevel warn && vite build --config app/pages/phone/vite.config.ts --logLevel warn && vite build --config app/pages/tv/welcome/vite.config.ts --logLevel warn && vite build --config app/pages/tv/lab/vite.config.ts --logLevel warn && vite build --config app/server/vite.config.ts --logLevel warn",
-    "test": "yarn build && node --test app/pages/tv/games/platformer/tests/*.test.mjs app/pages/tv/games/firefly/tests/*.test.ts app/pages/tv/games/cockpit/tests/*.test.ts app/pages/tv/games/jamback/tests/*.test.ts app/pages/tv/games/madscan/tests/*.test.ts app/pages/tv/lab/tests/*.test.ts app/pages/phone/tests/*.test.ts app/pages/director/tests/*.test.ts app/shared/tests/*.test.ts app/server/tests/*.test.ts",
+    "test": "yarn build && node --test app/pages/tv/games/platformer/tests/*.test.mjs app/pages/tv/games/firefly/tests/*.test.ts app/pages/tv/games/cockpit/tests/*.test.ts app/pages/tv/games/jamback/tests/*.test.ts app/pages/tv/games/madscan/tests/*.test.ts app/pages/tv/lab/tests/*.test.ts app/pages/phone/tests/*.test.ts app/pages/director/tests/*.test.ts app/shared/tests/*.test.ts app/server/tests/*.test.ts tools/live/tests/*.test.ts",
     "dev": "yarn build && HOST=127.0.0.1 FAMILY_ART=.local/family-art node dist/server/main.js",
+    "dev:live": "node tools/live/serve.ts",
     "setup": "python3 deployment/setup.py",
     "deploy": "python3 deployment/deploy.py",
     "test:deploy": "python3 -m unittest discover -s deployment -p 'test_*.py' && python3 -m unittest discover -s app/host -p 'test_*.py'",

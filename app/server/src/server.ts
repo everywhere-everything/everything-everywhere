@@ -56,6 +56,9 @@ export type Options = {
   store?: Store;
   // The gamekeeper's model providers and the Pi helper; the gamekeeper needs the database too.
   ai?: { claude: Provider; openai: Provider; helper?: Helper };
+  // Build mode on the laptop (decision 112): answers a page request first and returns true when it did, so
+  // pages are served by development servers that reload on every edit. Never set on the Pi.
+  live?: (request: IncomingMessage, response: ServerResponse) => Promise<boolean>;
   // The family's drawings, photo and voice takes in the data folder; without it the games use their own.
   familyArt?: FamilyArt;
   // Where Linux lists USB devices; tests and other computers leave it out.
@@ -170,7 +173,7 @@ const noUsage = () => ({ calls: 0, costUsd: 0, inputTokens: 0, outputTokens: 0, 
 
 export async function startServer({
   dist, port, host, statusEveryMs = 2000, healthRoot = '/', deck: useDeck = false, midi: useMidi = 'off', tls, speech, listener, music, spotify, musicEveryMs = 10_000, store, ai: rawAi,
-  preflightPace = 1, preflight: preflightAtStart = 'on', familyArt, usbRoot, paperFetch,
+  preflightPace = 1, preflight: preflightAtStart = 'on', familyArt, usbRoot, paperFetch, live,
 }: Options): Promise<Running> {
   // Built-in worlds first, then the family's own (checked again, as anything read back from storage is).
   function allWorlds(): World[] {
@@ -319,7 +322,7 @@ export async function startServer({
     // before the TV moved under /tv/ wait for /index.html before opening the browser, so that leads there as well.
     if (pathname === '/' || pathname === '/index.html') return redirect(response, `${TV_PATH}/`, 'for-now');
     if (pathname === TV_PATH || pathname === `${TV_PATH}/`) return redirect(response, session.lab ? LAB_PATH : session.welcome === 'showing' ? WELCOME_PATH : GAME_PATHS[session.game], 'for-now');
-    void serveStatic(dist, request, response);
+    void (live?.(request, response).catch(() => false) ?? Promise.resolve(false)).then(served => served || serveStatic(dist, request, response));
   };
   const server = createServer(handle);
   const secure = tls ? createSecureServer({ key: tls.key, cert: tls.cert }, handle) : undefined;
