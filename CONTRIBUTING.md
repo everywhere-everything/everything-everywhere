@@ -17,7 +17,7 @@ Families, makers and coding agents are all welcome. Every change is a pull reque
 - **Never include family content.** No children's drawings, photos, voices, names or anything from a family's sessions. No USB serial numbers, network addresses, keys or passwords. Tests use made-up data ([privacy and safety](docs/privacy-safety.md)).
 - **Make original work.** Never copy or trace other people's art, sounds or code. Record new assets, dependencies and their licences, and designs drawn from existing work, in [credits](docs/credits.md) ([ethics](docs/ethics.md)). Dependencies must have licences compatible with MIT.
 - **Keep hardware specific.** A device keeps what makes it special; do not reduce it to generic buttons ([AGENTS.md](AGENTS.md), rule 5).
-- **No model-written code at play time.** AI proposes; checked data changes the game (rule 6).
+- **No unapproved code in a round.** AI proposes; checked data changes the game. A coding agent's edits reload live only in Build mode on a laptop, and reach a Pi only as a commit a person approved (rules 6 and 8, decision 112).
 - **Say what was tested.** Report the commands you ran and the hardware you tried, and say what was not tried.
 - **Small commits.** `yarn test` passes from the repository root.
 
