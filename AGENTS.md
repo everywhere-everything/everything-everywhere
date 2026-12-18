@@ -9,9 +9,9 @@ You are collaborating on an **open-source family adventure platform**. The repos
 3. Parents can seamlessly alternate between director, dungeon master, inventor, co-player and observer.
 4. AI is invisible to child players: present characters and worlds, not a general-purpose assistant UI.
 5. Keep hardware affordances **device-specific**. DualSense gyro/touchpad/haptics/adaptive triggers/light bar, Stream Deck Mini dynamic LCD keys, and webcam object/drawing interpretation must remain describable to AI. Never reduce all devices to a six-button generic abstraction.
-6. Make gameplay deterministic where possible. AI proposes fiction, interpretation and plans; validated runtime actions change world state. Do not execute model-generated code during live play.
+6. Make gameplay deterministic where possible. AI proposes fiction, interpretation and plans; validated runtime actions change world state. No code runs in a round that a parent has not approved: model-written code reaches the Pi only as a commit a human approved (decision 112, [live build](docs/proposals/live-build.md)).
 7. No child images, voices, identities or private family sessions are uploaded, logged, committed or shared by default. Obtain clear adult consent for optional sharing; use mock data in tests.
-8. No automatic merge/deployment of AI-authored changes. Workshop agents can draft PRs; humans review.
+8. No automatic merge or deployment of AI-authored changes. In Build mode (started by a parent, never while children play) an agent may reload its own edits in the open pages on the laptop; its changes reach the Pi or another family only as a commit or pull request a human reviewed.
 9. Preserve the narrow product purpose: family adventures, not a universal experience engine.
 10. Distinguish **decided**, **proposed**, and **unresolved** items. Ask before locking major architecture choices.
 

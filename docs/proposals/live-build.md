@@ -1,6 +1,6 @@
 # Live build
 
-Status: **proposed**, not decided. It would change two non-negotiables in [AGENTS.md](../../AGENTS.md) (numbers 6 and 8), so it needs the user's decision before any code.
+Status: **decided** as the basis (decision 112), which changed two non-negotiables in [AGENTS.md](../../AGENTS.md) (numbers 6 and 8). The steps below are built in order; the unresolved questions stay open.
 
 ## What it is for
 

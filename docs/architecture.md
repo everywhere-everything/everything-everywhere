@@ -30,7 +30,7 @@ Only the Pi and the TV are required (decision 55); every other device and servic
 ## Safety-critical patterns
 
 - Structured, validated AI proposals become authorised commands that change state deterministically.
-- No model-written code runs during play.
+- No code runs in a round that a parent has not approved; a coding agent’s edits reload live only in Build mode on the laptop (decision 112).
 - Player and director views are kept apart; secrets (such as the cockpit's pressure target) are not sent to the side that should not see them.
 - Children's names, images and voices stay on the Pi; only fixed narrator lines without names may go to a cloud voice.
 - The games keep working without the internet and without AI; the parent can always stop, pause or override.
