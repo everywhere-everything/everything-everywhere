@@ -11,8 +11,8 @@ import { DEFAULT_SETTINGS, DT, SECOND, fuseLeft, secondsLeft, unrest, type Cockp
 import { render } from '../../../tv/games/cockpit/src/render.ts';
 import { missionStep, missionText } from '../../../tv/games/cockpit/src/mission.ts';
 import { cockpitView } from '../../../tv/games/cockpit/src/view.ts';
-import { autopilot, begin, branch, inputFor, record, replayTo, SCENARIOS, SCENARIO_TITLES, step } from '../../../tv/games/cockpit/src/flow.ts';
-import type { Lever, Moment, Run, Scenario, Take, TakeInput } from '../../../tv/games/cockpit/src/flow.ts';
+import { autopilot, begin, branch, firstDifference, inputFor, isTake, record, replayTo, SCENARIOS, SCENARIO_TITLES, step } from '../../../tv/games/cockpit/src/flow.ts';
+import type { Difference, Lever, Moment, Run, Scenario, Take, TakeInput } from '../../../tv/games/cockpit/src/flow.ts';
 import type { FromFrame, ToFrame } from './frame.ts';
 import { COCKPIT_LEVELS, cockpitLevel } from '#shared/levels.ts';
 import './bench.css';
@@ -27,7 +27,8 @@ const worldId = ref('family');
 const familyWorld = computed(() => session.value?.world ?? BUILT_IN_WORLDS[0]);
 const world = computed(() => localised(worldId.value === 'family' ? familyWorld.value : BUILT_IN_WORLDS.find(item => item.id === worldId.value) ?? BUILT_IN_WORLDS[0], language.value));
 // The family's language arrives with the first message from the Pi.
-const unwatchFamily = watch(() => session.value?.language, value => { if (value) { language.value = value; unwatchFamily(); } }, { immediate: true });
+let tookFamilyLanguage = false;
+watch(() => session.value?.language, value => { if (value && !tookFamilyLanguage) { language.value = value; tookFamilyLanguage = true; } }, { immediate: true });
 watch(language, value => setLanguage(value), { immediate: true });
 
 // Where the flight starts, and the plan parameters it flies with.
@@ -103,6 +104,7 @@ function restart() {
 }
 
 function sync() {
+  if (restored && performance.now() - rememberedAt > 500) remember();
   cursor.value = run.world.tick;
   reached.value = reachedTick;
   startTick.value = start;
@@ -292,30 +294,71 @@ const dialLevels = ref<Record<string, number>>({});
 async function copyTake() {
   await navigator.clipboard.writeText(JSON.stringify(take));
 }
+// Puts a take on the bench: its start, its plan and its inputs. The watcher above restarts the bench on the
+// next tick, so the take is put in after it. With the moments of an earlier flight of the same take, the new
+// flight is compared with them.
+let gone = false;
+function useTake(given: Take, earlier?: Remembered) {
+  scenario.value = given.scenario; seed.value = given.seed;
+  seconds.value = given.settings.seconds; gapMin.value = given.settings.faultGap.min; gapMax.value = given.settings.faultGap.max; faults.value = [...given.settings.faults];
+  const fallback = DEFAULT_SETTINGS;
+  fuseQuick.value = given.settings.fuse?.quick ?? fallback.fuse.quick; fuseSearch.value = given.settings.fuse?.search ?? fallback.fuse.search;
+  codeLength.value = given.settings.codeLength ?? fallback.codeLength; asteroidGap.value = given.settings.asteroidGap ?? fallback.asteroidGap;
+  setTimeout(() => {
+    // The bench may have been replaced by a newer one (the code changed again) before this ran.
+    if (gone) return;
+    take = given;
+    run = begin(take);
+    start = run.world.tick;
+    const replay = replayTo(take, Math.max(start, earlier?.reached ?? given.inputs.at(-1)?.tick ?? start));
+    reachedTick = replay.world.tick;
+    timeline.value = replay.moments;
+    changed.value = earlier ? firstDifference(earlier.moments, timeline.value) : null;
+    restored = true;
+    if (earlier) seek(earlier.at); else sync();
+  });
+}
 function loadTake() {
   const text = prompt('Paste a take');
   if (!text) return;
   try {
-    const given = JSON.parse(text) as Take;
-    if (!SCENARIOS.includes(given.scenario) || typeof given.seed !== 'number' || !Array.isArray(given.inputs) || typeof given.settings?.seconds !== 'number') throw new Error('not a take');
-    scenario.value = given.scenario; seed.value = given.seed;
-    seconds.value = given.settings.seconds; gapMin.value = given.settings.faultGap.min; gapMax.value = given.settings.faultGap.max; faults.value = [...given.settings.faults];
-    const fallback = DEFAULT_SETTINGS;
-    fuseQuick.value = given.settings.fuse?.quick ?? fallback.fuse.quick; fuseSearch.value = given.settings.fuse?.search ?? fallback.fuse.search;
-    codeLength.value = given.settings.codeLength ?? fallback.codeLength; asteroidGap.value = given.settings.asteroidGap ?? fallback.asteroidGap;
-    // The watcher above restarts on the next tick; the take is put in after it.
-    setTimeout(() => {
-      take = given;
-      run = begin(take);
-      start = run.world.tick;
-      reachedTick = Math.max(start, given.inputs.at(-1)?.tick ?? start);
-      timeline.value = replayTo(take, reachedTick).moments;
-      sync();
-    });
+    const given = JSON.parse(text);
+    if (!isTake(given)) throw new Error('not a take');
+    useTake(given);
   } catch {
     alert('That is not a take from the flow bench.');
   }
 }
+
+// The take is kept in this tab while the bench is open. When the code changes, the bench is rebuilt and
+// takes the same take back, and says where the flight now goes differently (Build mode, decision 112).
+const REMEMBERED = 'machine-room-flow-bench';
+let restored = false;
+let rememberedAt = 0;
+const changed = ref<Difference | null>(null);
+type Remembered = { take: Take; moments: Moment[]; reached: number; at: number };
+function remember() {
+  rememberedAt = performance.now();
+  try { sessionStorage.setItem(REMEMBERED, JSON.stringify({ take, moments: timeline.value, reached: reachedTick, at: run.world.tick } satisfies Remembered)); } catch { /* storage full or blocked: the bench still works */ }
+}
+function recall(): Remembered | null {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(REMEMBERED) ?? 'null');
+    return isTake(saved?.take) && Array.isArray(saved.moments) && typeof saved.reached === 'number' && typeof saved.at === 'number' ? saved : null;
+  } catch { return null; }
+}
+const earlier = recall();
+if (!earlier) restored = true;
+const rememberIfReady = () => { if (restored) remember(); };
+onMounted(() => {
+  window.addEventListener('pagehide', rememberIfReady);
+  if (earlier) useTake(earlier.take, earlier);
+});
+onBeforeUnmount(() => {
+  window.removeEventListener('pagehide', rememberIfReady);
+  rememberIfReady();
+  gone = true;
+});
 
 // The latest thing that happened, with its time, so every press shows what it did.
 const latest = computed(() => timeline.value.filter(moment => moment.tick <= cursor.value && moment.kind !== 'ring' && moment.kind !== 'missed').at(-1) ?? null);
@@ -329,6 +372,13 @@ const moments = computed(() => timeline.value.filter(moment => showRings.value =
     <header class="bench-head">
       <h1>Cockpit flow bench</h1>
       <p class="hint">The real cockpit world, TV picture and phone screens, run here on this computer. Nothing reaches the Pi or the TV.</p>
+      <p v-if="changed" class="changed" role="status">
+        The code changed, and the same take now goes differently from {{ time(changed.tick) }} s.
+        Before: {{ changed.before ? `${changed.before.text} at ${time(changed.before.tick)} s` : 'nothing more happened' }}.
+        Now: {{ changed.after ? `${changed.after.text} at ${time(changed.after.tick)} s` : 'nothing more happens' }}.
+        <button type="button" class="small" @click="seek(changed.tick - SECOND / 2)">Go to that moment</button>
+        <button type="button" class="small" @click="changed = null">Dismiss</button>
+      </p>
     </header>
 
     <section class="stage">

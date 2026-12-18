@@ -116,6 +116,23 @@ export function replayTo(take: Take, tick: number): Run {
   return run;
 }
 
+// Where two flights of the same take first differ, so that a change to the rules can point at its effect.
+export type Difference = { tick: number; before: Moment | null; after: Moment | null };
+export function firstDifference(before: Moment[], after: Moment[]): Difference | null {
+  for (let index = 0; index < Math.max(before.length, after.length); index++) {
+    const was = before[index] ?? null, now = after[index] ?? null;
+    if (was && now && was.tick === now.tick && was.kind === now.kind && was.text === now.text) continue;
+    return { tick: Math.min(was?.tick ?? Infinity, now?.tick ?? Infinity), before: was, after: now };
+  }
+  return null;
+}
+
+// Whether something read back from a paste or from storage can be played as a take.
+export function isTake(value: unknown): value is Take {
+  const given = value as Take | null;
+  return !!given && SCENARIOS.includes(given.scenario) && typeof given.seed === 'number' && Array.isArray(given.inputs) && typeof given.settings?.seconds === 'number';
+}
+
 // Keeps the inputs from before `tick`, so a new input at `tick` starts a new branch from there.
 export function branch(take: Take, tick: number): Take {
   return { ...take, inputs: take.inputs.filter(input => input.tick < tick) };

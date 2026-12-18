@@ -36,3 +36,5 @@
 .bench .timeline li.fixed { color: var(--ok); font-weight: bold; }
 .bench .timeline .link { border: 0; background: none; padding: 0; text-decoration: underline; font-weight: normal; font-variant-numeric: tabular-nums; }
 @media (max-width: 1300px) { .bench .stage { grid-template-columns: 1fr; } }
+.bench .changed { margin: 10px 0 0; padding: 8px 12px; border: 2.5px solid var(--ink); border-radius: 10px; background: var(--paper); }
+.bench .changed button { margin-left: 8px; }

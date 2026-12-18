@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { autopilot, begin, branch, record, replayTo, SCENARIOS, startWorld, step, inputFor, type Take } from '../src/flow.ts';
+import { autopilot, begin, branch, firstDifference, isTake, record, replayTo, SCENARIOS, startWorld, step, inputFor, type Take } from '../src/flow.ts';
 import { PART_COLOURS } from '#shared/protocol.ts';
 import { DEFAULT_SETTINGS, SECOND, stepWorld, type World } from '../src/world.ts';
 
@@ -70,3 +70,23 @@ test('the autopilot flies through more rings than holding still', () => {
 function stepWorldWith(world: World, pilot: { x: number; y: number }, direction: Parameters<typeof stepWorld>[2]): World {
   return stepWorld(world, { pilot, actions: [], horn: false }, direction);
 }
+
+test('two flights of one take are compared moment by moment, and the first difference is named', () => {
+  const same = [{ tick: 10, kind: 'fault' as const, text: 'Broke: red loose' }, { tick: 90, kind: 'fixed' as const, text: 'Fixed' }];
+  const sooner = [same[0], { tick: 70, kind: 'fixed' as const, text: 'Fixed' }];
+  const shorter = [same[0]];
+
+  assert.equal(firstDifference(same, [...same]), null);
+  assert.deepEqual(firstDifference(same, sooner), { tick: 70, before: same[1], after: sooner[1] });
+  assert.deepEqual(firstDifference(same, shorter), { tick: 90, before: same[1], after: null });
+});
+
+test('a take is accepted only when it has a start, a seed, inputs and a plan', () => {
+  const take = takeOf('loose');
+
+  assert.equal(isTake(take), true);
+  assert.equal(isTake(JSON.parse(JSON.stringify(take))), true);
+  assert.equal(isTake({ ...take, scenario: 'nowhere' }), false);
+  assert.equal(isTake({ ...take, inputs: 'none' }), false);
+  assert.equal(isTake(null), false);
+});
