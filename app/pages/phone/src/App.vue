@@ -11,7 +11,7 @@ import PreflightFlash from './PreflightFlash.vue';
 import JambackScreen from '#games/jamback/phone/JambackScreen.vue';
 import LabScreen from './LabScreen.vue';
 import LivePicture from './LivePicture.vue';
-import MadscanScreen from './MadscanScreen.vue';
+import MadscanScreen from '#games/madscan/phone/MadscanScreen.vue';
 import { readySoundOnTouch } from '#shared/tune.ts';
 import { provideTranslate } from '#shared/i18n-vue.ts';
 import { GAME_TITLES, roomOf } from '#shared/i18n.ts';

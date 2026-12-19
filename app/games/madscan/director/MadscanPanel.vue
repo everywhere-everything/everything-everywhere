@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from 'vue';
 import type { Command } from '#shared/protocol.ts';
-import { EGGS, type Egg, type MadscanDirection } from '#shared/madscan.ts';
+import { EGGS, type Egg, type MadscanDirection } from '#games/madscan/madscan.ts';
 import { CARD_COUNT } from '#shared/card-geometry.ts';
-import { drawAnchorCards, printPage } from './paper-page.ts';
+import { drawAnchorCards, printPage } from '../../../pages/director/src/paper-page.ts';
 
 // The parent hides the eggs: each sits on a printed card around the house, and only the TV can see it. "Found it" is
 // for a card the TV cannot read, on trust.

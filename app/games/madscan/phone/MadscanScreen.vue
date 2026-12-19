@@ -2,9 +2,9 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { Command, Seat } from '#shared/protocol.ts';
 import type { PictureSignal } from '#shared/lab.ts';
-import type { GrabOutcome, MadscanDirection } from '#shared/madscan.ts';
+import type { GrabOutcome, MadscanDirection } from '#games/madscan/madscan.ts';
 import { useTranslate } from '#shared/i18n-vue.ts';
-import { PictureSender, type SenderProblem, type SenderState } from './picture-sender.ts';
+import { PictureSender, type SenderProblem, type SenderState } from '../../../pages/phone/src/picture-sender.ts';
 
 // Madscan on a phone. The searcher's phone shows its camera and sends it to the TV, which alone knows where the eggs
 // are: this phone never shows the list. The camera is on only during a round, once a parent allows it on the setup

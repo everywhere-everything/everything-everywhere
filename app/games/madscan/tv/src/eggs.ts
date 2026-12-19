@@ -1,5 +1,5 @@
 // The virtual eggs, drawn only on the TV: on their cards in the live picture, and in the list of what to find.
-import type { Egg } from '#shared/madscan.ts';
+import type { Egg } from '#games/madscan/madscan.ts';
 import type { SeenCard } from '#shared/card-geometry.ts';
 
 type Look = { shell: string; shade: string; mark: string };

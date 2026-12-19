@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clock, ending, newlyFound } from '../src/round.ts';
-import { freshMadscan, markFound, place } from '#shared/madscan.ts';
+import { clock, ending, newlyFound } from '../tv/src/round.ts';
+import { freshMadscan, markFound, place } from '#games/madscan/madscan.ts';
 
 test('a round is won when every placed egg is found, and only then', () => {
   const placed = place(place(freshMadscan(), 2, 'golden'), 5, 'striped');

@@ -1,5 +1,5 @@
 // A Madscan round on the TV: it ends when every egg is found or the time runs out.
-import { allFound, type MadscanDirection } from '#shared/madscan.ts';
+import { allFound, type MadscanDirection } from '#games/madscan/madscan.ts';
 
 export type Ending = 'won' | 'time-up';
 

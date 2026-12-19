@@ -1,7 +1,7 @@
 // Madscan (docs/game-modes/madscan.md): a searcher walks the house with a phone's camera, and only the sitter at the
 // TV sees the virtual eggs on the printed cards. This keeps what everyone agrees on; the TV reads the cards.
-import type { Seat } from './protocol.ts';
-import { CARD_COUNT, centre, side, type SeenCard } from './card-geometry.ts';
+import type { Seat } from '#shared/protocol.ts';
+import { CARD_COUNT, centre, side, type SeenCard } from '#shared/card-geometry.ts';
 
 export const EGGS = ['golden', 'striped', 'spotted', 'starry', 'rainbow', 'silver'] as const;
 export type Egg = typeof EGGS[number];

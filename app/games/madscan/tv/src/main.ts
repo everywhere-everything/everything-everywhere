@@ -6,7 +6,7 @@ import { PreflightShow } from '#shared/preflight-show.ts';
 import { t, type MessageKey } from '#shared/i18n.ts';
 import { createCardReader } from '#shared/anchor-cards.ts';
 import { centre, side, type SeenCard } from '#shared/card-geometry.ts';
-import { freshMadscan, grabTarget, type MadscanDirection } from '#shared/madscan.ts';
+import { freshMadscan, grabTarget, type MadscanDirection } from '#games/madscan/madscan.ts';
 import { PictureReceiver, type PictureState } from '#shared/picture-receiver.ts';
 import type { Session } from '#shared/protocol.ts';
 import { drawEgg, drawEggOnCard, drawSparkle } from './eggs.ts';

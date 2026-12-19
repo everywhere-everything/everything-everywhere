@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { freshMadscan, grabTarget, markFound, newRound, place, restoreMadscan, savedMadscan } from '../madscan.ts';
-import type { SeenCard } from '../card-geometry.ts';
+import type { SeenCard } from '#shared/card-geometry.ts';
 
 // A card seen square-on, `size` pixels across, with its middle at (x, y).
 function seen(card: number, x: number, y: number, size: number): SeenCard {

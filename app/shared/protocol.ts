@@ -9,7 +9,7 @@ import type { UsbDevice } from './usb.ts';
 import type { PaperKind, PaperStatus } from './paper.ts';
 import type { DeckKey, Experiment, Lab, LabEvent, LabSound, PageLayout, PhoneReport, PicoPattern, PictureSignal, ScreenTest, Visual } from './lab.ts';
 import type { DualSenseOutput } from './dualsense.ts';
-import type { Egg, GrabOutcome, MadscanDirection } from './madscan.ts';
+import type { Egg, GrabOutcome, MadscanDirection } from '#games/madscan/madscan.ts';
 
 // Messages between the Pi's session server, the TV, the director, the phones and the Pico panel.
 export const MAX_PLAYERS = 4;
