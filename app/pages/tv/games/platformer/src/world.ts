@@ -8,10 +8,11 @@ export type Player = Rect & {
   id: string; vx: number; vy: number; grounded: boolean; facing: Facing;
   jumpHeld: boolean; coyote: number; buffer: number; rescues: number;
 };
-// `lifts` holds how far each vacuum cleaner of the level has risen out of the ground.
+// `lifts` holds how far each vacuum cleaner of the level has risen out of the ground, and `gone` which little men
+// have been jumped on and have left the level.
 export type World = {
   tick: number; paused: boolean; won: boolean; players: Record<string, Player>;
-  active: string[]; collected: number[]; level: number; lifts: number[];
+  active: string[]; collected: number[]; level: number; lifts: number[]; gone: number[];
 };
 
 // Floating platforms sway sideways; ground stays put. Each diamond rides the platform beneath it.
@@ -142,12 +143,16 @@ export function ballsAt(tick: number, level = 0): BallAt[] {
     return { x: round2(ball.pivot + ball.length * Math.sin(angle)), y: round2(ball.length * Math.cos(angle)), pivot: ball.pivot, radius: ball.radius };
   });
 }
-export type WalkerAt = Rect & { facing: Facing; stomp: boolean };
-export function walkersAt(tick: number, level = 0): WalkerAt[] {
-  return LEVELS[level].walkers.map(walker => {
+export type WalkerAt = Rect & { facing: Facing; stomp: boolean; index: number };
+export function walkersAt(tick: number, level = 0, gone: readonly number[] = []): WalkerAt[] {
+  const men: WalkerAt[] = [];
+  for (const [index, walker] of LEVELS[level].walkers.entries()) {
+    if (gone.includes(index)) continue;
     const phase = (2 * Math.PI * (tick + (walker.phase ?? 0))) / walker.period;
-    return { x: round2(walker.x + (walker.travel * (1 - Math.cos(phase))) / 2), y: GROUND - walker.h, w: walker.w, h: walker.h, stomp: walker.stomp === true, facing: Math.sin(phase) >= 0 ? 'right' : 'left' };
-  });
+    men.push({ x: round2(walker.x + (walker.travel * (1 - Math.cos(phase))) / 2), y: GROUND - walker.h, w: walker.w, h: walker.h,
+      stomp: walker.stomp === true, facing: Math.sin(phase) >= 0 ? 'right' : 'left', index });
+  }
+  return men;
 }
 // A man hurts a little less far out than he is drawn, as a ball does.
 const touchesWalker = (p: Rect, walker: Rect) => overlaps(p, { x: walker.x + 4, y: walker.y + 4, w: walker.w - 8, h: walker.h - 4 });
@@ -163,7 +168,7 @@ export function spawn(id: string, slot = 0): Player {
     grounded: true, jumpHeld: false, coyote: 8, buffer: 0, rescues: 0 };
 }
 export function createWorld(level = 0): World {
-  return { tick: 0, paused: false, won: false, players: {}, active: [], collected: [], level, lifts: LEVELS[level].lifts.map(() => 0) };
+  return { tick: 0, paused: false, won: false, players: {}, active: [], collected: [], level, lifts: LEVELS[level].lifts.map(() => 0), gone: [] };
 }
 export function pauseWorld(world: World, paused: boolean): World { return { ...world, paused }; }
 export function restartWorld(world: World): World {
@@ -185,7 +190,7 @@ export function stepWorld(world: World, inputs: Record<string, Controls>): World
     return round2(occupied ? Math.min(pad.rise, world.lifts[i] + LIFT_UP * DT) : Math.max(0, world.lifts[i] - LIFT_DOWN * DT));
   });
   const balls = ballsAt(next.tick, world.level);
-  const walkers = walkersAt(next.tick, world.level);
+  const walkers = walkersAt(next.tick, world.level, world.gone);
   for (const [slot, id] of next.active.entries()) {
     const old = world.players[id] ?? spawn(id, slot);
     const p = { ...old };
@@ -233,7 +238,10 @@ export function stepWorld(world: World, inputs: Record<string, Controls>): World
     }
     // Landing on the head of a man who allows it is a bounce; any other touch of a man sends the player back.
     const stomped = walkers.filter(walker => walker.stomp && p.vy >= 0 && old.y + old.h <= walker.y + 8 && touchesWalker(p, walker));
-    if (stomped.length > 0) { p.vy = -450; p.grounded = false; }
+    if (stomped.length > 0) {
+      p.vy = -450; p.grounded = false;
+      next.gone = [...next.gone, ...stomped.map(walker => walker.index).filter(index => !next.gone.includes(index))];
+    }
     if (p.y > HEIGHT + 80 || balls.some(ball => touchesBall(p, ball)) || walkers.some(walker => !stomped.includes(walker) && touchesWalker(p, walker))) {
       const rescued = spawn(id, slot);
       rescued.rescues = old.rescues + 1;

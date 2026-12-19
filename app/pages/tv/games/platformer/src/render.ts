@@ -318,7 +318,7 @@ export function render(ctx: CanvasRenderingContext2D, world: World, names: reado
   }
   for (const [i, pad] of LEVELS[world.level].lifts.entries()) vacuum(ctx, world.lifts[i], liftRect(pad, world.lifts[i]), world.tick, 301 + i * 13);
   for (const ball of ballsAt(world.tick, world.level)) swingingBall(ctx, ball);
-  for (const [i, man] of walkersAt(world.tick, world.level).entries()) littleMan(ctx, man, world.tick, 401 + i * 17);
+  for (const man of walkersAt(world.tick, world.level, world.gone)) littleMan(ctx, man, world.tick, 401 + man.index * 17);
   for (const [i, item] of starsAt(world.tick, world.level).entries()) {
     if (!world.collected.includes(i)) diamond(ctx, item.x, item.y + Math.sin(world.tick / 40 + i) * 3, 200 + i * 13);
   }

@@ -383,7 +383,7 @@ function onThirdLevel(player) { return { ...createWorld(2), players: { p: player
 test('level 3 can be won with synthetic input: waiting for the ball and men, then jumping them', () => {
   // Recorded from a bot that looks 160 ticks ahead; [input, ticks].
   const run = { move: 1, jump: false, run: true }, jump = { move: 1, jump: true, run: true };
-  const stages = [[neutral, 20], [jump, 40], [run, 4], [neutral, 60], [run, 20], [neutral, 24], [run, 104], [neutral, 12], [run, 12], [neutral, 12], [run, 12], [neutral, 36], [jump, 40], [neutral, 24], [run, 16], [jump, 40], [run, 125]];
+  const stages = [[neutral, 364], [jump, 80], [neutral, 180], [jump, 40], [run, 60], [neutral, 48], [run, 76], [neutral, 24], [jump, 40], [run, 116]];
   let world = onThirdLevel(spawn('p'));
 
   for (const [input, ticks] of stages) for (let i = 0; i < ticks; i++) world = stepWorld(world, { p: input });
@@ -413,6 +413,9 @@ test('landing on a little man in level 3 bounces a player, and touching him from
 
   assert.ok(landed.players.p.vy < 0);
   assert.equal(landed.players.p.rescues, 0);
+  assert.deepEqual(landed.gone, [man.index]);
+  assert.equal(walkersAt(2, 2, landed.gone).length, 2);
+  assert.deepEqual(restartWorld(landed).gone, []);
   assert.equal(touched.players.p.rescues, 1);
 });
 
