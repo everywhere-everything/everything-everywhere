@@ -71,18 +71,22 @@ const SECOND: Level = {
   goal: { x: 1190, y: 180, w: 45, h: 120 },
 };
 
-// From a second child's drawing: a spiky ball over a long ledge, two little men on the ground, and vacuum cleaners.
-// The user called it level 4; until a level 3 exists it is the third in this list.
-// The left vacuum cleaner reaches the ledge, the right one is the way back up to it, and the men pace on the ground.
+// From a second child's drawing: a spiky ball over a long ledge, two little men on the ground, vacuum cleaners,
+// and (the user asked) a few holes in the ground. The user called it level 4; until a level 3 exists it is the
+// third in this list. The left vacuum cleaner reaches the ledge, the right one is the way back up to it, the men pace
+// on the ground, and the two holes (170 to 260 and 760 to 850) are a jump wide.
 const THIRD: Level = {
-  platforms: [{ x: 0, y: 620, w: 1280, h: 100 }, { x: 560, y: 400, w: 510, h: 24 }],
-  stars: [{ x: 390, y: 340 }, { x: 760, y: 362 }, { x: 960, y: 362 }, { x: 860, y: 582 }],
-  starPlatforms: [0, 1, 1, 0],
+  platforms: [
+    { x: 0, y: 620, w: 170, h: 100 }, { x: 260, y: 620, w: 500, h: 100 }, { x: 850, y: 620, w: 430, h: 100 },
+    { x: 560, y: 400, w: 510, h: 24 },
+  ],
+  stars: [{ x: 390, y: 340 }, { x: 760, y: 362 }, { x: 960, y: 362 }, { x: 500, y: 582 }],
+  starPlatforms: [1, 3, 3, 1],
   swayed: [],
   lifts: [{ x: 330, w: 120, rise: 220 }, { x: 1090, w: 90, rise: 160 }],
   balls: [{ pivot: 780, length: 330, swing: 0.75, period: 600, radius: 34 }],
   walkers: [
-    { x: 640, travel: 80, period: 480, w: 24, h: 56 },
+    { x: 560, travel: 80, period: 480, w: 24, h: 56 },
     { x: 940, travel: 120, period: 540, w: 24, h: 56 },
   ],
   goal: { x: 1190, y: 500, w: 45, h: 120 },

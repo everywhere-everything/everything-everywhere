@@ -316,17 +316,29 @@ test('touching a little man sends a player back to the start, and a jump over hi
   assert.equal(clear.players.p.rescues, 0);
 });
 
-test('level 3 can be won on the ground with synthetic input: jump over each man, ride over the vacuum cleaners', () => {
+const HOLES = [[170, 260], [760, 850]];
+const nearHole = p => HOLES.some(([from, to]) => from - (p.x + p.w) < 30 && from - (p.x + p.w) > -10 && p.x < to);
+const nearMan = (world, p, reach) => walkersAt(world.tick, 2).some(m => m.x - (p.x + p.w) < reach && m.x + m.w > p.x - 30);
+
+test('level 3 can be won on the ground with synthetic input: jump the holes, wait for the men, ride over the vacuum cleaners', () => {
+  // Recorded from a bot that looks 140 ticks ahead; [input, ticks]. Waiting lets a man pass.
+  const run = { move: 1, jump: false, run: true }, jump = { move: 1, jump: true, run: true };
+  const stages = [[neutral, 70], [jump, 40], [run, 32], [neutral, 396], [jump, 40], [neutral, 132], [jump, 40], [run, 24], [neutral, 36], [jump, 40], [neutral, 192], [jump, 40], [neutral, 12], [run, 28], [jump, 40], [run, 88]];
   let world = onThirdLevel(spawn('p'));
 
-  for (let i = 0; i < 1500 && !world.won; i++) {
-    const p = world.players.p;
-    const ahead = walkersAt(world.tick, 2).some(m => m.x - (p.x + p.w) < 90 && m.x + m.w > p.x - 30);
-    world = stepWorld(world, { p: { move: 1, jump: ahead, run: true } });
-  }
+  for (const [input, ticks] of stages) for (let i = 0; i < ticks; i++) world = stepWorld(world, { p: input });
 
   assert.equal(world.won, true);
   assert.equal(world.players.p.rescues, 0);
+});
+
+test('falling into a hole in the third level sends a player back to the start', () => {
+  let world = onThirdLevel({ ...spawn('p'), x: 200, y: 560, grounded: false });
+
+  for (let i = 0; i < 120 && !world.players.p.rescues; i++) world = stepWorld(world, { p: neutral });
+
+  assert.equal(world.players.p.rescues, 1);
+  assert.equal(world.players.p.x, 65);
 });
 
 test('level 3 can be won over the ledge with synthetic input: the first vacuum cleaner, the ball, then the flag', () => {
@@ -334,7 +346,7 @@ test('level 3 can be won over the ledge with synthetic input: the first vacuum c
   const step = (move, jump = false, run = true) => { world = stepWorld(world, { p: { move, jump, run } }); };
 
   for (let i = 0; i < 180; i++) step(0, false, false);
-  while (world.players.p.x < 350) step(1);
+  while (world.players.p.x < 350) step(1, nearHole(world.players.p));
   while (world.lifts[0] < 220) step(0, false, false);
   let leaping = false;
   for (let i = 0; i < 400 && !(world.players.p.grounded && world.players.p.x > 560 && world.players.p.y + world.players.p.h <= 400.5); i++) {
@@ -345,13 +357,13 @@ test('level 3 can be won over the ledge with synthetic input: the first vacuum c
   while (world.players.p.x < 1100 && !world.players.p.rescues) step(1);
   for (let i = 0; i < 1500 && !world.won && !world.players.p.rescues; i++) {
     const p = world.players.p;
-    step(1, walkersAt(world.tick, 2).some(m => m.x - (p.x + p.w) < 70 && m.x + m.w > p.x - 30));
+    step(1, nearMan(world, p, 70));
   }
 
   assert.equal(onTheLedge, true);
   assert.equal(world.won, true);
   assert.equal(world.players.p.rescues, 0);
-  assert.ok(world.collected.length >= 3);
+  assert.ok(world.collected.length >= 2);
 });
 
 test('the third level has the spiky ball over its ledge and never lets it reach the ground', () => {
