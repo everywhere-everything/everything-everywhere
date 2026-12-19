@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, stepWorld, spawn, pauseWorld, restartWorld, nextLevel, LEVELS, PLATFORMS, platformsAt, starsAt, ballsAt, overlaps } from '../../../../../../dist/platformer/world.js';
+import { createWorld, stepWorld, spawn, pauseWorld, restartWorld, nextLevel, LEVELS, PLATFORMS, platformsAt, starsAt, ballsAt, walkersAt, overlaps } from '../../../../../../dist/platformer/world.js';
 const neutral = { move: 0, jump: false, run: false };
 function ticks(world, count, input = neutral) {
   for (let i = 0; i < count; i++) world = stepWorld(world, { p: input });
@@ -249,7 +249,7 @@ test('a restart plays the same level again, and a finished level leads to the ne
   const second = { ...createWorld(1), players: { p: spawn('p') }, active: ['p'], tick: 90, lifts: [50, 0] };
 
   const again = restartWorld(second);
-  const wrapped = nextLevel(second);
+  const wrapped = nextLevel({ ...second, level: LEVELS.length - 1 });
   const advanced = nextLevel(createWorld());
 
   assert.equal(again.level, 1);
@@ -282,4 +282,84 @@ test('the first level has no vacuum cleaners or balls, so it plays as before', (
   assert.deepEqual([LEVELS[0].lifts, LEVELS[0].balls], [[], []]);
   assert.deepEqual(createWorld().lifts, []);
   assert.deepEqual(ballsAt(100), []);
+});
+
+// The third level, from a second child's drawing: a spiky ball over a long ledge, little men on the ground, vacuum cleaners.
+function onThirdLevel(player, extra = {}) { return { ...createWorld(2), players: { p: player }, active: ['p'], ...extra }; }
+
+test('a little man paces along the ground, turning round at each end', () => {
+  const [man] = LEVELS[2].walkers;
+
+  const start = walkersAt(0, 2)[0];
+  const quarter = walkersAt(man.period / 4, 2)[0];
+  const half = walkersAt(man.period / 2, 2)[0];
+  const back = walkersAt(man.period, 2)[0];
+  const returning = walkersAt((man.period * 3) / 4, 2)[0];
+
+  assert.equal(start.x, man.x);
+  assert.equal(half.x, man.x + man.travel);
+  assert.equal(back.x, man.x);
+  assert.equal(start.y + start.h, 620);
+  assert.deepEqual([quarter.facing, returning.facing], ['right', 'left']);
+});
+
+test('touching a little man sends a player back to the start, and a jump over him does not', () => {
+  const man = walkersAt(1, 2)[0];
+  const touching = onThirdLevel({ ...spawn('p'), x: man.x - 10, y: 576 });
+  const above = onThirdLevel({ ...spawn('p'), x: man.x - 10, y: man.y - 44 - 6, grounded: false });
+
+  const hit = stepWorld(touching, { p: neutral });
+  const clear = stepWorld(above, { p: neutral });
+
+  assert.equal(hit.players.p.rescues, 1);
+  assert.equal(hit.players.p.x, 65);
+  assert.equal(clear.players.p.rescues, 0);
+});
+
+test('level 3 can be won on the ground with synthetic input: jump over each man, ride over the vacuum cleaners', () => {
+  let world = onThirdLevel(spawn('p'));
+
+  for (let i = 0; i < 1500 && !world.won; i++) {
+    const p = world.players.p;
+    const ahead = walkersAt(world.tick, 2).some(m => m.x - (p.x + p.w) < 90 && m.x + m.w > p.x - 30);
+    world = stepWorld(world, { p: { move: 1, jump: ahead, run: true } });
+  }
+
+  assert.equal(world.won, true);
+  assert.equal(world.players.p.rescues, 0);
+});
+
+test('level 3 can be won over the ledge with synthetic input: the first vacuum cleaner, the ball, then the flag', () => {
+  let world = onThirdLevel(spawn('p'));
+  const step = (move, jump = false, run = true) => { world = stepWorld(world, { p: { move, jump, run } }); };
+
+  for (let i = 0; i < 180; i++) step(0, false, false);
+  while (world.players.p.x < 350) step(1);
+  while (world.lifts[0] < 220) step(0, false, false);
+  let leaping = false;
+  for (let i = 0; i < 400 && !(world.players.p.grounded && world.players.p.x > 560 && world.players.p.y + world.players.p.h <= 400.5); i++) {
+    leaping ||= world.players.p.x >= 390;
+    step(1, leaping);
+  }
+  const onTheLedge = world.players.p.y + world.players.p.h === 400;
+  while (world.players.p.x < 1100 && !world.players.p.rescues) step(1);
+  for (let i = 0; i < 1500 && !world.won && !world.players.p.rescues; i++) {
+    const p = world.players.p;
+    step(1, walkersAt(world.tick, 2).some(m => m.x - (p.x + p.w) < 70 && m.x + m.w > p.x - 30));
+  }
+
+  assert.equal(onTheLedge, true);
+  assert.equal(world.won, true);
+  assert.equal(world.players.p.rescues, 0);
+  assert.ok(world.collected.length >= 3);
+});
+
+test('the third level has the spiky ball over its ledge and never lets it reach the ground', () => {
+  let lowest = 0;
+  for (let tick = 0; tick < 1200; tick++) for (const ball of ballsAt(tick, 2)) lowest = Math.max(lowest, ball.y + ball.radius);
+
+  assert.equal(LEVELS[2].balls.length, 1);
+  assert.ok(lowest < 576, `the lowest ball reaches ${lowest}`);
+  assert.deepEqual(nextLevel({ ...createWorld(1) }).level, 2);
+  assert.equal(nextLevel(createWorld(2)).level, 0);
 });

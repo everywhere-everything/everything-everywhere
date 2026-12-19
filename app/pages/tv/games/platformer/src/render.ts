@@ -1,5 +1,5 @@
-import { WIDTH, HEIGHT, GROUND, LEVELS, platformsAt, starsAt, ballsAt, liftRect } from './world.js';
-import type { World, Rect, Player, Facing, BallAt } from './world.js';
+import { WIDTH, HEIGHT, GROUND, LEVELS, platformsAt, starsAt, ballsAt, walkersAt, liftRect } from './world.js';
+import type { World, Rect, Player, Facing, BallAt, WalkerAt } from './world.js';
 
 // Picture-book style chosen by the family: loose ink lines and watercolour washes on paper.
 // Children's drawings supply the characters; without them players stay inked outlines.
@@ -209,11 +209,32 @@ function vacuum(ctx: CanvasRenderingContext2D, rise: number, rect: Rect, tick: n
   }
 }
 
+const roundShape = (x: number, y: number, radius: number): Point[] =>
+  Array.from({ length: 17 }, (_, i) => [x + Math.cos((i / 16) * Math.PI * 2) * radius, y + Math.sin((i / 16) * Math.PI * 2) * radius]);
+
+// A little man as the children draw him: a round head, a line for a body, arms and legs that swing as he walks.
+function littleMan(ctx: CanvasRenderingContext2D, man: WalkerAt, tick: number, seed: number) {
+  const centre = man.x + man.w / 2;
+  const head = 11;
+  const neck = man.y + head * 2;
+  const hip = man.y + man.h - 24;
+  const swing = Math.sin(tick / 7) * 9;
+  const look = man.facing === 'right' ? 1 : -1;
+  const face = roundShape(centre, man.y + head, head);
+  wash(ctx, face, seed, WASH.red);
+  ink(ctx, face, seed + 1, 2.5);
+  ink(ctx, [[centre + look * 2 - 5, man.y + head - 2], [centre + look * 2 - 2, man.y + head - 2]], seed + 2, 2);
+  ink(ctx, [[centre + look * 2 + 3, man.y + head - 2], [centre + look * 2 + 6, man.y + head - 2]], seed + 3, 2);
+  ink(ctx, [[centre, neck], [centre, hip]], seed + 4, 2.5);
+  ink(ctx, [[centre - 14, neck + 12 + swing / 3], [centre, neck + 5], [centre + 14, neck + 12 - swing / 3]], seed + 5, 2.5);
+  ink(ctx, [[centre - 10 - swing, man.y + man.h], [centre, hip], [centre + 10 + swing, man.y + man.h]], seed + 6, 2.5);
+}
+
 // A ball on its line from the ceiling, with short rays round it as in the child's drawing.
 function swingingBall(ctx: CanvasRenderingContext2D, ball: BallAt) {
   const seed = 61 + ball.pivot;
   ink(ctx, [[ball.pivot, 0], [ball.x, ball.y]], seed, 2.5);
-  const circle: Point[] = Array.from({ length: 17 }, (_, i) => [ball.x + Math.cos((i / 16) * Math.PI * 2) * ball.radius, ball.y + Math.sin((i / 16) * Math.PI * 2) * ball.radius]);
+  const circle = roundShape(ball.x, ball.y, ball.radius);
   wash(ctx, circle, seed + 10, WASH.red);
   ink(ctx, circle, seed + 20, 3);
   for (let i = 0; i < 12; i++) {
@@ -297,6 +318,7 @@ export function render(ctx: CanvasRenderingContext2D, world: World, names: reado
   }
   for (const [i, pad] of LEVELS[world.level].lifts.entries()) vacuum(ctx, world.lifts[i], liftRect(pad, world.lifts[i]), world.tick, 301 + i * 13);
   for (const ball of ballsAt(world.tick, world.level)) swingingBall(ctx, ball);
+  for (const [i, man] of walkersAt(world.tick, world.level).entries()) littleMan(ctx, man, world.tick, 401 + i * 17);
   for (const [i, item] of starsAt(world.tick, world.level).entries()) {
     if (!world.collected.includes(i)) diamond(ctx, item.x, item.y + Math.sin(world.tick / 40 + i) * 3, 200 + i * 13);
   }

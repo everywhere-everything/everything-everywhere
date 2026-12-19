@@ -21,9 +21,11 @@ type Sway = { platform: number; travel: number; period: number; direction: 1 | -
 export type Lift = { x: number; w: number; rise: number };
 // A ball on a long line from the ceiling, swinging like a pendulum; touching it sends a player back to the start.
 export type Ball = { pivot: number; length: number; swing: number; period: number; radius: number };
+// A little man who paces along the ground between `x` and `x + travel`; touching him sends a player back to the start.
+export type Walker = { x: number; travel: number; period: number; w: number; h: number };
 export type Level = {
   platforms: readonly Rect[]; stars: readonly { x: number; y: number }[]; starPlatforms: readonly number[];
-  swayed: readonly Sway[]; lifts: readonly Lift[]; balls: readonly Ball[]; goal: Rect;
+  swayed: readonly Sway[]; lifts: readonly Lift[]; balls: readonly Ball[]; walkers: readonly Walker[]; goal: Rect;
 };
 
 export const GROUND = 620;
@@ -46,7 +48,7 @@ const FIRST: Level = {
     { platform: 3, travel: 45, period: 600, direction: 1 }, { platform: 4, travel: 40, period: 720, direction: -1 },
     { platform: 5, travel: 50, period: 660, direction: 1 }, { platform: 6, travel: 45, period: 780, direction: -1 },
   ],
-  lifts: [], balls: [],
+  lifts: [], balls: [], walkers: [],
   goal: { x: 1190, y: 500, w: 45, h: 120 },
 };
 
@@ -65,10 +67,28 @@ const SECOND: Level = {
     { pivot: 570, length: 300, swing: 0.85, period: 540, radius: 34 },
     { pivot: 800, length: 330, swing: 0.8, period: 660, radius: 34 },
   ],
+  walkers: [],
   goal: { x: 1190, y: 180, w: 45, h: 120 },
 };
 
-export const LEVELS: readonly Level[] = [FIRST, SECOND];
+// From a second child's drawing: a spiky ball over a long ledge, two little men on the ground, and vacuum cleaners.
+// The user called it level 4; until a level 3 exists it is the third in this list.
+// The left vacuum cleaner reaches the ledge, the right one is the way back up to it, and the men pace on the ground.
+const THIRD: Level = {
+  platforms: [{ x: 0, y: 620, w: 1280, h: 100 }, { x: 560, y: 400, w: 510, h: 24 }],
+  stars: [{ x: 390, y: 340 }, { x: 760, y: 362 }, { x: 960, y: 362 }, { x: 860, y: 582 }],
+  starPlatforms: [0, 1, 1, 0],
+  swayed: [],
+  lifts: [{ x: 330, w: 120, rise: 220 }, { x: 1090, w: 90, rise: 160 }],
+  balls: [{ pivot: 780, length: 330, swing: 0.75, period: 600, radius: 34 }],
+  walkers: [
+    { x: 640, travel: 80, period: 480, w: 24, h: 56 },
+    { x: 940, travel: 120, period: 540, w: 24, h: 56 },
+  ],
+  goal: { x: 1190, y: 500, w: 45, h: 120 },
+};
+
+export const LEVELS: readonly Level[] = [FIRST, SECOND, THIRD];
 export const PLATFORMS: readonly Rect[] = FIRST.platforms;
 export const STARS = FIRST.stars;
 export const GOAL: Rect = FIRST.goal;
@@ -99,6 +119,15 @@ export function ballsAt(tick: number, level = 0): BallAt[] {
     return { x: round2(ball.pivot + ball.length * Math.sin(angle)), y: round2(ball.length * Math.cos(angle)), pivot: ball.pivot, radius: ball.radius };
   });
 }
+export type WalkerAt = Rect & { facing: Facing };
+export function walkersAt(tick: number, level = 0): WalkerAt[] {
+  return LEVELS[level].walkers.map(walker => {
+    const phase = (2 * Math.PI * tick) / walker.period;
+    return { x: round2(walker.x + (walker.travel * (1 - Math.cos(phase))) / 2), y: GROUND - walker.h, w: walker.w, h: walker.h, facing: Math.sin(phase) >= 0 ? 'right' : 'left' };
+  });
+}
+// A man hurts a little less far out than he is drawn, as a ball does.
+const touchesWalker = (p: Rect, walker: Rect) => overlaps(p, { x: walker.x + 4, y: walker.y + 4, w: walker.w - 8, h: walker.h - 4 });
 const touchesBall = (p: Rect, ball: BallAt) => {
   const dx = ball.x - Math.max(p.x, Math.min(ball.x, p.x + p.w));
   const dy = ball.y - Math.max(p.y, Math.min(ball.y, p.y + p.h));
@@ -133,6 +162,7 @@ export function stepWorld(world: World, inputs: Record<string, Controls>): World
     return round2(occupied ? Math.min(pad.rise, world.lifts[i] + LIFT_UP * DT) : Math.max(0, world.lifts[i] - LIFT_DOWN * DT));
   });
   const balls = ballsAt(next.tick, world.level);
+  const walkers = walkersAt(next.tick, world.level);
   for (const [slot, id] of next.active.entries()) {
     const old = world.players[id] ?? spawn(id, slot);
     const p = { ...old };
@@ -178,7 +208,7 @@ export function stepWorld(world: World, inputs: Record<string, Controls>): World
       else if (p.vy < 0) p.y = floor.y + floor.h;
       p.vy = 0;
     }
-    if (p.y > HEIGHT + 80 || balls.some(ball => touchesBall(p, ball))) {
+    if (p.y > HEIGHT + 80 || balls.some(ball => touchesBall(p, ball)) || walkers.some(walker => touchesWalker(p, walker))) {
       const rescued = spawn(id, slot);
       rescued.rescues = old.rescues + 1;
       rescued.jumpHeld = jump;
