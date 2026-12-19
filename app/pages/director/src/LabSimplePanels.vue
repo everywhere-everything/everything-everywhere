@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { FETCH_OBJECTS, GAME_TITLES, LIGHTS, PART_COLOURS, TIMES_OF_DAY, WEATHERS } from '#shared/protocol.ts';
 import type { Command, Look, Session, Status } from '#shared/protocol.ts';
 import { PAGE_LAYOUTS, PAGE_TITLES, PICO_PATTERNS, SCENES, SCREEN_TESTS, type Lab } from '#shared/lab.ts';
-import { noteName } from '#shared/midi-profile.ts';
+import { noteName } from '#devices/music-keyboard/midi-profile.ts';
 import { roomOf } from '#shared/i18n.ts';
 import { drawPage, printPage } from './paper-page.ts';
 

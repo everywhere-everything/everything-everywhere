@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyPlayed, play } from '../src/keyboard-state.ts';
+import { emptyPlayed, play } from '#devices/music-keyboard/lab/keyboard-state.ts';
 import { layout } from '#devices/controllers/lab/controllers.ts';
 
 test('a key shows as held from its press until its release, whichever way the keyboard releases it', () => {

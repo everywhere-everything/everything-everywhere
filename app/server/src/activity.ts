@@ -5,7 +5,7 @@ import { cockpitLevel } from '#games/cockpit/levels.ts';
 import { PLATFORMER_LEVELS } from '#games/platformer/levels.ts';
 import { LANGUAGE_NAMES } from '#shared/i18n.ts';
 import { EXPERIMENT_TITLES, type LabEvent } from '#shared/lab.ts';
-import { noteName } from '#shared/midi-profile.ts';
+import { noteName } from '#devices/music-keyboard/midi-profile.ts';
 import type { ActivityKind, Command, EngineState, Game, Session } from '#shared/protocol.ts';
 
 export type Note = { kind: ActivityKind; message: string };

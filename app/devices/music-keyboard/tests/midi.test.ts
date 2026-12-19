@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dialLevel, startMidi, type MidiLibrary, type Profiles } from '../src/midi.ts';
-import { applyCommand, createSession } from '../src/session.ts';
-import { IDENTITY_REQUEST, emptyProfile, learn, readMessage, type MidiProfile } from '#shared/midi-profile.ts';
+import { dialLevel, startMidi, type MidiLibrary, type Profiles } from '../server/midi.ts';
+import { applyCommand, createSession } from '../../../server/src/session.ts';
+import { IDENTITY_REQUEST, emptyProfile, learn, readMessage, type MidiProfile } from '../midi-profile.ts';
 import type { Command, Session } from '#shared/protocol.ts';
 
 const KEYSTATION = 'Keystation 49 MK3:Keystation 49 MK3 MIDI 1 20:0';

@@ -12,8 +12,8 @@ import { createSpeech } from '../src/speech.ts';
 import { createListener } from '../src/listen.ts';
 import { openStore } from '../src/store.ts';
 import { createSpotify } from '../src/spotify.ts';
-import type { MidiLibrary } from '../src/midi.ts';
-import { emptyProfile } from '#shared/midi-profile.ts';
+import type { MidiLibrary } from '#devices/music-keyboard/server/midi.ts';
+import { emptyProfile } from '#devices/music-keyboard/midi-profile.ts';
 import type { Helper } from '../src/helper.ts';
 
 async function fixture(tls?: Tls, extra: Partial<Options> = {}) {

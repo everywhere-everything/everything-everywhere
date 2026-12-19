@@ -32,7 +32,7 @@ The information split. The repairer's screens may say the kind of job and how ma
 | Roles, needs and device casting | `COCKPIT_ROLES`, `FAULT_NEEDS` in `app/games/cockpit/casting.ts` (the general solver, `bind`, is in `app/devices/binding.ts`); device capabilities in `app/devices/capabilities.ts` |
 | Stream Deck keys and icons | `app/devices/stream-deck/server/deck-layout.ts`, `app/devices/stream-deck/server/deck-icons.ts` |
 | Pico panel | `devices/pico/panel.py` (MicroPython; `yarn test:pico`) |
-| MIDI dial | `app/server/src/midi.ts` |
+| MIDI dial | `app/devices/music-keyboard/server/midi.ts` |
 | Director's Cockpit panel | `app/pages/director/` (see `docs/director.md`) |
 
 ## Recipes

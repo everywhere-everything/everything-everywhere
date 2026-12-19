@@ -21,7 +21,7 @@ export type Stored = {
   'plans': GamePlan[];
   // Worlds made or changed by the family; the built-in ones live in app/shared/worlds.ts.
   'worlds': World[];
-  // What was learnt about each music keyboard, by its name; checked when read (app/shared/midi-profile.ts).
+  // What was learnt about each music keyboard, by its name; checked when read (app/devices/music-keyboard/midi-profile.ts).
   'midi.profiles': Record<string, unknown>;
   // The family's printer and scanner, by address and the name they go by; checked when read.
   'paper': { printer: { url: string; name: string } | null; scanner: { url: string; name: string } | null };

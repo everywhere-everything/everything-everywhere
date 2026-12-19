@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { describeProfile } from '#shared/midi-profile.ts';
+import { describeProfile } from '../midi-profile.ts';
 import type { Command, MidiStatus } from '#shared/protocol.ts';
 
 // A MIDI keyboard does not say what it has, so the Pi learns it from what is played; this is where to teach it.

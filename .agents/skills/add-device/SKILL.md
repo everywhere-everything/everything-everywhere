@@ -30,7 +30,7 @@ A server or TV adapter that is not plugged in must change nothing: the director 
 
 ## Tests
 
-- Never touch real hardware in tests. Give the adapter a fake library, as `app/server/tests/midi.test.ts` does with `MidiLibrary`.
+- Never touch real hardware in tests. Give the adapter a fake library, as `app/devices/music-keyboard/tests/midi.test.ts` does with `MidiLibrary`.
 - Fixtures hold no serial numbers, names or recordings.
 - `yarn test` from the repo root, and `yarn test:deploy` when the deploy script changed.
 

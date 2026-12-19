@@ -31,8 +31,8 @@ import { startDeck, type Deck } from '#devices/stream-deck/server/deck.ts';
 import type { FamilyArt } from './family-art.ts';
 import { readUsb } from '#devices/server/usb.ts';
 import { FAMILY_ART_PATH, MAX_PICTURE_BYTES, takeListing } from '#shared/family-art.ts';
-import { startMidi, type Midi, type MidiLibrary, type Profiles } from './midi.ts';
-import { checkProfile, describeProfile } from '#shared/midi-profile.ts';
+import { startMidi, type Midi, type MidiLibrary, type Profiles } from '#devices/music-keyboard/server/midi.ts';
+import { checkProfile, describeProfile } from '#devices/music-keyboard/midi-profile.ts';
 import { answer, currentPart, planPreflight, preflightNeed, startPreflight, type PreflightReport } from '#shared/preflight.ts';
 import { DEFAULT_ELEVENLABS_MODEL, applyCommand, familyOf, parseCommand, restoreSession } from './session.ts';
 

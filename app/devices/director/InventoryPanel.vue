@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { DEVICE_KINDS, MANIFESTS } from '#devices/capabilities.ts';
-import { describeProfile } from '#shared/midi-profile.ts';
+import { describeProfile } from '#devices/music-keyboard/midi-profile.ts';
 import type { Connected, DeviceKind, Inventory, Place } from '#devices/capabilities.ts';
 import type { Command, Status } from '#shared/protocol.ts';
 import type { UsbDevice } from '#devices/usb.ts';

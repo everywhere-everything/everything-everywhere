@@ -15,7 +15,7 @@ import { keysExperiment } from './keys.ts';
 import { phoneExperiment } from './phone.ts';
 import { picoExperiment } from './pico.ts';
 import { deckExperiment } from '#devices/stream-deck/lab/deck.ts';
-import { keyboardExperiment } from './keyboard.ts';
+import { keyboardExperiment } from '#devices/music-keyboard/lab/keyboard.ts';
 import { speakerExperiment } from './speaker.ts';
 import { webcamExperiment } from './webcam.ts';
 import { printerExperiment, scannerExperiment } from './paper.ts';

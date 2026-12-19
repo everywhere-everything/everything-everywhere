@@ -1,5 +1,5 @@
 import type { Command, MidiStatus, Session } from '#shared/protocol.ts';
-import { IDENTITY_REQUEST, controlKind, emptyProfile, keyRange, learn, readMessage, type MidiEvent, type MidiProfile } from '#shared/midi-profile.ts';
+import { IDENTITY_REQUEST, controlKind, emptyProfile, keyRange, learn, readMessage, type MidiEvent, type MidiProfile } from '../midi-profile.ts';
 
 // The parts of a MIDI library the server uses, so tests can stand in a fake keyboard.
 export type MidiLibrary = {

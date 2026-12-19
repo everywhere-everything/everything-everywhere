@@ -1,7 +1,7 @@
 // The music keyboard: keys held and how hard, every knob, button and pedal, and the bend wheel, live against what
 // the Pi has learnt about this keyboard. The Dev lab page plays notes and the chime back to keyboards with sound.
-import { PEDAL_NAMES, controlKind, describeProfile, keyRange, noteName, type MidiProfile } from '#shared/midi-profile.ts';
-import { el, fit, readColours, type Experiment } from './kit.ts';
+import { PEDAL_NAMES, controlKind, describeProfile, keyRange, noteName, type MidiProfile } from '../midi-profile.ts';
+import { el, fit, readColours, type Experiment } from '../../../pages/tv/lab/src/kit.ts';
 import { emptyPlayed, play } from './keyboard-state.ts';
 
 // Before the keys are known, a 61-key keyboard's range is drawn.

@@ -3,7 +3,7 @@ import type { GamePlan, Parameters } from './plans.ts';
 import type { World, WorldSummary } from './worlds.ts';
 import type { CheckedPart, Preflight, PreflightReport } from './preflight.ts';
 import type { Language } from './i18n.ts';
-import type { MidiProfile, Sound } from './midi-profile.ts';
+import type { MidiProfile, Sound } from '#devices/music-keyboard/midi-profile.ts';
 import type { FamilyArtStatus } from './family-art.ts';
 import type { UsbDevice } from '#devices/usb.ts';
 import type { PaperKind, PaperStatus } from './paper.ts';
@@ -328,7 +328,7 @@ export type Health = {
 // A Stream Deck plugged into the Pi, if any.
 export type DeckStatus = { model: string; keys: number } | null;
 // A music keyboard or other MIDI controller plugged into the Pi, if any. `output` says whether it takes notes back,
-// which a keyboard with its own sound plays; `profile` is what has been learnt about it (app/shared/midi-profile.ts).
+// which a keyboard with its own sound plays; `profile` is what has been learnt about it (app/devices/music-keyboard/midi-profile.ts).
 export type MidiStatus = { name: string; output: 'present' | 'absent'; profile: MidiProfile } | null;
 // `tv` is null when no TV has reported recently; `tvSeenSecondsAgo` says how stale the last report is.
 // `directors` is who is directing, from each open director that has chosen someone.
