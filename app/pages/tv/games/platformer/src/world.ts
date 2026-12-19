@@ -126,12 +126,12 @@ const FOURTH: Level = {
 // From a fourth drawing: a boss with a club who hits the ground, hearts for each player in one corner and the boss's
 // strength in the other, and the three hatched blocks as platforms. Landing on the boss's head wins the level.
 const FIFTH: Level = {
-  platforms: [{ x: 0, y: 620, w: 1280, h: 100 }, { x: 110, y: 500, w: 160, h: 24 }, { x: 480, y: 470, w: 180, h: 24 }, { x: 1100, y: 500, w: 150, h: 24 }],
-  stars: [{ x: 190, y: 462 }, { x: 570, y: 432 }, { x: 1175, y: 462 }],
+  platforms: [{ x: 0, y: 620, w: 1280, h: 100 }, { x: 110, y: 530, w: 160, h: 24 }, { x: 480, y: 450, w: 180, h: 24 }, { x: 1100, y: 530, w: 150, h: 24 }],
+  stars: [{ x: 190, y: 492 }, { x: 570, y: 412 }, { x: 1175, y: 492 }],
   starPlatforms: [1, 2, 3],
   swayed: [], lifts: [], balls: [], walkers: [],
   goal: { x: 5000, y: 500, w: 45, h: 120 },
-  boss: { health: 8, x: 850, travel: 150, w: 70, h: 100 },
+  boss: { health: 8, x: 605, travel: 565, w: 70, h: 80 },
 };
 
 export const LEVELS: readonly Level[] = [FIRST, SECOND, THIRD, FOURTH, FIFTH];
@@ -183,7 +183,7 @@ const touchesBall = (p: Rect, ball: BallAt) => {
   const dy = ball.y - Math.max(p.y, Math.min(ball.y, p.y + p.h));
   return dx * dx + dy * dy < (ball.radius - BALL_FORGIVENESS) ** 2;
 };
-// The boss's walk, raised club, slam and rest, in ticks. He stands still except while walking, and
+// The boss's walk (all the way across the room and back, slowly), raised club, slam and rest, in ticks. He stands still except while walking, and
 // the slam hurts everything near the ground within `SLAM_REACH` of him, on both sides.
 const BOSS_WALK = 240, BOSS_RAISE = 60, BOSS_SLAM = 18, BOSS_REST = 102;
 const BOSS_CYCLE = BOSS_WALK + BOSS_RAISE + BOSS_SLAM + BOSS_REST;
@@ -195,7 +195,7 @@ export function bossAt(tick: number, level = 0): BossAt | undefined {
   if (!boss) return undefined;
   const inCycle = tick % BOSS_CYCLE;
   const walked = Math.floor(tick / BOSS_CYCLE) * BOSS_WALK + Math.min(inCycle, BOSS_WALK);
-  const angle = (2 * Math.PI * walked) / (BOSS_WALK * 4);
+  const angle = (2 * Math.PI * walked) / (BOSS_WALK * 8);
   const x = round2(boss.x + boss.travel * Math.sin(angle));
   const state: BossState = inCycle < BOSS_WALK ? 'walking' : inCycle < BOSS_WALK + BOSS_RAISE ? 'raising' : inCycle < BOSS_WALK + BOSS_RAISE + BOSS_SLAM ? 'slamming' : 'resting';
   const y = GROUND - boss.h;

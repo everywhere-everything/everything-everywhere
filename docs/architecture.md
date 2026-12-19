@@ -38,3 +38,18 @@ Only the Pi and the TV are required (decision 55); every other device and servic
 ## Deployment
 
 `yarn deploy` builds an arm64 image from `dist/`, ships it over SSH and recreates the container ([runbook](pi-setup.md)). The image holds family art and voices and is never pushed to a registry.
+
+## Decisions
+
+Choices the user made are marked *user*. The rest were the model's and can be revisited.
+
+- **Stack** (*user*). A Node.js and TypeScript server, WebSocket through `ws`, Vue 3 with Vite for the director, phone app and TV pages, and a Docker container running the latest Node on the Pi, using Debian's `docker.io`. The image is built on the Mac and shipped over SSH.
+- **Access.** There is no pairing: anyone on the home Wi-Fi may direct, and the setup page has no lock for now (*user*).
+- **Storage** (*user*). A local SQLite database, `machine-room.db` in the Pi's data folder, through better-sqlite3. It holds the keys, the family's session (game, people, language, level, voice and music settings), worlds, plans, the inventory and the activity log (latest 2,000 entries, with no keys, names or children's words). Keys are never sent back to a page, only their last four characters.
+- **Required hardware** (*user*). Only the Pi and the TV are required. Every other device or service is optional, and an instance without it is complete. The director shows only what is connected or configured, and configuration lives on the setup page.
+- **Layout.** The repository is arranged by where things run: `app/` for what the Pi serves or runs (server, shared modules, pages, host scripts, image), `devices/pico/`, `deployment/` for setting up the Pi from the family's computer, `tools/art/` and `website/`. Shared modules are imported as `#shared/…` through `package.json`'s `imports` field.
+- **Worlds are data** (*user*). A world is a fixed kit of drawable parts that the world builder composes, never model-written code.
+- **Build and Play** (*user*). Play is the default and the only mode while children play: the Pi runs a build a parent approved. Build is started and ended by a parent, and the agent's edits reload live in the open pages on the laptop. A change reaches the Pi, or another family, only as a commit a human approved. See [live build](proposals/live-build.md) for what is still open.
+- **Languages.** English and Dutch, in one family language, `Session.language` (default Dutch). The mechanism is a small module of our own, `app/shared/i18n.ts`, with no library. The director's pages stay in English.
+- **Licence** (*user*). MIT, covering the code and docs here, never a family's drawings, photos or voices.
+- **Family content.** Drawings, photos and voice takes live in the Pi's data folder under `family-art/`, uploaded from the setup page or sent once by `yarn deploy` from `.local/family-art/`. The build and the image hold none.

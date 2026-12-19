@@ -41,3 +41,10 @@ The Voice panel's language choice (`Session.language`) picks the sentences in `a
 - Image: Piper 2023.11.14-2 for linux-aarch64 and whisper.cpp v1.9.4 built for the Pi 5's Cortex-A76 (`armv8.2-a+dotprod+fp16`, not the Mac's own CPU), with every download checked against a SHA-256 in `app/docker/Dockerfile`. The image grew to about 235 MB.
 
 Tested on the Mac in the arm64 container: Piper speaks the Dutch sentences, cached sentences return in about 30 ms, and whisper turned Piper's "Het rode onderdeel zit los! Druk drie keer op rood." back into "Het rode onderdeel zit los, druk drie keer op route." in 1.4 s. Not yet tested: anything on the Pi, ElevenLabs with a real key, the DualSense microphone, children's voices.
+
+## Decisions
+
+- **Languages** (*user*). Dutch first, then English too. Piper speaks locally (`nl_NL-alex-medium`, CC0, and `en_GB-alba-medium`, CC BY 4.0, which needs credit; both picked by the model). whisper.cpp recognises speech on the Pi, told the family language.
+- **Input** (*user*). Speech comes through the DualSense microphones with push-to-talk on the mute button. Recognised speech is shown to the director and on the TV as a check, and does nothing else yet.
+- **What may leave the house.** Only the narrator's fixed sentences, made once and cached on the Pi, and storyteller lines that contain no player's name, may go to ElevenLabs. Anything with a name in it, including a storyteller line naming anyone in the people list, is spoken by Piper only. Children's audio is processed in memory on the Pi and never stored or sent.
+- **Language of generated text.** The narrator's fixed sentences exist per language in `app/shared/phrases.ts`. The storyteller and art director are told to write in the family language.

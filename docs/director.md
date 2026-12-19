@@ -87,3 +87,12 @@ HOST=0.0.0.0 node dist/server/main.js   # to try the director from another devic
 ```
 
 On the Pi, `yarn deploy` builds the image and starts it as described in [the runbook](pi-setup.md).
+
+## Decisions
+
+- **Starting a round.** The TV waits for the director but can start the round itself with ✕ or Options, so a missing laptop never blocks play (*user*).
+- **Navigation** (*user*). A top navigation: Live (renamed from Director, the address stays `/director/`), Worlds, Games, Setup and Dev lab. Live holds Tonight, the controls, the gamekeeper chat with the story controls and plan proposal inside it, and Device status as a full-width panel.
+- **One button.** Live has one large button: Start while waiting, Skip preflight during the preflight, Stop while playing. Start and Stop sit above the panels, with a plain statement of whether the gamekeeper is on.
+- **Preflight.** It leaves Device status. It runs at the first start, when a device joins that was not in the last one, and four hours after the last (the model's choice of "a new evening"). A skipped preflight counts as run.
+- **People and slots.** The setup page keeps a list of up to 12 people, and every player slot there and on Live picks a person or nobody. A person sits in one slot at a time. The room is named after the people the family marks as in its name, so a parent can be left out: "Max & Finn's Machine Room", "Max & Finns machinekamer". The activity log counts people and never names them.
+- **Only what exists.** Device status lists what the Pi and TV report about each device, without notes. The page hides what is absent or unconfigured.

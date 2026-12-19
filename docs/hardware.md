@@ -54,3 +54,11 @@ Both are found by the Pi helper's `avahi-browse` (Bonjour: `_ipp._tcp` for print
 **What is plugged in** (decision 80): the server reads the Pi's USB list from `/sys/bus/usb/devices` (vendor and product ids, the names the device gives itself, its interface classes; never serial numbers) and matches it against the manifests (`app/shared/usb.ts`). A gamepad is recognised when the TV's browser reports the same ids. The setup page lists the rest as unknown, with a device report to share. Reading sysfs inside the container is untested on the Pi.
 
 None of these has been tested with real hardware yet; record results in [the runbook](pi-setup.md). The family's other parts are listed in the ignored `.family` file.
+
+## Decisions
+
+- **DualSense and Stream Deck** (*user*). WebHID in the TV's Chromium for the DualSense (raw USB reports, pre-approved by Chromium policy, udev access on the Pi). The Stream Deck Mini is driven by the server with `@elgato-stream-deck/node` through USB passthrough into the container.
+- **MIDI keyboard** (*user*). Read on the server with `@julusian/midi`, not Web MIDI in the TV, so it also works on the Mac. The Pi learns each keyboard from what is played (a profile per keyboard name in the database), because MIDI keyboards do not describe their keys or controls. The parent says after a test chime whether it makes sound. Capabilities stay as declared (`dial`) until a game uses more.
+- **Printer and scanner** (*user*). Network standards written in our own code (IPP Everywhere to print, eSCL to scan), with no CUPS or SANE in the image and no new dependency. Devices are found through the Pi helper's Bonjour browse. A scan is kept only when the parent says so, as family art, and never sent to the cloud. The printer and scanner are separate devices everywhere.
+- **Printing** (the model's choice). Pages are drawn at 300 dpi in the browser and sent as PNG, and the server writes PWG Raster at the printer's resolution and best colour type, or a PDF for printers without raster. The family's Brother HL-L2400DWE takes only PWG Raster and Apple's URF.
+- **Capabilities.** Games ask for capabilities that devices declare (`app/shared/capabilities.ts`). The family's inventory of devices and places lives in the Pi's database and is shown on the setup page next to what is connected.

@@ -29,3 +29,10 @@ Device status also shows what is playing, with Stop or Resume and the volume. Wh
 ## Code
 
 `app/server/src/spotify.ts` (login, token refresh, devices, play, pause, skip, volume, search), `app/server/src/music.ts` (finding songs, kept and banned songs per world, status), `app/server/src/gamekeeper/art.ts` (choosing them), `app/pages/director/src/SongsPanel.vue`, `app/pages/director/src/DeviceStatus.vue`, `app/pages/director/src/SetupPanel.vue`; routes `GET /setup/spotify/login` and `/setup/spotify/callback`. Tests use a pretend Spotify; nothing has been tried against the real one yet.
+
+## Decisions
+
+- **Spotify** (*user*). Music plays over Spotify Connect through the Spotify Web API, controlled from the director. Any Spotify Connect speaker works. Spotify requires the developer app's owner to have Premium (February 2026). The login starts from the director and returns to the Pi's HTTPS port.
+- **Who chooses** (*user*). The gamekeeper picks specific songs through Spotify search and skips explicit tracks. The family can pin or ban songs per world (not built).
+- **Music asked for early.** Music is requested at the start of the preflight because Spotify is slow, and plays on into the round.
+- **Jamback is separate.** Its song is synthesised in code on the TV, because a Spotify speaker is a second or more late (see [Jamback](game-modes/jamback.md)).

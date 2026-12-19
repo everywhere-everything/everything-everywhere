@@ -154,3 +154,16 @@ It uses the fast model (Haiku 5.5 or GPT-6 Luna), one small JSON answer per brie
 Untested:
 - Any real model call.
 - The helper on the Pi.
+
+## Decisions
+
+Choices the user made are marked *user*.
+
+- **Providers** (*user*). Both Claude and OpenAI, through their official SDKs, with API keys. Anthropic does not allow third-party apps to sign in with a Claude subscription (consumer terms since February 2026), and the user chose a key for OpenAI too. The parent picks which provider is asked first, the other answers when it is missing or failing, and one daily cap (default €2) covers both.
+- **Layers.** Layer 0 answers plain commands without a model, layer 1 is the fast model with game tools and an `escalate` tool, layer 2 is the main model with every tool. Prompts and tools are cached, tools report players by number and never by name, and every call is recorded with its tokens and cost.
+- **Administering the Pi** (*user*). Only through an allowlisted helper written in Python, outside the container, reached over a Unix socket. The parent confirms disruptive actions in the chat.
+- **Storyteller** (*user*). It runs one campaign across all the games, keeps a story so far between sessions, runs on its own while the parent steers with short notes, pauses or stops it, and sees only game events: no names, audio, camera or children's words. The default character is "Kapitein Kompas" for ages 4 to 9, told to invent original characters and never use existing stories. The fast model makes a move at most every 25 seconds after events, or 50 when quiet.
+- **Art director** (*user*). It changes look settings only (time of day, weather, light, a chapter title card) over each game's own picture-book scene. It generates no images, so the children's drawings and style stay. The storyteller writes an art brief with each chapter, and the parent can ask for a look in the chat.
+- **Game designer** (*user*). It composes one plan in the plan format from existing games only, never code, checked against the game module like any other plan. The parent uses it from the Games page or the chat. Plans are whole sessions as data: a game, its parameters within the module's limits, the storyteller's allowed levers, a premise, an art brief and a checklist.
+- **World builder** (*user*). It turns what the family imagines into a world on the shelf. A world is checked (readable colours, known fonts, real places only) and never activated by itself. See [the family's world](proposals/world.md).
+- **Chat** (*user*). The director's chat runs and steers the story and proposes plans through tools (`story`, `design_game`, `use_plan`, `build_world`, `go_to_world`, `art`).

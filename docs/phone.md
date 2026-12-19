@@ -35,3 +35,10 @@ In [Madscan](game-modes/madscan.md) (decisions 91 and 96), the searcher's camera
 ## Code
 
 Vue 3 + Vite in `app/pages/phone/`; the socket code is shared with the director (`app/shared/connection.ts`). Colour recognition is in `app/pages/phone/src/colour.ts`, with tests.
+
+## Decisions
+
+- **Choices** (*user*). The Pico talks to the Node server over a WebSocket on the home Wi-Fi, and the phone app is Vue 3 and Vite like the director. A home certificate authority, installed once on each phone, gives the phone HTTPS for the camera. The QR code library is `qrcode-generator` (MIT, bundled into the director).
+- **The model's choices.** The certificate is made with `openssl` and limited by name constraints. The Pi serves HTTPS on port 8443 next to HTTP on 8080. Phones and the panel announce themselves with `hello` so the director can list them.
+- **Object recognition** (*user*). It runs on the phone with MediaPipe's object detector and the EfficientDet-Lite0 model, both served from the Pi so it works without the internet. The picture never leaves the phone for this, except where a game shows it on the TV (below).
+- **Live picture** (*user*). The cockpit's camera jobs and Madscan send the phone's camera picture to the TV over the home network. The Pi only passes on how the two find each other, only during a round, and the picture is never recorded or kept.

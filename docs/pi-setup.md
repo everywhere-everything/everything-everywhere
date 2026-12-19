@@ -137,3 +137,12 @@ The cockpit page alone ran at 60 with no slow frames. The same scene laid over t
 ### Family art and voices
 
 Since decision 80 the image holds no family content. Drawings, the background photo and voice takes live in `~/machine-room/data/family-art/`, uploaded from the setup page's Family art and voices panel. `yarn deploy` sends what `.local/family-art/` holds and the Pi lacks, and never replaces or removes files there. They are backed up with the rest of the data folder.
+
+## Decisions
+
+- **Board and access.** The user has a Raspberry Pi 5 with 8 GB, an account named `machineroom`, and a dedicated SSH key kept in the ignored `.local/ssh/`. Credentials are never written in docs. The agent never handles the sudo password.
+- **TV start.** The game runs in a Chromium kiosk under labwc, started on boot. The user authorised showing reviewed prototypes on the TV.
+- **Resolution.** The TV once ran at 4096 by 2160 at 30 Hz, which made play laggy. The kiosk prefers an advertised 1080p/60 mode at startup, and a kanshi profile pins it after every HDMI renegotiation.
+- **Touchpads.** The DualSense touchpads acted as laptop touchpads and a pinch zoomed the TV. Pinch is disabled in the kiosk and the page. The Pi helper adds the touchpads to labwc's own settings when it starts, so no sudo password is needed.
+- **Power.** The user approved a polkit rule that lets the kiosk account power off and reboot without a password (inhibitors are still respected). The setup page's Power panel sends `pi-shutdown` through the Pi helper after a second confirmation.
+- **Bluetooth.** The user set Bluetooth controllers aside. Since the September 2025 PS5 update a DualSense holds up to four pairings, so using one on the Pi need not unpair it from the PS5. Bluetooth input, rumble and latency on the Pi are unverified.

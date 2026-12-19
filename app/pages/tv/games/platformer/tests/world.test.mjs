@@ -547,3 +547,28 @@ test('level 5 can be won with synthetic input by a bot that jumps on the boss', 
   assert.equal(world.won, true);
   assert.equal(world.bossHealth, 0);
 });
+
+test('every platform in level 5 can be reached by jumping from the ground or from a lower platform', () => {
+  const reach = 100;
+  const tops = LEVELS[4].platforms.map(p => p.y);
+  const reachable = new Set([620]);
+
+  for (let round = 0; round < tops.length; round++) for (const top of tops) if ([...reachable].some(from => from - top <= reach)) reachable.add(top);
+
+  assert.deepEqual(tops.filter(top => !reachable.has(top)), []);
+});
+
+test('the boss walks the whole room, from the left wall to the right wall', () => {
+  let left = Infinity, right = 0;
+
+  for (let tick = 0; tick < 6000; tick++) { const b = bossAt(tick, 4); left = Math.min(left, b.x); right = Math.max(right, b.x + b.w); }
+
+  assert.ok(left < 60, `he reaches ${left} on the left`);
+  assert.ok(right > 1220, `he reaches ${right} on the right`);
+});
+
+test('a player standing on a platform in level 5 is above the boss, so the boss walks under it', () => {
+  const boss = LEVELS[4].boss;
+
+  for (const platform of LEVELS[4].platforms.slice(1)) assert.ok(platform.y < 620 - boss.h, `platform at ${platform.y}`);
+});
