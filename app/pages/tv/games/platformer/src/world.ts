@@ -71,11 +71,24 @@ const SECOND: Level = {
   goal: { x: 1190, y: 180, w: 45, h: 120 },
 };
 
-// From a second child's drawing: a spiky ball over a long ledge, two little men on the ground, vacuum cleaners,
-// and (the user asked) a few holes in the ground. The user called it level 4; until a level 3 exists it is the
-// third in this list. The left vacuum cleaner reaches the ledge, the right one is the way back up to it, the men pace
-// on the ground, and the two holes (170 to 260 and 760 to 850) are a jump wide.
+// From a third drawing (the word START, a big spiky ball hanging from a line, a small platform and an arrow up on the
+// right): the ball swings low over the middle of the ground, so a player passes it while it is away, and the small
+// platform on the right is safe to stand on.
 const THIRD: Level = {
+  platforms: [{ x: 0, y: 620, w: 1280, h: 100 }, { x: 1000, y: 520, w: 140, h: 24 }],
+  stars: [{ x: 300, y: 582 }, { x: 1070, y: 482 }, { x: 1080, y: 582 }],
+  starPlatforms: [0, 1, 0],
+  swayed: [],
+  lifts: [],
+  balls: [{ pivot: 640, length: 560, swing: 0.55, period: 600, radius: 34 }],
+  walkers: [],
+  goal: { x: 1190, y: 500, w: 45, h: 120 },
+};
+
+// From a second child's drawing: a spiky ball over a long ledge, two little men on the ground, vacuum cleaners,
+// and (the user asked) a few holes in the ground. This is level 4. The left vacuum cleaner reaches the ledge, the right one is the way back up to it, the men pace
+// on the ground, and the two holes (170 to 260 and 760 to 850) are a jump wide.
+const FOURTH: Level = {
   platforms: [
     { x: 0, y: 620, w: 170, h: 100 }, { x: 260, y: 620, w: 500, h: 100 }, { x: 850, y: 620, w: 430, h: 100 },
     { x: 560, y: 400, w: 510, h: 24 },
@@ -92,7 +105,7 @@ const THIRD: Level = {
   goal: { x: 1190, y: 500, w: 45, h: 120 },
 };
 
-export const LEVELS: readonly Level[] = [FIRST, SECOND, THIRD];
+export const LEVELS: readonly Level[] = [FIRST, SECOND, THIRD, FOURTH];
 export const PLATFORMS: readonly Rect[] = FIRST.platforms;
 export const STARS = FIRST.stars;
 export const GOAL: Rect = FIRST.goal;

@@ -62,8 +62,8 @@ test('a swinging ball that sends a player back plays one bump, and the respawn i
 });
 
 test('a little man that sends a player back plays one bump', () => {
-  const man = walkersAt(1, 2)[0];
-  const before = { ...createWorld(2), tick: 1, players: { p: { ...spawn('p'), x: man.x - 10 } }, active: ['p'] };
+  const man = walkersAt(1, 3)[0];
+  const before = { ...createWorld(3), tick: 1, players: { p: { ...spawn('p'), x: man.x - 10 } }, active: ['p'] };
 
   const hit = stepWorld(before, { p: still });
 
