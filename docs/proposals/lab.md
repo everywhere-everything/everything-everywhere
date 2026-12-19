@@ -52,7 +52,7 @@ Each device kind and the experiment that tries it (`LAB_DEVICES` in `app/shared/
 | Scanner | scanner | the latest scan | scan, keep or throw away |
 | Parent stand-in | a parent at the director | what the room is asked to show, the answer and how long it took | ask for a colour or object, confirm |
 
-Before trying them on the Pi: run `--setup` again so the kiosk may use a webcam, and copy the new `devices/pico/panel.py` and `main.py` to the Pico panel.
+Before trying them on the Pi: run `--setup` again so the kiosk may use a webcam, and copy the new `app/devices/pico-panel/firmware/panel.py` and `main.py` to the Pico panel.
 
 ## Decisions
 

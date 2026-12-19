@@ -1,7 +1,7 @@
 // The Pico button panel: every press as the panel sends it, and its light strip as the Dev lab page sets it.
 import { PART_COLOURS } from '#shared/protocol.ts';
 import type { Lab } from '#shared/lab.ts';
-import { EventLog, el, type Experiment } from './kit.ts';
+import { EventLog, el, type Experiment } from '../../../pages/tv/lab/src/kit.ts';
 
 const FLASH_MS = 300;
 

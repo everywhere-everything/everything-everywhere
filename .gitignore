@@ -17,4 +17,4 @@ __pycache__/
 !docs/assets/**
 /.local/
 /.family
-/devices/pico/wifi_secrets.py
+/app/devices/pico-panel/firmware/wifi_secrets.py

@@ -14,7 +14,7 @@
     "setup": "python3 deployment/setup.py",
     "deploy": "python3 deployment/deploy.py",
     "test:deploy": "python3 -m unittest discover -s deployment -p 'test_*.py' && python3 -m unittest discover -s app/host -p 'test_*.py'",
-    "test:pico": "python3 -m unittest discover -s devices/pico -p 'test_*.py'",
+    "test:pico": "python3 -m unittest discover -s app/devices/pico-panel/firmware -p 'test_*.py'",
     "test:art": "python3 -m unittest discover -s .agents/skills/nasa-public-domain -p 'test_*.py'",
     "build:site": "vite build --config website/vite.config.ts --logLevel warn",
     "dev:site": "vite --config website/vite.config.ts"

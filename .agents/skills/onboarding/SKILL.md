@@ -18,7 +18,7 @@ What is decided is in [the onboarding proposal](../../../docs/proposals/onboardi
 
 ## When it goes wrong
 
-- `machine-room.local` not found: some routers block mDNS. Use the Pi's address (`--host 192.168.x.y`), and give the Pico panel `SERVER_HOST` in `devices/pico/wifi_secrets.py`.
+- `machine-room.local` not found: some routers block mDNS. Use the Pi's address (`--host 192.168.x.y`), and give the Pico panel `SERVER_HOST` in `app/devices/pico-panel/firmware/wifi_secrets.py`.
 - `docker build` fails: Docker Desktop is not running.
 - The TV stays black: `ssh … systemctl --user status machine-room-tv.service`; the kiosk waits for `/index.html` to answer before opening Chromium.
 - The Pi is hot or stops: check the Active Cooler is plugged into the fan header (see the runbook's 13 October entry).
@@ -28,7 +28,7 @@ What is decided is in [the onboarding proposal](../../../docs/proposals/onboardi
 
 - Drawings, the background photo and voice takes: the setup page's Family art and voices panel, kept in the Pi's data folder. A family with files in `.local/family-art/` gets them sent by `yarn deploy` once.
 - Notes about their kit for agents: the ignored `.family` file in the clone.
-- Never commit `.local/`, `.family`, `devices/pico/wifi_secrets.py`, drawings, photos or voices.
+- Never commit `.local/`, `.family`, `app/devices/pico-panel/firmware/wifi_secrets.py`, drawings, photos or voices.
 
 ## Sharing back
 
