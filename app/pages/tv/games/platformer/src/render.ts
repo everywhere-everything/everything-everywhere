@@ -267,6 +267,21 @@ function vacuum(ctx: CanvasRenderingContext2D, rise: number, rect: Rect, tick: n
 const roundShape = (x: number, y: number, radius: number): Point[] =>
   Array.from({ length: 17 }, (_, i) => [x + Math.cos((i / 16) * Math.PI * 2) * radius, y + Math.sin((i / 16) * Math.PI * 2) * radius]);
 
+// A Santa hat on a round head: a red cap that flops to the side the figure looks towards, a white brim and a white bobble.
+function santaHat(ctx: CanvasRenderingContext2D, centre: number, headTop: number, radius: number, look: number, seed: number) {
+  const brimY = headTop + radius * 0.35;
+  const cap: Point[] = [[centre - radius * 1.05, brimY], [centre + radius * 1.05, brimY], [centre + look * radius * 0.5, headTop - radius * 1.1], [centre + look * radius * 1.4, headTop - radius * 0.2]];
+  const tip = cap[3];
+  wash(ctx, [cap[0], cap[1], [centre + look * radius * 0.6, headTop - radius * 0.9], tip, [centre + look * radius * 0.2, headTop - radius * 0.9]], seed, WASH.red);
+  ink(ctx, [cap[0], [centre - look * radius * 0.2, headTop - radius * 0.9], tip, [centre + look * radius * 0.6, headTop - radius * 0.9], cap[1]], seed + 1, 2.5);
+  const brim: Point[] = [[centre - radius * 1.15, brimY - 3], [centre + radius * 1.15, brimY - 3], [centre + radius * 1.15, brimY + 4], [centre - radius * 1.15, brimY + 4], [centre - radius * 1.15, brimY - 3]];
+  wash(ctx, brim, seed + 2, WHITE);
+  ink(ctx, brim, seed + 3, 2);
+  const bobble = roundShape(tip[0], tip[1], Math.max(3.5, radius * 0.3));
+  wash(ctx, bobble, seed + 4, WHITE);
+  ink(ctx, bobble, seed + 5, 2);
+}
+
 // A little man as the children draw him: a round head, a line for a body, arms and legs that swing as he walks.
 function littleMan(ctx: CanvasRenderingContext2D, man: WalkerAt, tick: number, seed: number) {
   const centre = man.x + man.w / 2;
@@ -281,6 +296,7 @@ function littleMan(ctx: CanvasRenderingContext2D, man: WalkerAt, tick: number, s
   ink(ctx, [[centre + look * 2 - 5, man.y + head - 2], [centre + look * 2 - 2, man.y + head - 2]], seed + 2, 2);
   ink(ctx, [[centre + look * 2 + 3, man.y + head - 2], [centre + look * 2 + 6, man.y + head - 2]], seed + 3, 2);
   ink(ctx, [[centre, neck], [centre, hip]], seed + 4, 2.5);
+  if (christmas) santaHat(ctx, centre, man.y, head, look, seed + 30);
   ink(ctx, [[centre - 14, neck + 12 + swing / 3], [centre, neck + 5], [centre + 14, neck + 12 - swing / 3]], seed + 5, 2.5);
   ink(ctx, [[centre - 10 - swing, man.y + man.h], [centre, hip], [centre + 10 + swing, man.y + man.h]], seed + 6, 2.5);
 }
@@ -300,6 +316,7 @@ function bossFigure(ctx: CanvasRenderingContext2D, boss: BossAt, tick: number, h
   ink(ctx, [[centre + look * 4 - 10, boss.y + head - 4], [centre + look * 4 - 3, boss.y + head - 4]], 503, 3);
   ink(ctx, [[centre + look * 4 + 4, boss.y + head - 4], [centre + look * 4 + 11, boss.y + head - 4]], 504, 3);
   ink(ctx, [[centre, neck], [centre, hip]], 505, 3.5);
+  if (christmas) santaHat(ctx, centre, boss.y, head, look, 560 + boss.index * 10);
   ink(ctx, [[centre - 14 - step, boss.y + boss.h], [centre, hip], [centre + 14 + step, boss.y + boss.h]], 506, 3.5);
   const hand: [number, number] = boss.state === 'raising' ? [centre + look * 22, neck - 6] : boss.state === 'slamming' ? [centre + look * 34, neck + 28] : [centre + look * 30, neck + 14];
   ink(ctx, [[centre, neck + 8], hand], 507, 3.5);
