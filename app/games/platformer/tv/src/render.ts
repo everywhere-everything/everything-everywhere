@@ -1,5 +1,5 @@
-import { WIDTH, HEIGHT, GROUND, LEVELS, platformsAt, starsAt, ballsAt, walkersAt, bossesAt, spawnerRect, liftRect, HEARTS } from './world.js';
-import type { World, Rect, Player, Facing, BallAt, WalkerAt, BossAt } from './world.js';
+import { WIDTH, HEIGHT, GROUND, LEVELS, platformsAt, starsAt, ballsAt, walkersAt, bossesAt, spawnerRect, liftRect, HEARTS } from './world.ts';
+import type { World, Rect, Player, Facing, BallAt, WalkerAt, BossAt } from './world.ts';
 
 // Picture-book style chosen by the family: loose ink lines and watercolour washes on paper.
 // Children's drawings supply the characters; without them players stay inked outlines.

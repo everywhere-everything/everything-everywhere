@@ -1,9 +1,9 @@
-import { PadTracker, testRumble } from './input.js';
-import type { RawPad, PadSnapshot } from './input.js';
-import { createWorld, stepWorld, pauseWorld, restartWorld, nextLevel, LEVELS, DT } from './world.js';
-import type { Controls } from './world.js';
-import { render, setTheme } from './render.js';
-import { cues, SoundBoard } from './sound.js';
+import { PadTracker, testRumble } from './input.ts';
+import type { RawPad, PadSnapshot } from './input.ts';
+import { createWorld, stepWorld, pauseWorld, restartWorld, nextLevel, LEVELS, DT } from './world.ts';
+import type { Controls } from './world.ts';
+import { render, setTheme } from './render.ts';
+import { cues, SoundBoard } from './sound.ts';
 import { DirectorLink } from '#shared/director-link.ts';
 import type { Session } from '#shared/protocol.ts';
 import { t } from '#shared/i18n.ts';

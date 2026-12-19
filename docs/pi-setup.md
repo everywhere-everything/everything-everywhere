@@ -12,7 +12,7 @@ yarn dev
 
 Open <http://localhost:8080/tv/> for the TV and <http://localhost:8080/director/> for the director. Arrows/A/D move, Space jumps, Shift runs, P pauses, R restarts. `?` opens controls and controller diagnostics. Plug a controller into the machine running the browser and press a button after focusing the page. A controller connected to the Pi does not control a browser on the Mac.
 
-`yarn build` writes the game to `dist/platformer`, the director to `dist/director` and the bundled server to `dist/server/main.js`. Nothing is typechecked: the game uses Node's type stripping and Vite strips types too. The Pi runs Node only inside the container. The browser and game make no external asset or API requests.
+`yarn build` writes each game to `dist/<game>`, the director to `dist/director` and the bundled server to `dist/server/main.js`. Nothing is typechecked: Vite strips the types. The Pi runs Node only inside the container. The browser and game make no external asset or API requests.
 
 ## First set-up of a new Pi
 

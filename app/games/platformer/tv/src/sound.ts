@@ -1,5 +1,5 @@
-import { PLATFORMS } from './world.js';
-import type { World } from './world.js';
+import { PLATFORMS } from './world.ts';
+import type { World } from './world.ts';
 
 export type Cue = 'start' | 'jump' | 'fall' | 'diamond' | 'win' | 'bump';
 // Feet below the ground's surface can only mean a player has dropped into a gap.

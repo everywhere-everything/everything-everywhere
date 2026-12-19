@@ -5,6 +5,7 @@ import { openStore } from '../../app/server/src/store.ts';
 import { startLive } from './live.ts';
 
 const PAGES = [
+  'app/games/platformer/tv/vite.config.ts',
   'app/pages/director/vite.config.ts', 'app/pages/phone/vite.config.ts', 'app/pages/tv/welcome/vite.config.ts',
   'app/pages/tv/lab/vite.config.ts', 'app/games/firefly/tv/vite.config.ts', 'app/games/cockpit/tv/vite.config.ts',
   'app/games/jamback/tv/vite.config.ts', 'app/games/madscan/tv/vite.config.ts',

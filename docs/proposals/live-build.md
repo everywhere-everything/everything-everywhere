@@ -41,7 +41,7 @@ flowchart LR
 
 ## Steps, in order
 
-1. A development server with HMR for the TV games, phone and director, in one command, and a test that an edit to a game's `world.ts` reloads it. **Built** as `yarn dev:live` (`tools/live/`): an edit sends a full reload message (checked on the cockpit's `world.ts`). Swapping modules in place comes with step 2. The platformer is built by type stripping, so it is not live yet.
+1. A development server with HMR for the TV games, phone and director, in one command, and a test that an edit to a game's `world.ts` reloads it. **Built** as `yarn dev:live` (`tools/live/`): an edit sends a full reload message (checked on the cockpit's `world.ts`). Swapping modules in place comes with step 2. The platformer joined when it moved to Vite.
 2. In the flow bench, replay the take on every reload and mark where the new flight differs from the previous one. The cockpit has a bench; the other games need one first. **Built for the cockpit**: the bench keeps its take, the moments it had reached and the scrubber's place in the tab, and when the code changes it plays the same take again and says where the new flight first differs (checked in headless Chrome by changing the rings' speed: the first ring arrived at 1.1 s instead of 3.0 s, and putting the speed back reported the reverse). The comparison covers the rules in the code; the plan parameters on the bench belong to the take, so a changed default does not show until the take is started again.
 3. Make feel numbers that are currently constants in `world.ts` easy for an agent to change and see (the lab proposal already notes this).
 4. A skill for the agent: how to run the live loop, what it may edit, the checks to run before proposing a commit.
