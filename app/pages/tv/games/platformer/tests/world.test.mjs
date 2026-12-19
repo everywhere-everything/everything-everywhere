@@ -640,3 +640,14 @@ test('levels 5 and 6 can be won with synthetic input by a bot that jumps on the 
 test('the director offers every level the platformer has, in step with its list', () => {
   assert.equal(PLATFORMER_LEVELS.length, LEVELS.length);
 });
+
+test('in level 4 too, landing on a little man bounces a player and he goes away', () => {
+  const man = walkersAt(101, 3)[0];
+  const above = { ...createWorld(3), tick: 100, players: { p: { ...spawn('p'), x: man.x - 3, y: man.y - 44 + 3, vy: 200, grounded: false } }, active: ['p'] };
+
+  const landed = stepWorld(above, { p: neutral });
+
+  assert.ok(landed.players.p.vy < 0);
+  assert.equal(landed.players.p.rescues, 0);
+  assert.deepEqual(landed.gone, [0]);
+});

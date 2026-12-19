@@ -124,8 +124,8 @@ const FOURTH: Level = {
   lifts: [{ x: 330, w: 120, rise: 220 }, { x: 1090, w: 90, rise: 160 }],
   balls: [{ pivot: 780, length: 330, swing: 0.75, period: 600, radius: 34 }],
   walkers: [
-    { x: 560, travel: 80, period: 480, w: 24, h: 56 },
-    { x: 940, travel: 120, period: 540, w: 24, h: 56 },
+    { x: 560, travel: 80, period: 480, w: 24, h: 56, stomp: true },
+    { x: 940, travel: 120, period: 540, w: 24, h: 56, stomp: true },
   ],
   goal: { x: 1190, y: 500, w: 45, h: 120 },
 };
