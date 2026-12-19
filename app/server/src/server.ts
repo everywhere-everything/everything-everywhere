@@ -27,7 +27,7 @@ import type { Connected, DeviceKind, Inventory } from '#devices/capabilities.ts'
 import { accepts, bindCockpit, cockpitKit } from '#games/cockpit/casting.ts';
 import { BUILT_IN_PLANS, checkPlan, type GamePlan } from '#shared/plans.ts';
 import { BUILT_IN_WORLDS, checkWorld, gameTitle, localised, summary, type World } from '#shared/worlds.ts';
-import { startDeck, type Deck } from './deck.ts';
+import { startDeck, type Deck } from '#devices/stream-deck/server/deck.ts';
 import type { FamilyArt } from './family-art.ts';
 import { readUsb } from '#devices/server/usb.ts';
 import { FAMILY_ART_PATH, MAX_PICTURE_BYTES, takeListing } from '#shared/family-art.ts';

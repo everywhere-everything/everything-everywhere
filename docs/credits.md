@@ -41,7 +41,7 @@ None ship yet. Images found with the [NASA public-domain skill](../.agents/skill
 
 ## Made in code
 
-- Stream Deck key icons are drawn pixel by pixel in `app/server/src/deck-icons.ts`, including the cockpit's seats, horn and rocket.
+- Stream Deck key icons are drawn pixel by pixel in `app/devices/stream-deck/server/deck-icons.ts`, including the cockpit's seats, horn and rocket.
 - The cockpit's space scene, planets, asteroids, rings, spacecraft nose, dashboard cogs and gauge are drawn with Canvas in `app/games/cockpit/tv/src/render.ts`, with the shared picture-book helpers in `app/shared/ink.ts`. The phone app uses emoji from the phone's own font for its buttons.
 - Game scenery, characters other than the family's, the owl, fireflies and the jar are drawn with Canvas in each game's `render.ts`.
 - The looks in the Dev lab (time-of-day washes, mist, snow, stars, drizzle, title cards) are drawn in code in `app/shared/look.ts`.

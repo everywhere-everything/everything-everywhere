@@ -1,6 +1,6 @@
 // The Stream Deck: its keys as the Dev lab page set them, lighting up as they are pressed on the deck.
 import type { DeckKey, Lab } from '#shared/lab.ts';
-import { EventLog, el, type Experiment } from './kit.ts';
+import { EventLog, el, type Experiment } from '../../../pages/tv/lab/src/kit.ts';
 
 const FLASH_MS = 300;
 // A Mini's keys until the deck says how many it has.

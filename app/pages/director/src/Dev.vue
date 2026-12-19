@@ -6,7 +6,7 @@ import { EXPERIMENT_NEEDS, EXPERIMENT_TITLES, EXPERIMENTS, offeredExperiments, s
 import LabControllersPanel from '#devices/controllers/director/LabControllersPanel.vue';
 import LabSoundPanel from './LabSoundPanel.vue';
 import LabSimplePanels from './LabSimplePanels.vue';
-import LabDeckPanel from './LabDeckPanel.vue';
+import LabDeckPanel from '#devices/stream-deck/director/LabDeckPanel.vue';
 import ActivityPanel from './ActivityPanel.vue';
 
 // The lab (docs/proposals/lab.md): try devices, sound and visuals on the TV without a round.

@@ -30,7 +30,7 @@ The information split. The repairer's screens may say the kind of job and how ma
 | Narrator lines (may go to ElevenLabs) | `app/shared/phrases.ts` (`cockpit-*`, Dutch); only those lines may be spoken by a cloud voice |
 | Plan parameters | `MODULES.cockpit` and the built-in plans in `app/shared/plans.ts`; `settingsFrom` in `main.ts` turns a plan into `CockpitSettings` |
 | Roles, needs and device casting | `COCKPIT_ROLES`, `FAULT_NEEDS` in `app/games/cockpit/casting.ts` (the general solver, `bind`, is in `app/devices/binding.ts`); device capabilities in `app/devices/capabilities.ts` |
-| Stream Deck keys and icons | `app/server/src/deck-layout.ts`, `app/server/src/deck-icons.ts` |
+| Stream Deck keys and icons | `app/devices/stream-deck/server/deck-layout.ts`, `app/devices/stream-deck/server/deck-icons.ts` |
 | Pico panel | `devices/pico/panel.py` (MicroPython; `yarn test:pico`) |
 | MIDI dial | `app/server/src/midi.ts` |
 | Director's Cockpit panel | `app/pages/director/` (see `docs/director.md`) |

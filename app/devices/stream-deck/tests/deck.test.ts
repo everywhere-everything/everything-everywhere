@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawIcon } from '../src/deck-icons.ts';
-import { deckLayout } from '../src/deck-layout.ts';
-import { applyCommand, createSession } from '../src/session.ts';
+import { drawIcon } from '../server/deck-icons.ts';
+import { deckLayout } from '../server/deck-layout.ts';
+import { applyCommand, createSession } from '../../../server/src/session.ts';
 import type { Session } from '#shared/protocol.ts';
 
 function press(session: Session, key: number): Session {

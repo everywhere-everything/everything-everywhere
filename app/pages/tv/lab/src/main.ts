@@ -14,7 +14,7 @@ import { listeningExperiment } from './listening.ts';
 import { keysExperiment } from './keys.ts';
 import { phoneExperiment } from './phone.ts';
 import { picoExperiment } from './pico.ts';
-import { deckExperiment } from './deck.ts';
+import { deckExperiment } from '#devices/stream-deck/lab/deck.ts';
 import { keyboardExperiment } from './keyboard.ts';
 import { speakerExperiment } from './speaker.ts';
 import { webcamExperiment } from './webcam.ts';
