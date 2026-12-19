@@ -109,7 +109,6 @@ function poll() {
   previousIndexes = present;
   if (waiting()) { if (snapshots.some(p => p.pausePressed || p.buttons.cross.pressed)) startFromTv(); return; }
   if (snapshots.some(p => p.pausePressed)) setPaused(!world.paused);
-  if (snapshots.some(p => p.restartPressed)) restart();
 }
 
 // Two people can share one keyboard. Each half joins as the next player the first time it is pressed.

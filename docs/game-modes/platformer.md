@@ -8,6 +8,6 @@ One fixed room, up to four players (each controller is a player; the keyboard sp
 
 This isolated TypeScript/Canvas prototype does not select the eventual platform framework. Sound cues (start, jump, fall, diamond, win) play from world changes, using the family's recorded voice takes where present and synthesised tones otherwise; M mutes. No AI, camera, microphone, cloud service, session persistence or arbitrary generated code is involved. A [director](../director.md) page on a laptop picks the game, starts each round and names the players; the TV can also start itself. Drawing/object interpretation and richer parent direction remain future work.
 
-Controls: arrows move, Space jumps, Shift runs. USB DualSense: stick or d-pad moves, ✕ jumps, R2 or □ runs, Options pauses, △ restarts.
+Controls: arrows move, Space jumps, Shift runs. USB DualSense: stick or d-pad moves, ✕ jumps, R2 or □ runs, Options pauses.
 
-Acceptance: a real USB DualSense can move, jump, run, pause and restart on the Pi; disconnect pauses; HDMI presentation starts from the desktop session; play and startup work without internet. Automated physics and synthetic controller tests support this, but do not replace the physical play test. Record the actual results in [the Pi runbook](../pi-setup.md).
+Acceptance: a real USB DualSense can move, jump, run and pause on the Pi; disconnect pauses; HDMI presentation starts from the desktop session; play and startup work without internet. Automated physics and synthetic controller tests support this, but do not replace the physical play test. Record the actual results in [the Pi runbook](../pi-setup.md).
