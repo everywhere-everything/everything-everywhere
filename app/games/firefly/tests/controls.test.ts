@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aimFrom, centredAim, feelingsFor, outputFor, AIM } from '../src/controls.ts';
-import { createWorld, GOAL, type World } from '../src/world.ts';
+import { aimFrom, centredAim, feelingsFor, outputFor, AIM } from '../tv/src/controls.ts';
+import { createWorld, GOAL, type World } from '../tv/src/world.ts';
 import { BUTTONS, type DualSenseState } from '#shared/dualsense.ts';
 
 const CALM = { rain: false, owl: false, only: null, releases: 0 };

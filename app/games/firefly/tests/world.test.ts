@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, stepWorld, restartWorld, GOAL, JAR, type World, type NetInput } from '../src/world.ts';
+import { createWorld, stepWorld, restartWorld, GOAL, JAR, type World, type NetInput } from '../tv/src/world.ts';
 import type { FireflyDirection } from '#shared/protocol.ts';
 
 const CALM: FireflyDirection = { rain: false, owl: false, only: null, releases: 0 };
