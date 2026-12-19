@@ -153,7 +153,7 @@ test('the platformer level is set by a command, kept through a new round, and sa
   assert.equal(next.platformerLevel, 3);
   assert.equal(restored.platformerLevel, 3);
   assert.equal(createSession().platformerLevel, 1);
-  assert.equal((parseCommand({ type: 'platformer-level', level: 40 }) as { level: number }).level, 5);
+  assert.equal((parseCommand({ type: 'platformer-level', level: 40 }) as { level: number }).level, 6);
   assert.equal(parseCommand({ type: 'platformer-level', level: 'two' }), undefined);
 });
 
