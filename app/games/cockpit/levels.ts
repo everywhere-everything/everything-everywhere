@@ -1,8 +1,8 @@
 // The cockpit's ladder of levels: each level is a set of settings with at most one new thing,
 // and docking safely opens the next. A crash or a blown engine means trying the same level again.
 // The levels and their numbers are the model's design; the ladder itself was the user's choice.
-import type { FaultKind } from './protocol.ts';
-import type { Language } from './i18n.ts';
+import type { FaultKind } from '#shared/protocol.ts';
+import type { Language } from '#shared/i18n.ts';
 
 // Everything a flight can be set up with: by a level, or by a game plan (app/shared/plans.ts).
 // `fuse` is seconds before an open fault blows up the engine: `quick` for the code and the pressure,

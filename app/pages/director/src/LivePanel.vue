@@ -2,7 +2,7 @@
 import { computed, inject } from 'vue';
 import type { Connection } from '#shared/connection.ts';
 import { gameTitle } from '#shared/worlds.ts';
-import CockpitPanel from './CockpitPanel.vue';
+import CockpitPanel from '#games/cockpit/director/CockpitPanel.vue';
 import FireflyPanel from './FireflyPanel.vue';
 import JambackPanel from './JambackPanel.vue';
 import MadscanPanel from './MadscanPanel.vue';

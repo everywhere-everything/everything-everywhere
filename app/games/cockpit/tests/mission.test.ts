@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { missionStep, missionText, useLine } from '../src/mission.ts';
+import { missionStep, missionText, useLine } from '../tv/src/mission.ts';
 import { PHRASES } from '#shared/phrases.ts';
 import { setLanguage } from '#shared/i18n.ts';
-import { createWorld, stepWorld, type Fault, type Inputs, type World } from '../src/world.ts';
+import { createWorld, stepWorld, type Fault, type Inputs, type World } from '../tv/src/world.ts';
 import type { CockpitKit, RepairAction } from '#shared/protocol.ts';
 
 const CALM = { pilot: 'left' as const, breaks: 0, fixes: 0 };

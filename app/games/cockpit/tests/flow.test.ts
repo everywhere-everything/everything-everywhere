@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { autopilot, begin, branch, firstDifference, isTake, record, replayTo, SCENARIOS, startWorld, step, inputFor, type Take } from '../src/flow.ts';
+import { autopilot, begin, branch, firstDifference, isTake, record, replayTo, SCENARIOS, startWorld, step, inputFor, type Take } from '../tv/src/flow.ts';
 import { PART_COLOURS } from '#shared/protocol.ts';
-import { DEFAULT_SETTINGS, SECOND, stepWorld, type World } from '../src/world.ts';
+import { DEFAULT_SETTINGS, SECOND, stepWorld, type World } from '../tv/src/world.ts';
 
 const takeOf = (scenario: Take['scenario'], inputs: Take['inputs'] = []): Take => ({ scenario, seed: 5, settings: DEFAULT_SETTINGS, inputs });
 

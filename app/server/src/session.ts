@@ -1,5 +1,5 @@
 import { FIREFLY_COLOURS, GAMES, LIGHTS, FETCH_OBJECTS, MAX_MALFUNCTION, TIMES_OF_DAY, WEATHERS, MAX_NAME_LENGTH, MAX_PEOPLE, MAX_PLAYERS, PART_COLOURS, HUNT_COLOURS, SEATS, TRACK_URI } from '#shared/protocol.ts';
-import { levelNumber } from '#shared/levels.ts';
+import { levelNumber } from '#games/cockpit/levels.ts';
 import { platformerLevelNumber } from '#shared/platformer-levels.ts';
 import type { CockpitView, Command, Look, Person, RepairAction, Session, Song, TvStatus } from '#shared/protocol.ts';
 import { CLIENT_ID, DEFAULT_DEVICE } from './spotify.ts';

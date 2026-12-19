@@ -19,13 +19,13 @@ The information split. The repairer's screens may say the kind of job and how ma
 
 | To change | Edit |
 | --- | --- |
-| Rules, timings, faults, unrest, asteroids, scoring | `app/pages/tv/games/cockpit/src/world.ts` (pure, fixed tick at 120 Hz, seeded `random`; constants at the top are in ticks via `SECOND`) |
-| The mission label text | `app/pages/tv/games/cockpit/src/mission.ts` and `mission.*` keys in `app/shared/i18n.ts` (English and Dutch) |
-| Drawing (space, rings, asteroids, dashboard, gauge, mission) | The 3D view (space, rings, asteroids, window frame, nose, the dashboard as a console): `app/pages/tv/games/cockpit/src/view3d.ts` (Three.js). The dashboard and what is painted over the window: `app/pages/tv/games/cockpit/src/render.ts`, which also draws the whole 2D picture for the flow bench and for `?view=2d`; helpers in `app/shared/ink.ts` |
-| Sound | `app/pages/tv/games/cockpit/src/sound.ts` (Web Audio, synthesised only) |
-| DualSense: pilot stick, repair kit, rumble, light bar, triggers | `app/pages/tv/games/cockpit/src/controls.ts` |
-| Frame loop, inputs from keyboard, gamepads, phones, overlay, best score, narration, the view sent to phones | `app/pages/tv/games/cockpit/src/main.ts` |
-| Phone screens | `app/pages/phone/src/PilotScreen.vue`, `RepairScreen.vue`, `CameraScan.vue` (colour), `ObjectScan.vue` + `objects.ts` (MediaPipe, ten COCO objects), `tilt.ts`, `colour.ts`; texts in `app/shared/i18n.ts` (`repair.*`, `pilot.*`) |
+| Rules, timings, faults, unrest, asteroids, scoring | `app/games/cockpit/tv/src/world.ts` (pure, fixed tick at 120 Hz, seeded `random`; constants at the top are in ticks via `SECOND`) |
+| The mission label text | `app/games/cockpit/tv/src/mission.ts` and `mission.*` keys in `app/shared/i18n.ts` (English and Dutch) |
+| Drawing (space, rings, asteroids, dashboard, gauge, mission) | The 3D view (space, rings, asteroids, window frame, nose, the dashboard as a console): `app/games/cockpit/tv/src/view3d.ts` (Three.js). The dashboard and what is painted over the window: `app/games/cockpit/tv/src/render.ts`, which also draws the whole 2D picture for the flow bench and for `?view=2d`; helpers in `app/shared/ink.ts` |
+| Sound | `app/games/cockpit/tv/src/sound.ts` (Web Audio, synthesised only) |
+| DualSense: pilot stick, repair kit, rumble, light bar, triggers | `app/games/cockpit/tv/src/controls.ts` |
+| Frame loop, inputs from keyboard, gamepads, phones, overlay, best score, narration, the view sent to phones | `app/games/cockpit/tv/src/main.ts` |
+| Phone screens | `app/games/cockpit/phone/PilotScreen.vue`, `RepairScreen.vue`; in `app/pages/phone/src/`: `CameraScan.vue` (colour), `ObjectScan.vue` + `objects.ts` (MediaPipe, ten COCO objects), `tilt.ts`, `colour.ts`; texts in `app/shared/i18n.ts` (`repair.*`, `pilot.*`) |
 | Messages | `app/shared/protocol.ts`: `cockpit-*` commands, `CockpitInput`, `CockpitView`, `PART_COLOURS`, `FETCH_OBJECTS`, `MAX_MALFUNCTION`, `GAME_EVENTS.cockpit`; server validation in `app/server/src/session.ts` (`parseCommand`) |
 | Narrator lines (may go to ElevenLabs) | `app/shared/phrases.ts` (`cockpit-*`, Dutch); only those lines may be spoken by a cloud voice |
 | Plan parameters | `MODULES.cockpit` and the built-in plans in `app/shared/plans.ts`; `settingsFrom` in `main.ts` turns a plan into `CockpitSettings` |
@@ -46,10 +46,10 @@ The information split. The repairer's screens may say the kind of job and how ma
 
 ## Test and preview
 
-- `yarn build`, then `node --test app/pages/tv/games/cockpit/tests/*.test.ts` (world, controls, mission). Server, phone and binding tests cover the messages: run the full list from the orientation skill before committing, from the repo root.
+- `yarn build`, then `node --test app/games/cockpit/tests/*.test.ts` (world, controls, mission). Server, phone and binding tests cover the messages: run the full list from the orientation skill before committing, from the repo root.
 - World tests are replays: create a world with a seed, step it with scripted `Inputs`, assert on events and state. Write them in the four-phase layout.
 - Still preview of the TV: `.local/tmp/cockpit-preview/` has an `entry.ts` that builds a world with a chosen fault (`?fault=loose|worn|pressure|fetch&age=<seconds>&lang=nl&crashed=1`) and calls `render` once. Build it with `npx vite build --config .local/tmp/cockpit-preview/vite.config.mjs`, then screenshot `index.html` with headless Chrome at 1280x720 (`--force-prefers-reduced-motion --virtual-time-budget=8000`). The folder is ignored; recreate it from this description if it is gone.
-- Flow bench: `/director/flow` on the server preview, linked from the Dev lab page. The real world, TV picture and phone screens on one page: start from a moment, pause, step, scrub back through a recorded take, autopilot, any kit with pretend devices. Use it to try a rule or a screen change before the TV. Its logic is `src/flow.ts`; when `Inputs`, `World` or a fault changes, keep `startWorld` and the tests in `tests/flow.test.ts` in step.
+- Flow bench: `/director/flow` on the server preview, linked from the Dev lab page. The real world, TV picture and phone screens on one page: start from a moment, pause, step, scrub back through a recorded take, autopilot, any kit with pretend devices. Use it to try a rule or a screen change before the TV. Its logic is `app/games/cockpit/tv/src/flow.ts`; when `Inputs`, `World` or a fault changes, keep `startWorld` and the tests in `tests/flow.test.ts` in step.
 - Whole game in a browser: run the `local-preview` skill's server and open `/tv/games/cockpit/`, `/phone/` and `/director/`. Keys: arrows fly, 1-4 tighten, `[` `]` move the dial; `?` shows diagnostics.
 - Hardware (DualSense feel, camera colour and objects in real light, the Pico panel, phone certificates) is not checked until tried on the Pi with the family. Say so rather than claiming it works.
 

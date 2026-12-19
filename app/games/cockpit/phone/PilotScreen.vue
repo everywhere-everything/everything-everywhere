@@ -5,7 +5,7 @@ import type { CockpitView, Command } from '#shared/protocol.ts';
 import type { Words } from '#shared/worlds.ts';
 import { useTranslate } from '#shared/i18n-vue.ts';
 import { colourName, objectName, somethingColour } from '#shared/i18n.ts';
-import { tiltAxes } from './tilt.ts';
+import { tiltAxes } from '../../../pages/phone/src/tilt.ts';
 
 const props = defineProps<{ view: CockpitView | undefined; words: Words['cockpit']; playing: boolean }>();
 const emit = defineEmits<{ send: [command: Command] }>();

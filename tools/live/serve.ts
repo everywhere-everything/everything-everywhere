@@ -6,7 +6,7 @@ import { startLive } from './live.ts';
 
 const PAGES = [
   'app/pages/director/vite.config.ts', 'app/pages/phone/vite.config.ts', 'app/pages/tv/welcome/vite.config.ts',
-  'app/pages/tv/lab/vite.config.ts', 'app/pages/tv/games/firefly/vite.config.ts', 'app/pages/tv/games/cockpit/vite.config.ts',
+  'app/pages/tv/lab/vite.config.ts', 'app/pages/tv/games/firefly/vite.config.ts', 'app/games/cockpit/tv/vite.config.ts',
   'app/pages/tv/games/jamback/vite.config.ts', 'app/pages/tv/games/madscan/vite.config.ts',
 ];
 const port = Number(process.env.PORT ?? 8100);

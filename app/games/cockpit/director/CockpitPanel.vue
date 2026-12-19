@@ -8,7 +8,7 @@ import { bindCockpit, cockpitRoles } from '#shared/binding.ts';
 import { MANIFESTS } from '#shared/capabilities.ts';
 import type { Capability, Connected, Inventory } from '#shared/capabilities.ts';
 import { translate, type MessageKey } from '#shared/i18n.ts';
-import { COCKPIT_LEVELS } from '#shared/levels.ts';
+import { COCKPIT_LEVELS } from '#games/cockpit/levels.ts';
 
 // The parent's levers in the cockpit, the kit it found for each player, and a stand-in for whatever is missing.
 const props = defineProps<{

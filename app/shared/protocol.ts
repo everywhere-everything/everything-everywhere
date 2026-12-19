@@ -146,7 +146,7 @@ export const LOOK_WEATHERS: Record<Game, readonly Look['weather'][]> = {
 export type Phase = 'waiting' | 'preflight' | 'playing';
 // `round` grows on every start, so the TV can tell a fresh start from a repeated state message.
 // `platformerLevel` is the level the platformer starts a round on, from 1 (app/shared/platformer-levels.ts).
-// `cockpitLevel` is how far the family has come on the cockpit's ladder (app/shared/levels.ts), from 1.
+// `cockpitLevel` is how far the family has come on the cockpit's ladder (app/games/cockpit/levels.ts), from 1.
 export type Session = { game: Game; phase: Phase; round: number; names: string[]; firefly: FireflyDirection; cockpit: CockpitDirection; cockpitLevel: number; platformerLevel: number;
   jamback: JambackDirection;
   madscan: MadscanDirection;

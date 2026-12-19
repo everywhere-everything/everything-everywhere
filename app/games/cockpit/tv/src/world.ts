@@ -6,7 +6,7 @@
 // Rendering, sound and controllers read the world only.
 import { FETCH_OBJECTS, HUNT_COLOURS, MAX_MALFUNCTION, PART_COLOURS } from '#shared/protocol.ts';
 import type { CockpitDirection, FaultKind, FetchObject, HuntColour, PartColour, RepairAction } from '#shared/protocol.ts';
-import type { CockpitSettings } from '#shared/levels.ts';
+import type { CockpitSettings } from '#games/cockpit/levels.ts';
 
 export const WIDTH = 1280;
 export const HEIGHT = 720;

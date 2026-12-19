@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { repairFrom } from '../src/controls.ts';
+import { repairFrom } from '../tv/src/controls.ts';
 import { BUTTONS, type DualSenseState } from '#shared/dualsense.ts';
 
 function pad(pressed: string[] = [], l2 = 0): DualSenseState {

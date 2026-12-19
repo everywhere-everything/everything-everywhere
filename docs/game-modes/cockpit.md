@@ -85,11 +85,11 @@ Player 1's name is the left seat's, player 2's the right's.
 
 ## Rules in code
 
-`app/pages/tv/games/cockpit/src/world.ts` is a pure fixed-tick simulation with a seeded generator, tested in `app/pages/tv/games/cockpit/tests/`. Phones and the panel send `cockpit-repair`, `cockpit-feedback` and `cockpit-horn` to the server, which passes them on to the TV as `cockpit-input`; the TV sends a `cockpit-view` (fault kind and colour, dial closeness, the dial, the outcome of the latest repair attempt, malfunction, rings) back for the phones and panel. The pressure target is never sent.
+`app/games/cockpit/tv/src/world.ts` is a pure fixed-tick simulation with a seeded generator, tested in `app/games/cockpit/tests/`. Phones and the panel send `cockpit-repair`, `cockpit-feedback` and `cockpit-horn` to the server, which passes them on to the TV as `cockpit-input`; the TV sends a `cockpit-view` (fault kind and colour, dial closeness, the dial, the outcome of the latest repair attempt, malfunction, rings) back for the phones and panel. The pressure target is never sent.
 
 ## The picture
 
-The TV draws the cockpit in 3D with Three.js (`app/pages/tv/games/cockpit/src/view3d.ts`). Space, the rings and the asteroids are a 3D scene seen from a camera that follows the craft; the rings and rocks sit where the 2D projection put them, so the picture matches the rules in `world.ts`. In front of it is a fixed 3D cockpit: the window frame, the nose and the dashboard as a console. The dashboard, and what is painted over the window (the cross, sparks, the crash), are still drawn by `render.ts` on the 2D canvas, which is hidden and used as the console's texture. Without WebGL, or with `?view=2d`, the TV shows the 2D picture; the flow bench always does.
+The TV draws the cockpit in 3D with Three.js (`app/games/cockpit/tv/src/view3d.ts`). Space, the rings and the asteroids are a 3D scene seen from a camera that follows the craft; the rings and rocks sit where the 2D projection put them, so the picture matches the rules in `world.ts`. In front of it is a fixed 3D cockpit: the window frame, the nose and the dashboard as a console. The dashboard, and what is painted over the window (the cross, sparks, the crash), are still drawn by `render.ts` on the 2D canvas, which is hidden and used as the console's texture. Without WebGL, or with `?view=2d`, the TV shows the 2D picture; the flow bench always does.
 
 ## Not yet checked
 

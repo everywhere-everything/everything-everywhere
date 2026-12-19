@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { COCKPIT_LEVELS, MAX_LEVEL, cockpitLevel, levelNumber } from '../levels.ts';
-import { MODULES } from '../plans.ts';
+import { MODULES } from '#shared/plans.ts';
 
 test('each level adds at most one new kind of breakdown, and none is taken away', () => {
   const kinds = COCKPIT_LEVELS.map(level => level.settings.faults);

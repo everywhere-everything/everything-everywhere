@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, stepWorld, restartWorld, pauseWorld, closeness, fuseLeft, secondsLeft, unrest, FLIGHT_SECONDS, DEFAULT_SETTINGS, MAX_UNREST, type Fault, type Inputs, type World } from '../src/world.ts';
+import { createWorld, stepWorld, restartWorld, pauseWorld, closeness, fuseLeft, secondsLeft, unrest, FLIGHT_SECONDS, DEFAULT_SETTINGS, MAX_UNREST, type Fault, type Inputs, type World } from '../tv/src/world.ts';
 import { FETCH_OBJECTS } from '#shared/protocol.ts';
-import { lighten } from '../src/render.ts';
+import { lighten } from '../tv/src/render.ts';
 import type { CockpitDirection, RepairAction } from '#shared/protocol.ts';
 
 const CALM: CockpitDirection = { pilot: 'left', breaks: 0, fixes: 0 };

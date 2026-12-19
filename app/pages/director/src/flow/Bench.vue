@@ -7,14 +7,14 @@ import { MANIFESTS, type Capability, type Connected, type DeviceKind } from '#sh
 import { accepts, bind, cockpitKit, cockpitRoles } from '#shared/binding.ts';
 import { colourName, objectName, setLanguage, type Language } from '#shared/i18n.ts';
 import { BUILT_IN_WORLDS, localised } from '#shared/worlds.ts';
-import { DEFAULT_SETTINGS, DT, SECOND, fuseLeft, secondsLeft, unrest, type CockpitSettings } from '../../../tv/games/cockpit/src/world.ts';
-import { render } from '../../../tv/games/cockpit/src/render.ts';
-import { missionStep, missionText } from '../../../tv/games/cockpit/src/mission.ts';
-import { cockpitView } from '../../../tv/games/cockpit/src/view.ts';
-import { autopilot, begin, branch, firstDifference, inputFor, isTake, record, replayTo, SCENARIOS, SCENARIO_TITLES, step } from '../../../tv/games/cockpit/src/flow.ts';
-import type { Difference, Lever, Moment, Run, Scenario, Take, TakeInput } from '../../../tv/games/cockpit/src/flow.ts';
+import { DEFAULT_SETTINGS, DT, SECOND, fuseLeft, secondsLeft, unrest, type CockpitSettings } from '#games/cockpit/tv/src/world.ts';
+import { render } from '#games/cockpit/tv/src/render.ts';
+import { missionStep, missionText } from '#games/cockpit/tv/src/mission.ts';
+import { cockpitView } from '#games/cockpit/tv/src/view.ts';
+import { autopilot, begin, branch, firstDifference, inputFor, isTake, record, replayTo, SCENARIOS, SCENARIO_TITLES, step } from '#games/cockpit/tv/src/flow.ts';
+import type { Difference, Lever, Moment, Run, Scenario, Take, TakeInput } from '#games/cockpit/tv/src/flow.ts';
 import type { FromFrame, ToFrame } from './frame.ts';
-import { COCKPIT_LEVELS, cockpitLevel } from '#shared/levels.ts';
+import { COCKPIT_LEVELS, cockpitLevel } from '#games/cockpit/levels.ts';
 import './bench.css';
 
 // The flow bench: the cockpit's real world, TV picture and phone screens on one laptop, without the Pi.

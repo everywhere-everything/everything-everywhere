@@ -3,8 +3,8 @@ import { onBeforeUnmount, shallowRef } from 'vue';
 import type { Command } from '#shared/protocol.ts';
 import { provideTranslate } from '#shared/i18n-vue.ts';
 import { setLanguage } from '#shared/i18n.ts';
-import PilotScreen from '../../../phone/src/PilotScreen.vue';
-import RepairScreen from '../../../phone/src/RepairScreen.vue';
+import PilotScreen from '#games/cockpit/phone/PilotScreen.vue';
+import RepairScreen from '#games/cockpit/phone/RepairScreen.vue';
 import type { FrameRole, FromFrame, ToFrame } from './frame.ts';
 
 // One of the phones on the flow bench: the real phone screen, fed by the bench instead of the Pi.

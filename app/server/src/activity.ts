@@ -1,7 +1,7 @@
 // What goes into the activity log, in plain words. Entries never hold keys, player names or anything a
 // child said: a rename says which player, not the new name.
 import { GAME_TITLES } from '#shared/protocol.ts';
-import { cockpitLevel } from '#shared/levels.ts';
+import { cockpitLevel } from '#games/cockpit/levels.ts';
 import { PLATFORMER_LEVELS } from '#shared/platformer-levels.ts';
 import { LANGUAGE_NAMES } from '#shared/i18n.ts';
 import { EXPERIMENT_TITLES, type LabEvent } from '#shared/lab.ts';

@@ -4,12 +4,12 @@ import { FETCH_OBJECTS, HUNT_COLOURS, PART_COLOURS } from '#shared/protocol.ts';
 import type { CockpitKit, CockpitView, Command, Feeling, FetchObject, HuntColour, PartColour, RepairOutcome } from '#shared/protocol.ts';
 import { FAULT_REPAIRS } from '#shared/binding.ts';
 import type { Words } from '#shared/worlds.ts';
-import CameraScan from './CameraScan.vue';
-import ObjectScan from './ObjectScan.vue';
+import CameraScan from '../../../pages/phone/src/CameraScan.vue';
+import ObjectScan from '../../../pages/phone/src/ObjectScan.vue';
 import { useTranslate } from '#shared/i18n-vue.ts';
 import { colourName, objectName } from '#shared/i18n.ts';
-import { dialFromTilt, tiltAxes } from './tilt.ts';
-import { PictureSender, type SenderProblem, type SenderState } from './picture-sender.ts';
+import { dialFromTilt, tiltAxes } from '../../../pages/phone/src/tilt.ts';
+import { PictureSender, type SenderProblem, type SenderState } from '../../../pages/phone/src/picture-sender.ts';
 import type { PictureSignal } from '#shared/lab.ts';
 
 const props = defineProps<{ view: CockpitView | undefined; words: Words['cockpit']; playing: boolean; feeling: Feeling | undefined; phoneUrls: string[]; kit: CockpitKit | undefined;

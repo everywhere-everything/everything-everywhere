@@ -18,7 +18,7 @@ import { t, getLanguage } from '#shared/i18n.ts';
 import type { WorldEvent } from './world.ts';
 import { PART_COLOURS, SEATS } from '#shared/protocol.ts';
 import { accepts } from '#shared/binding.ts';
-import { cockpitLevel, MAX_LEVEL } from '#shared/levels.ts';
+import { cockpitLevel, MAX_LEVEL } from '#games/cockpit/levels.ts';
 import type { DeviceKind } from '#shared/capabilities.ts';
 import type { CockpitDirection, RepairAction, Session } from '#shared/protocol.ts';
 
@@ -104,7 +104,7 @@ const pilotSeat = () => direction().pilot;
 // Each repair comes from the one device cast for it; the server already checks the phones, panel, deck and music keyboard.
 const fromHere = (device: DeviceKind) => (action: RepairAction) => !director.kit || accepts(director.kit, action.kind, device);
 
-// The flight is set up by the family's level on the ladder (app/shared/levels.ts), or by a game plan while one is
+// The flight is set up by the family's level on the ladder (app/games/cockpit/levels.ts), or by a game plan while one is
 // active (app/shared/plans.ts), which then stands in for the ladder.
 const planned = (session: Session | undefined) => session?.plan?.game === 'cockpit';
 function settingsFrom(session: Session): CockpitSettings {
