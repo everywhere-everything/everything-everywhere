@@ -3,7 +3,7 @@ import { computed, inject } from 'vue';
 import { GAMES } from '#shared/protocol.ts';
 import { gameTitle } from '#shared/worlds.ts';
 import type { Connection } from '#shared/connection.ts';
-import DeviceStatus from './DeviceStatus.vue';
+import DeviceStatus from '#devices/director/DeviceStatus.vue';
 import LivePanel from './LivePanel.vue';
 import PlayerSlots from './PlayerSlots.vue';
 import { direct, directing } from './directing.ts';

@@ -1,5 +1,5 @@
 // The lab (docs/proposals/lab.md): the TV tries one experiment at a time, driven from the director's Dev lab page.
-import type { DeviceKind } from './capabilities.ts';
+import type { DeviceKind } from '#devices/capabilities.ts';
 import type { DualSenseOutput, MicLed, TriggerEffect } from './dualsense.ts';
 import { LANGUAGES, type Language } from './i18n.ts';
 import { isPhrase } from './phrases.ts';

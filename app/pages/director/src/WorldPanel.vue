@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { Command } from '#shared/protocol.ts';
-import type { Place } from '#shared/capabilities.ts';
+import type { Place } from '#devices/capabilities.ts';
 import { MOTIFS } from '#shared/motif.ts';
 import { FONT_STACKS, MIN_CONTRAST, SHAPES, TYPES, WORD_SLOTS, contrast, gameTitle, paintPage, type World, type WorldSummary } from '#shared/worlds.ts';
 

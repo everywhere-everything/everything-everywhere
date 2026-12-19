@@ -3,7 +3,7 @@ import { colourName, objectName, somethingColour, t, type MessageKey } from '#sh
 import { FAULT_REPAIRS } from '#games/cockpit/casting.ts';
 import { isPhrase } from '#shared/phrases.ts';
 import type { CockpitKit } from '#shared/protocol.ts';
-import type { DeviceKind } from '#shared/capabilities.ts';
+import type { DeviceKind } from '#devices/capabilities.ts';
 import type { Fault } from './world.ts';
 
 export function missionText(fault: Fault | null): string {

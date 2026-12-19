@@ -29,7 +29,7 @@ The information split. The repairer's screens may say the kind of job and how ma
 | Messages | `app/shared/protocol.ts`: `cockpit-*` commands, `CockpitInput`, `CockpitView`, `PART_COLOURS`, `FETCH_OBJECTS`, `MAX_MALFUNCTION`, `GAME_EVENTS.cockpit`; server validation in `app/server/src/session.ts` (`parseCommand`) |
 | Narrator lines (may go to ElevenLabs) | `app/shared/phrases.ts` (`cockpit-*`, Dutch); only those lines may be spoken by a cloud voice |
 | Plan parameters | `MODULES.cockpit` and the built-in plans in `app/shared/plans.ts`; `settingsFrom` in `main.ts` turns a plan into `CockpitSettings` |
-| Roles, needs and device casting | `COCKPIT_ROLES`, `FAULT_NEEDS` in `app/games/cockpit/casting.ts` (the general solver, `bind`, is in `app/shared/binding.ts`); device capabilities in `app/shared/capabilities.ts` |
+| Roles, needs and device casting | `COCKPIT_ROLES`, `FAULT_NEEDS` in `app/games/cockpit/casting.ts` (the general solver, `bind`, is in `app/devices/binding.ts`); device capabilities in `app/devices/capabilities.ts` |
 | Stream Deck keys and icons | `app/server/src/deck-layout.ts`, `app/server/src/deck-icons.ts` |
 | Pico panel | `devices/pico/panel.py` (MicroPython; `yarn test:pico`) |
 | MIDI dial | `app/server/src/midi.ts` |
@@ -40,7 +40,7 @@ The information split. The repairer's screens may say the kind of job and how ma
 - **Tune a feel number** (ring speed, unrest growth, grip loss, asteroid rate): change the constant in `world.ts`, run the world tests, and note the new value and why in the spec if it is described there. If families should be able to change it, make it a plan parameter instead (next item).
 - **New plan parameter**: add the spec to `MODULES.cockpit.parameters` (min, max, default), read it in `settingsFrom`, carry it in `CockpitSettings`, make `world.ts` use it, add a test. Plans always go through `checkPlan`.
 - **New fault kind**: add it to `FaultKind` in `protocol.ts`, the `Fault` union and `breakSomething`/`repair` in `world.ts`, the mission text (both languages), the repairer's job line (kind only), the TV part icon in `render.ts`, a narrator phrase, the fault option in `MODULES.cockpit`, and the capability it needs in `FAULT_NEEDS`, with a fallback the parent can stand in for. A plan without the needed device must leave it out.
-- **New repair input device**: give the device a manifest in `app/shared/capabilities.ts` so the binding casts it; send `cockpit-repair` actions through the server, never straight to the TV.
+- **New repair input device**: give the device a manifest in `app/devices/capabilities.ts` so the binding casts it; send `cockpit-repair` actions through the server, never straight to the TV.
 - **New thing shown on phones**: extend `CockpitView` and its check in `session.ts`; keep secrets (part colour for the repairer, pressure target for everyone) off it.
 - **Read start buttons every frame**: flight steps do not run while waiting (a trap found before).
 

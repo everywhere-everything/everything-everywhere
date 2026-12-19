@@ -23,13 +23,13 @@ import { createPaper } from './paper.ts';
 import { isPng } from './png.ts';
 import { MAX_PAGE_BYTES } from '#shared/paper.ts';
 import type { PaperDevice } from '#shared/paper.ts';
-import type { Connected, DeviceKind, Inventory } from '#shared/capabilities.ts';
+import type { Connected, DeviceKind, Inventory } from '#devices/capabilities.ts';
 import { accepts, bindCockpit, cockpitKit } from '#games/cockpit/casting.ts';
 import { BUILT_IN_PLANS, checkPlan, type GamePlan } from '#shared/plans.ts';
 import { BUILT_IN_WORLDS, checkWorld, gameTitle, localised, summary, type World } from '#shared/worlds.ts';
 import { startDeck, type Deck } from './deck.ts';
 import type { FamilyArt } from './family-art.ts';
-import { readUsb } from './usb.ts';
+import { readUsb } from '#devices/server/usb.ts';
 import { FAMILY_ART_PATH, MAX_PICTURE_BYTES, takeListing } from '#shared/family-art.ts';
 import { startMidi, type Midi, type MidiLibrary, type Profiles } from './midi.ts';
 import { checkProfile, describeProfile } from '#shared/midi-profile.ts';
@@ -349,7 +349,7 @@ export async function startServer({
     add('parent', [...sockets.clients].filter(client => watchers(client) && !tvSockets.has(client)).length);
     return now;
   }
-  // The repairer's one device for each kind of repair (app/shared/binding.ts).
+  // The repairer's one device for each kind of repair (app/devices/binding.ts).
   const kit = () => cockpitKit(bindCockpit(store?.get('inventory') ?? STARTING_INVENTORY, connected(), session.plan?.game === 'cockpit' ? session.plan.parameters.faults : undefined));
   // The cast the screens were last told about.
   let lastKit = '';

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { DEVICE_KINDS, MANIFESTS } from '#shared/capabilities.ts';
+import { DEVICE_KINDS, MANIFESTS } from '#devices/capabilities.ts';
 import { describeProfile } from '#shared/midi-profile.ts';
-import type { Connected, DeviceKind, Inventory, Place } from '#shared/capabilities.ts';
+import type { Connected, DeviceKind, Inventory, Place } from '#devices/capabilities.ts';
 import type { Command, Status } from '#shared/protocol.ts';
-import type { UsbDevice } from '#shared/usb.ts';
+import type { UsbDevice } from '#devices/usb.ts';
 import UsbDevices from './UsbDevices.vue';
 
 // What the family has, what is plugged into the Pi, and where they play. Games choose from this list,

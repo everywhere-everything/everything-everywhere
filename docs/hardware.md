@@ -2,7 +2,7 @@
 
 **Required: a Raspberry Pi and a TV. Everything else is optional**. An instance without controllers, a Stream Deck, phones, a Pico panel or a speaker is complete; the director hides what is absent.
 
-The first sections are the original concept. What is built is under [what the prototype uses](#what-the-prototype-uses-2026-10-12); devices declare what they can do in `app/shared/capabilities.ts`, which the games cast their roles onto ([mix and match](proposals/mix-and-match.md)).
+The first sections are the original concept. What is built is under [what the prototype uses](#what-the-prototype-uses-2026-10-12); devices declare what they can do in `app/devices/capabilities.ts`, which the games cast their roles onto ([mix and match](proposals/mix-and-match.md)).
 
 ## First test rig
 
@@ -51,7 +51,7 @@ Since the PS5 system update of 17 September 2025, a DualSense stores up to four 
 
 Both are found by the Pi helper's `avahi-browse` (Bonjour: `_ipp._tcp` for printers, `_uscan._tcp` for scanners), keeping only resolved devices, or by a typed address, which must be a home address (`.local` or a private range). `avahi-browse` is installed by the deploy's `--setup`; without it the setup page says so instead of finding nothing.
 
-**What is plugged in**: the server reads the Pi's USB list from `/sys/bus/usb/devices` (vendor and product ids, the names the device gives itself, its interface classes; never serial numbers) and matches it against the manifests (`app/shared/usb.ts`). A gamepad is recognised when the TV's browser reports the same ids. The setup page lists the rest as unknown, with a device report to share. Reading sysfs inside the container is untested on the Pi.
+**What is plugged in**: the server reads the Pi's USB list from `/sys/bus/usb/devices` (vendor and product ids, the names the device gives itself, its interface classes; never serial numbers) and matches it against the manifests (`app/devices/usb.ts`). A gamepad is recognised when the TV's browser reports the same ids. The setup page lists the rest as unknown, with a device report to share. Reading sysfs inside the container is untested on the Pi.
 
 None of these has been tested with real hardware yet; record results in [the runbook](pi-setup.md). The family's other parts are listed in the ignored `.family` file.
 
@@ -61,4 +61,4 @@ None of these has been tested with real hardware yet; record results in [the run
 - **MIDI keyboard** (*user*). Read on the server with `@julusian/midi`, not Web MIDI in the TV, so it also works on the Mac. The Pi learns each keyboard from what is played (a profile per keyboard name in the database), because MIDI keyboards do not describe their keys or controls. The parent says after a test chime whether it makes sound. Capabilities stay as declared (`dial`) until a game uses more.
 - **Printer and scanner** (*user*). Network standards written in our own code (IPP Everywhere to print, eSCL to scan), with no CUPS or SANE in the image and no new dependency. Devices are found through the Pi helper's Bonjour browse. A scan is kept only when the parent says so, as family art, and never sent to the cloud. The printer and scanner are separate devices everywhere.
 - **Printing** (the model's choice). Pages are drawn at 300 dpi in the browser and sent as PNG, and the server writes PWG Raster at the printer's resolution and best colour type, or a PDF for printers without raster. The family's Brother HL-L2400DWE takes only PWG Raster and Apple's URF.
-- **Capabilities.** Games ask for capabilities that devices declare (`app/shared/capabilities.ts`). The family's inventory of devices and places lives in the Pi's database and is shown on the setup page next to what is connected.
+- **Capabilities.** Games ask for capabilities that devices declare (`app/devices/capabilities.ts`). The family's inventory of devices and places lives in the Pi's database and is shown on the setup page next to what is connected.

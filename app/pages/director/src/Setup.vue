@@ -5,7 +5,7 @@ import SetupPanel from './SetupPanel.vue';
 import VoicePanel from './VoicePanel.vue';
 import LanguagePanel from './LanguagePanel.vue';
 import PhoneSetupPanel from './PhoneSetupPanel.vue';
-import InventoryPanel from './InventoryPanel.vue';
+import InventoryPanel from '#devices/director/InventoryPanel.vue';
 import MusicKeyboardPanel from './MusicKeyboardPanel.vue';
 import FamilyArtPanel from './FamilyArtPanel.vue';
 import GettingStartedPanel from './GettingStartedPanel.vue';

@@ -1,7 +1,7 @@
 // Casts the cockpit's pilot and engineer onto the family's devices, and decides which device counts for each
 // kind of repair, so the TV, the phones, the director and the server agree on who fixes what.
-import { available, bind, type Bound, type Role } from '#shared/binding.ts';
-import type { Capability, Connected, DeviceKind, Inventory } from '#shared/capabilities.ts';
+import { available, bind, type Bound, type Role } from '#devices/binding.ts';
+import type { Capability, Connected, DeviceKind, Inventory } from '#devices/capabilities.ts';
 import type { CockpitKit, FaultKind, RepairAction } from '#shared/protocol.ts';
 
 // The cockpit's two players and what each must be able to do.

@@ -27,7 +27,7 @@ Device status also shows what is playing, with Stop or Resume and the volume. Wh
 
 ## Code
 
-`app/server/src/spotify.ts` (login, token refresh, devices, play, pause, skip, volume, search), `app/server/src/music.ts` (finding songs, kept and banned songs per world, status), `app/pages/director/src/SongsPanel.vue`, `app/pages/director/src/DeviceStatus.vue`, `app/pages/director/src/SetupPanel.vue`; routes `GET /setup/spotify/login` and `/setup/spotify/callback`. Tests use a pretend Spotify; nothing has been tried against the real one yet.
+`app/server/src/spotify.ts` (login, token refresh, devices, play, pause, skip, volume, search), `app/server/src/music.ts` (finding songs, kept and banned songs per world, status), `app/pages/director/src/SongsPanel.vue`, `app/devices/director/DeviceStatus.vue`, `app/pages/director/src/SetupPanel.vue`; routes `GET /setup/spotify/login` and `/setup/spotify/callback`. Tests use a pretend Spotify; nothing has been tried against the real one yet.
 
 ## Decisions
 

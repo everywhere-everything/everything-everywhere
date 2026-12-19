@@ -16,8 +16,8 @@ Read [hardware](../../../docs/hardware.md), [mix and match](../../../docs/propos
 
 | Step | Where |
 | --- | --- |
-| Manifest: name, capabilities with quality and notes, how it is detected, what it needs | `app/shared/capabilities.ts` (`DEVICE_KINDS`, `MANIFESTS`) |
-| Recognise it on USB, so it stops showing as unknown | `recognise()` in `app/shared/usb.ts`, with a test in `app/shared/tests/usb.test.ts` |
+| Manifest: name, capabilities with quality and notes, how it is detected, what it needs | `app/devices/capabilities.ts` (`DEVICE_KINDS`, `MANIFESTS`) |
+| Recognise it on USB, so it stops showing as unknown | `recognise()` in `app/devices/usb.ts`, with a test in `app/devices/tests/usb.test.ts` |
 | Read it on the server (native libraries, loaded lazily so the server runs without them) | `app/server/src/<device>.ts`, started in `startServer`, counted in `connected()`, in `Status` (`app/shared/protocol.ts`) and the activity snapshot (`app/server/src/activity.ts`) |
 | Or read it in the TV's browser (Gamepad API, WebHID) | `app/shared/` beside `dualsense-hid.ts`; the Chromium WebHID policy and udev rule in `app/host/install-kiosk.sh` |
 | Container access | `device_access()` in `deployment/deploy.py` (cgroup rule by major number and group), system libraries in `app/docker/Dockerfile` |

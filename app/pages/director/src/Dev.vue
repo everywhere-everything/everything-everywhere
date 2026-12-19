@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, watch } from 'vue';
 import type { Connection } from '#shared/connection.ts';
-import { MANIFESTS } from '#shared/capabilities.ts';
+import { MANIFESTS } from '#devices/capabilities.ts';
 import { EXPERIMENT_NEEDS, EXPERIMENT_TITLES, EXPERIMENTS, offeredExperiments, setUpKinds, type Experiment } from '#shared/lab.ts';
 import LabControllersPanel from './LabControllersPanel.vue';
 import LabSoundPanel from './LabSoundPanel.vue';

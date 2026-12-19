@@ -1,11 +1,11 @@
-import type { Connected, DeviceKind, Inventory } from './capabilities.ts';
+import type { Connected, DeviceKind, Inventory } from '#devices/capabilities.ts';
 import type { GamePlan, Parameters } from './plans.ts';
 import type { World, WorldSummary } from './worlds.ts';
 import type { CheckedPart, Preflight, PreflightReport } from './preflight.ts';
 import type { Language } from './i18n.ts';
 import type { MidiProfile, Sound } from './midi-profile.ts';
 import type { FamilyArtStatus } from './family-art.ts';
-import type { UsbDevice } from './usb.ts';
+import type { UsbDevice } from '#devices/usb.ts';
 import type { PaperKind, PaperStatus } from './paper.ts';
 import type { DeckKey, Experiment, Lab, LabEvent, LabSound, PageLayout, PhoneReport, PicoPattern, PictureSignal, ScreenTest, Visual } from './lab.ts';
 import type { DualSenseOutput } from './dualsense.ts';
@@ -56,7 +56,7 @@ export type RepairAction =
   | { kind: 'part'; colour: HuntColour }
   | { kind: 'object'; object: FetchObject }
   | { kind: 'dial'; level: number };
-// The one device the repairer uses for each kind of repair, as cast by app/shared/binding.ts; null when nothing can.
+// The one device the repairer uses for each kind of repair, as cast by app/devices/binding.ts; null when nothing can.
 export type CockpitKit = Record<RepairAction['kind'], DeviceKind | null>;
 export type Feeling = 'better' | 'worse';
 // Inputs the server passes on from phones and the panel to the TV, and from the pilot to the repairer.
@@ -363,7 +363,7 @@ export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: nu
   paper: PaperStatus;
   voice: VoiceStatus; music: MusicStatus; setup: SetupStatus;
   familyArt: FamilyArtStatus;
-  // What is plugged into the Pi's USB ports, known or not (app/shared/usb.ts).
+  // What is plugged into the Pi's USB ports, known or not (app/devices/usb.ts).
   usb: UsbDevice[];
   inventory: Inventory & { connected: Connected };
   plans: GamePlan[];

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gamepadIds, interfaceKind, recognise } from '../usb.ts';
-import { agentPrompt, deviceReport } from '../device-report.ts';
+import { gamepadIds, interfaceKind, recognise } from '#devices/usb.ts';
+import { agentPrompt, deviceReport } from '#devices/device-report.ts';
 
 test('interface classes become plain words', () => {
   const kinds = [interfaceKind(3, 1, 1), interfaceKind(3, 0, 0), interfaceKind(1, 3, 0), interfaceKind(1, 1, 0), interfaceKind(0x0e, 1, 0), interfaceKind(0xff, 0, 0)];

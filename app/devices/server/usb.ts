@@ -1,7 +1,7 @@
 // The USB devices plugged into the Pi, read from Linux's sysfs (visible read-only inside the container).
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { gamepadIds, interfaceKind, recognise, type UsbDevice, type UsbInterface } from '#shared/usb.ts';
+import { gamepadIds, interfaceKind, recognise, type UsbDevice, type UsbInterface } from '#devices/usb.ts';
 
 export const USB_ROOT = '/sys/bus/usb/devices';
 

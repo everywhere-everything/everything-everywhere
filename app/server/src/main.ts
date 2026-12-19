@@ -9,7 +9,7 @@ import { DEFAULT_WORLD } from '#shared/worlds.ts';
 import { openStore } from './store.ts';
 import { createHelper } from './helper.ts';
 import { openFamilyArt } from './family-art.ts';
-import { USB_ROOT } from './usb.ts';
+import { USB_ROOT } from '#devices/server/usb.ts';
 
 // Player names are kept in memory only and never logged.
 const port = Number(process.env.PORT ?? 8080);

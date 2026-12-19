@@ -19,7 +19,7 @@ import type { WorldEvent } from './world.ts';
 import { PART_COLOURS, SEATS } from '#shared/protocol.ts';
 import { accepts } from '#games/cockpit/casting.ts';
 import { cockpitLevel, MAX_LEVEL } from '#games/cockpit/levels.ts';
-import type { DeviceKind } from '#shared/capabilities.ts';
+import type { DeviceKind } from '#devices/capabilities.ts';
 import type { CockpitDirection, RepairAction, Session } from '#shared/protocol.ts';
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;

@@ -1,7 +1,7 @@
 // Game plans (docs/proposals/mix-and-match.md, step 3): a whole session described as data, so a parent can compose
 // one without writing code. A plan picks a game module, sets its parameters within the module's limits and
 // gives a setup checklist. The module catalogue below is the only place parameters are defined.
-import type { Role } from './binding.ts';
+import type { Role } from '#devices/binding.ts';
 import { COCKPIT_ROLES } from '#games/cockpit/casting.ts';
 import { GAMES, type Game } from './protocol.ts';
 

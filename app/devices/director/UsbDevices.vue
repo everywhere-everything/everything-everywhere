@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
-import { MANIFESTS, type Capability } from '#shared/capabilities.ts';
-import { SHAREABLE_CAPABILITIES, agentPrompt, deviceReport } from '#shared/device-report.ts';
-import type { UsbDevice } from '#shared/usb.ts';
+import { MANIFESTS, type Capability } from '#devices/capabilities.ts';
+import { SHAREABLE_CAPABILITIES, agentPrompt, deviceReport } from '#devices/device-report.ts';
+import type { UsbDevice } from '#devices/usb.ts';
 
 // What is plugged into the Pi, inside the inventory. A device Machine Room does not know yet can be described and shared,
 // so it can be added for everyone; nothing leaves the Pi unless the parent copies it.

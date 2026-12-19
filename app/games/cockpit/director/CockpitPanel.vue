@@ -5,8 +5,8 @@ import { WORD_SLOTS } from '#shared/worlds.ts';
 import { FETCH_OBJECTS, HUNT_COLOURS, PART_COLOURS } from '#shared/protocol.ts';
 import type { CockpitDirection, Command, FaultKind, FetchObject, HuntColour, PartColour, RepairAction } from '#shared/protocol.ts';
 import { bindCockpit, cockpitRoles } from '#games/cockpit/casting.ts';
-import { MANIFESTS } from '#shared/capabilities.ts';
-import type { Capability, Connected, Inventory } from '#shared/capabilities.ts';
+import { MANIFESTS } from '#devices/capabilities.ts';
+import type { Capability, Connected, Inventory } from '#devices/capabilities.ts';
 import { translate, type MessageKey } from '#shared/i18n.ts';
 import { COCKPIT_LEVELS } from '#games/cockpit/levels.ts';
 

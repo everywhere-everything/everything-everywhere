@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEVICE_KINDS } from '../capabilities.ts';
+import { DEVICE_KINDS } from '#devices/capabilities.ts';
 import { EXPERIMENTS, LAB_DEVICES, offeredExperiments, setUpKinds, parseDeckKey, parseLabSound, parsePadOutput, parsePhoneReport, parsePictureSignal } from '../lab.ts';
 import { QUIET_OUTPUT } from '../dualsense.ts';
 

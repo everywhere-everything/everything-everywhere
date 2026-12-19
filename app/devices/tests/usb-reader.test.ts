@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { readUsb } from '../src/usb.ts';
+import { readUsb } from '#devices/server/usb.ts';
 
 async function usbFolder(files: Record<string, string>) {
   const root = await mkdtemp(path.join(tmpdir(), 'machine-room-usb-'));

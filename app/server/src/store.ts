@@ -1,7 +1,7 @@
 // The Pi's own database (SQLite in the data folder): family and game state that should survive a
 // restart, and the credentials set in the director's setup page. Values are JSON under a key.
 import Database from 'better-sqlite3';
-import type { Inventory } from '#shared/capabilities.ts';
+import type { Inventory } from '#devices/capabilities.ts';
 import type { GamePlan } from '#shared/plans.ts';
 import type { World } from '#shared/worlds.ts';
 import type { ActivityEntry, ActivityKind, WorldSongs } from '#shared/protocol.ts';

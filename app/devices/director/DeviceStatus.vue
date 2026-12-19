@@ -2,8 +2,8 @@
 import type { Connection } from '#shared/connection.ts';
 import { gameTitle } from '#shared/worlds.ts';
 import { computed, inject, ref, watch } from 'vue';
-import { preferredUrl } from './qr.ts';
-import QrCode from './QrCode.vue';
+import { preferredUrl } from '../../pages/director/src/qr.ts';
+import QrCode from '../../pages/director/src/QrCode.vue';
 import type { Status, ThrottleFlag } from '#shared/protocol.ts';
 
 const props = defineProps<{ status: Status | undefined }>();

@@ -3,7 +3,7 @@ import { levelNumber } from '#games/cockpit/levels.ts';
 import { platformerLevelNumber } from '#games/platformer/levels.ts';
 import type { CockpitView, Command, Look, Person, RepairAction, Session, Song, TvStatus } from '#shared/protocol.ts';
 import { CLIENT_ID, DEFAULT_DEVICE } from './spotify.ts';
-import { DEVICE_KINDS, type Inventory } from '#shared/capabilities.ts';
+import { DEVICE_KINDS, type Inventory } from '#devices/capabilities.ts';
 import { checkPlan } from '#shared/plans.ts';
 import { BUILT_IN_WORLDS, DEFAULT_WORLD, checkWorld, type World } from '#shared/worlds.ts';
 import { CHECKED_PARTS } from '#shared/preflight.ts';

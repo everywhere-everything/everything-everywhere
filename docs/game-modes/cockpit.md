@@ -54,7 +54,7 @@ A ladder of six levels (the levels and their numbers are the model's design). Ea
 
 ## Any kit can play
 
-The cockpit casts its two roles onto whatever is there (`app/games/cockpit/casting.ts`, with the general solver in `app/shared/binding.ts`; [mix and match](../proposals/mix-and-match.md)). The director's Cockpit panel shows the kit it found and offers a stand-in for the parent.
+The cockpit casts its two roles onto whatever is there (`app/games/cockpit/casting.ts`, with the general solver in `app/devices/binding.ts`; [mix and match](../proposals/mix-and-match.md)). The director's Cockpit panel shows the kit it found and offers a stand-in for the parent.
 
 Each kind of repair has one device: the best one in the table below that is there. Required needs are cast before optional ones. The server and the TV take a repair only from that device, so pressing a colour on the phone does nothing while the Pico panel is the one for tightening. The parent's stand-in on the director always works, and the TV's keyboard covers a repair no device was cast for.
 

@@ -2,7 +2,7 @@
 // part at the same moment, then a finale starts the round. It is a show for the children and a check for the
 // parent: each device that shows its part says so, and Device status lists which answered. It never waits for
 // anyone. See docs/proposals/system-check.md.
-import type { Connected } from './capabilities.ts';
+import type { Connected } from '#devices/capabilities.ts';
 
 // The devices that can answer.
 export const CHECKED_PARTS = ['tv', 'stream-deck', 'music-keyboard', 'pico-panel', 'phone', 'laptop', 'controllers', 'speaker'] as const;

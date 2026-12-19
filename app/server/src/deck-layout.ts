@@ -8,7 +8,7 @@ import type { DeckKey, DeckPicture } from '#shared/lab.ts';
 export type Key = { icon: Icon; command: Command | undefined };
 
 // The Stream Deck Mini's six keys, left to right then top to bottom. Larger decks leave the rest blank.
-// `colour-panel` turns the cockpit's deck into the repairer's four colour buttons (see app/shared/binding.ts).
+// `colour-panel` turns the cockpit's deck into the repairer's four colour buttons (see app/devices/binding.ts).
 // `stepMs` is how long the preflight's current step has been showing.
 export function deckLayout(session: Session, mode: 'controls' | 'colour-panel' = 'controls', stepMs = 0): Key[] {
   if (session.phase === 'preflight') return preflightKeys(session, stepMs);

@@ -3,8 +3,8 @@ import { computed, inject, onBeforeUnmount, onMounted, ref, shallowRef, watch } 
 import type { Connection } from '#shared/connection.ts';
 import { FETCH_OBJECTS, HUNT_COLOURS, PART_COLOURS } from '#shared/protocol.ts';
 import type { FaultKind, FetchObject, Feeling, RepairAction } from '#shared/protocol.ts';
-import { MANIFESTS, type Capability, type Connected, type DeviceKind } from '#shared/capabilities.ts';
-import { bind } from '#shared/binding.ts';
+import { MANIFESTS, type Capability, type Connected, type DeviceKind } from '#devices/capabilities.ts';
+import { bind } from '#devices/binding.ts';
 import { accepts, cockpitKit, cockpitRoles } from '#games/cockpit/casting.ts';
 import { colourName, objectName, setLanguage, type Language } from '#shared/i18n.ts';
 import { BUILT_IN_WORLDS, localised } from '#shared/worlds.ts';

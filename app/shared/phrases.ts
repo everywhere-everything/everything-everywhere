@@ -2,7 +2,7 @@
 // no names and nothing a child said. Sentences with a name are spoken by Piper on the Pi.
 import type { FetchObject, FireflyColour, PartColour, RepairAction } from './protocol.ts';
 import type { Language } from './i18n.ts';
-import type { DeviceKind } from './capabilities.ts';
+import type { DeviceKind } from '#devices/capabilities.ts';
 
 type Names<K extends string> = Record<K, string>;
 type Colours = { part: Names<PartColour>; firefly: Names<FireflyColour>; object: Names<FetchObject> };

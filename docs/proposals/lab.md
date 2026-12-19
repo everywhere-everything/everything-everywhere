@@ -26,7 +26,7 @@ The simulation is in `app/games/cockpit/tv/src/flow.ts` (tested in the cockpit t
 
 ## The rule: every device is part of the lab
 
-Every kind of device Machine Room knows (`DEVICE_KINDS` in `app/shared/capabilities.ts`) has a part in the lab: an experiment that shows everything the device reports and lets the Dev lab page drive everything it can do. A new device is not finished until it has one. `LAB_DEVICES` in `app/shared/lab.ts` lists each kind with its experiment or what is still to build, and a test fails when a kind is missing.
+Every kind of device Machine Room knows (`DEVICE_KINDS` in `app/devices/capabilities.ts`) has a part in the lab: an experiment that shows everything the device reports and lets the Dev lab page drive everything it can do. A new device is not finished until it has one. `LAB_DEVICES` in `app/shared/lab.ts` lists each kind with its experiment or what is still to build, and a test fails when a kind is missing.
 
 The experiment should show the device's own features (rule 5 in `AGENTS.md`), not a generic list of buttons.
 
