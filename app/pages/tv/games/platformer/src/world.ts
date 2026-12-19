@@ -104,8 +104,8 @@ const THIRD: Level = {
   // Three little men walk the whole room, spread out from the start; landing on one bounces a player.
   walkers: [
     { x: 150, travel: 900, period: 1500, w: 24, h: 56, phase: 0, stomp: true },
-    { x: 150, travel: 900, period: 1500, w: 24, h: 56, phase: 500, stomp: true },
-    { x: 150, travel: 900, period: 1500, w: 24, h: 56, phase: 900, stomp: true },
+    { x: 100, travel: 760, period: 1130, w: 24, h: 56, phase: 400, stomp: true },
+    { x: 220, travel: 880, period: 1790, w: 24, h: 56, phase: 1100, stomp: true },
   ],
   goal: { x: 1190, y: 500, w: 45, h: 120 },
 };
@@ -191,32 +191,47 @@ export function ballsAt(tick: number, level = 0): BallAt[] {
   });
 }
 export type WalkerAt = Rect & { facing: Facing; stomp: boolean; index: number };
-// The men a spawner has sent out, each walking away from the box and turning round at the walls. Their numbers start at
-// SPAWNED_FROM so that they do not clash with the level's own men.
+// The men a spawner has sent out. Each wanders on his own: he steps away from the box, then walks left, walks right or
+// stands still for a while, at a speed of his own, and stops at the walls. The choices come from the man's number, so
+// the same tick always gives the same picture, but no two men move alike. Their numbers start at SPAWNED_FROM so that
+// they do not clash with the level's own men.
 export const SPAWNED_FROM = 100;
-const SPAWNED_SPEED = 0.7;
 const SPAWNED_SIZE = { w: 24, h: 56 };
-export const spawnerRect = (level: number): Rect | undefined => {
-  const box = LEVELS[level].spawner;
-  return box ? { x: box.x, y: GROUND - box.h, w: box.w, h: box.h } : undefined;
-};
+// A repeatable pseudo-random number from 0 up to 1 for two whole numbers.
+const chance = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+function wander(i: number, from: number, away: 1 | -1, elapsed: number): { x: number; facing: Facing } {
+  const room = WIDTH - SPAWNED_SIZE.w;
+  const speed = 0.35 + chance(i, 777) * 0.8;
+  let x = from;
+  let facing: Facing = away === 1 ? 'right' : 'left';
+  let left = elapsed;
+  for (let leg = 0; left > 0; leg++) {
+    const pick = chance(i, leg * 3 + 1);
+    const dir = leg === 0 ? away : pick < 0.4 ? -1 : pick < 0.8 ? 1 : 0;
+    const length = leg === 0 ? 100 : 90 + chance(i, leg * 3 + 2) * 300;
+    const used = Math.min(left, length);
+    if (dir !== 0) facing = dir === 1 ? 'right' : 'left';
+    x = Math.max(0, Math.min(room, x + dir * speed * used));
+    left -= used;
+  }
+  return { x, facing };
+}
 function spawnedAt(tick: number, level: number, gone: readonly number[], end: number): WalkerAt[] {
   const box = LEVELS[level].spawner;
   const men: WalkerAt[] = [];
   if (!box) return men;
-  const room = WIDTH - SPAWNED_SIZE.w;
-  const along = (i: number, at: number) => {
-    const away = i % 2 === 0 ? 1 : -1;
-    const from = away === 1 ? box.x + box.w : box.x - SPAWNED_SIZE.w;
-    const m = (((from + away * SPAWNED_SPEED * (at - (i + 1) * box.every)) % (2 * room)) + 2 * room) % (2 * room);
-    return m > room ? 2 * room - m : m;
-  };
   for (let i = 0; (i + 1) * box.every <= tick && (end < 0 || (i + 1) * box.every < end); i++) {
     if (gone.includes(SPAWNED_FROM + i)) continue;
-    men.push({ x: round2(along(i, tick)), y: GROUND - SPAWNED_SIZE.h, ...SPAWNED_SIZE, stomp: true, facing: along(i, tick + 1) >= along(i, tick) ? 'right' : 'left', index: SPAWNED_FROM + i });
+    const away = chance(i, 5) < 0.5 ? 1 : -1;
+    const { x, facing } = wander(i, away === 1 ? box.x + box.w : box.x - SPAWNED_SIZE.w, away, tick - (i + 1) * box.every);
+    men.push({ x: round2(x), y: GROUND - SPAWNED_SIZE.h, ...SPAWNED_SIZE, stomp: true, facing, index: SPAWNED_FROM + i });
   }
   return men;
 }
+export const spawnerRect = (level: number): Rect | undefined => {
+  const box = LEVELS[level].spawner;
+  return box ? { x: box.x, y: GROUND - box.h, w: box.w, h: box.h } : undefined;
+};
 export function walkersAt(tick: number, level = 0, gone: readonly number[] = [], spawnerEnd = -1): WalkerAt[] {
   const men: WalkerAt[] = spawnedAt(tick, level, gone, spawnerEnd);
   for (const [index, walker] of LEVELS[level].walkers.entries()) {

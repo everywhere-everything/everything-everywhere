@@ -385,7 +385,7 @@ function onThirdLevel(player) { return { ...createWorld(2), players: { p: player
 test('level 3 can be won with synthetic input: waiting for the ball and men, then jumping them', () => {
   // Recorded from a bot that looks 160 ticks ahead; [input, ticks].
   const run = { move: 1, jump: false, run: true }, jump = { move: 1, jump: true, run: true };
-  const stages = [[neutral, 364], [jump, 80], [neutral, 180], [jump, 40], [run, 60], [neutral, 48], [run, 76], [neutral, 24], [jump, 40], [run, 116]];
+  const stages = [[neutral, 20], [jump, 40], [run, 24], [neutral, 48], [run, 4], [jump, 40], [neutral, 48], [jump, 40], [neutral, 36], [run, 28], [neutral, 36], [jump, 40], [run, 195]];
   let world = onThirdLevel(spawn('p'));
 
   for (const [input, ticks] of stages) for (let i = 0; i < ticks; i++) world = stepWorld(world, { p: input });
@@ -562,7 +562,7 @@ test('the purple box in level 5 sends out a little man every 5 seconds, who can 
   assert.equal(two.length, 2);
   assert.equal(one[0].stomp, true);
   assert.deepEqual(gone.map(m => m.index), [101]);
-  assert.ok(one[0].x >= spawnerRect(4).x + spawnerRect(4).w - 1);
+  assert.ok([spawnerRect(4).x + spawnerRect(4).w, spawnerRect(4).x - 24].includes(one[0].x));
 });
 
 test('landing on the purple box takes strength off it, and after 30 landings it is gone and no more men come', () => {
@@ -650,4 +650,26 @@ test('in level 4 too, landing on a little man bounces a player and he goes away'
   assert.ok(landed.players.p.vy < 0);
   assert.equal(landed.players.p.rescues, 0);
   assert.deepEqual(landed.gone, [0]);
+});
+
+test('the men from the purple box wander on their own: different speeds and directions, never side by side', () => {
+  const men = menAt(6000, 4, [], -1);
+  const again = menAt(6000, 4, [], -1);
+  const moved = menAt(6050, 4, [], -1);
+  const steps = men.map((m, i) => Math.abs(moved[i].x - m.x));
+
+  assert.equal(men.length, 10);
+  assert.deepEqual(again, men);
+  assert.equal(new Set(men.map(m => Math.round(m.x))).size, men.length);
+  assert.ok(new Set(steps.map(step => Math.round(step))).size > 3, `steps ${steps}`);
+  assert.ok(men.some(m => m.facing === 'left') && men.some(m => m.facing === 'right'));
+  for (const m of men) assert.ok(m.x >= 0 && m.x <= 1280 - m.w);
+});
+
+test('the three men in level 3 do not move in step with each other', () => {
+  const gaps = new Set();
+
+  for (let tick = 0; tick < 3000; tick += 100) { const [a, b, c] = menAt(tick, 2); gaps.add(Math.round(b.x - a.x)); gaps.add(Math.round(c.x - b.x)); }
+
+  assert.ok(gaps.size > 12, `${gaps.size} different gaps`);
 });
