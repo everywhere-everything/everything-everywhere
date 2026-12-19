@@ -2,7 +2,7 @@ import { PadTracker, testRumble } from './input.js';
 import type { RawPad, PadSnapshot } from './input.js';
 import { createWorld, stepWorld, pauseWorld, restartWorld, nextLevel, LEVELS, DT } from './world.js';
 import type { Controls } from './world.js';
-import { render } from './render.js';
+import { render, setTheme } from './render.js';
 import { cues, SoundBoard } from './sound.js';
 import { DirectorLink } from '#shared/director-link.ts';
 import type { Session } from '#shared/protocol.ts';
@@ -40,6 +40,7 @@ const WIN_PAUSE_MS = 1200;
 let pickedLevel = 0;
 director.onSession = (session: Session) => {
   names = session.names;
+  setTheme(session.world?.id);
   if (session.phase === 'waiting') startRequested = false;
   const picked = Math.min(LEVELS.length, Math.max(1, session.platformerLevel ?? 1)) - 1;
   if (session.phase === 'playing' && session.round !== round) { round = session.round; restart(picked); setPaused(false); }

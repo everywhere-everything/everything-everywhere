@@ -120,16 +120,37 @@ function cloud(ctx: CanvasRenderingContext2D, x: number, y: number, size: number
   for (const [cx, cy, r] of circles) { ctx.beginPath(); ctx.arc(cx, cy, r - 1.4, 0, Math.PI * 2); ctx.fill(); }
 }
 
+// The Christmas look (the "Christmas Village" world): a cooler, darker picture, snow on the ground and platforms, a
+// Christmas tree for the flag, presents for the diamonds and snow falling.
+let christmas = false;
+export function setTheme(world: string | undefined) {
+  const next = world === 'christmas-village';
+  if (next === christmas) return;
+  christmas = next;
+  sceneries.clear();
+  floatingSprites = paintFloatingSprites();
+}
+const WHITE = 'rgba(250, 250, 255, 0.95)';
+function snowCap(ctx: CanvasRenderingContext2D, rect: Rect, seed: number) {
+  const cap: Point[] = [[rect.x - 2, rect.y + 1]];
+  for (let x = rect.x; x <= rect.x + rect.w; x += 22) cap.push([x, rect.y - 5 - noise(seed + x) * 4], [x + 11, rect.y + 7 + noise(seed + x + 1) * 5]);
+  cap.push([rect.x + rect.w + 2, rect.y + 1]);
+  wash(ctx, cap, seed + 7, WHITE);
+  ink(ctx, cap, seed + 8, 2);
+}
+
 function paper(ctx: CanvasRenderingContext2D) {
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
   if (backgroundArt.complete && backgroundArt.naturalWidth) {
     ctx.drawImage(backgroundArt, 0, 0, WIDTH, HEIGHT);
+    if (christmas) { ctx.fillStyle = 'rgba(40, 70, 120, 0.3)'; ctx.fillRect(0, 0, WIDTH, HEIGHT); }
     return;
   }
   wash(ctx, [[-20, -20], [WIDTH + 20, -20], [WIDTH + 20, 300], [WIDTH * 0.6, 340], [WIDTH * 0.25, 290], [-20, 330]], 3, WASH.sky);
   ctx.fillStyle = 'rgba(120, 100, 70, 0.07)';
   for (let i = 0; i < 1400; i++) ctx.fillRect(noise(i) * WIDTH, noise(i + 0.5) * HEIGHT, 1.5, 1.5);
+  if (christmas) { ctx.fillStyle = 'rgba(40, 70, 120, 0.3)'; ctx.fillRect(0, 0, WIDTH, HEIGHT); }
 }
 
 function platform(ctx: CanvasRenderingContext2D, rect: Rect, seed: number) {
@@ -144,13 +165,33 @@ function platform(ctx: CanvasRenderingContext2D, rect: Rect, seed: number) {
       ink(ctx, [[from, y], [from + rect.w * 0.45, y + 2], [rect.x + rect.w - 12, y - 1]], seed + y, 1.5);
     }
     ctx.restore();
+  } else if (christmas) {
+    // Candy-cane stripes.
+    for (let x = rect.x + 8; x < rect.x + rect.w - 6; x += 22) wash(ctx, [[x, rect.y + 2], [x + 10, rect.y + 2], [x + 4, rect.y + rect.h - 2], [x - 6, rect.y + rect.h - 2]], seed + x, WHITE);
   } else {
     polkaDots(ctx, rect, seed, 18);
   }
   ink(ctx, corners(rect), seed);
+  if (christmas) snowCap(ctx, rect, seed);
+}
+
+// The goal at Christmas: a tree of three green layers with a yellow star on top, standing on the ground.
+function christmasTree(ctx: CanvasRenderingContext2D, goal: Rect) {
+  const x = goal.x + 22;
+  const base = goal.y + goal.h;
+  ink(ctx, [[x, base], [x, base - 16]], 44, 4);
+  for (const [i, [width, bottom, top]] of ([[70, base - 12, base - 62], [56, base - 52, base - 100], [40, base - 90, base - 136]] as const).entries()) {
+    const layer: Point[] = [[x - width / 2, bottom], [x + width / 2, bottom], [x, top]];
+    wash(ctx, layer, 45 + i, WASH.green);
+    ink(ctx, [...layer, layer[0]], 48 + i, 2.5);
+  }
+  const star: Point[] = Array.from({ length: 11 }, (_, i) => [x + Math.cos(-Math.PI / 2 + (i / 10) * Math.PI * 2) * (i % 2 ? 6 : 13), base - 142 + Math.sin(-Math.PI / 2 + (i / 10) * Math.PI * 2) * (i % 2 ? 6 : 13)]);
+  wash(ctx, star, 52, WASH.ochre);
+  ink(ctx, star, 53, 2);
 }
 
 function flag(ctx: CanvasRenderingContext2D, goal: Rect) {
+  if (christmas) { christmasTree(ctx, goal); return; }
   const x = goal.x + 12;
   const top = goal.y - 38;
   const banner: Point[] = [[x, top], [x + 58, top + 14], [x + 4, top + 44]];
@@ -165,7 +206,7 @@ const isGround = (rect: Rect) => rect.h > 40;
 const SPRITE_MARGIN = 16;
 
 // Floating platforms are painted once each, then moved as whole pictures.
-const floatingSprites = LEVELS.map(level => new Map(level.platforms.flatMap((rect, i) => {
+const paintFloatingSprites = () => LEVELS.map(level => new Map(level.platforms.flatMap((rect, i) => {
   if (isGround(rect)) return [];
   const canvas = document.createElement('canvas');
   canvas.width = rect.w + SPRITE_MARGIN * 2;
@@ -173,6 +214,7 @@ const floatingSprites = LEVELS.map(level => new Map(level.platforms.flatMap((rec
   platform(canvas.getContext('2d')!, { ...rect, x: SPRITE_MARGIN, y: SPRITE_MARGIN }, 11 + i * 17);
   return [[i, canvas] as const];
 })));
+let floatingSprites = paintFloatingSprites();
 
 // Everything that never moves is painted once, which keeps each frame cheap on the Pi.
 function drawScenery(level: number): HTMLCanvasElement {
@@ -191,7 +233,18 @@ function drawScenery(level: number): HTMLCanvasElement {
   return canvas;
 }
 
+function present(ctx: CanvasRenderingContext2D, x: number, y: number, seed: number) {
+  const box: Point[] = [[x - 13, y - 11], [x + 13, y - 11], [x + 13, y + 13], [x - 13, y + 13], [x - 13, y - 11]];
+  wash(ctx, box, seed, WASH.red);
+  ink(ctx, box, seed, 2.5);
+  ink(ctx, [[x, y - 11], [x, y + 13]], seed + 1, 3);
+  ink(ctx, [[x - 13, y + 1], [x + 13, y + 1]], seed + 2, 3);
+  ink(ctx, [[x, y - 11], [x - 8, y - 19], [x - 2, y - 12]], seed + 3, 2);
+  ink(ctx, [[x, y - 11], [x + 8, y - 19], [x + 2, y - 12]], seed + 4, 2);
+}
+
 function diamond(ctx: CanvasRenderingContext2D, x: number, y: number, seed: number) {
+  if (christmas) { present(ctx, x, y, seed); return; }
   const shape: Point[] = [[x, y - 14], [x + 13, y], [x, y + 14], [x - 13, y], [x, y - 14]];
   wash(ctx, shape, seed, WASH.ochre);
   ink(ctx, shape, seed, 2.5);
@@ -414,6 +467,18 @@ export function render(ctx: CanvasRenderingContext2D, world: World, names: reado
     }
   }
   ctx.globalAlpha = 1;
+  if (christmas) {
+    // Snow falls from the top, each flake at its own speed and drift; the same for a given tick.
+    ctx.fillStyle = WHITE;
+    for (let i = 0; i < 70; i++) {
+      const speed = 0.6 + noise(i + 0.3) * 1.2;
+      const x = (noise(i) * WIDTH + Math.sin(world.tick / 60 + i) * 14 + WIDTH) % WIDTH;
+      const y = (noise(i + 0.7) * HEIGHT + world.tick * speed) % HEIGHT;
+      ctx.beginPath();
+      ctx.arc(x, y, 1.6 + noise(i + 0.1) * 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   ctx.textAlign = 'left';
   const { bosses = [], spawner } = LEVELS[world.level];
   if (bosses.length > 0 || spawner) {
