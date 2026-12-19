@@ -17,7 +17,7 @@ import { showHearing } from '#shared/caption.ts';
 import { t, getLanguage } from '#shared/i18n.ts';
 import type { WorldEvent } from './world.ts';
 import { PART_COLOURS, SEATS } from '#shared/protocol.ts';
-import { accepts } from '#shared/binding.ts';
+import { accepts } from '#games/cockpit/casting.ts';
 import { cockpitLevel, MAX_LEVEL } from '#games/cockpit/levels.ts';
 import type { DeviceKind } from '#shared/capabilities.ts';
 import type { CockpitDirection, RepairAction, Session } from '#shared/protocol.ts';

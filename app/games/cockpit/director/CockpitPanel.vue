@@ -4,7 +4,7 @@ import type { Connection } from '#shared/connection.ts';
 import { WORD_SLOTS } from '#shared/worlds.ts';
 import { FETCH_OBJECTS, HUNT_COLOURS, PART_COLOURS } from '#shared/protocol.ts';
 import type { CockpitDirection, Command, FaultKind, FetchObject, HuntColour, PartColour, RepairAction } from '#shared/protocol.ts';
-import { bindCockpit, cockpitRoles } from '#shared/binding.ts';
+import { bindCockpit, cockpitRoles } from '#games/cockpit/casting.ts';
 import { MANIFESTS } from '#shared/capabilities.ts';
 import type { Capability, Connected, Inventory } from '#shared/capabilities.ts';
 import { translate, type MessageKey } from '#shared/i18n.ts';

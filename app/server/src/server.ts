@@ -24,7 +24,7 @@ import { isPng } from './png.ts';
 import { MAX_PAGE_BYTES } from '#shared/paper.ts';
 import type { PaperDevice } from '#shared/paper.ts';
 import type { Connected, DeviceKind, Inventory } from '#shared/capabilities.ts';
-import { accepts, bindCockpit, cockpitKit } from '#shared/binding.ts';
+import { accepts, bindCockpit, cockpitKit } from '#games/cockpit/casting.ts';
 import { BUILT_IN_PLANS, checkPlan, type GamePlan } from '#shared/plans.ts';
 import { BUILT_IN_WORLDS, checkWorld, gameTitle, localised, summary, type World } from '#shared/worlds.ts';
 import { startDeck, type Deck } from './deck.ts';

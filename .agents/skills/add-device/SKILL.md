@@ -24,7 +24,7 @@ Read [hardware](../../../docs/hardware.md), [mix and match](../../../docs/propos
 | Preflight part (it lights or sounds at every start) | `app/shared/preflight.ts`, the label in `app/shared/i18n.ts` (every language) |
 | Director | `DeviceStatus.vue`, `InventoryPanel.vue`, a setup panel if it needs teaching or configuring |
 | Lab experiment (required): shows everything it reports and drives everything it can do, from the Dev lab page | `LAB_DEVICES` in `app/shared/lab.ts`, the TV part in `app/pages/tv/lab/src/`, the panel in `app/pages/director/src/`; see [lab](../../../docs/proposals/lab.md) |
-| Use in a game | a role's needs in `app/shared/binding.ts`, or a game's own input |
+| Use in a game | a role's needs in the game's casting, such as `app/games/cockpit/casting.ts`, or a game's own input |
 
 A server or TV adapter that is not plugged in must change nothing: the director hides it and games play without it.
 

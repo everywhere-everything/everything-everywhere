@@ -28,7 +28,7 @@ For an unknown device, **Share this device** builds a device report: what USB sa
 1. **Report**: a device report, or a "works on my Pi" result for hardware the runbook lists as untested.
 2. **Data**: a world, a game plan or a device manifest. Worlds and plans pass `checkWorld` and `checkPlan`, so they are the easiest to review.
 3. **Adapter**: code for a new kind of device, following the `add-device` skill.
-4. **Game use**: roles in `app/shared/binding.ts` that use a new capability.
+4. **Game use**: roles in a game's casting (`app/games/<game>/casting.ts`) that use a new capability.
 
 Every contribution is a pull request a person reviews (non-negotiable 8). Nothing from a family's own session goes in one without the parent choosing it (non-negotiable 7, [workshop](../workshop.md)).
 

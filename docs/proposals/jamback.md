@@ -128,7 +128,7 @@ The rules are a pure `world.ts` (slots, colour, mood, tempo, part, requests, the
 
 1. The song and the six slots on the TV, colour from computer keys and the director, Jam mode. **Built.**
 2. The phone's colour and object screens send to Jamback; family sounds per object; a row of things as a sequencer. **Built**.
-3. Music keyboard, DualSense, Stream Deck and Pico mappings, through new capabilities in `app/shared/capabilities.ts` and roles in `app/shared/binding.ts`.
+3. Music keyboard, DualSense, Stream Deck and Pico mappings, through new capabilities in `app/shared/capabilities.ts` and roles of its own, cast by `app/shared/binding.ts`.
 4. Recording a thing's real sound, if the user approves it.
 5. Requests mode, the creature, plan parameters and storyteller levers.
 

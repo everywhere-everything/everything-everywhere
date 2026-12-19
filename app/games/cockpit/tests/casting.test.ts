@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { accepts, bindCockpit, cockpitKit } from '../binding.ts';
+import { accepts, bindCockpit, cockpitKit } from '../casting.ts';
 
 const kindsFor = (bound: ReturnType<typeof bindCockpit>) => Object.fromEntries(bound.map(item => [`${item.role}.${item.capability}`, item.kind]));
 

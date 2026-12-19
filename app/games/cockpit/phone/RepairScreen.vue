@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { FETCH_OBJECTS, HUNT_COLOURS, PART_COLOURS } from '#shared/protocol.ts';
 import type { CockpitKit, CockpitView, Command, Feeling, FetchObject, HuntColour, PartColour, RepairOutcome } from '#shared/protocol.ts';
-import { FAULT_REPAIRS } from '#shared/binding.ts';
+import { FAULT_REPAIRS } from '#games/cockpit/casting.ts';
 import type { Words } from '#shared/worlds.ts';
 import CameraScan from '../../../pages/phone/src/CameraScan.vue';
 import ObjectScan from '../../../pages/phone/src/ObjectScan.vue';

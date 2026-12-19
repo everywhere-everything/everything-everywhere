@@ -38,7 +38,7 @@ Read the doc before changing an area; load the skill where there is one.
 | Voice | [voice](../../../docs/voice.md) | Narrator sentences live in `app/shared/phrases.ts`; only those may go to ElevenLabs, and only without a player's name |
 | Music | [music](../../../docs/music.md) | |
 | Printer, scanner (separate devices) | [hardware](../../../docs/hardware.md) | IPP in `app/server/src/ipp.ts`, eSCL in `escl.ts`, the adapter in `paper.ts`, shared rules in `app/shared/paper.ts`; pages are drawn in the browser (`app/pages/director/src/paper-page.ts`) and posted to `/paper/print`. Test with a pretend `paperFetch` as in `app/server/tests/paper.test.ts`; found by the helper's `paper-devices` action |
-| Devices and roles | [mix and match](../../../docs/proposals/mix-and-match.md) | Add a device's manifest to `app/shared/capabilities.ts` or a game's roles to `app/shared/binding.ts` rather than hard-wiring |
+| Devices and roles | [mix and match](../../../docs/proposals/mix-and-match.md) | Add a device's manifest to `app/shared/capabilities.ts` or a game's roles to its casting (`app/games/<game>/casting.ts`, cast by `bind` in `app/shared/binding.ts`) rather than hard-wiring |
 | Game plans | [director](../../../docs/director.md#game-plans) | Parameters are defined only in `MODULES` in `app/shared/plans.ts`; plans always pass `checkPlan`. A new tunable rule is a parameter spec, the world reading it, and a test |
 | Worlds | [world proposal](../../../docs/proposals/world.md) | |
 | Public-domain pictures | [ethics](../../../docs/ethics.md) | `nasa-public-domain`; the library is ignored `.local/art-library/` |

@@ -1,6 +1,6 @@
 // What the engine needs, in words for the TV: the pilot reads it out to the repairer.
 import { colourName, objectName, somethingColour, t, type MessageKey } from '#shared/i18n.ts';
-import { FAULT_REPAIRS } from '#shared/binding.ts';
+import { FAULT_REPAIRS } from '#games/cockpit/casting.ts';
 import { isPhrase } from '#shared/phrases.ts';
 import type { CockpitKit } from '#shared/protocol.ts';
 import type { DeviceKind } from '#shared/capabilities.ts';
