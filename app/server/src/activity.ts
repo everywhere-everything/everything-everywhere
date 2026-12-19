@@ -2,6 +2,7 @@
 // child said: a rename says which player, not the new name.
 import { GAME_TITLES } from '#shared/protocol.ts';
 import { cockpitLevel } from '#shared/levels.ts';
+import { PLATFORMER_LEVELS } from '#shared/platformer-levels.ts';
 import { LANGUAGE_NAMES } from '#shared/i18n.ts';
 import { EXPERIMENT_TITLES, type LabEvent } from '#shared/lab.ts';
 import { noteName } from '#shared/midi-profile.ts';
@@ -13,6 +14,7 @@ const ENGINE_WORDS: Record<EngineState, string> = { ready: 'ready', missing: 'no
 
 export function describeCommand(command: Command, before: Session, after: Session): Note | undefined {
   switch (command.type) {
+    case 'platformer-level': return after.platformerLevel !== before.platformerLevel ? { kind: 'game', message: `Platformer level ${after.platformerLevel}: ${PLATFORMER_LEVELS[after.platformerLevel - 1].name}` } : undefined;
     case 'cockpit-level': return after.cockpitLevel !== before.cockpitLevel ? { kind: 'game', message: `Cockpit level ${after.cockpitLevel}: ${cockpitLevel(after.cockpitLevel).name.en}` } : undefined;
     case 'select-game': return after.game !== before.game ? { kind: 'game', message: `Game chosen: ${GAME_TITLES[after.game]}` } : undefined;
     case 'start':

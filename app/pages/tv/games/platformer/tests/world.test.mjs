@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, stepWorld, spawn, pauseWorld, restartWorld, nextLevel, LEVELS, PLATFORMS, platformsAt, starsAt, ballsAt, walkersAt, overlaps } from '../../../../../../dist/platformer/world.js';
+import { PLATFORMER_LEVELS } from '../../../../../shared/platformer-levels.ts';
 const neutral = { move: 0, jump: false, run: false };
 function ticks(world, count, input = neutral) {
   for (let i = 0; i < count; i++) world = stepWorld(world, { p: input });
@@ -436,4 +437,8 @@ test('the small platform in level 3 is solid and out of reach of the ball', () =
 
   assert.equal(world.players.p.y + world.players.p.h, 520);
   assert.equal(world.players.p.rescues, 0);
+});
+
+test('the director offers every level the platformer has', () => {
+  assert.equal(PLATFORMER_LEVELS.length, LEVELS.length);
 });

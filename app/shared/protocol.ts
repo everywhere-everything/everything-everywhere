@@ -145,8 +145,9 @@ export const LOOK_WEATHERS: Record<Game, readonly Look['weather'][]> = {
 // `preflight` is the show that runs through every device before each round (app/shared/preflight.ts).
 export type Phase = 'waiting' | 'preflight' | 'playing';
 // `round` grows on every start, so the TV can tell a fresh start from a repeated state message.
+// `platformerLevel` is the level the platformer starts a round on, from 1 (app/shared/platformer-levels.ts).
 // `cockpitLevel` is how far the family has come on the cockpit's ladder (app/shared/levels.ts), from 1.
-export type Session = { game: Game; phase: Phase; round: number; names: string[]; firefly: FireflyDirection; cockpit: CockpitDirection; cockpitLevel: number;
+export type Session = { game: Game; phase: Phase; round: number; names: string[]; firefly: FireflyDirection; cockpit: CockpitDirection; cockpitLevel: number; platformerLevel: number;
   jamback: JambackDirection;
   madscan: MadscanDirection;
   voice: VoiceSetting; music: MusicSetting; look: Look; plan: ActivePlan | null;
@@ -189,6 +190,7 @@ export type Command =
   | { type: 'cockpit-break'; kind?: FaultKind }
   // A level on the cockpit's ladder: the next one after docking safely, or any one chosen on the director.
   | { type: 'cockpit-level'; level: number }
+  | { type: 'platformer-level'; level: number }
   // Turns the Pi off, through the Pi helper; only a director page may ask.
   | { type: 'pi-shutdown' }
   | { type: 'cockpit-fix' }

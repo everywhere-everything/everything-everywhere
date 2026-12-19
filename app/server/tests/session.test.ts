@@ -144,6 +144,19 @@ test('the TV view of the engine is clamped and an unknown fault is dropped', () 
   assert.equal(parseCommand({ type: 'cockpit-view', view: { state: 'crashed', fault: null, closeness: null, malfunction: 0, repair: { n: 1, outcome: 'smashed' } } })?.type, 'cockpit-view');
 });
 
+test('the platformer level is set by a command, kept through a new round, and saved with the family', () => {
+  const session = applyCommand(createSession(), parseCommand({ type: 'platformer-level', level: 3 })!);
+
+  const next = applyCommand(session, { type: 'start' });
+  const restored = restoreSession(familyOf(next));
+
+  assert.equal(next.platformerLevel, 3);
+  assert.equal(restored.platformerLevel, 3);
+  assert.equal(createSession().platformerLevel, 1);
+  assert.equal((parseCommand({ type: 'platformer-level', level: 40 }) as { level: number }).level, 4);
+  assert.equal(parseCommand({ type: 'platformer-level', level: 'two' }), undefined);
+});
+
 test('the cockpit level is set by a command, kept through a new round, and saved with the family', () => {
   const session = applyCommand(createSession(), parseCommand({ type: 'cockpit-level', level: 3 })!);
 

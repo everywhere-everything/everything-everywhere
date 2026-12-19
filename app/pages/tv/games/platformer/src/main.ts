@@ -42,10 +42,15 @@ const look = new LookLayer();
 let startRequested = false;
 let wonAt = 0;
 const WIN_PAUSE_MS = 1200;
+// The level the director chose; a round starts on it, and choosing another during a round restarts on that one.
+let pickedLevel = 0;
 director.onSession = (session: Session) => {
   names = session.names;
   if (session.phase === 'waiting') startRequested = false;
-  if (session.phase === 'playing' && session.round !== round) { round = session.round; restart(0); setPaused(false); look.roundStarted(performance.now()); }
+  const picked = Math.min(LEVELS.length, Math.max(1, session.platformerLevel ?? 1)) - 1;
+  if (session.phase === 'playing' && session.round !== round) { round = session.round; restart(picked); setPaused(false); look.roundStarted(performance.now()); }
+  else if (session.phase === 'playing' && picked !== pickedLevel) restart(picked);
+  pickedLevel = picked;
 };
 director.connect();
 // The TV waits on a title screen until the director starts play, unless no session server is running.
