@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, stepWorld, spawn, restartWorld } from '../../../../../../dist/platformer/world.js';
+import { createWorld, stepWorld, spawn, restartWorld, ballsAt } from '../../../../../../dist/platformer/world.js';
 import { cues } from '../../../../../../dist/platformer/sound.js';
 
 const still = { move: 0, jump: false, run: false };
@@ -47,4 +47,16 @@ test('collecting a diamond and winning each play once', () => {
   const result = [cues(before, collected), cues(collected, won), cues(won, won)];
 
   assert.deepEqual(result, [['diamond'], ['win'], []]);
+});
+
+test('a swinging ball that sends a player back plays one bump, and the respawn is silent', () => {
+  const ball = ballsAt(1, 1)[0];
+  const before = { ...createWorld(1), tick: 1, players: { p: { ...spawn('p'), x: ball.x - 15, y: ball.y - 22, grounded: false } }, active: ['p'] };
+
+  const hit = stepWorld(before, { p: still });
+  const next = stepWorld(hit, { p: still });
+
+  assert.equal(hit.players.p.rescues, 1);
+  assert.deepEqual(cues(before, hit), ['bump']);
+  assert.deepEqual(cues(hit, next), []);
 });

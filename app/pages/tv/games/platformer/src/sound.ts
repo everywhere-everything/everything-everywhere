@@ -1,7 +1,7 @@
 import { PLATFORMS } from './world.js';
 import type { World } from './world.js';
 
-export type Cue = 'start' | 'jump' | 'fall' | 'diamond' | 'win';
+export type Cue = 'start' | 'jump' | 'fall' | 'diamond' | 'win' | 'bump';
 // Feet below the ground's surface can only mean a player has dropped into a gap.
 const GAP_DEPTH = Math.min(...PLATFORMS.filter(p => p.h > 40).map(p => p.y)) + 20;
 
@@ -12,7 +12,9 @@ export function cues(before: World, after: World): Cue[] {
   for (const id of after.active) {
     const old = before.players[id];
     const now = after.players[id];
-    if (!old || !now || now.rescues > old.rescues) continue;
+    if (!old || !now) continue;
+    // Sent back from above the ground, as by a swinging ball: a bump. A drop into a gap has already played its fall.
+    if (now.rescues > old.rescues) { if (old.y + old.h <= GAP_DEPTH) result.push('bump'); continue; }
     if (now.vy < -600 && old.vy >= -600) result.push('jump');
     if (now.y + now.h > GAP_DEPTH && old.y + old.h <= GAP_DEPTH) result.push('fall');
   }
@@ -32,6 +34,7 @@ const SCORES: Record<Cue, Note[]> = {
     { from: 1976, start: 0.08, length: 0.3, wave: 'sine', volume: 0.25 },
   ],
   fall: [{ from: 520, to: 180, start: 0, length: 0.35, wave: 'triangle', volume: 0.3 }],
+  bump: [{ from: 190, to: 70, start: 0, length: 0.22, wave: 'sine', volume: 0.4 }],
   win: [523, 659, 784, 1047].map((from, i) => ({ from, start: i * 0.12, length: 0.35, wave: 'triangle' as OscillatorType, volume: 0.3 })),
 };
 

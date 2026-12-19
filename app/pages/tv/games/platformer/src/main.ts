@@ -1,6 +1,6 @@
 import { PadTracker, testRumble } from './input.js';
 import type { RawPad, PadSnapshot } from './input.js';
-import { createWorld, stepWorld, pauseWorld, restartWorld, DT } from './world.js';
+import { createWorld, stepWorld, pauseWorld, restartWorld, nextLevel, LEVELS, DT } from './world.js';
 import type { Controls } from './world.js';
 import { render } from './render.js';
 import { cues, SoundBoard } from './sound.js';
@@ -40,10 +40,12 @@ const narrator = new Narrator(() => director.session);
 director.onNarrate = url => narrator.play(url);
 const look = new LookLayer();
 let startRequested = false;
+let wonAt = 0;
+const WIN_PAUSE_MS = 1200;
 director.onSession = (session: Session) => {
   names = session.names;
   if (session.phase === 'waiting') startRequested = false;
-  if (session.phase === 'playing' && session.round !== round) { round = session.round; restart(); setPaused(false); look.roundStarted(performance.now()); }
+  if (session.phase === 'playing' && session.round !== round) { round = session.round; restart(0); setPaused(false); look.roundStarted(performance.now()); }
 };
 director.connect();
 // The TV waits on a title screen until the director starts play, unless no session server is running.
@@ -62,10 +64,12 @@ let apiStatus = typeof navigator.getGamepads === 'function'
 function setPaused(value: boolean, message: MessageKey = 'tv.platformer.ready') {
   world = pauseWorld(world, value); reason = message; accumulator = 0; keys.clear();
 }
-function restart() { world = restartWorld(world); accumulator = 0; keys.clear(); }
+// A restart plays the same level again; a new round starts at the first level, and a finished level leads to the next.
+function restart(level = world.level) { world = restartWorld({ ...world, level }); accumulator = 0; keys.clear(); }
+const starTotal = () => LEVELS[world.level].stars.length;
 get('pause').onclick = () => setPaused(!world.paused);
-get('restart').onclick = restart;
-get('continue').onclick = () => { if (waiting()) startFromTv(); else if (world.won) restart(); else setPaused(false); canvas.focus(); };
+get('restart').onclick = () => restart();
+get('continue').onclick = () => { if (waiting()) startFromTv(); else if (world.won) restart(nextLevel(world).level); else setPaused(false); canvas.focus(); };
 get('fullscreen').onclick = async () => {
   try { await document.querySelector<HTMLElement>('.stage')?.requestFullscreen(); }
   catch { get('api-status').textContent = 'Full screen is unavailable. The game can still run in this window.'; }
@@ -88,6 +92,7 @@ window.addEventListener('keydown', event => {
     if (event.code === 'KeyR' && !waiting()) restart();
     if (event.code === 'KeyM') narrator.muted = sound.muted = !sound.muted;
     if (event.code === 'Enter' && world.paused && !waiting()) setPaused(false);
+    if (event.code === 'Enter' && world.won && !waiting()) restart(nextLevel(world).level);
   }
   keys.add(event.code);
 });
@@ -108,6 +113,11 @@ function poll() {
   if ([...previousIndexes].some(index => !present.has(index))) setPaused(true, 'tv.platformer.disconnected');
   previousIndexes = present;
   if (waiting()) { if (snapshots.some(p => p.pausePressed || p.buttons.cross.pressed)) startFromTv(); return; }
+  // A finished level leads to the next on a new press of ✕ or Options, after a pause so a jump pressed at the flag does not skip it.
+  if (world.won) {
+    if (performance.now() - wonAt > WIN_PAUSE_MS && snapshots.some(p => p.pausePressed || p.crossPressed)) restart(nextLevel(world).level);
+    return;
+  }
   if (snapshots.some(p => p.pausePressed)) setPaused(!world.paused);
 }
 
@@ -150,7 +160,7 @@ function updateUI(time: number) {
   const pads = snapshots.filter(p => p.playable).length;
   const count = world.active.length;
   get('players').textContent = count ? `${count} × □${pads ? '' : ' · USB: ✕'}` : '□ ? · USB: ✕';
-  get('stars').textContent = `◇ ${world.collected.length} / 4`;
+  get('stars').textContent = `◇ ${world.collected.length} / ${starTotal()}`;
   get('pause').textContent = world.paused ? t('tv.platformer.resume') : t('tv.platformer.pause');
   get('overlay').hidden = !world.paused && !world.won && !waiting();
   if (waiting()) {
@@ -162,9 +172,11 @@ function updateUI(time: number) {
   } else if (world.paused || world.won) {
     get('overlay-kicker').textContent = '';
     get('overlay-title').textContent = world.won ? '✓' : 'Ⅱ';
-    get('overlay-message').textContent = world.won ? `◇ ${world.collected.length} / 4` : t(reason);
-    get('continue').textContent = world.won ? '↻' : '▶';
-    get('continue').setAttribute('aria-label', world.won ? t('tv.platformer.playAgain') : t('tv.platformer.continue'));
+    get('overlay-message').textContent = world.won ? `◇ ${world.collected.length} / ${starTotal()}` : t(reason);
+    // After the last level the button starts again from the first.
+    const again = world.won && world.level === LEVELS.length - 1;
+    get('continue').textContent = again ? '↻' : '▶';
+    get('continue').setAttribute('aria-label', again ? t('tv.platformer.playAgain') : t('tv.platformer.continue'));
   }
   if (!get('diagnostics').hidden && time - lastDiagnostics > 150) {
     lastDiagnostics = time;
@@ -182,7 +194,7 @@ function report(time: number) {
   const state = waiting() ? 'waiting' : world.won ? 'won' : world.paused ? 'paused' : 'playing';
   const pixels = (n: number) => Math.round(n * devicePixelRatio);
   director.send({ type: 'tv-status', status: {
-    game: 'platformer', state, players: world.active.length, score: `◇ ${world.collected.length} / 4`,
+    game: 'platformer', state, players: world.active.length, score: `◇ ${world.collected.length} / ${starTotal()}`,
     controllers: snapshots.map(pad => pad.id), fps,
     viewport: `${pixels(screen.width)}×${pixels(screen.height)}`, sound: sound.muted ? 'muted' : 'on',
   } });
@@ -200,8 +212,8 @@ function frame(time: number) {
     for (const cue of cues(before, world)) {
       sound.play(cue);
       if (cue === 'diamond') director.event('diamond', `${world.collected.length} collected`);
-      if (cue === 'fall') director.event('fall');
-      if (cue === 'win') director.event('won', 'everyone reached the flag');
+      if (cue === 'fall' || cue === 'bump') director.event('fall');
+      if (cue === 'win') { wonAt = performance.now(); director.event('won', 'everyone reached the flag'); }
     }
     accumulator -= DT;
   }

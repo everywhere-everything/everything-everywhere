@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, stepWorld, spawn, pauseWorld, restartWorld, PLATFORMS, platformsAt, starsAt, overlaps } from '../../../../../../dist/platformer/world.js';
+import { createWorld, stepWorld, spawn, pauseWorld, restartWorld, nextLevel, LEVELS, PLATFORMS, platformsAt, starsAt, ballsAt, overlaps } from '../../../../../../dist/platformer/world.js';
 const neutral = { move: 0, jump: false, run: false };
 function ticks(world, count, input = neutral) {
   for (let i = 0; i < count; i++) world = stepWorld(world, { p: input });
@@ -165,4 +165,121 @@ test('a player standing on a swaying platform is carried with it', () => {
   assert.equal(later.players.p.grounded, true);
   assert.equal(later.players.p.y, platform.y - 44);
   assert.ok(Math.abs(later.players.p.x - (player.x + 45)) < 0.5);
+});
+
+// Level 2, from a child's drawing: vacuum cleaners in the ground and balls swinging from the ceiling.
+function onSecondLevel(player, extra = {}) { return { ...createWorld(1), players: { p: player }, active: ['p'], ...extra }; }
+
+test('a vacuum cleaner carries whoever stands on it up, to its limit', () => {
+  const world = onSecondLevel({ ...spawn('p'), x: 310 });
+
+  const rising = ticks(world, 120);
+  const top = ticks(rising, 300);
+
+  assert.ok(rising.lifts[0] > 130 && rising.lifts[0] < 150);
+  assert.equal(rising.players.p.grounded, true);
+  assert.ok(Math.abs(rising.players.p.y - (620 - rising.lifts[0] - 44)) < 0.01);
+  assert.equal(top.lifts[0], 200);
+  assert.equal(top.players.p.y, 620 - 200 - 44);
+  assert.equal(top.lifts[1], 0);
+});
+
+test('an empty vacuum cleaner sinks back into the ground', () => {
+  const world = onSecondLevel({ ...spawn('p'), x: 100 }, { lifts: [100, 0] });
+
+  const later = ticks(world, 120);
+  const settled = ticks(later, 300);
+
+  assert.ok(later.lifts[0] > 5 && later.lifts[0] < 15);
+  assert.equal(settled.lifts[0], 0);
+});
+
+test('a player walking off a raised vacuum cleaner falls to the ground beside it', () => {
+  const world = onSecondLevel({ ...spawn('p'), x: 310 });
+  let up = ticks(world, 300);
+
+  for (let i = 0; i < 300; i++) up = stepWorld(up, { p: { move: -1, jump: false, run: true } });
+
+  assert.equal(up.players.p.grounded, true);
+  assert.equal(up.players.p.y, 576);
+  assert.equal(up.players.p.rescues, 0);
+});
+
+test('a swinging ball hangs straight down at the start and returns after a full swing', () => {
+  const [first, second] = LEVELS[1].balls;
+
+  const start = ballsAt(0, 1);
+  const half = ballsAt(first.period / 2, 1);
+  const whole = ballsAt(first.period, 1);
+
+  assert.deepEqual([start[0].x, start[0].y], [first.pivot, first.length]);
+  assert.deepEqual([start[1].x, start[1].y], [second.pivot, second.length]);
+  assert.deepEqual(half[0], start[0]);
+  assert.deepEqual(whole[0], start[0]);
+  assert.ok(ballsAt(first.period / 4, 1)[0].x > first.pivot + 150);
+  assert.ok(ballsAt((first.period * 3) / 4, 1)[0].x < first.pivot - 150);
+});
+
+test('touching a swinging ball sends a player back to the start, keeping the shared diamonds', () => {
+  const ball = ballsAt(1, 1)[0];
+  const player = { ...spawn('p'), x: ball.x - 15, y: ball.y - 22, grounded: false };
+  const world = onSecondLevel(player, { collected: [2] });
+
+  const after = stepWorld(world, { p: neutral });
+
+  assert.equal(after.players.p.rescues, 1);
+  assert.equal(after.players.p.x, 65);
+  assert.equal(after.players.p.y, 576);
+  assert.deepEqual(after.collected, [2]);
+});
+
+test('a player just outside a ball is not hit, and no ball reaches the ground', () => {
+  const ball = ballsAt(1, 1)[0];
+  const near = onSecondLevel({ ...spawn('p'), x: ball.x + ball.radius + 5, y: ball.y - 22, grounded: false });
+
+  const after = stepWorld(near, { p: neutral });
+  let lowest = 0;
+  for (let tick = 0; tick < 1320; tick++) for (const b of ballsAt(tick, 1)) lowest = Math.max(lowest, b.y + b.radius);
+
+  assert.equal(after.players.p.rescues, 0);
+  assert.ok(lowest < 576, `the lowest ball reaches ${lowest}`);
+});
+
+test('a restart plays the same level again, and a finished level leads to the next, then the first', () => {
+  const second = { ...createWorld(1), players: { p: spawn('p') }, active: ['p'], tick: 90, lifts: [50, 0] };
+
+  const again = restartWorld(second);
+  const wrapped = nextLevel(second);
+  const advanced = nextLevel(createWorld());
+
+  assert.equal(again.level, 1);
+  assert.deepEqual(again.lifts, [0, 0]);
+  assert.equal(again.tick, 0);
+  assert.equal(advanced.level, 1);
+  assert.equal(wrapped.level, 0);
+});
+
+test('level 2 can be won with synthetic input: ride the second vacuum cleaner and jump to the flag ledge', () => {
+  let world = onSecondLevel(spawn('p'));
+  const step = (move, jump = false) => { world = stepWorld(world, { p: { move, jump, run: true } }); };
+
+  for (let i = 0; i < 5; i++) step(0);
+  while (world.players.p.x < 930) step(1);
+  while (world.lifts[1] < 260) step(0);
+  let leaping = false;
+  for (let i = 0; i < 400 && !(world.players.p.grounded && world.players.p.x > 1050); i++) {
+    leaping ||= world.players.p.x >= 1000;
+    step(1, leaping);
+  }
+  for (let i = 0; i < 400 && !world.won; i++) step(1);
+
+  assert.equal(world.won, true);
+  assert.equal(world.players.p.rescues, 0);
+  assert.ok(world.collected.length >= 1);
+});
+
+test('the first level has no vacuum cleaners or balls, so it plays as before', () => {
+  assert.deepEqual([LEVELS[0].lifts, LEVELS[0].balls], [[], []]);
+  assert.deepEqual(createWorld().lifts, []);
+  assert.deepEqual(ballsAt(100), []);
 });

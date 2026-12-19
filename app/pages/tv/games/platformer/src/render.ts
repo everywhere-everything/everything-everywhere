@@ -1,5 +1,5 @@
-import { WIDTH, HEIGHT, PLATFORMS, GOAL, platformsAt, starsAt } from './world.js';
-import type { World, Rect, Player, Facing } from './world.js';
+import { WIDTH, HEIGHT, GROUND, LEVELS, platformsAt, starsAt, ballsAt, liftRect } from './world.js';
+import type { World, Rect, Player, Facing, BallAt } from './world.js';
 
 // Picture-book style chosen by the family: loose ink lines and watercolour washes on paper.
 // Children's drawings supply the characters; without them players stay inked outlines.
@@ -16,7 +16,7 @@ const WASH = {
 const FONT = '"URW Gothic", "Century Gothic", "Avenir Next", sans-serif';
 
 const backgroundArt = new Image();
-backgroundArt.onload = () => { scenery = undefined; };
+backgroundArt.onload = () => { sceneries.clear(); };
 backgroundArt.src = '/family-art/background.png';
 // One character per player slot, each drawn by the children. Fractions are of the image.
 type Character = {
@@ -148,31 +148,32 @@ function platform(ctx: CanvasRenderingContext2D, rect: Rect, seed: number) {
   ink(ctx, corners(rect), seed);
 }
 
-function flag(ctx: CanvasRenderingContext2D) {
-  const x = GOAL.x + 12;
-  const banner: Point[] = [[x, 462], [x + 58, 476], [x + 4, 506]];
+function flag(ctx: CanvasRenderingContext2D, goal: Rect) {
+  const x = goal.x + 12;
+  const top = goal.y - 38;
+  const banner: Point[] = [[x, top], [x + 58, top + 14], [x + 4, top + 44]];
   wash(ctx, banner, 41, WASH.red);
-  polkaDots(ctx, { x, y: 462, w: 58, h: 44 }, 41, 14);
-  ink(ctx, [...banner, [x, 462]], 43, 2.5);
-  ink(ctx, [[x, 622], [x, 452]], 42, 3.5);
+  polkaDots(ctx, { x, y: top, w: 58, h: 44 }, 41, 14);
+  ink(ctx, [...banner, [x, top]], 43, 2.5);
+  ink(ctx, [[x, goal.y + goal.h + 2], [x, top - 10]], 42, 3.5);
 }
 
-let scenery: HTMLCanvasElement | undefined;
+const sceneries = new Map<number, HTMLCanvasElement>();
 const isGround = (rect: Rect) => rect.h > 40;
 const SPRITE_MARGIN = 16;
 
-// Swaying platforms are painted once each, then moved as whole pictures.
-const floatingSprites = new Map(PLATFORMS.flatMap((rect, i) => {
+// Floating platforms are painted once each, then moved as whole pictures.
+const floatingSprites = LEVELS.map(level => new Map(level.platforms.flatMap((rect, i) => {
   if (isGround(rect)) return [];
   const canvas = document.createElement('canvas');
   canvas.width = rect.w + SPRITE_MARGIN * 2;
   canvas.height = rect.h + SPRITE_MARGIN * 2;
   platform(canvas.getContext('2d')!, { ...rect, x: SPRITE_MARGIN, y: SPRITE_MARGIN }, 11 + i * 17);
   return [[i, canvas] as const];
-}));
+})));
 
 // Everything that never moves is painted once, which keeps each frame cheap on the Pi.
-function drawScenery(): HTMLCanvasElement {
+function drawScenery(level: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
@@ -183,8 +184,8 @@ function drawScenery(): HTMLCanvasElement {
     cloud(ctx, 640, 70, 26);
     cloud(ctx, 1040, 150, 40);
   }
-  for (const [i, rect] of PLATFORMS.entries()) if (isGround(rect)) platform(ctx, rect, 11 + i * 17);
-  flag(ctx);
+  for (const [i, rect] of LEVELS[level].platforms.entries()) if (isGround(rect)) platform(ctx, rect, 11 + i * 17);
+  flag(ctx, LEVELS[level].goal);
   return canvas;
 }
 
@@ -192,6 +193,33 @@ function diamond(ctx: CanvasRenderingContext2D, x: number, y: number, seed: numb
   const shape: Point[] = [[x, y - 14], [x + 13, y], [x, y + 14], [x - 13, y], [x, y - 14]];
   wash(ctx, shape, seed, WASH.ochre);
   ink(ctx, shape, seed, 2.5);
+}
+
+// A vacuum cleaner: a striped block in the ground, with lines of air above it while it is up or on its way.
+function vacuum(ctx: CanvasRenderingContext2D, rise: number, rect: Rect, tick: number, seed: number) {
+  const block = { ...rect, h: GROUND - rect.y + 40 };
+  wash(ctx, corners(block), seed, WASH.red);
+  for (let x = block.x + 12; x < block.x + block.w - 6; x += 16) ink(ctx, [[x, block.y + 8], [x + 9, block.y + Math.min(block.h - 8, 46)]], seed + x, 2);
+  ink(ctx, corners(block), seed);
+  if (rise <= 0) return;
+  for (let i = 0; i < 3; i++) {
+    const x = block.x + block.w * (0.25 + i * 0.25);
+    const drift = (tick / 3 + i * 11) % 34;
+    ink(ctx, [[x, block.y - 8 - drift], [x, block.y - 24 - drift]], seed + i * 5, 2);
+  }
+}
+
+// A ball on its line from the ceiling, with short rays round it as in the child's drawing.
+function swingingBall(ctx: CanvasRenderingContext2D, ball: BallAt) {
+  const seed = 61 + ball.pivot;
+  ink(ctx, [[ball.pivot, 0], [ball.x, ball.y]], seed, 2.5);
+  const circle: Point[] = Array.from({ length: 17 }, (_, i) => [ball.x + Math.cos((i / 16) * Math.PI * 2) * ball.radius, ball.y + Math.sin((i / 16) * Math.PI * 2) * ball.radius]);
+  wash(ctx, circle, seed + 10, WASH.red);
+  ink(ctx, circle, seed + 20, 3);
+  for (let i = 0; i < 12; i++) {
+    const angle = (i / 12) * Math.PI * 2 + 0.2;
+    ink(ctx, [[ball.x + Math.cos(angle) * ball.radius * 1.15, ball.y + Math.sin(angle) * ball.radius * 1.15], [ball.x + Math.cos(angle) * ball.radius * 1.5, ball.y + Math.sin(angle) * ball.radius * 1.5]], seed + 30 + i, 2);
+  }
 }
 
 const loaded = (image: HTMLImageElement) => image.complete && image.naturalWidth > 0;
@@ -261,13 +289,15 @@ function drawPlayer(ctx: CanvasRenderingContext2D, player: Player, slot: number,
 
 // `names` holds the director's player names by slot; an empty name shows the player number.
 export function render(ctx: CanvasRenderingContext2D, world: World, names: readonly string[] = []): void {
-  scenery ??= drawScenery();
-  ctx.drawImage(scenery, 0, 0);
-  for (const [i, rect] of platformsAt(world.tick).entries()) {
-    const sprite = floatingSprites.get(i);
+  if (!sceneries.has(world.level)) sceneries.set(world.level, drawScenery(world.level));
+  ctx.drawImage(sceneries.get(world.level)!, 0, 0);
+  for (const [i, rect] of platformsAt(world.tick, world.level, world.lifts).entries()) {
+    const sprite = floatingSprites[world.level].get(i);
     if (sprite) ctx.drawImage(sprite, Math.round(rect.x) - SPRITE_MARGIN, rect.y - SPRITE_MARGIN);
   }
-  for (const [i, item] of starsAt(world.tick).entries()) {
+  for (const [i, pad] of LEVELS[world.level].lifts.entries()) vacuum(ctx, world.lifts[i], liftRect(pad, world.lifts[i]), world.tick, 301 + i * 13);
+  for (const ball of ballsAt(world.tick, world.level)) swingingBall(ctx, ball);
+  for (const [i, item] of starsAt(world.tick, world.level).entries()) {
     if (!world.collected.includes(i)) diamond(ctx, item.x, item.y + Math.sin(world.tick / 40 + i) * 3, 200 + i * 13);
   }
   ctx.font = `bold 22px ${FONT}`;

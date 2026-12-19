@@ -8,59 +8,140 @@ export type Player = Rect & {
   id: string; vx: number; vy: number; grounded: boolean; facing: Facing;
   jumpHeld: boolean; coyote: number; buffer: number; rescues: number;
 };
+// `lifts` holds how far each vacuum cleaner of the level has risen out of the ground.
 export type World = {
   tick: number; paused: boolean; won: boolean; players: Record<string, Player>;
-  active: string[]; collected: number[];
+  active: string[]; collected: number[]; level: number; lifts: number[];
 };
-export const PLATFORMS: readonly Rect[] = [
-  { x: 0, y: 620, w: 380, h: 100 }, { x: 460, y: 620, w: 400, h: 100 },
-  { x: 940, y: 620, w: 340, h: 100 }, { x: 240, y: 520, w: 160, h: 24 },
-  { x: 460, y: 450, w: 160, h: 24 }, { x: 700, y: 380, w: 170, h: 24 },
-  { x: 950, y: 470, w: 150, h: 24 },
-];
-export const STARS = [{ x: 315, y: 482 }, { x: 540, y: 412 }, { x: 785, y: 342 }, { x: 1025, y: 432 }];
+
 // Floating platforms sway sideways; ground stays put. Each diamond rides the platform beneath it.
-// Offsets start at zero on tick 0, so the level begins where it is drawn above.
+// Offsets start at zero on tick 0, so the level begins where it is drawn.
 type Sway = { platform: number; travel: number; period: number; direction: 1 | -1 };
-const SWAYS: readonly Sway[] = [
-  { platform: 3, travel: 45, period: 600, direction: 1 }, { platform: 4, travel: 40, period: 720, direction: -1 },
-  { platform: 5, travel: 50, period: 660, direction: 1 }, { platform: 6, travel: 45, period: 780, direction: -1 },
-];
-const STAR_PLATFORMS = [3, 4, 5, 6];
-function sway(platform: number, tick: number): number {
-  const s = SWAYS.find(item => item.platform === platform);
-  return s ? Math.round(s.direction * s.travel * Math.sin((2 * Math.PI * tick) / s.period) * 100) / 100 : 0;
+// A vacuum cleaner sits in the ground and carries whoever stands on it up, by at most `rise`.
+export type Lift = { x: number; w: number; rise: number };
+// A ball on a long line from the ceiling, swinging like a pendulum; touching it sends a player back to the start.
+export type Ball = { pivot: number; length: number; swing: number; period: number; radius: number };
+export type Level = {
+  platforms: readonly Rect[]; stars: readonly { x: number; y: number }[]; starPlatforms: readonly number[];
+  swayed: readonly Sway[]; lifts: readonly Lift[]; balls: readonly Ball[]; goal: Rect;
+};
+
+export const GROUND = 620;
+// How fast a vacuum cleaner rises under a player and sinks when it is empty, in pixels a second.
+const LIFT_UP = 140;
+const LIFT_DOWN = 90;
+// A ball hurts a little less far out than it is drawn, so a near miss counts as a miss.
+const BALL_FORGIVENESS = 4;
+
+const FIRST: Level = {
+  platforms: [
+    { x: 0, y: 620, w: 380, h: 100 }, { x: 460, y: 620, w: 400, h: 100 },
+    { x: 940, y: 620, w: 340, h: 100 }, { x: 240, y: 520, w: 160, h: 24 },
+    { x: 460, y: 450, w: 160, h: 24 }, { x: 700, y: 380, w: 170, h: 24 },
+    { x: 950, y: 470, w: 150, h: 24 },
+  ],
+  stars: [{ x: 315, y: 482 }, { x: 540, y: 412 }, { x: 785, y: 342 }, { x: 1025, y: 432 }],
+  starPlatforms: [3, 4, 5, 6],
+  swayed: [
+    { platform: 3, travel: 45, period: 600, direction: 1 }, { platform: 4, travel: 40, period: 720, direction: -1 },
+    { platform: 5, travel: 50, period: 660, direction: 1 }, { platform: 6, travel: 45, period: 780, direction: -1 },
+  ],
+  lifts: [], balls: [],
+  goal: { x: 1190, y: 500, w: 45, h: 120 },
+};
+
+// Level 2 comes from a child's drawing: vacuum cleaners in the ground and balls swinging from the ceiling.
+// The first vacuum cleaner carries a player up to the ledges; the second reaches the flag's ledge.
+const SECOND: Level = {
+  platforms: [
+    { x: 0, y: 620, w: 1280, h: 100 }, { x: 420, y: 420, w: 200, h: 24 },
+    { x: 700, y: 340, w: 170, h: 24 }, { x: 1060, y: 300, w: 220, h: 24 },
+  ],
+  stars: [{ x: 520, y: 382 }, { x: 785, y: 302 }, { x: 1120, y: 262 }, { x: 660, y: 582 }],
+  starPlatforms: [1, 2, 3, 0],
+  swayed: [],
+  lifts: [{ x: 300, w: 120, rise: 200 }, { x: 900, w: 120, rise: 260 }],
+  balls: [
+    { pivot: 570, length: 300, swing: 0.85, period: 540, radius: 34 },
+    { pivot: 800, length: 330, swing: 0.8, period: 660, radius: 34 },
+  ],
+  goal: { x: 1190, y: 180, w: 45, h: 120 },
+};
+
+export const LEVELS: readonly Level[] = [FIRST, SECOND];
+export const PLATFORMS: readonly Rect[] = FIRST.platforms;
+export const STARS = FIRST.stars;
+export const GOAL: Rect = FIRST.goal;
+
+const round2 = (value: number) => Math.round(value * 100) / 100;
+function sway(level: number, platform: number, tick: number): number {
+  const s = LEVELS[level].swayed.find(item => item.platform === platform);
+  return s ? round2(s.direction * s.travel * Math.sin((2 * Math.PI * tick) / s.period)) : 0;
 }
-export function platformsAt(tick: number): Rect[] {
-  return PLATFORMS.map((rect, i) => ({ ...rect, x: rect.x + sway(i, tick) }));
+// The vacuum cleaner is a block from the ground up to its top, so it is solid on every side.
+export function liftRect(lift: Lift, rise: number): Rect {
+  const y = GROUND - rise;
+  return { x: lift.x, y, w: lift.w, h: HEIGHT - y };
 }
-export function starsAt(tick: number): { x: number; y: number }[] {
-  return STARS.map((star, i) => ({ ...star, x: star.x + sway(STAR_PLATFORMS[i], tick) }));
+// The level's platforms, then its vacuum cleaners at their present heights.
+export function platformsAt(tick: number, level = 0, lifts: readonly number[] = []): Rect[] {
+  const { platforms, lifts: pads } = LEVELS[level];
+  return [...platforms.map((rect, i) => ({ ...rect, x: rect.x + sway(level, i, tick) })), ...pads.map((pad, i) => liftRect(pad, lifts[i] ?? 0))];
 }
-export const GOAL: Rect = { x: 1190, y: 500, w: 45, h: 120 };
+export function starsAt(tick: number, level = 0): { x: number; y: number }[] {
+  const { stars, starPlatforms } = LEVELS[level];
+  return stars.map((star, i) => ({ ...star, x: star.x + sway(level, starPlatforms[i], tick) }));
+}
+export type BallAt = { x: number; y: number; pivot: number; radius: number };
+export function ballsAt(tick: number, level = 0): BallAt[] {
+  return LEVELS[level].balls.map(ball => {
+    const angle = ball.swing * Math.sin((2 * Math.PI * tick) / ball.period);
+    return { x: round2(ball.pivot + ball.length * Math.sin(angle)), y: round2(ball.length * Math.cos(angle)), pivot: ball.pivot, radius: ball.radius };
+  });
+}
+const touchesBall = (p: Rect, ball: BallAt) => {
+  const dx = ball.x - Math.max(p.x, Math.min(ball.x, p.x + p.w));
+  const dy = ball.y - Math.max(p.y, Math.min(ball.y, p.y + p.h));
+  return dx * dx + dy * dy < (ball.radius - BALL_FORGIVENESS) ** 2;
+};
 export const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+const standsOn = (p: Rect, top: number, x: number, w: number) => Math.abs(p.y + p.h - top) < 0.01 && p.x + p.w > x && p.x < x + w;
 export function spawn(id: string, slot = 0): Player {
   return { id, x: 65 + slot * 46, y: 576, w: 30, h: 44, vx: 0, vy: 0, facing: 'right',
     grounded: true, jumpHeld: false, coyote: 8, buffer: 0, rescues: 0 };
 }
-export function createWorld(): World { return { tick: 0, paused: false, won: false, players: {}, active: [], collected: [] }; }
+export function createWorld(level = 0): World {
+  return { tick: 0, paused: false, won: false, players: {}, active: [], collected: [], level, lifts: LEVELS[level].lifts.map(() => 0) };
+}
 export function pauseWorld(world: World, paused: boolean): World { return { ...world, paused }; }
 export function restartWorld(world: World): World {
-  return { ...createWorld(), active: [...world.active], players: Object.fromEntries(world.active.map((id, i) => [id, spawn(id, i)])) };
+  return { ...createWorld(world.level), active: [...world.active], players: Object.fromEntries(world.active.map((id, i) => [id, spawn(id, i)])) };
 }
+// The level after this one, or the first again after the last.
+export const nextLevel = (world: World): World => ({ ...world, level: (world.level + 1) % LEVELS.length });
 
 // One fixed tick. The renderer, wall clock, devices and AI never mutate this state.
 export function stepWorld(world: World, inputs: Record<string, Controls>): World {
   if (world.paused || world.won) return world;
+  const level = LEVELS[world.level];
   const next: World = { ...world, tick: world.tick + 1, players: { ...world.players },
-    active: Object.keys(inputs).sort().slice(0, 4), collected: [...world.collected] };
+    active: Object.keys(inputs).sort().slice(0, 4), collected: [...world.collected], lifts: [] };
+  // A vacuum cleaner rises while someone stands on it and sinks back when it is empty.
+  next.lifts = level.lifts.map((pad, i) => {
+    const top = GROUND - world.lifts[i];
+    const occupied = next.active.some(id => { const p = world.players[id]; return p?.grounded && standsOn(p, top, pad.x, pad.w); });
+    return round2(occupied ? Math.min(pad.rise, world.lifts[i] + LIFT_UP * DT) : Math.max(0, world.lifts[i] - LIFT_DOWN * DT));
+  });
+  const balls = ballsAt(next.tick, world.level);
   for (const [slot, id] of next.active.entries()) {
     const old = world.players[id] ?? spawn(id, slot);
     const p = { ...old };
-    // A player standing on a swaying platform travels with it.
+    // A player standing on a swaying platform travels with it, and on a vacuum cleaner rises and sinks with it.
     if (p.grounded) {
-      const below = platformsAt(world.tick).findIndex(r => p.y + p.h === r.y && p.x + p.w > r.x && p.x < r.x + r.w);
-      if (below >= 0) p.x += sway(below, next.tick) - sway(below, world.tick);
+      const below = platformsAt(world.tick, world.level, world.lifts).findIndex(r => standsOn(p, r.y, r.x, r.w));
+      if (below >= 0 && below < level.platforms.length) p.x += sway(world.level, below, next.tick) - sway(world.level, below, world.tick);
+      const pad = level.lifts.findIndex((lift, i) => standsOn(p, GROUND - world.lifts[i], lift.x, lift.w));
+      if (pad >= 0) p.y -= next.lifts[pad] - world.lifts[pad];
     }
     const input = inputs[id];
     const move = Number.isFinite(input.move) ? Math.max(-1, Math.min(1, input.move)) : 0;
@@ -79,9 +160,10 @@ export function stepWorld(world: World, inputs: Record<string, Controls>): World
     const acceleration = p.grounded ? 2300 : 1400;
     p.vx += Math.max(-acceleration * DT, Math.min(acceleration * DT, target - p.vx));
     p.x = Math.max(0, Math.min(WIDTH - p.w, p.x + p.vx * DT));
-    const platforms = platformsAt(next.tick);
+    const platforms = platformsAt(next.tick, world.level, next.lifts);
     for (const wall of platforms) {
-      if (!overlaps(p, wall)) continue;
+      // Feet on a block's top are not inside its side, even when a rising block leaves them a rounding error apart.
+      if (!overlaps(p, wall) || p.y + p.h <= wall.y + 0.01) continue;
       // A platform swaying into a standing player pushes them, rather than lifting them on top.
       const fromLeft = p.vx === 0 ? p.x + p.w / 2 < wall.x + wall.w / 2 : p.vx > 0;
       p.x = fromLeft ? wall.x - p.w : wall.x + wall.w;
@@ -96,7 +178,7 @@ export function stepWorld(world: World, inputs: Record<string, Controls>): World
       else if (p.vy < 0) p.y = floor.y + floor.h;
       p.vy = 0;
     }
-    if (p.y > HEIGHT + 80) {
+    if (p.y > HEIGHT + 80 || balls.some(ball => touchesBall(p, ball))) {
       const rescued = spawn(id, slot);
       rescued.rescues = old.rescues + 1;
       rescued.jumpHeld = jump;
@@ -104,7 +186,7 @@ export function stepWorld(world: World, inputs: Record<string, Controls>): World
       next.players[id] = rescued;
       continue;
     }
-    for (const [i, star] of starsAt(next.tick).entries()) {
+    for (const [i, star] of starsAt(next.tick, world.level).entries()) {
       if (!next.collected.includes(i) && overlaps(p, { x: star.x - 15, y: star.y - 15, w: 30, h: 30 })) next.collected.push(i);
     }
     next.players[id] = p;
@@ -112,7 +194,7 @@ export function stepWorld(world: World, inputs: Record<string, Controls>): World
   // Every currently active player reaches the flag; stars are a shared bonus.
   next.won = next.active.length > 0 && next.active.every(id => {
     const p = next.players[id];
-    return p.grounded && overlaps(p, GOAL);
+    return p.grounded && overlaps(p, level.goal);
   });
   return next;
 }

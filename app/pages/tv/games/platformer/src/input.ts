@@ -15,7 +15,7 @@ export type PadSnapshot = {
   leftStick: { x: number; y: number }; rightStick: { x: number; y: number };
   buttons: Record<ButtonName, { value: number; pressed: boolean }>;
   rawAxes: number[]; rawButtons: { value: number; pressed: boolean; touched: boolean }[];
-  pausePressed: boolean;
+  pausePressed: boolean; crossPressed: boolean;
   capabilities: Record<string, string>;
 };
 
@@ -38,7 +38,7 @@ export function readPad(pad: RawPad): PadSnapshot {
     leftStick: { x: playable ? deadzone(pad.axes[0]) : 0, y: playable ? deadzone(pad.axes[1]) : 0 },
     rightStick: { x: playable ? deadzone(pad.axes[2]) : 0, y: playable ? deadzone(pad.axes[3]) : 0 },
     buttons, rawAxes: Array.from(pad.axes, n => finite(n, -1, 1)), rawButtons,
-    pausePressed: false,
+    pausePressed: false, crossPressed: false,
     capabilities: {
       transport: 'Not exposed by Gamepad API — connect by USB for this test',
       sticks: playable ? 'Browser standard mapping observed; hardware test pending' : 'Unmapped',
@@ -65,6 +65,7 @@ export class PadTracker {
       // Suppress menu edges on first observation and when an index is reused.
       if (old?.id === pad.id && old.playable && pad.playable) {
         pad.pausePressed = pad.buttons.options.pressed && !old.buttons.options.pressed;
+        pad.crossPressed = pad.buttons.cross.pressed && !old.buttons.cross.pressed;
       }
       next.set(raw.index, pad);
     }

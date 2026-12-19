@@ -68,3 +68,15 @@ test('rumble is bounded, optional, and failures recover without gameplay errors'
   raw.vibrationActuator.playEffect = async () => { throw new Error('unsupported'); };
   assert.match(await testRumble(raw), /rejected or failed/);
 });
+
+test('a new press of the cross button is noticed once, and a held one is not', () => {
+  const tracker = new PadTracker();
+  const raw = pad(); raw.buttons[0] = { pressed: true, value: 1 };
+  assert.equal(tracker.update([raw])[0].crossPressed, false);
+  assert.equal(tracker.update([raw])[0].crossPressed, false);
+  raw.buttons[0] = { pressed: false, value: 0 };
+  tracker.update([raw]);
+  raw.buttons[0] = { pressed: true, value: 1 };
+  assert.equal(tracker.update([raw])[0].crossPressed, true);
+  assert.equal(tracker.update([raw])[0].crossPressed, false);
+});
