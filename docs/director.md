@@ -14,7 +14,7 @@ TV kiosk Chromium ── /tv/ ────┘    holds the session: phase, round
 - `app/shared/protocol.ts`: the session (`waiting` or `playing`, a `round` that grows on every start, four names) and the commands `start`, `stop` and `rename`.
 - `app/server/`: serves the TV at `/tv/` (which opens the chosen game at `/tv/games/<game>/`; `/` leads there too), the director at `/director/` and the phone app at `/phone/`, keeps the session and sends it to every socket after each change. Commands are validated; names are cleaned to one printable line of at most 16 characters. Sockets from another site's page are refused (origin must match the host), so a web page a visitor opens cannot drive the TV.
 - `app/pages/director/`: Vue 3 + Vite page with four name fields and one button that starts and stops. It reconnects after the Pi restarts.
-- The TV (`app/pages/tv/games/platformer/src/director.ts`) shows "Waiting for the director" with the director's address until a round starts, then restarts the level and shows the names above the characters. ✕, Options or Enter on the waiting screen asks the server to start, so play never depends on the laptop. Without a session server (a plain static preview) the game plays straight away.
+- The TV (`app/games/platformer/tv/src/director.ts`) shows "Waiting for the director" with the director's address until a round starts, then restarts the level and shows the names above the characters. ✕, Options or Enter on the waiting screen asks the server to start, so play never depends on the laptop. Without a session server (a plain static preview) the game plays straight away.
 
 ## The director page
 

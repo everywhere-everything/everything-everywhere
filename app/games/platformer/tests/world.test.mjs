@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bossesAt, walkersAt as menAt, spawnerRect, HEARTS, createWorld, stepWorld, spawn, pauseWorld, restartWorld, nextLevel, LEVELS, PLATFORMS, platformsAt, starsAt, ballsAt, walkersAt, overlaps } from '../../../../../../dist/platformer/world.js';
-import { PLATFORMER_LEVELS } from '../../../../../shared/platformer-levels.ts';
+import { bossesAt, walkersAt as menAt, spawnerRect, HEARTS, createWorld, stepWorld, spawn, pauseWorld, restartWorld, nextLevel, LEVELS, PLATFORMS, platformsAt, starsAt, ballsAt, walkersAt, overlaps } from '../../../../dist/platformer/world.js';
+import { PLATFORMER_LEVELS } from '../levels.ts';
 const neutral = { move: 0, jump: false, run: false };
 function ticks(world, count, input = neutral) {
   for (let i = 0; i < count; i++) world = stepWorld(world, { p: input });

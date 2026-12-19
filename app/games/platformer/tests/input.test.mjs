@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readPad, PadTracker, deadzone, testRumble } from '../../../../../../dist/platformer/input.js';
+import { readPad, PadTracker, deadzone, testRumble } from '../../../../dist/platformer/input.js';
 
 function pad(index = 0, overrides = {}) {
   return { index, id: '054c-0ce6-Sony Interactive Entertainment Wireless Controller', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 18 }, () => ({ value: 0, pressed: false })), ...overrides };

@@ -3,8 +3,8 @@ import { readdir, readFile, mkdir, writeFile, copyFile, rm } from 'node:fs/promi
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-const root = fileURLToPath(new URL('../../../../../', import.meta.url));
-const source = path.join(root, 'app/pages/tv/games/platformer');
+const root = fileURLToPath(new URL('../../../../', import.meta.url));
+const source = path.join(root, 'app/games/platformer/tv');
 const output = path.join(root, 'dist/platformer');
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });

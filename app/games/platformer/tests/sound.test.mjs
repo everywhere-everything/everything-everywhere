@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, stepWorld, spawn, restartWorld, ballsAt, walkersAt } from '../../../../../../dist/platformer/world.js';
-import { cues } from '../../../../../../dist/platformer/sound.js';
+import { createWorld, stepWorld, spawn, restartWorld, ballsAt, walkersAt } from '../../../../dist/platformer/world.js';
+import { cues } from '../../../../dist/platformer/sound.js';
 
 const still = { move: 0, jump: false, run: false };
 function withPlayer(player, extra = {}) { return { ...createWorld(), tick: 5, players: { p: player }, active: ['p'], ...extra }; }

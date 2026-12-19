@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PLATFORMER_LEVELS } from '#shared/platformer-levels.ts';
+import { PLATFORMER_LEVELS } from '#games/platformer/levels.ts';
 import type { Command } from '#shared/protocol.ts';
 
 // The level a round starts on. Choosing one while a round is running restarts the platformer on that level.

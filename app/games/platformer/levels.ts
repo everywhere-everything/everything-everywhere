@@ -1,5 +1,5 @@
 // The platformer's levels by number and name, so the director can offer a level to start from without loading the
-// game. The levels themselves are in app/pages/tv/games/platformer/src/world.ts, and a test keeps the two lists the
+// game. The levels themselves are in app/games/platformer/tv/src/world.ts, and a test keeps the two lists the
 // same length.
 export const PLATFORMER_LEVELS: readonly { name: string }[] = [
   { name: 'The first platforms' },

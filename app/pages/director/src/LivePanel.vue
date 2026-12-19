@@ -6,7 +6,7 @@ import CockpitPanel from '#games/cockpit/director/CockpitPanel.vue';
 import FireflyPanel from '#games/firefly/director/FireflyPanel.vue';
 import JambackPanel from '#games/jamback/director/JambackPanel.vue';
 import MadscanPanel from '#games/madscan/director/MadscanPanel.vue';
-import PlatformerPanel from './PlatformerPanel.vue';
+import PlatformerPanel from '#games/platformer/director/PlatformerPanel.vue';
 
 // What is happening on the TV right now, and the levers for the game being played.
 const { link, session, status, send } = inject<Connection>('connection')!;

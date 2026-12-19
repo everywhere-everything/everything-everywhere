@@ -37,7 +37,7 @@ Every contribution is a pull request a person reviews (non-negotiable 8). Nothin
 - Where the public repository lives. The issue templates assume GitHub.
 - Publishing a shared image.
 - One folder per kind of device, so an adapter is one folder and one registration rather than changes across the server, protocol, preflight and director. The music keyboard touched 19 files; it would be the first to move.
-- The platformer's character outlines (`CHARACTERS` in `app/pages/tv/games/platformer/src/render.ts`) are fitted to this family's drawings. Another family's drawings play, but the hitbox and facing may not fit until these are data too.
+- The platformer's character outlines (`CHARACTERS` in `app/games/platformer/tv/src/render.ts`) are fitted to this family's drawings. Another family's drawings play, but the hitbox and facing may not fit until these are data too.
 
 ## Decisions
 

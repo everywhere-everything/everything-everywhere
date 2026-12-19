@@ -8,8 +8,8 @@ import { createWorld as cockpitWorld } from '#games/cockpit/tv/src/world.ts';
 import { render as cockpitScene } from '#games/cockpit/tv/src/render.ts';
 import { createWorld as fireflyWorld, stepWorld as stepFireflies } from '#games/firefly/tv/src/world.ts';
 import { render as fireflyScene } from '#games/firefly/tv/src/render.ts';
-import { createWorld as platformerWorld } from '../../games/platformer/src/world.ts';
-import { render as platformerScene } from '../../games/platformer/src/render.ts';
+import { createWorld as platformerWorld } from '#games/platformer/tv/src/world.ts';
+import { render as platformerScene } from '#games/platformer/tv/src/render.ts';
 import { createView as jambackView, render as jambackScene } from '#games/jamback/tv/src/render.ts';
 import { el, fit, type Experiment } from './kit.ts';
 
