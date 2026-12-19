@@ -1,5 +1,5 @@
 // Pages for the family's printer, drawn in the browser so they use the page's fonts, and sent to the Pi as a PNG.
-import { PAGE } from '#shared/paper.ts';
+import { PAGE } from '../paper.ts';
 import type { World } from '#shared/worlds.ts';
 import type { PageLayout } from '#shared/lab.ts';
 import { CODE_CELLS, cardCode } from '#shared/anchor-cards.ts';

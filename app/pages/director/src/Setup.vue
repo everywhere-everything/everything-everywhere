@@ -9,7 +9,7 @@ import InventoryPanel from '#devices/director/InventoryPanel.vue';
 import MusicKeyboardPanel from '#devices/music-keyboard/director/MusicKeyboardPanel.vue';
 import FamilyArtPanel from './FamilyArtPanel.vue';
 import GettingStartedPanel from './GettingStartedPanel.vue';
-import PaperPanel from './PaperPanel.vue';
+import PaperPanel from '#devices/paper/director/PaperPanel.vue';
 import PlayersPanel from './PlayersPanel.vue';
 import PowerPanel from './PowerPanel.vue';
 import { roomOf } from '#shared/i18n.ts';

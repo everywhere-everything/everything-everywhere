@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { Command } from '#shared/protocol.ts';
-import type { PaperDevice, PaperKind, PaperStatus } from '#shared/paper.ts';
+import type { PaperDevice, PaperKind, PaperStatus } from '../paper.ts';
 import type { World } from '#shared/worlds.ts';
 import { drawTestPage, printPage } from './paper-page.ts';
 

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { createPaper, jpegPdf, jpegSize } from '../src/paper.ts';
-import { openFamilyArt } from '../src/family-art.ts';
+import { createPaper, jpegPdf, jpegSize } from '../server/paper.ts';
+import { openFamilyArt } from '../../../server/src/family-art.ts';
 
 const JPEG = Uint8Array.of(0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x06, 0xda, 0x04, 0xd8, 0x03, 0x01, 0x22, 0x00, 0x02, 0x11, 0x01, 0x03, 0x11, 0x01, 0xff, 0xd9);
 
@@ -151,8 +151,8 @@ test('a JPEG\'s size is read from its frame, and the PDF shows it across A4', ()
 });
 
 test('the Pi prints a page posted to it on the chosen printer, and refuses what is not a JPEG', async () => {
-  const { startServer } = await import('../src/server.ts');
-  const { openStore } = await import('../src/store.ts');
+  const { startServer } = await import('../../../server/src/server.ts');
+  const { openStore } = await import('../../../server/src/store.ts');
   const { fetcher, asked } = pretendDevices();
   const store = openStore(':memory:');
   store.set('paper', { printer: { url: 'http://192.168.1.20:631/ipp/print', name: 'Example Laser' }, scanner: null });

@@ -1,16 +1,16 @@
 // The family's printer and scanner, reached over the home network from the server: IPP Everywhere to print
-// (app/server/src/ipp.ts) and eSCL to scan (app/server/src/escl.ts). Found through the Pi helper's Bonjour browse,
+// (app/devices/paper/server/ipp.ts) and eSCL to scan (app/devices/paper/server/escl.ts). Found through the Pi helper's Bonjour browse,
 // or by the address a parent types. Without either, nothing here does anything and the games play as before.
 import { getPrinterAttributes, printJob, readResponse, succeeded, type DocumentFormat } from './ipp.ts';
 import { chooseResolution, readCapabilities, readState, scanSettings, type Capabilities } from './escl.ts';
 import { nextScan } from '#shared/family-art.ts';
-import { deviceUrl, findProblem, printerNotes, printerState, readFound, NO_PAPER, MAX_PAGE_BYTES, type PaperDevice, type PaperKind, type PaperStatus } from '#shared/paper.ts';
+import { deviceUrl, findProblem, printerNotes, printerState, readFound, NO_PAPER, MAX_PAGE_BYTES, type PaperDevice, type PaperKind, type PaperStatus } from '../paper.ts';
 import type { ActivityKind } from '#shared/protocol.ts';
-import type { FamilyArt } from './family-art.ts';
-import type { Helper } from './helper.ts';
+import type { FamilyArt } from '../../../server/src/family-art.ts';
+import type { Helper } from '../../../server/src/helper.ts';
 import { isPng, readPng, type Pixels } from './png.ts';
 import { pixelPdf, pwgRaster, rasterResolution, rasterType } from './pwg.ts';
-import type { Store } from './store.ts';
+import type { Store } from '../../../server/src/store.ts';
 
 export type Printed = { ok: true } | { ok: false; reason: string };
 export type Paper = {

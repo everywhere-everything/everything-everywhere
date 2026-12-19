@@ -2,9 +2,9 @@
 // shown from the Pi's memory and is thrown away unless a parent keeps it on the Dev lab page.
 import { PAGE_TITLES, type Lab } from '#shared/lab.ts';
 import type { Session } from '#shared/protocol.ts';
-import { drawPage } from '../../../director/src/paper-page.ts';
+import { drawPage } from '../director/paper-page.ts';
 import { roomOf } from '#shared/i18n.ts';
-import { el, type Context, type Experiment } from './kit.ts';
+import { el, type Context, type Experiment } from '../../../pages/tv/lab/src/kit.ts';
 
 export function printerExperiment(): Experiment {
   const root = el('section', 'experiment paper');

@@ -6,7 +6,7 @@ import type { Language } from './i18n.ts';
 import type { MidiProfile, Sound } from '#devices/music-keyboard/midi-profile.ts';
 import type { FamilyArtStatus } from './family-art.ts';
 import type { UsbDevice } from '#devices/usb.ts';
-import type { PaperKind, PaperStatus } from './paper.ts';
+import type { PaperKind, PaperStatus } from '#devices/paper/paper.ts';
 import type { DeckKey, Experiment, Lab, LabEvent, LabSound, PageLayout, PhoneReport, PicoPattern, PictureSignal, ScreenTest, Visual } from './lab.ts';
 import type { DualSenseOutput } from '#devices/controllers/dualsense.ts';
 import type { Egg, GrabOutcome, MadscanDirection } from '#games/madscan/madscan.ts';

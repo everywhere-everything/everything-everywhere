@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getPrinterAttributes, ippUri, printJob, readResponse, succeeded } from '../src/ipp.ts';
-import { A4, chooseResolution, readCapabilities, readState, scanSettings } from '../src/escl.ts';
+import { getPrinterAttributes, ippUri, printJob, readResponse, succeeded } from '../server/ipp.ts';
+import { A4, chooseResolution, readCapabilities, readState, scanSettings } from '../server/escl.ts';
 
 // A printer's reply, built by hand as RFC 8010 lays it out.
 function reply(status: number, attributes: [number, string, string | number][]): Uint8Array {

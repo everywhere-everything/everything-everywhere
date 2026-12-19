@@ -18,7 +18,7 @@ import { deckExperiment } from '#devices/stream-deck/lab/deck.ts';
 import { keyboardExperiment } from '#devices/music-keyboard/lab/keyboard.ts';
 import { speakerExperiment } from './speaker.ts';
 import { webcamExperiment } from './webcam.ts';
-import { printerExperiment, scannerExperiment } from './paper.ts';
+import { printerExperiment, scannerExperiment } from '#devices/paper/lab/paper.ts';
 import { parentExperiment } from './parent.ts';
 import { livePictureExperiment } from './live-picture.ts';
 

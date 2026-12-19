@@ -5,7 +5,7 @@ import type { Command, Look, Session, Status } from '#shared/protocol.ts';
 import { PAGE_LAYOUTS, PAGE_TITLES, PICO_PATTERNS, SCENES, SCREEN_TESTS, type Lab } from '#shared/lab.ts';
 import { noteName } from '#devices/music-keyboard/midi-profile.ts';
 import { roomOf } from '#shared/i18n.ts';
-import { drawPage, printPage } from './paper-page.ts';
+import { drawPage, printPage } from '#devices/paper/director/paper-page.ts';
 
 // The Dev lab page's controls for each experiment that needs only a few: one section shows, the open experiment's.
 const props = defineProps<{ lab: Lab; session: Session; status: Status | undefined; disabled: boolean }>();

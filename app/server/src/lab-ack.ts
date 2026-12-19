@@ -3,7 +3,7 @@
 import type { Command, DeckStatus, EngineState, MidiStatus } from '#shared/protocol.ts';
 import type { LabOutcome } from '#shared/lab.ts';
 import { EXPERIMENT_TITLES } from '#shared/lab.ts';
-import type { PaperStatus } from '#shared/paper.ts';
+import type { PaperStatus } from '#devices/paper/paper.ts';
 
 // What the Pi knows about the room when a button is pressed.
 export type Room = {

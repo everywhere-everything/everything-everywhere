@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { labAck, roomAck, type Room } from '../src/lab-ack.ts';
-import { NO_PAPER } from '#shared/paper.ts';
+import { NO_PAPER } from '#devices/paper/paper.ts';
 
 function room(change: Partial<Room> = {}): Room {
   return { lab: 'open', tv: 'seen', phones: 0, panels: 0, deck: null, midi: null, spotify: 'not-set-up', paper: NO_PAPER, ...change };

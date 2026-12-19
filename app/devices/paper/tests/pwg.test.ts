@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateSync } from 'node:zlib';
-import { readPng, type Pixels } from '../src/png.ts';
-import { compress, pixelPdf, pwgRaster, rasterResolution, rasterType } from '../src/pwg.ts';
+import { readPng, type Pixels } from '../server/png.ts';
+import { compress, pixelPdf, pwgRaster, rasterResolution, rasterType } from '../server/pwg.ts';
 
 // A PNG as a browser writes one: colour with alpha, each row behind its filter byte.
 function png(width: number, height: number, rgba: number[], filter = 0): Uint8Array {
