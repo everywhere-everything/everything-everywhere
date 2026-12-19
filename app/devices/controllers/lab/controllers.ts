@@ -1,6 +1,6 @@
 // The controllers experiment: everything each controller reports, drawn live. A DualSense over WebHID shows its own
 // features (gyro, accelerometer, touchpad, adaptive triggers, light bar); any other gamepad shows what the Gamepad API gives.
-import { BUTTONS, type Button, type DualSenseOutput, type DualSenseState, type TriggerEffect } from '#shared/dualsense.ts';
+import { BUTTONS, type Button, type DualSenseOutput, type DualSenseState, type TriggerEffect } from '../dualsense.ts';
 
 export type PadCard =
   | { kind: 'dualsense'; name: string; transport: string; state: DualSenseState | undefined; output: DualSenseOutput }

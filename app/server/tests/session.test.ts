@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyCommand, cleanName, createSession, familyOf, parseCommand, restoreSession } from '../src/session.ts';
-import { QUIET_OUTPUT } from '#shared/dualsense.ts';
+import { QUIET_OUTPUT } from '#devices/controllers/dualsense.ts';
 import { pageFor } from '#shared/director-link.ts';
 
 test('a new session waits for the director with unnamed players', () => {

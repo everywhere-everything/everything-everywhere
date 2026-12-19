@@ -5,12 +5,12 @@ import { PictureReceiver, type PictureState } from '#shared/picture-receiver.ts'
 import { missionStep, missionText, useLine } from './mission.ts';
 import { cockpitView, noteRepair, type LastRepair } from './view.ts';
 import { joltFor, outputFor, pilotFrom, repairFrom, type Jolt } from './controls.ts';
-import type { DualSenseState } from '#shared/dualsense.ts';
+import type { DualSenseState } from '#devices/controllers/dualsense.ts';
 import { CockpitSound } from './sound.ts';
 import { DirectorLink } from '#shared/director-link.ts';
-import { DualSenses } from '#shared/dualsense-hid.ts';
+import { DualSenses } from '#devices/controllers/dualsense-hid.ts';
 import { PreflightShow } from '#shared/preflight-show.ts';
-import { QUIET_OUTPUT } from '#shared/dualsense.ts';
+import { QUIET_OUTPUT } from '#devices/controllers/dualsense.ts';
 import { Narrator } from '#shared/narrator.ts';
 import { PushToTalk } from '#shared/push-to-talk.ts';
 import { showHearing } from '#shared/caption.ts';

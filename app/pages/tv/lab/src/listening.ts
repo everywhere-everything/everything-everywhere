@@ -1,7 +1,7 @@
 // Listening: push-to-talk as the games use it (hold a controller's mute button, or V), or a few seconds started from
 // the Dev lab page. The recording goes to the Pi for whisper.cpp and is dropped; what was heard shows here and is
 // forgotten when the lab closes.
-import { QUIET_OUTPUT } from '#shared/dualsense.ts';
+import { QUIET_OUTPUT } from '#devices/controllers/dualsense.ts';
 import { PushToTalk } from '#shared/push-to-talk.ts';
 import { Counter, EventLog, el, type Context, type Experiment } from './kit.ts';
 

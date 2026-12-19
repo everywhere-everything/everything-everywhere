@@ -1,6 +1,6 @@
 // What every experiment on the TV's lab page is made of, and small helpers they share.
 import type { DirectorLink } from '#shared/director-link.ts';
-import type { DualSenses } from '#shared/dualsense-hid.ts';
+import type { DualSenses } from '#devices/controllers/dualsense-hid.ts';
 import type { Lab, LabEvent } from '#shared/lab.ts';
 import type { Session, Status } from '#shared/protocol.ts';
 

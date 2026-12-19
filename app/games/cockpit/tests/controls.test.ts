@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { repairFrom } from '../tv/src/controls.ts';
-import { BUTTONS, type DualSenseState } from '#shared/dualsense.ts';
+import { BUTTONS, type DualSenseState } from '#devices/controllers/dualsense.ts';
 
 function pad(pressed: string[] = [], l2 = 0): DualSenseState {
   const buttons = Object.fromEntries(BUTTONS.map(name => [name, pressed.includes(name)])) as DualSenseState['buttons'];

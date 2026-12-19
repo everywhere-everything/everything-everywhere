@@ -1,8 +1,8 @@
 // The pilot's DualSense: the stick flies, and the controller shows and feels the engine's state.
 import { MAX_UNREST, unrest } from './world.ts';
-import type { DualSenseOutput, DualSenseState } from '#shared/dualsense.ts';
+import type { DualSenseOutput, DualSenseState } from '#devices/controllers/dualsense.ts';
 import type { PartColour, RepairAction } from '#shared/protocol.ts';
-import { QUIET_OUTPUT } from '#shared/dualsense.ts';
+import { QUIET_OUTPUT } from '#devices/controllers/dualsense.ts';
 import type { World, WorldEvent } from './world.ts';
 
 const DEADZONE = 0.12;

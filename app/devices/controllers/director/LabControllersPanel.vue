@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { QUIET_OUTPUT, type DualSenseOutput, type MicLed, type TriggerEffect } from '#shared/dualsense.ts';
+import { QUIET_OUTPUT, type DualSenseOutput, type MicLed, type TriggerEffect } from '../dualsense.ts';
 import type { Command } from '#shared/protocol.ts';
 
 // What every controller on the TV shows: the DualSense's light bar, lights, rumble and adaptive triggers.

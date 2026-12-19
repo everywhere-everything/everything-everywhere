@@ -2,8 +2,8 @@
 // for the devices taking part, all waking at once. The TV also holds the controllers, so it lights, numbers and
 // rumbles them. The server decides the steps; this only shows them.
 import type { DirectorLink } from './director-link.ts';
-import type { DualSense } from './dualsense-hid.ts';
-import { QUIET_OUTPUT, type DualSenseOutput } from './dualsense.ts';
+import type { DualSense } from '#devices/controllers/dualsense-hid.ts';
+import { QUIET_OUTPUT, type DualSenseOutput } from '#devices/controllers/dualsense.ts';
 import { drawMotif } from './motif.ts';
 import { Narrator } from './narrator.ts';
 import { t } from './i18n.ts';

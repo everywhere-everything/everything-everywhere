@@ -1,6 +1,6 @@
 // The controllers experiment: every controller the TV can see, live, showing what the Dev lab page set.
 import { drawPads, type PadCard } from './controllers.ts';
-import { el, fit, readColours, type Context, type Experiment } from './kit.ts';
+import { el, fit, readColours, type Context, type Experiment } from '../../../pages/tv/lab/src/kit.ts';
 
 // A DualSense opened over WebHID also shows up as a gamepad; it is drawn once, with its own features.
 const DUALSENSE_GAMEPAD = /dualsense|wireless controller|054c/i;

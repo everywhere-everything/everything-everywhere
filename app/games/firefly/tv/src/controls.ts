@@ -1,7 +1,7 @@
 // Turns each DualSense's motion into a net position, and the world back into what the controller shows and feels.
 import { WIDTH, HEIGHT, type World, type NetInput, type WorldEvent } from './world.ts';
 import { FIREFLY_COLOURS_CSS, PLAYER_COLOURS } from './render.ts';
-import type { DualSenseOutput, DualSenseState } from '#shared/dualsense.ts';
+import type { DualSenseOutput, DualSenseState } from '#devices/controllers/dualsense.ts';
 import type { FireflyDirection } from '#shared/protocol.ts';
 
 // Pixels the net moves per degree the controller turns. Signs map turning left/up to moving left/up;

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEVICE_KINDS } from '#devices/capabilities.ts';
 import { EXPERIMENTS, LAB_DEVICES, offeredExperiments, setUpKinds, parseDeckKey, parseLabSound, parsePadOutput, parsePhoneReport, parsePictureSignal } from '../lab.ts';
-import { QUIET_OUTPUT } from '../dualsense.ts';
+import { QUIET_OUTPUT } from '#devices/controllers/dualsense.ts';
 
 test('every kind of device has a part in the lab, built or still to build', () => {
   const missing = DEVICE_KINDS.filter(kind => !LAB_DEVICES[kind]);

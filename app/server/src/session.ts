@@ -9,7 +9,7 @@ import { BUILT_IN_WORLDS, DEFAULT_WORLD, checkWorld, type World } from '#shared/
 import { CHECKED_PARTS } from '#shared/preflight.ts';
 import { DEFAULT_LANGUAGE, isLanguage } from '#shared/i18n.ts';
 import { EXPERIMENTS, MAX_DECK_KEYS, MAX_TV_NOTE, PAGE_LAYOUTS, PICO_PATTERNS, SCREEN_TESTS, hexColour, isScene, openLab, parseDeckKey, parseLabSound, parsePadOutput, parsePhoneReport, parsePictureSignal } from '#shared/lab.ts';
-import { QUIET_OUTPUT } from '#shared/dualsense.ts';
+import { QUIET_OUTPUT } from '#devices/controllers/dualsense.ts';
 import { freshMadscan, isCard, isEgg, markFound, newRound, place, restoreMadscan, savedMadscan } from '#games/madscan/madscan.ts';
 import { bandSlot, bringThing, clearThing, freshJamback, setRow, setSlot, songColour, songPart, thingRow, thingSlot, thingSound } from '#games/jamback/jamback.ts';
 

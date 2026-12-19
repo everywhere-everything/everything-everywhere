@@ -38,7 +38,7 @@ Read [the Pi runbook](../../../docs/pi-setup.md) for commands and measured hardw
 
 ## Devices
 
-- **DualSense**: full features through WebHID, USB only (`app/shared/dualsense.ts` for report bytes, `app/shared/dualsense-hid.ts` for devices). A normal browser needs one click on "Connect PS5 controllers"; the kiosk is pre-approved by `/etc/chromium/policies/managed/machine-room.json`, with a udev rule for hidraw. The Gamepad API alone does not give gyro, touchpad coordinates, adaptive triggers or light bar. Linux USB enumeration does not prove browser input or rumble works.
+- **DualSense**: full features through WebHID, USB only (`app/devices/controllers/dualsense.ts` for report bytes, `app/devices/controllers/dualsense-hid.ts` for devices). A normal browser needs one click on "Connect PS5 controllers"; the kiosk is pre-approved by `/etc/chromium/policies/managed/machine-room.json`, with a udev rule for hidraw. The Gamepad API alone does not give gyro, touchpad coordinates, adaptive triggers or light bar. Linux USB enumeration does not prove browser input or rumble works.
 - **Stream Deck and MIDI**: driven by the server (`app/server/src/deck*.ts`, `app/server/src/midi.ts`), loaded lazily so the server runs without the native addons; tests and `STREAM_DECK=off` skip the deck.
 - **Phones**: HTTPS on 8443 for the camera. `deployment/tls/make-certs.sh` makes a name-constrained home CA in ignored `.local/tls/` (`ca.key` never leaves the Mac); the server listens on 8443 when `TLS_DIR` is set.
 - **Pico panel**: MicroPython in `devices/pico/`; `yarn test:pico` runs it under CPython, including against the built server. `devices/pico/wifi_secrets.py` is ignored.

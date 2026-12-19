@@ -1,12 +1,12 @@
 // The TV's lab page (docs/proposals/lab.md): one experiment at a time, chosen and driven from the director's Dev lab
 // page. The TV comes here from any game while the lab is open, and goes back to the chosen game when it closes.
 import { DirectorLink } from '#shared/director-link.ts';
-import { DualSenses } from '#shared/dualsense-hid.ts';
+import { DualSenses } from '#devices/controllers/dualsense-hid.ts';
 import { PreflightShow } from '#shared/preflight-show.ts';
 import { EXPERIMENT_TITLES, type Experiment as Name } from '#shared/lab.ts';
 import type { Session, Status } from '#shared/protocol.ts';
 import type { Context, Experiment } from './kit.ts';
-import { controllersExperiment, gamepadCards } from './pads.ts';
+import { controllersExperiment, gamepadCards } from '#devices/controllers/lab/pads.ts';
 import { soundExperiment } from './sound.ts';
 import { screenExperiment } from './screen.ts';
 import { visualsExperiment } from './visuals.ts';
