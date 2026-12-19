@@ -1,6 +1,6 @@
 // Keyboard and mouse: every key the TV's browser receives, with the keys the games use marked, and a trail of the
 // pointer with its clicks and wheel.
-import { el, fit, readColours, type Experiment } from './kit.ts';
+import { el, fit, readColours, type Experiment } from '../../../pages/tv/lab/src/kit.ts';
 
 // The keys the TV games listen for, and what for.
 const GAME_KEYS: Record<string, string> = {

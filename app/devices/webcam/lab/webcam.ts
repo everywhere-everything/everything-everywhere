@@ -1,8 +1,8 @@
 // The webcam: its live picture on the TV and the colour in its middle, read as the phones read colours. The picture
 // stays in this page: it is never recorded, kept or sent.
 import type { Lab } from '#shared/lab.ts';
-import { averageColour, classifyColour } from '../../../phone/src/colour.ts';
-import { el, type Context, type Experiment } from './kit.ts';
+import { averageColour, classifyColour } from '../../../pages/phone/src/colour.ts';
+import { el, type Context, type Experiment } from '../../../pages/tv/lab/src/kit.ts';
 
 const SAMPLE_MS = 300;
 
