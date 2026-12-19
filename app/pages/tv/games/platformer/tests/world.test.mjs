@@ -377,30 +377,53 @@ test('the fourth level has the spiky ball over its ledge and never lets it reach
   assert.equal(nextLevel(createWorld(3)).level, 0);
 });
 
-// The third level, from a third drawing: a spiky ball swinging low over the middle of the ground, and a small safe platform.
-function runThroughThirdLevel(wait) {
-  let world = { ...createWorld(2), players: { p: spawn('p') }, active: ['p'] };
+// The third level, from a third drawing: a spiky ball swinging low over the ground, three little men walking the whole room, and a small platform.
+function onThirdLevel(player) { return { ...createWorld(2), players: { p: player }, active: ['p'] }; }
 
-  for (let i = 0; i < 1500 && !world.won && !world.players.p.rescues; i++) {
-    world = stepWorld(world, { p: i < wait ? neutral : { move: 1, jump: false, run: true } });
-  }
+test('level 3 can be won with synthetic input: waiting for the ball and men, then jumping them', () => {
+  // Recorded from a bot that looks 160 ticks ahead; [input, ticks].
+  const run = { move: 1, jump: false, run: true }, jump = { move: 1, jump: true, run: true };
+  const stages = [[neutral, 20], [jump, 40], [run, 4], [neutral, 60], [run, 20], [neutral, 24], [run, 104], [neutral, 12], [run, 12], [neutral, 12], [run, 12], [neutral, 36], [jump, 40], [neutral, 24], [run, 16], [jump, 40], [run, 125]];
+  let world = onThirdLevel(spawn('p'));
 
-  return world;
-}
-
-test('level 3 can be won by running straight through when the ball is away', () => {
-  const world = runThroughThirdLevel(180);
+  for (const [input, ticks] of stages) for (let i = 0; i < ticks; i++) world = stepWorld(world, { p: input });
 
   assert.equal(world.won, true);
   assert.equal(world.players.p.rescues, 0);
 });
 
-test('level 3 sends a player back to the start when the swinging ball hits them', () => {
-  const world = runThroughThirdLevel(0);
+test('level 3 has three little men who start apart and walk the whole room', () => {
+  const starts = walkersAt(0, 2).map(m => m.x);
+  let left = Infinity, right = 0;
 
-  assert.equal(world.won, false);
-  assert.equal(world.players.p.rescues, 1);
-  assert.equal(world.players.p.x, 65);
+  for (let tick = 0; tick < 1500; tick++) for (const m of walkersAt(tick, 2)) { left = Math.min(left, m.x); right = Math.max(right, m.x + m.w); }
+
+  assert.equal(starts.length, 3);
+  assert.equal(new Set(starts).size, 3);
+  assert.ok(left < 160 && right > 1000, `they walk from ${left} to ${right}`);
+});
+
+test('landing on a little man in level 3 bounces a player, and touching him from the side sends them back', () => {
+  const man = walkersAt(1, 2)[0];
+  const above = onThirdLevel({ ...spawn('p'), x: man.x - 3, y: man.y - 44 + 3, vy: 200, grounded: false });
+  const beside = onThirdLevel({ ...spawn('p'), x: man.x - 20, y: 576 });
+
+  const landed = stepWorld(above, { p: neutral });
+  const touched = stepWorld(beside, { p: neutral });
+
+  assert.ok(landed.players.p.vy < 0);
+  assert.equal(landed.players.p.rescues, 0);
+  assert.equal(touched.players.p.rescues, 1);
+});
+
+test('the swinging ball in level 3 sends a player back to the start', () => {
+  const ball = ballsAt(1, 2)[0];
+  const before = onThirdLevel({ ...spawn('p'), x: ball.x - 15, y: ball.y - 22, grounded: false });
+
+  const hit = stepWorld({ ...before, tick: 1 }, { p: neutral });
+
+  assert.equal(hit.players.p.rescues, 1);
+  assert.equal(hit.players.p.x, 65);
 });
 
 test('the small platform in level 3 is solid and out of reach of the ball', () => {

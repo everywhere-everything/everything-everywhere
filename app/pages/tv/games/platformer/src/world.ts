@@ -22,7 +22,8 @@ export type Lift = { x: number; w: number; rise: number };
 // A ball on a long line from the ceiling, swinging like a pendulum; touching it sends a player back to the start.
 export type Ball = { pivot: number; length: number; swing: number; period: number; radius: number };
 // A little man who paces along the ground between `x` and `x + travel`; touching him sends a player back to the start.
-export type Walker = { x: number; travel: number; period: number; w: number; h: number };
+// `phase` starts him part-way along his walk; `stomp` lets a player who lands on his head bounce off instead of being sent back.
+export type Walker = { x: number; travel: number; period: number; w: number; h: number; phase?: number; stomp?: boolean };
 export type Level = {
   platforms: readonly Rect[]; stars: readonly { x: number; y: number }[]; starPlatforms: readonly number[];
   swayed: readonly Sway[]; lifts: readonly Lift[]; balls: readonly Ball[]; walkers: readonly Walker[]; goal: Rect;
@@ -81,7 +82,12 @@ const THIRD: Level = {
   swayed: [],
   lifts: [],
   balls: [{ pivot: 640, length: 560, swing: 0.55, period: 600, radius: 34 }],
-  walkers: [],
+  // Three little men walk the whole room, spread out from the start; landing on one bounces a player.
+  walkers: [
+    { x: 150, travel: 900, period: 1500, w: 24, h: 56, phase: 0, stomp: true },
+    { x: 150, travel: 900, period: 1500, w: 24, h: 56, phase: 500, stomp: true },
+    { x: 150, travel: 900, period: 1500, w: 24, h: 56, phase: 900, stomp: true },
+  ],
   goal: { x: 1190, y: 500, w: 45, h: 120 },
 };
 
@@ -136,11 +142,11 @@ export function ballsAt(tick: number, level = 0): BallAt[] {
     return { x: round2(ball.pivot + ball.length * Math.sin(angle)), y: round2(ball.length * Math.cos(angle)), pivot: ball.pivot, radius: ball.radius };
   });
 }
-export type WalkerAt = Rect & { facing: Facing };
+export type WalkerAt = Rect & { facing: Facing; stomp: boolean };
 export function walkersAt(tick: number, level = 0): WalkerAt[] {
   return LEVELS[level].walkers.map(walker => {
-    const phase = (2 * Math.PI * tick) / walker.period;
-    return { x: round2(walker.x + (walker.travel * (1 - Math.cos(phase))) / 2), y: GROUND - walker.h, w: walker.w, h: walker.h, facing: Math.sin(phase) >= 0 ? 'right' : 'left' };
+    const phase = (2 * Math.PI * (tick + (walker.phase ?? 0))) / walker.period;
+    return { x: round2(walker.x + (walker.travel * (1 - Math.cos(phase))) / 2), y: GROUND - walker.h, w: walker.w, h: walker.h, stomp: walker.stomp === true, facing: Math.sin(phase) >= 0 ? 'right' : 'left' };
   });
 }
 // A man hurts a little less far out than he is drawn, as a ball does.
@@ -225,7 +231,10 @@ export function stepWorld(world: World, inputs: Record<string, Controls>): World
       else if (p.vy < 0) p.y = floor.y + floor.h;
       p.vy = 0;
     }
-    if (p.y > HEIGHT + 80 || balls.some(ball => touchesBall(p, ball)) || walkers.some(walker => touchesWalker(p, walker))) {
+    // Landing on the head of a man who allows it is a bounce; any other touch of a man sends the player back.
+    const stomped = walkers.filter(walker => walker.stomp && p.vy >= 0 && old.y + old.h <= walker.y + 8 && touchesWalker(p, walker));
+    if (stomped.length > 0) { p.vy = -450; p.grounded = false; }
+    if (p.y > HEIGHT + 80 || balls.some(ball => touchesBall(p, ball)) || walkers.some(walker => !stomped.includes(walker) && touchesWalker(p, walker))) {
       const rescued = spawn(id, slot);
       rescued.rescues = old.rescues + 1;
       rescued.jumpHeld = jump;

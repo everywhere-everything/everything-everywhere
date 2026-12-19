@@ -6,8 +6,6 @@
 
 Machine Room is an open-source platform for **physical-first family adventures**. It transforms household objects, drawings, movement, connected devices and children's unexpected inventions into meaningful interactive play. Parents and children co-create stories and rules. AI acts as an invisible gamekeeper and creative partner, helping the family build a coherent adventure around their ideas.
 
-**Tagline (provisional):** Where imagination becomes playable.
-
 ## Audience and outcome
 
 - Whole family, mixed ages; family members can join, leave and change roles.
