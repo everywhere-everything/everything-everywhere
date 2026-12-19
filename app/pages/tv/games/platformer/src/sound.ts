@@ -15,9 +15,12 @@ export function cues(before: World, after: World): Cue[] {
     if (!old || !now) continue;
     // Sent back from above the ground, as by a swinging ball: a bump. A drop into a gap has already played its fall.
     if (now.rescues > old.rescues) { if (old.y + old.h <= GAP_DEPTH) result.push('bump'); continue; }
+    // A heart lost to the boss is a bump too.
+    if (now.hearts < old.hearts) result.push('bump');
     if (now.vy < -600 && old.vy >= -600) result.push('jump');
     if (now.y + now.h > GAP_DEPTH && old.y + old.h <= GAP_DEPTH) result.push('fall');
   }
+  if (after.bossHealth < before.bossHealth && !result.includes('bump')) result.push('bump');
   if (after.collected.length > before.collected.length) result.push('diamond');
   if (after.won && !before.won) result.push('win');
   return result;

@@ -17,7 +17,7 @@ A family game room: a Raspberry Pi 5 runs a Node server in Docker; the TV (kiosk
 - Family art and voices: `app/shared/family-art.ts` (allowed names, checks), `app/server/src/family-art.ts` (the data folder's `family-art/`, served at `/family-art/`), the setup page's `FamilyArtPanel.vue`. Never in the build or image (decision 80).
 - USB: `app/server/src/usb.ts` reads `/sys/bus/usb/devices`, `app/shared/usb.ts` recognises devices, `app/shared/device-report.ts` builds the report a parent shares.
 - Worlds: `app/shared/worlds.ts` + `app/shared/motif.ts`; every page calls `paintPage`. TV games do not yet draw scenes from the world (world proposal step 3).
-- Preflight: `app/shared/preflight.ts` (plan, answers), `app/shared/preflight-show.ts` (TV), `app/pages/phone/src/PreflightFlash.vue`, `app/server/src/deck-layout.ts`, `devices/pico/panel.py`. Proposal: `docs/proposals/system-check.md`. Open handovers for the next session are in `docs/handovers/` (currently preflight testing on the Pi).
+- Preflight: `app/shared/preflight.ts` (plan, answers), `app/shared/preflight-show.ts` (TV), `app/pages/phone/src/PreflightFlash.vue`, `app/server/src/deck-layout.ts`, `devices/pico/panel.py`. Proposal: `docs/proposals/system-check.md`. Handovers for the next session go in `docs/handovers/` (currently none).
 
 ## Areas
 

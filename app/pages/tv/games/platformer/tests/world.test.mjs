@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWorld, stepWorld, spawn, pauseWorld, restartWorld, nextLevel, LEVELS, PLATFORMS, platformsAt, starsAt, ballsAt, walkersAt, overlaps } from '../../../../../../dist/platformer/world.js';
+import { bossAt, HEARTS, createWorld, stepWorld, spawn, pauseWorld, restartWorld, nextLevel, LEVELS, PLATFORMS, platformsAt, starsAt, ballsAt, walkersAt, overlaps } from '../../../../../../dist/platformer/world.js';
 import { PLATFORMER_LEVELS } from '../../../../../shared/platformer-levels.ts';
 const neutral = { move: 0, jump: false, run: false };
 function ticks(world, count, input = neutral) {
@@ -375,7 +375,8 @@ test('the fourth level has the spiky ball over its ledge and never lets it reach
   assert.ok(lowest < 576, `the lowest ball reaches ${lowest}`);
   assert.equal(nextLevel(createWorld(1)).level, 2);
   assert.equal(nextLevel(createWorld(2)).level, 3);
-  assert.equal(nextLevel(createWorld(3)).level, 0);
+  assert.equal(nextLevel(createWorld(3)).level, 4);
+  assert.equal(nextLevel(createWorld(4)).level, 0);
 });
 
 // The third level, from a third drawing: a spiky ball swinging low over the ground, three little men walking the whole room, and a small platform.
@@ -441,4 +442,108 @@ test('the small platform in level 3 is solid and out of reach of the ball', () =
 
 test('the director offers every level the platformer has', () => {
   assert.equal(PLATFORMER_LEVELS.length, LEVELS.length);
+});
+
+// The fifth level, from a fourth drawing: a boss with a club, hearts for each player, and strength for the boss.
+function onBossLevel(player, extra = {}) { return { ...createWorld(4), players: { p: player }, active: ['p'], ...extra }; }
+const standingBeside = (boss) => ({ ...spawn('p'), x: boss.x - 40, y: 576 });
+
+test('the boss walks, raises his club, slams it on the ground on both sides of him, and rests', () => {
+  const states = [0, 239, 240, 299, 300, 317, 318, 419].map(tick => bossAt(tick, 4).state);
+  const slam = bossAt(300, 4);
+
+  assert.deepEqual(states, ['walking', 'walking', 'raising', 'raising', 'slamming', 'slamming', 'resting', 'resting']);
+  assert.equal(slam.strike.length, 2);
+  assert.ok(slam.strike[0].x < slam.x && slam.strike[1].x >= slam.x + slam.w);
+  assert.deepEqual(bossAt(10, 4).strike, []);
+  assert.equal(bossAt(0, 3), undefined);
+});
+
+test('a new player has three hearts and the boss has his full strength', () => {
+  const world = onBossLevel(spawn('p'));
+
+  assert.equal(world.players.p.hearts, HEARTS);
+  assert.equal(world.bossHealth, LEVELS[4].boss.health);
+  assert.equal(createWorld(3).bossHealth, 0);
+});
+
+test('landing on the boss takes strength off him and bounces the player, but not twice at once', () => {
+  const boss = bossAt(1, 4);
+  const above = onBossLevel({ ...spawn('p'), x: boss.x + 20, y: boss.y - 44 + 3, vy: 200, grounded: false });
+
+  const landed = stepWorld(above, { p: neutral });
+  const again = stepWorld({ ...landed, tick: landed.tick }, { p: neutral });
+
+  assert.equal(landed.bossHealth, LEVELS[4].boss.health - 1);
+  assert.ok(landed.players.p.vy < 0);
+  assert.equal(landed.players.p.hearts, HEARTS);
+  assert.equal(again.bossHealth, landed.bossHealth);
+});
+
+test('touching the boss from the side takes a heart, and a player cannot be hit again straight away', () => {
+  const boss = bossAt(1, 4);
+  const beside = onBossLevel({ ...spawn('p'), x: boss.x - 20, y: 576 });
+
+  const hit = stepWorld(beside, { p: neutral });
+  const next = stepWorld({ ...hit, players: { p: { ...hit.players.p, x: boss.x - 20, y: 576, vx: 0, vy: 0 } } }, { p: neutral });
+
+  assert.equal(hit.players.p.hearts, HEARTS - 1);
+  assert.equal(hit.players.p.rescues, 0);
+  assert.equal(next.players.p.hearts, HEARTS - 1);
+});
+
+test('the slam takes a heart from a player on the ground near him and not from one in the air', () => {
+  const boss = bossAt(300, 4);
+  const standing = onBossLevel({ ...spawn('p'), x: boss.x - 150, y: 576 }, { tick: 299 });
+  const jumping = onBossLevel({ ...spawn('p'), x: boss.x - 150, y: 440, grounded: false }, { tick: 299 });
+
+  const hurt = stepWorld(standing, { p: neutral });
+  const safe = stepWorld(jumping, { p: neutral });
+
+  assert.equal(hurt.players.p.hearts, HEARTS - 1);
+  assert.equal(safe.players.p.hearts, HEARTS);
+});
+
+test('a player with no hearts left goes back to the start with three hearts, and the boss keeps his lost strength', () => {
+  const boss = bossAt(1, 4);
+  const last = onBossLevel({ ...spawn('p'), x: boss.x - 20, y: 576, hearts: 1 }, { bossHealth: 5 });
+
+  const sent = stepWorld(last, { p: neutral });
+
+  assert.equal(sent.players.p.rescues, 1);
+  assert.equal(sent.players.p.x, 65);
+  assert.equal(sent.players.p.hearts, HEARTS);
+  assert.equal(sent.bossHealth, 5);
+});
+
+test('the boss level is won when his strength is gone, and he is then gone too', () => {
+  const boss = bossAt(1, 4);
+  const lastHit = onBossLevel({ ...spawn('p'), x: boss.x + 20, y: boss.y - 44 + 3, vy: 200, grounded: false }, { bossHealth: 1 });
+
+  const won = stepWorld(lastHit, { p: neutral });
+
+  assert.equal(won.bossHealth, 0);
+  assert.equal(won.won, true);
+});
+
+test('level 5 can be won with synthetic input by a bot that jumps on the boss', () => {
+  const actions = [{ move: 1, jump: false, run: true }, { move: -1, jump: false, run: true }, { move: 1, jump: true, run: true }, { move: -1, jump: true, run: true }, neutral, { move: 0, jump: true, run: false }];
+  let world = onBossLevel(spawn('p'));
+
+  while (world.tick < 6000 && !world.won) {
+    let best = 0, bestScore = -Infinity;
+    for (const [i, action] of actions.entries()) {
+      let trial = world;
+      for (let k = 0; k < 50; k++) trial = stepWorld(trial, { p: action });
+      const b = bossAt(trial.tick, 4);
+      const p = trial.players.p;
+      const score = (LEVELS[4].boss.health - trial.bossHealth) * 1000 + p.hearts * 120 - p.rescues * 500
+        - (b ? Math.abs(p.x + 15 - (b.x + b.w / 2)) * 0.3 + Math.max(0, p.y - (b.y - 44)) * 0.2 : 0);
+      if (score > bestScore) { bestScore = score; best = i; }
+    }
+    for (let k = 0; k < 10 && !world.won; k++) world = stepWorld(world, { p: actions[best] });
+  }
+
+  assert.equal(world.won, true);
+  assert.equal(world.bossHealth, 0);
 });

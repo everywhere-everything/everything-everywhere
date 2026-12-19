@@ -1,5 +1,5 @@
-import { WIDTH, HEIGHT, GROUND, LEVELS, platformsAt, starsAt, ballsAt, walkersAt, liftRect } from './world.js';
-import type { World, Rect, Player, Facing, BallAt, WalkerAt } from './world.js';
+import { WIDTH, HEIGHT, GROUND, LEVELS, platformsAt, starsAt, ballsAt, walkersAt, bossAt, liftRect, HEARTS } from './world.js';
+import type { World, Rect, Player, Facing, BallAt, WalkerAt, BossAt } from './world.js';
 
 // Picture-book style chosen by the family: loose ink lines and watercolour washes on paper.
 // Children's drawings supply the characters; without them players stay inked outlines.
@@ -230,6 +230,60 @@ function littleMan(ctx: CanvasRenderingContext2D, man: WalkerAt, tick: number, s
   ink(ctx, [[centre - 10 - swing, man.y + man.h], [centre, hip], [centre + 10 + swing, man.y + man.h]], seed + 6, 2.5);
 }
 
+// The boss: a big version of the little man with a club that rests on his shoulder while he walks, goes up over his
+// head before a slam and lies on the ground in front of him during it, with dust where it hurts.
+function bossFigure(ctx: CanvasRenderingContext2D, boss: BossAt, tick: number, hurt: boolean) {
+  const look = boss.facing === 'right' ? 1 : -1;
+  const centre = boss.x + boss.w / 2;
+  const head = 24;
+  const neck = boss.y + head * 2;
+  const hip = boss.y + boss.h - 38;
+  const step = boss.state === 'walking' ? Math.sin(tick / 9) * 12 : 0;
+  const face = roundShape(centre, boss.y + head, head);
+  wash(ctx, face, 501, hurt ? WASH.red : WASH.green);
+  ink(ctx, face, 502, 3.5);
+  ink(ctx, [[centre + look * 4 - 10, boss.y + head - 4], [centre + look * 4 - 3, boss.y + head - 4]], 503, 3);
+  ink(ctx, [[centre + look * 4 + 4, boss.y + head - 4], [centre + look * 4 + 11, boss.y + head - 4]], 504, 3);
+  ink(ctx, [[centre, neck], [centre, hip]], 505, 3.5);
+  ink(ctx, [[centre - 14 - step, boss.y + boss.h], [centre, hip], [centre + 14 + step, boss.y + boss.h]], 506, 3.5);
+  const hand: [number, number] = boss.state === 'raising' ? [centre + look * 22, neck - 6] : boss.state === 'slamming' ? [centre + look * 34, neck + 28] : [centre + look * 30, neck + 14];
+  ink(ctx, [[centre, neck + 8], hand], 507, 3.5);
+  const tip: [number, number] = boss.state === 'raising' ? [hand[0], hand[1] - 90] : boss.state === 'slamming' ? [centre + look * 120, boss.y + boss.h - 14] : [hand[0] + look * 30, hand[1] - 56];
+  ink(ctx, [hand, tip], 508, 5);
+  const dx = tip[0] - hand[0], dy = tip[1] - hand[1];
+  const length = Math.hypot(dx, dy) || 1;
+  const along: Point = [dx / length, dy / length], across: Point = [-along[1], along[0]];
+  const block: Point[] = [[0, -16], [34, -22], [34, 22], [0, 16]].map(([a, b]) => [tip[0] + along[0] * a + across[0] * b, tip[1] + along[1] * a + across[1] * b]);
+  wash(ctx, block, 509, WASH.red);
+  ink(ctx, [...block, block[0]], 510, 3);
+  for (const zone of boss.strike) {
+    for (let i = 0; i < 6; i++) {
+      const x = zone.x + ((i + 0.5) / 6) * zone.w;
+      ink(ctx, [[x, GROUND - 4], [x + (look * 6), GROUND - 14 - ((i + tick) % 3) * 8]], 520 + i, 2.5);
+    }
+  }
+}
+
+// The hearts a player has left, one row for each player in the top left corner.
+function heart(ctx: CanvasRenderingContext2D, x: number, y: number, full: boolean) {
+  const size = 11;
+  const points: Point[] = Array.from({ length: 25 }, (_, i) => {
+    const angle = (i / 24) * Math.PI * 2;
+    return [x + 16 * Math.sin(angle) ** 3 * (size / 16), y - (13 * Math.cos(angle) - 5 * Math.cos(2 * angle) - 2 * Math.cos(3 * angle) - Math.cos(4 * angle)) * (size / 16)];
+  });
+  if (full) wash(ctx, points, 530, WASH.red);
+  ink(ctx, points, 531, 2.5);
+}
+function bossBar(ctx: CanvasRenderingContext2D, health: number, most: number) {
+  const left = WIDTH - 24 - 240;
+  ink(ctx, [[left, 22], [left + 240, 22], [left + 240, 44], [left, 44], [left, 22]], 540, 3);
+  for (let i = 0; i < most; i++) {
+    if (i >= health) continue;
+    const from = left + 4 + (i * 232) / most;
+    wash(ctx, [[from, 26], [from + 232 / most - 3, 26], [from + 232 / most - 3, 40], [from, 40]], 541 + i, WASH.red);
+  }
+}
+
 // A ball on its line from the ceiling, with short rays round it as in the child's drawing.
 function swingingBall(ctx: CanvasRenderingContext2D, ball: BallAt) {
   const seed = 61 + ball.pivot;
@@ -319,6 +373,8 @@ export function render(ctx: CanvasRenderingContext2D, world: World, names: reado
   for (const [i, pad] of LEVELS[world.level].lifts.entries()) vacuum(ctx, world.lifts[i], liftRect(pad, world.lifts[i]), world.tick, 301 + i * 13);
   for (const ball of ballsAt(world.tick, world.level)) swingingBall(ctx, ball);
   for (const man of walkersAt(world.tick, world.level, world.gone)) littleMan(ctx, man, world.tick, 401 + man.index * 17);
+  const boss = world.bossHealth > 0 ? bossAt(world.tick, world.level) : undefined;
+  if (boss) bossFigure(ctx, boss, world.tick, world.tick - world.bossHit < 40);
   for (const [i, item] of starsAt(world.tick, world.level).entries()) {
     if (!world.collected.includes(i)) diamond(ctx, item.x, item.y + Math.sin(world.tick / 40 + i) * 3, 200 + i * 13);
   }
@@ -335,6 +391,8 @@ export function render(ctx: CanvasRenderingContext2D, world: World, names: reado
     }
     ctx.fillStyle = INK;
     const label = names[slot] || String(slot + 1);
+    // A player who was just hit blinks.
+    ctx.globalAlpha = player.hurt > 0 && Math.floor(player.hurt / 8) % 2 === 0 ? 0.35 : 1;
     const top = drawPlayer(ctx, player, slot, world.tick);
     if (top !== undefined) ctx.fillText(label, player.x + player.w / 2, Math.min(player.y, top) - 8);
     else {
@@ -342,5 +400,11 @@ export function render(ctx: CanvasRenderingContext2D, world: World, names: reado
       ctx.fillText(label, player.x + player.w / 2, player.y + 30);
     }
   }
+  ctx.globalAlpha = 1;
   ctx.textAlign = 'left';
+  const most = LEVELS[world.level].boss?.health;
+  if (most) {
+    for (const [slot, id] of world.active.entries()) for (let i = 0; i < HEARTS; i++) heart(ctx, 36 + i * 32, 34 + slot * 30, i < (world.players[id]?.hearts ?? HEARTS));
+    bossBar(ctx, world.bossHealth, most);
+  }
 }

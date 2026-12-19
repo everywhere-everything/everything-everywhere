@@ -7,12 +7,16 @@ export type Facing = 'left' | 'right';
 export type Player = Rect & {
   id: string; vx: number; vy: number; grounded: boolean; facing: Facing;
   jumpHeld: boolean; coyote: number; buffer: number; rescues: number;
+  // Hearts left (a boss level takes one for each hit) and the ticks left in which a player cannot be hit again.
+  hearts: number; hurt: number;
 };
 // `lifts` holds how far each vacuum cleaner of the level has risen out of the ground, and `gone` which little men
 // have been jumped on and have left the level.
 export type World = {
   tick: number; paused: boolean; won: boolean; players: Record<string, Player>;
   active: string[]; collected: number[]; level: number; lifts: number[]; gone: number[];
+  // The boss's strength left and the tick he last lost some (0 in a level without a boss).
+  bossHealth: number; bossHit: number;
 };
 
 // Floating platforms sway sideways; ground stays put. Each diamond rides the platform beneath it.
@@ -25,12 +29,19 @@ export type Ball = { pivot: number; length: number; swing: number; period: numbe
 // A little man who paces along the ground between `x` and `x + travel`; touching him sends a player back to the start.
 // `phase` starts him part-way along his walk; `stomp` lets a player who lands on his head bounce off instead of being sent back.
 export type Walker = { x: number; travel: number; period: number; w: number; h: number; phase?: number; stomp?: boolean };
+// The boss of a level: he paces around `x`, raises his club, slams it on the ground and rests, over and over.
+// A player who lands on his head takes one off his `health`; his body and his slam take a heart from a player.
+export type Boss = { health: number; x: number; travel: number; w: number; h: number };
 export type Level = {
   platforms: readonly Rect[]; stars: readonly { x: number; y: number }[]; starPlatforms: readonly number[];
-  swayed: readonly Sway[]; lifts: readonly Lift[]; balls: readonly Ball[]; walkers: readonly Walker[]; goal: Rect;
+  swayed: readonly Sway[]; lifts: readonly Lift[]; balls: readonly Ball[]; walkers: readonly Walker[]; goal: Rect; boss?: Boss;
 };
 
 export const GROUND = 620;
+export const HEARTS = 3;
+// After a hit a player cannot be hit again for this many ticks, and the boss loses strength at most this often.
+const HURT_TICKS = 150;
+const BOSS_HIT_PAUSE = 40;
 // How fast a vacuum cleaner rises under a player and sinks when it is empty, in pixels a second.
 const LIFT_UP = 140;
 const LIFT_DOWN = 90;
@@ -112,7 +123,18 @@ const FOURTH: Level = {
   goal: { x: 1190, y: 500, w: 45, h: 120 },
 };
 
-export const LEVELS: readonly Level[] = [FIRST, SECOND, THIRD, FOURTH];
+// From a fourth drawing: a boss with a club who hits the ground, hearts for each player in one corner and the boss's
+// strength in the other, and the three hatched blocks as platforms. Landing on the boss's head wins the level.
+const FIFTH: Level = {
+  platforms: [{ x: 0, y: 620, w: 1280, h: 100 }, { x: 110, y: 500, w: 160, h: 24 }, { x: 480, y: 470, w: 180, h: 24 }, { x: 1100, y: 500, w: 150, h: 24 }],
+  stars: [{ x: 190, y: 462 }, { x: 570, y: 432 }, { x: 1175, y: 462 }],
+  starPlatforms: [1, 2, 3],
+  swayed: [], lifts: [], balls: [], walkers: [],
+  goal: { x: 5000, y: 500, w: 45, h: 120 },
+  boss: { health: 8, x: 850, travel: 150, w: 70, h: 100 },
+};
+
+export const LEVELS: readonly Level[] = [FIRST, SECOND, THIRD, FOURTH, FIFTH];
 export const PLATFORMS: readonly Rect[] = FIRST.platforms;
 export const STARS = FIRST.stars;
 export const GOAL: Rect = FIRST.goal;
@@ -161,14 +183,34 @@ const touchesBall = (p: Rect, ball: BallAt) => {
   const dy = ball.y - Math.max(p.y, Math.min(ball.y, p.y + p.h));
   return dx * dx + dy * dy < (ball.radius - BALL_FORGIVENESS) ** 2;
 };
+// The boss's walk, raised club, slam and rest, in ticks. He stands still except while walking, and
+// the slam hurts everything near the ground within `SLAM_REACH` of him, on both sides.
+const BOSS_WALK = 240, BOSS_RAISE = 60, BOSS_SLAM = 18, BOSS_REST = 102;
+const BOSS_CYCLE = BOSS_WALK + BOSS_RAISE + BOSS_SLAM + BOSS_REST;
+const SLAM_REACH = 200;
+export type BossState = 'walking' | 'raising' | 'slamming' | 'resting';
+export type BossAt = Rect & { state: BossState; facing: Facing; strike: Rect[] };
+export function bossAt(tick: number, level = 0): BossAt | undefined {
+  const boss = LEVELS[level].boss;
+  if (!boss) return undefined;
+  const inCycle = tick % BOSS_CYCLE;
+  const walked = Math.floor(tick / BOSS_CYCLE) * BOSS_WALK + Math.min(inCycle, BOSS_WALK);
+  const angle = (2 * Math.PI * walked) / (BOSS_WALK * 4);
+  const x = round2(boss.x + boss.travel * Math.sin(angle));
+  const state: BossState = inCycle < BOSS_WALK ? 'walking' : inCycle < BOSS_WALK + BOSS_RAISE ? 'raising' : inCycle < BOSS_WALK + BOSS_RAISE + BOSS_SLAM ? 'slamming' : 'resting';
+  const y = GROUND - boss.h;
+  const strike = state === 'slamming' ? [{ x: x - SLAM_REACH, y: GROUND - 60, w: SLAM_REACH, h: 60 }, { x: x + boss.w, y: GROUND - 60, w: SLAM_REACH, h: 60 }] : [];
+  return { x, y, w: boss.w, h: boss.h, state, facing: Math.cos(angle) >= 0 ? 'right' : 'left', strike };
+}
 export const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 const standsOn = (p: Rect, top: number, x: number, w: number) => Math.abs(p.y + p.h - top) < 0.01 && p.x + p.w > x && p.x < x + w;
 export function spawn(id: string, slot = 0): Player {
   return { id, x: 65 + slot * 46, y: 576, w: 30, h: 44, vx: 0, vy: 0, facing: 'right',
-    grounded: true, jumpHeld: false, coyote: 8, buffer: 0, rescues: 0 };
+    grounded: true, jumpHeld: false, coyote: 8, buffer: 0, rescues: 0, hearts: HEARTS, hurt: 0 };
 }
 export function createWorld(level = 0): World {
-  return { tick: 0, paused: false, won: false, players: {}, active: [], collected: [], level, lifts: LEVELS[level].lifts.map(() => 0), gone: [] };
+  return { tick: 0, paused: false, won: false, players: {}, active: [], collected: [], level, lifts: LEVELS[level].lifts.map(() => 0), gone: [],
+    bossHealth: LEVELS[level].boss?.health ?? 0, bossHit: -BOSS_HIT_PAUSE };
 }
 export function pauseWorld(world: World, paused: boolean): World { return { ...world, paused }; }
 export function restartWorld(world: World): World {
@@ -191,9 +233,10 @@ export function stepWorld(world: World, inputs: Record<string, Controls>): World
   });
   const balls = ballsAt(next.tick, world.level);
   const walkers = walkersAt(next.tick, world.level, world.gone);
+  const boss = world.bossHealth > 0 ? bossAt(next.tick, world.level) : undefined;
   for (const [slot, id] of next.active.entries()) {
     const old = world.players[id] ?? spawn(id, slot);
-    const p = { ...old };
+    const p = { ...old, hurt: Math.max(0, (old.hurt ?? 0) - 1), hearts: old.hearts ?? HEARTS };
     // A player standing on a swaying platform travels with it, and on a vacuum cleaner rises and sinks with it.
     if (p.grounded) {
       const below = platformsAt(world.tick, world.level, world.lifts).findIndex(r => standsOn(p, r.y, r.x, r.w));
@@ -242,7 +285,19 @@ export function stepWorld(world: World, inputs: Record<string, Controls>): World
       p.vy = -450; p.grounded = false;
       next.gone = [...next.gone, ...stomped.map(walker => walker.index).filter(index => !next.gone.includes(index))];
     }
-    if (p.y > HEIGHT + 80 || balls.some(ball => touchesBall(p, ball)) || walkers.some(walker => !stomped.includes(walker) && touchesWalker(p, walker))) {
+    // The boss: landing on his head takes strength off him and bounces the player; his body or his slam takes a heart,
+    // and a player who is out of hearts is sent back to the start.
+    if (boss) {
+      const body = { x: boss.x + 8, y: boss.y + 8, w: boss.w - 16, h: boss.h - 8 };
+      if (p.vy >= 0 && old.y + old.h <= boss.y + 10 && overlaps(p, { x: boss.x + 4, y: boss.y, w: boss.w - 8, h: boss.h })) {
+        p.vy = -520; p.grounded = false;
+        if (next.tick - world.bossHit >= BOSS_HIT_PAUSE) { next.bossHealth = Math.max(0, next.bossHealth - 1); next.bossHit = next.tick; }
+      } else if (p.hurt === 0 && (overlaps(p, body) || boss.strike.some(zone => overlaps(p, zone)))) {
+        p.hearts -= 1; p.hurt = HURT_TICKS;
+        p.vx = p.x + p.w / 2 < boss.x + boss.w / 2 ? -260 : 260; p.vy = -300; p.grounded = false;
+      }
+    }
+    if (p.y > HEIGHT + 80 || p.hearts <= 0 || balls.some(ball => touchesBall(p, ball)) || walkers.some(walker => !stomped.includes(walker) && touchesWalker(p, walker))) {
       const rescued = spawn(id, slot);
       rescued.rescues = old.rescues + 1;
       rescued.jumpHeld = jump;
@@ -256,9 +311,9 @@ export function stepWorld(world: World, inputs: Record<string, Controls>): World
     next.players[id] = p;
   }
   // Every currently active player reaches the flag; stars are a shared bonus.
-  next.won = next.active.length > 0 && next.active.every(id => {
+  next.won = next.active.length > 0 && (level.boss ? next.bossHealth <= 0 : next.active.every(id => {
     const p = next.players[id];
     return p.grounded && overlaps(p, level.goal);
-  });
+  }));
   return next;
 }
