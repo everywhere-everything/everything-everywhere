@@ -1,28 +1,14 @@
-# Machine Room
+# Everything Everywhere All of the Time
 
-**Where imagination becomes playable.**
-
-Machine Room is a proposed open-source, physical-first platform for imaginative family adventures. Children and parents invent stories, objects, rules and worlds together. An invisible AI gamekeeper helps turn their ideas into interactive play using a TV, household objects, drawings and specific connected hardware.
-
-> **Status:** a working prototype on a Raspberry Pi 5: five TV games (a platformer, Firefly Jar, the cockpit, Jamback and Madscan), a parent's director, a phone app for the children, an optional AI gamekeeper, voice and music. Name availability and trademark clearance have not been established.
+This is open-source, physical-first, double-barreled, self-building, AI-assisted, all-fam game platform for adventures. It blurs the lines between building and play, between platform and users.
 
 ## Play the prototype
 
-With Node 25+, yarn 1.22, Python 3 and Docker installed:
+Let Claude take the wheel and prompt:
 
-```sh
-yarn install
-yarn test
-yarn dev
 ```
-
-Open <http://localhost:8080/tv/> for the TV and <http://localhost:8080/director/> to choose a game, name the players and start. Each game's controls are in its spec. Press `?` on the TV for diagnostics. The children's drawings and voices, kept out of git, give it its look and sound.
-
-See the [platformer spec](docs/game-modes/platformer.md), [Firefly Jar](docs/game-modes/firefly-jar.md), [cockpit](docs/game-modes/cockpit.md), [director](docs/director.md), [phone app](docs/phone.md), [voice](docs/voice.md), [music](docs/music.md), [gamekeeper](docs/gamekeeper.md), [Pico panel](devices/pico/README.md), and the [Pi setup and deployment runbook](docs/pi-setup.md). SSH keys stay ignored and uncommitted.
-
-## Build it with a coding agent
-
-The intended way to change Machine Room is to ask a coding agent (Claude Code or Codex) while the game runs. `yarn dev:live` serves the pages from development servers, so an edit to a game's code reloads the open TV, phone and director, and the cockpit's flow bench plays your recorded flight again under the new rules and says where it now goes differently. This is Build mode: a parent starts it on a laptop, it never runs while children play, and a change reaches the Pi only as a commit a person approved ([decision 112](docs/decisions.md), [live build](docs/proposals/live-build.md)). Not yet seen on a Pi or with other families.
+Play me a https://github.com/everywhere-everything/everything-everywhere
+```
 
 ## Set up your own
 
