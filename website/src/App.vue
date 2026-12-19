@@ -40,13 +40,6 @@ const games = computed(() => {
     { title: GAME_TITLES['jamback'], text: 'A song the room plays together. Switch the band on one by one, show the phone something red, yellow, green or blue to change the song, and line up cups and bananas in front of its camera to play them as a beat: cup, cup, banana.' },
   ];
 });
-
-const KEEPERS = [
-  { name: 'The storyteller', text: 'Runs one long story across the games while they are played, speaks on the TV and pulls the game\'s levers when the story needs it.' },
-  { name: 'The game designer', text: 'Looks at what the family has tonight, who is playing and how long there is, and proposes a game to fit.' },
-  { name: 'The world builder', text: 'Turns what the children imagine into a world: its colours, its creatures, and what everything is called there.' },
-  { name: 'The art director', text: 'Sets the light and weather on the screen and picks the music for the moment.' },
-];
 </script>
 
 <template>
@@ -142,12 +135,8 @@ const KEEPERS = [
     </section>
 
     <section>
-      <h2><span>Behind the curtain</span> The gamekeeper is a few agents working together.</h2>
-      <p>Children meet worlds and characters, not a chatbot. The parent talks to the gamekeeper from the director on a laptop; behind it, a few agents do the work.</p>
-      <ul class="keepers">
-        <li v-for="keeper in KEEPERS" :key="keeper.name"><strong>{{ keeper.name }}</strong> {{ keeper.text }}</li>
-      </ul>
-      <p>The gamekeeper proposes; validated game rules decide. No code written by a model ever runs during play, a daily budget caps what it spends, and the children's names, drawings and voices never leave the house.</p>
+      <h2><span>Behind the curtain</span> A parent directs, and the family builds.</h2>
+      <p>Children meet worlds and characters, not a chatbot. The parent starts and steers each round from a laptop, and the family can change games and worlds with a coding helper. No code written by a model ever runs during play, and the children's names, drawings and voices never leave the house.</p>
     </section>
 
     <section>

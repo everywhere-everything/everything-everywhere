@@ -31,7 +31,7 @@ A game on the TV waits for Start: press it on the director's Live page (or Enter
 
 ## The cockpit flow bench
 
-Decision 100 and the [lab document](../../../docs/proposals/lab.md#game-flow-bench). The way to try a cockpit rule, mission text or phone screen before the TV:
+The [lab document](../../../docs/proposals/lab.md#game-flow-bench). The way to try a cockpit rule, mission text or phone screen before the TV:
 
 1. Pick a moment (a fault just broken, a fault left open, the last seconds) and press Play (Space).
 2. Fix it with the pretend devices; only the device cast for that repair counts, the others show as ignored in the timeline.

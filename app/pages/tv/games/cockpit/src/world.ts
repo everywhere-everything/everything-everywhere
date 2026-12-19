@@ -18,7 +18,7 @@ export const SECOND = 120; // ticks
 export const RING_RADIUS = 0.3;
 export const RING_SPEED = 0.36; // z a second
 const RING_EVERY = 3 * SECOND;
-// How fast the stick moves the craft, and how quickly the craft answers it (per second); faster since decision 108.
+// How fast the stick moves the craft, and how quickly the craft answers it (per second).
 const MAX_SPEED = 1.9;
 const RESPONSE = 10;
 // A broken engine slows the craft and, until it is repaired, pushes it around harder and harder.

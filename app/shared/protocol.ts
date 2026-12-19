@@ -120,13 +120,13 @@ export type JambackDirection = {
 // The TV narrator speaks the family's language. ElevenLabs only ever receives the fixed sentences in app/shared/phrases.ts.
 export type VoiceEngine = 'elevenlabs' | 'piper';
 export type VoiceSetting = { narrator: 'on' | 'off'; engine: VoiceEngine };
-// Whether the gamekeeper starts music when a round starts and stops it when the round stops.
+// Whether music starts when a round starts.
 export type MusicSetting = { auto: 'on' | 'off' };
 
-// The game plan in play (app/shared/plans.ts): the TV reads its parameters, the storyteller its levers.
-export type ActivePlan = { id: string; title: string; game: Game; parameters: Parameters; levers: string[]; checklist: string[] };
+// The game plan in play (app/shared/plans.ts): the TV reads its parameters.
+export type ActivePlan = { id: string; title: string; game: Game; parameters: Parameters; checklist: string[] };
 
-// The art director's look: drawn over each game's own picture-book scene, never replacing it.
+// A look: drawn over each game's own picture-book scene, never replacing it.
 // `usual` / `clear` / `neutral` with no title is the game as it always looks.
 export const TIMES_OF_DAY = ['usual', 'day', 'dusk', 'night', 'dawn'] as const;
 export const WEATHERS = ['clear', 'mist', 'snow', 'stars', 'drizzle'] as const;
@@ -150,7 +150,7 @@ export type Phase = 'waiting' | 'preflight' | 'playing';
 export type Session = { game: Game; phase: Phase; round: number; names: string[]; firefly: FireflyDirection; cockpit: CockpitDirection; cockpitLevel: number; platformerLevel: number;
   jamback: JambackDirection;
   madscan: MadscanDirection;
-  voice: VoiceSetting; music: MusicSetting; look: Look; plan: ActivePlan | null;
+  voice: VoiceSetting; music: MusicSetting; plan: ActivePlan | null;
   // The language of the phones and the TV, and of the narrator's fixed sentences.
   language: Language;
   // The family's active world: every game and screen takes on its look and words.
@@ -252,7 +252,7 @@ export type Command =
   // The live picture: a phone and the TV pass their connection details through the Pi, and the Dev lab page asks for a timing.
   | { type: 'lab-picture-signal'; signal: PictureSignal }
   | { type: 'lab-picture-delay' }
-  // Music is chosen by the gamekeeper; the parent can resume, stop, change the volume, and shape each world's songs.
+  // The parent can resume, stop, change the volume, and shape each world's songs.
   | { type: 'music-resume' }
   | { type: 'music-pause' }
   | { type: 'music-volume'; percent: number }
@@ -270,24 +270,6 @@ export type Command =
   | { type: 'setup-spotify-forget' }
   // The setup page asks for the recent activity log; new entries then arrive as they happen.
   | { type: 'activity-request' }
-  // The gamekeeper chat. Disruptive actions wait for the parent's yes or no.
-  | { type: 'gamekeeper-ask'; text: string }
-  | { type: 'gamekeeper-confirm'; id: string; decision: 'yes' | 'no' }
-  | { type: 'gamekeeper-history' }
-  | { type: 'gamekeeper-clear' }
-  // Moments in the TV games, for the storyteller. Only the event names in GAME_EVENTS are accepted.
-  | { type: 'game-event'; game: Game; event: string; detail: string }
-  // The storyteller: run, pause or stop it; steer it with a sentence; set up the campaign.
-  | { type: 'story-mode'; mode: StoryMode }
-  | { type: 'story-steer'; text: string }
-  | { type: 'story-setup'; character: string; setting: string; ages: string }
-  | { type: 'story-new' }
-  | { type: 'story-next' }
-  // The art director's look for the TV (validated like any command), or back to the game's usual look.
-  | { type: 'art-look'; look: Look }
-  | { type: 'art-reset' }
-  // Ask the game designer for a plan for tonight.
-  | { type: 'design-request'; brief: string }
   // Game plans: use one (switching the TV to its game), save one written by the parent, or delete one.
   | { type: 'plan-activate'; id: string }
   | { type: 'plan-save'; plan: GamePlan }
@@ -313,25 +295,17 @@ export type Command =
   | { type: 'world-activate'; id: string }
   | { type: 'world-save'; world: World }
   | { type: 'world-delete'; id: string }
-  // Ask the world builder for a new world from what the family imagines, or a change to the active one.
-  | { type: 'world-build'; brief: string; change: boolean }
   // Set by the server after resolving a world by id; never accepted from a client.
   | { type: 'world-set'; world: World }
   // A device showed its part of the preflight. `preflight-set` and `preflight-done` come from the server only.
   | { type: 'preflight-ack'; part: CheckedPart }
   | { type: 'preflight-set'; preflight: Preflight }
   | { type: 'preflight-done' }
-  // Gamekeeper setup. A null `apiKey` keeps the saved key.
-  | { type: 'setup-gamekeeper'; provider: GamekeeperProvider; dailyCapEur: number; eurPerUsd: number }
-  | { type: 'setup-anthropic'; apiKey: string }
-  | { type: 'setup-anthropic-forget' }
-  | { type: 'setup-openai'; apiKey: string }
-  | { type: 'setup-openai-forget' }
   // Phones and the Pico panel say what they are, so the director can see them and they skip the health reports.
   | { type: 'hello'; device: 'phone'; seat: Seat }
   | { type: 'hello'; device: 'panel' }
   // Who is directing from this director, one of the people on the setup page, or nobody chosen. The name stays on
-  // the Pi's screens and out of the activity log, which the gamekeeper reads.
+  // the Pi's screens and out of the activity log.
   | { type: 'director-who'; person: string | null };
 
 // Pi firmware flags: `now` is the current state, `sinceBoot` anything that happened since power-on.
@@ -381,69 +355,13 @@ export type SetupStatus = {
   spotify: { clientId: string | null; linked: 'linked' | 'not-linked'; deviceName: string };
 };
 // The activity log kept in the Pi's database. Messages never hold keys, names or what a child said.
-export type ActivityKind = 'system' | 'game' | 'setup' | 'device' | 'voice' | 'music' | 'gamekeeper' | 'lab';
+export type ActivityKind = 'system' | 'game' | 'setup' | 'device' | 'voice' | 'music' | 'lab';
 
-// What the TV games tell the storyteller. `won` ends a chapter.
-export const GAME_EVENTS: Record<Game, readonly string[]> = {
-  platformer: ['diamond', 'fall', 'won'],
-  firefly: ['catch', 'wrong-colour', 'hoot', 'won'],
-  cockpit: ['fault', 'fixed', 'crash', 'ring', 'missed', 'won'],
-  'jamback': ['colour', 'thing'],
-  madscan: ['found', 'missed', 'won', 'time-up'],
-};
-export type StoryMode = 'on' | 'paused' | 'off';
-// The music the art director asks for: carry on, stop, or these songs (looked up on Spotify by the Pi).
-export type MusicChoice = { action: 'keep' } | { action: 'stop' } | { action: 'play'; songs: { title: string; artist: string }[] };
-// What the art director decided for a chapter: the look, the music and why.
-export type ArtDirection = { look: Look; music: MusicChoice; volume: number | null; why: string };
-export type Chapter = {
-  number: number; game: Game; title: string; goal: string; teaser: string; opening: string; finale: string; beats: string[];
-  // The storyteller's brief for the art director, and what the art director made of it.
-  artBrief: string; art: ArtDirection | null;
-};
-export type StoryStatus = {
-  mode: StoryMode; character: string; setting: string; ages: string; title: string; summary: string;
-  chapter: Chapter | null; thinking: boolean;
-  // The newest first: what the storyteller said, and what it did and why.
-  lines: { at: string; text: string }[]; moves: { at: string; text: string }[];
-  steering: string[];
-};
-
-// The gamekeeper answers in layers: 0 without a model, 1 with a fast model, 2 with the main model.
-export type GamekeeperProvider = 'claude' | 'openai';
-export type Layer = 0 | 1 | 2;
-// `chat` is the parent's conversation; `story` the storyteller running the campaign.
-export type CallPurpose = 'chat' | 'story' | 'design';
-export type CallUsage = {
-  provider: GamekeeperProvider | 'local'; model: string; layer: Layer; purpose: CallPurpose;
-  inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number;
-  // What the call cost in US dollars; zero for layer 0.
-  costUsd: number;
-};
-export type ChatEntry = {
-  id: string; at: string; role: 'parent' | 'gamekeeper' | 'action' | 'notice'; text: string;
-  usage?: CallUsage[];
-  confirm?: { state: 'waiting' | 'yes' | 'no' | 'expired' };
-};
-export type GamekeeperEvent =
-  | { kind: 'entry'; entry: ChatEntry }
-  | { kind: 'delta'; id: string; text: string }
-  | { kind: 'busy'; busy: boolean };
-export type UsageTotals = { calls: number; costUsd: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; byLayer: Record<Layer, number> };
-export type GamekeeperStatus = {
-  provider: GamekeeperProvider; claude: EngineState; openai: EngineState; helper: 'ready' | 'missing';
-  models: Record<GamekeeperProvider, { fast: string; main: string }>;
-  dailyCapEur: number; eurPerUsd: number;
-  today: UsageTotals; week: UsageTotals; month: UsageTotals;
-  byModel: { model: string; calls: number; costUsd: number }[];
-  keyEndings: Record<GamekeeperProvider, string | null>;
-  byPurpose: { purpose: CallPurpose; calls: number; costUsd: number }[];
-};
 // `detail` holds longer text, such as what a model was asked and answered.
 export type ActivityEntry = { id: number; at: string; kind: ActivityKind; message: string; detail?: string | null };
 export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: number | null; deck: DeckStatus; midi: MidiStatus; devices: Devices;
   paper: PaperStatus;
-  voice: VoiceStatus; music: MusicStatus; setup: SetupStatus; gamekeeper: GamekeeperStatus; story: StoryStatus;
+  voice: VoiceStatus; music: MusicStatus; setup: SetupStatus;
   familyArt: FamilyArtStatus;
   // What is plugged into the Pi's USB ports, known or not (app/shared/usb.ts).
   usb: UsbDevice[];
@@ -452,8 +370,6 @@ export type Status = { health: Health; tv: TvStatus | null; tvSeenSecondsAgo: nu
   worlds: WorldSummary[];
   // The last preflight's results, for Device status.
   preflight: PreflightReport | null;
-  builder: { thinking: boolean; last: { worldId: string; name: string; why: string; at: string } | null; error: string | null };
-  designer: { thinking: boolean; last: { planId: string; title: string; why: string; at: string } | null; error: string | null };
 };
 
 // `directorUrls` and `phoneUrls` are the addresses the TV shows, so laptops and phones on the home network
@@ -466,10 +382,6 @@ export type ServerMessage =
   | { type: 'cockpit-view'; view: CockpitView }
   | { type: 'heard'; text: string }
   | { type: 'activity'; entries: ActivityEntry[]; mode: 'all' | 'new' }
-  | { type: 'gamekeeper'; event: GamekeeperEvent }
-  | { type: 'gamekeeper-history'; entries: ChatEntry[] }
-  // A storyteller line for the TV to play; `url` serves it in the narrator's voice.
-  | { type: 'narrate'; url: string; text: string }
   // Something a device did in the lab, for the TV and the Dev lab page. `at` is the server's clock in milliseconds.
   | { type: 'lab-event'; event: LabEvent; at: number }
   // Madscan's live picture: connection details between the searcher's phone and the TV.

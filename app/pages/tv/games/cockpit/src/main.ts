@@ -15,7 +15,6 @@ import { Narrator } from '#shared/narrator.ts';
 import { PushToTalk } from '#shared/push-to-talk.ts';
 import { showHearing } from '#shared/caption.ts';
 import { t, getLanguage } from '#shared/i18n.ts';
-import { LookLayer } from '#shared/look.ts';
 import type { WorldEvent } from './world.ts';
 import { PART_COLOURS, SEATS } from '#shared/protocol.ts';
 import { accepts } from '#shared/binding.ts';
@@ -49,7 +48,6 @@ const cameraJob = () => world.fault?.kind === 'worn' || world.fault?.kind === 'f
 const preflight = new PreflightShow(director, () => pads.pads);
 const CALM: CockpitDirection = { pilot: 'left', breaks: 0, fixes: 0, swaps: 0 };
 const narrator = new Narrator(() => director.session);
-const look = new LookLayer();
 const talk = new PushToTalk();
 talk.onChange = showHearing();
 let muteHeld = false;
@@ -150,10 +148,8 @@ director.onSession = (session: Session) => {
     partying = false;
     sound.start();
     narrator.say('cockpit-start');
-    look.roundStarted(performance.now());
   }
 };
-director.onNarrate = url => narrator.play(url);
 director.onInput = input => {
   if (input.kind === 'steer') phoneSteer = { x: input.x, y: input.y, at: performance.now() };
   if (input.kind === 'repair') actions.push(input.action);
@@ -252,16 +248,6 @@ function listenWhileMuteHeld() {
   if (held && !muteHeld) void talk.start();
   if (!held && muteHeld) void talk.stop();
   muteHeld = held;
-}
-
-// What the storyteller hears about: faults, repairs and rings, and docking as the win.
-function tellStoryteller(event: WorldEvent) {
-  if (event.kind === 'fault') director.event('fault', `${event.colour} ${event.fault}${event.object ? ` ${event.object}` : ''}`);
-  if (event.kind === 'fixed') director.event('fixed');
-  if (event.kind === 'crash') director.event('crash', `${event.wreck === 'engine' ? 'the engine blew up' : 'an asteroid'} after ${world.collected} rings`);
-  if (event.kind === 'ring') director.event('ring', `${world.collected}`);
-  if (event.kind === 'missed') director.event('missed');
-  if (event.kind === 'landed') director.event('won', `${world.collected} rings in ${world.settings.seconds} seconds`);
 }
 
 function narrate(event: WorldEvent) {
@@ -399,7 +385,6 @@ function frame(time: number) {
       sound.play(event);
       narrate(event);
       lastRepair = noteRepair(lastRepair, event);
-      tellStoryteller(event);
       if (event.kind === 'horn') hornUntil = time + 900;
       if (event.kind === 'landed' || event.kind === 'crash') endedAt = time;
       if (event.kind === 'landed' && !planned(director.session) && flownLevel < MAX_LEVEL && !opened) {
@@ -426,7 +411,6 @@ function frame(time: number) {
   }, view3d ? 'behind' : 'painted');
   // The picture is shown only while a camera job is open; when the job ends, the phone is told to stop.
   if (receiver.connection && (!cameraJob() || world.flight !== 'flying')) receiver.hangUp();
-  look.draw(ctx, director.session?.look, time);
   view3d?.draw(world, director.session?.world.palette.sky ?? '#141a33');
   shareView(time);
   updateOverlay();

@@ -9,10 +9,10 @@ Read [game design](../../../docs/game-design.md) for what makes a game work here
 
 ## Who decides
 
-- The user decides rules. Propose, explain the trade-off, and record the answer in `docs/decisions.md`. Larger features go in `docs/proposals/` first.
+- The user decides rules. Propose, explain the trade-off, and record the answer in the Decisions section of the relevant spec. Larger features go in `docs/proposals/` first.
 - Say when an idea is the model's own, list what it resembles, and record it in [credits](../../../docs/credits.md).
 - A play-test report from the user outranks theory. Ask what the children did, said and laughed at before changing numbers.
-- When a request conflicts with a written principle, say so once, follow the user, and offer to update the principle so the docs agree (as with decision 78).
+- When a request conflicts with a written principle, say so once, follow the user, and offer to update the principle so the docs agree (as happened with the co-operative rule in [ethics](../../../docs/ethics.md)).
 
 ## Working method
 
@@ -34,7 +34,7 @@ Use it on a proposal or a play-test report.
 - What happens on a wrong input? Does it answer, and is the answer kind?
 - How does it get harder, and can players see why?
 - How long is a round, how fast is a restart, and when do roles swap?
-- What can the parent change mid-round, and what can the storyteller change?
+- What can the parent change mid-round,?
 - Which devices does it need, what is the fallback for each, and does the smallest kit still play?
 - Which device feature only this game uses? Is a device being reduced to generic buttons?
 - What does it resemble, and what was taken from it?
@@ -44,6 +44,6 @@ Use it on a proposal or a play-test report.
 
 The reasons behind them were not always recorded, so ask before generalising.
 
-- After a play test the user removed wrong repairs, made an open fault ever harder to fly, showed the mission on the TV, and let asteroids end a flight (decision 75). The cost of a fault is time, not blame.
-- The user replaced a fixed goal of twelve rings with a timed flight scored by rings, keeping the best score (decision 70).
+- After a play test the user removed wrong repairs, made an open fault ever harder to fly, showed the mission on the TV, and let asteroids end a flight. The cost of a fault is time, not blame.
+- The user replaced a fixed goal of twelve rings with a timed flight scored by rings, keeping the best score.
 - Check an information split on every screen and message, including what is sent to phones.

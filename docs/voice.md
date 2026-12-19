@@ -1,6 +1,6 @@
 # Voice
 
-Status: **decided for the prototype** (decision 52). Dutch or English, one language for the whole room (decision 69), chosen on the setup page; Dutch is the default. The first version is a **TV narrator**; speech recognition is wired up as a microphone check and does nothing else yet.
+Status: **decided for the prototype**. Dutch or English, one language for the whole room, chosen on the setup page; Dutch is the default. The first version is a **TV narrator**; speech recognition is wired up as a microphone check and does nothing else yet.
 
 ## Narrator
 
@@ -8,12 +8,12 @@ The TV games say what happens: the cockpit's countdown, each fault ("Het rode on
 
 | Voice | Where | Used for |
 | --- | --- | --- |
-| ElevenLabs | Cloud | The fixed sentences in `app/shared/phrases.ts` (made once and cached in the Pi's data folder, so after the first time they work offline and cost nothing), and the [storyteller](gamekeeper.md)'s own lines (decision 58). Never a line with a player's name, nothing a child said |
+| ElevenLabs | Cloud | The fixed sentences in `app/shared/phrases.ts` (made once and cached in the Pi's data folder, so after the first time they work offline and cost nothing). Never a line with a player's name, nothing a child said |
 | Piper (`nl_NL-alex-medium` for Dutch, `en_GB-alba-medium` for English) | On the Pi | Everything else (sentences with a player's name), and every sentence when ElevenLabs is off, not set up or failing |
 
 The **Voice** panel on the director's setup page turns the narrator on or off, picks the voice, plays a test sentence on the laptop, and shows whether Piper, ElevenLabs and speech recognition are ready. M on the TV mutes sound and narrator together. At start-up the server makes every fixed sentence ahead of time (ElevenLabs first, then Piper), so narration plays straight away.
 
-Sentences with names are made into a temporary file, read and deleted, so spoken names are not cached. (The names themselves are kept in the Pi's database since decision 54.)
+Sentences with names are made into a temporary file, read and deleted, so spoken names are not cached. (The names themselves are kept in the Pi's database.)
 
 ### ElevenLabs set-up
 
@@ -32,7 +32,7 @@ Recognised speech does not control anything yet. Next steps the user can choose:
 
 ## Language
 
-The Voice panel's language choice (`Session.language`) picks the sentences in `app/shared/phrases.ts`, the Piper voice, the language whisper listens for, and the language the storyteller and art director are told to write in. ElevenLabs caches each sentence by its text, so English sentences are made once on the first use (or when the key is saved). The one ElevenLabs voice ID covers both languages only if that voice speaks English well with the multilingual model; otherwise choose Piper for English until a second voice ID is added. Not yet tested on the Pi: the English voice, English recognition, the image size (about 65 MB more).
+The Voice panel's language choice (`Session.language`) picks the sentences in `app/shared/phrases.ts`, the Piper voice, the language whisper listens for. ElevenLabs caches each sentence by its text, so English sentences are made once on the first use (or when the key is saved). The one ElevenLabs voice ID covers both languages only if that voice speaks English well with the multilingual model; otherwise choose Piper for English until a second voice ID is added. Not yet tested on the Pi: the English voice, English recognition, the image size (about 65 MB more).
 
 ## Code
 
@@ -46,5 +46,5 @@ Tested on the Mac in the arm64 container: Piper speaks the Dutch sentences, cach
 
 - **Languages** (*user*). Dutch first, then English too. Piper speaks locally (`nl_NL-alex-medium`, CC0, and `en_GB-alba-medium`, CC BY 4.0, which needs credit; both picked by the model). whisper.cpp recognises speech on the Pi, told the family language.
 - **Input** (*user*). Speech comes through the DualSense microphones with push-to-talk on the mute button. Recognised speech is shown to the director and on the TV as a check, and does nothing else yet.
-- **What may leave the house.** Only the narrator's fixed sentences, made once and cached on the Pi, and storyteller lines that contain no player's name, may go to ElevenLabs. Anything with a name in it, including a storyteller line naming anyone in the people list, is spoken by Piper only. Children's audio is processed in memory on the Pi and never stored or sent.
-- **Language of generated text.** The narrator's fixed sentences exist per language in `app/shared/phrases.ts`. The storyteller and art director are told to write in the family language.
+- **What may leave the house.** Only the narrator's fixed sentences, made once and cached on the Pi, may go to ElevenLabs. Anything with a name in it is spoken by Piper only. Children's audio is processed in memory on the Pi and never stored or sent.
+- **Fixed sentences.** The narrator's sentences exist per language in `app/shared/phrases.ts`.

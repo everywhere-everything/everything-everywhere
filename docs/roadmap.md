@@ -2,11 +2,11 @@
 
 Status on 2026-10-14, for each phase below:
 
-- **A, experience specification:** done in a different order than planned. The [first-slice proposal](proposals/first-slice.md) was written; the user chose a platformer as the first checkpoint instead (decision 31).
+- **A, experience specification:** done in a different order than planned. The [first-slice proposal](proposals/first-slice.md) was written; the user chose a platformer as the first checkpoint instead.
 - **B, feasibility spikes:** partly done; measured results are in [the runbook](pi-setup.md). Phones, the Pico panel, the camera and DualSense details still need real-hardware checks.
 - **C, first playable slice:** three games play on the Pi with a director, deterministic rules, simulated and real inputs, and the parent standing in for missing devices.
-- **D, richer gamekeeper:** a prototype is built: layered models, a daily cost cap, a storyteller, a game designer, a world builder and an art director ([gamekeeper](gamekeeper.md)).
-- **E, open platform and Workshop:** started: MIT licence (decision 81) and the [onboarding proposal](proposals/onboarding.md) (decision 80).
+- **D, richer gamekeeper:** removed. A parent directs from the director page, and Claude Code is the way to build and change games.
+- **E, open platform and Workshop:** started: MIT licence and the [onboarding proposal](proposals/onboarding.md).
 
 
 ## Phase A — Experience specification (next)

@@ -1,4 +1,4 @@
-// The cockpit's ladder of levels (decision 104): each level is a set of settings with at most one new thing,
+// The cockpit's ladder of levels: each level is a set of settings with at most one new thing,
 // and docking safely opens the next. A crash or a blown engine means trying the same level again.
 // The levels and their numbers are the model's design; the ladder itself was the user's choice.
 import type { FaultKind } from './protocol.ts';

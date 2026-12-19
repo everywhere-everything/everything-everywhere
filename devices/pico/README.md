@@ -1,6 +1,6 @@
 # Pico repair panel
 
-MicroPython for a Raspberry Pi Pico WH on a USB battery pack: coloured push buttons for the [cockpit](../../docs/game-modes/cockpit.md)'s engine parts, NeoPixels for the engine's state and, optionally, a vibration motor. It joins the home Wi-Fi and talks to the Machine Room server over a WebSocket (decision 49).
+MicroPython for a Raspberry Pi Pico WH on a USB battery pack: coloured push buttons for the [cockpit](../../docs/game-modes/cockpit.md)'s engine parts, NeoPixels for the engine's state and, optionally, a vibration motor. It joins the home Wi-Fi and talks to the Machine Room server over a WebSocket.
 
 ## Wiring
 

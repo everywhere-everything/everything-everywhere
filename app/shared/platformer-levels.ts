@@ -6,7 +6,8 @@ export const PLATFORMER_LEVELS: readonly { name: string }[] = [
   { name: 'Vacuum cleaners and swinging balls' },
   { name: 'The ball and three little men' },
   { name: 'Little men, holes and vacuum cleaners' },
-  { name: 'The boss with the club' },
+  { name: 'The boss, the purple box and the little men' },
+  { name: 'Three bosses' },
 ];
 
 // A level number from 1, or 1 for anything that is not a level.

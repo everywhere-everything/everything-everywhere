@@ -5,7 +5,7 @@ description: Help a new family set up their own Machine Room from a fresh clone 
 
 # Onboarding a new family
 
-What is decided is in [the onboarding proposal](../../../docs/proposals/onboarding.md) and decisions 80 and 81. The runbook is [docs/pi-setup.md](../../../docs/pi-setup.md). Only a Raspberry Pi 5 and a TV are required (decision 55).
+What is decided is in [the onboarding proposal](../../../docs/proposals/onboarding.md). The runbook is [docs/pi-setup.md](../../../docs/pi-setup.md). Only a Raspberry Pi 5 and a TV are required.
 
 ## Install, step by step
 

@@ -13,7 +13,7 @@ import LaptopFlash from './LaptopFlash.vue';
 import { readySoundOnTouch } from '#shared/tune.ts';
 import { roomOf } from '#shared/i18n.ts';
 import { directingHello } from './directing.ts';
-import { PLANS_UI } from './gamekeeper-ui.ts';
+import { PLANS_UI } from './plans-ui.ts';
 
 // One page, six routes in the navigation and the flow bench under the Dev lab, sharing one socket to the Pi.
 type Page = 'director' | 'worlds' | 'games' | 'activity' | 'setup' | 'dev' | 'flow';

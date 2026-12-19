@@ -1,4 +1,4 @@
-// The TV's end of the live picture from a phone (decision 91): it answers the phone's offer over WebRTC and shows what
+// The TV's end of the live picture from a phone: it answers the phone's offer over WebRTC and shows what
 // arrives. The Pi only passes on how the two find each other; the picture is shown, never recorded, kept or sent on.
 import type { PictureSignal } from './lab.ts';
 

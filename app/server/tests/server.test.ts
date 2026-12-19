@@ -15,7 +15,6 @@ import { createSpotify } from '../src/spotify.ts';
 import type { MidiLibrary } from '../src/midi.ts';
 import { emptyProfile } from '#shared/midi-profile.ts';
 import type { Helper } from '../src/helper.ts';
-import type { Provider } from '../src/gamekeeper/provider.ts';
 
 async function fixture(tls?: Tls, extra: Partial<Options> = {}) {
   const dist = await mkdtemp(path.join(tmpdir(), 'machine-room-'));
@@ -552,7 +551,6 @@ test('using a plan switches the TV to its game and carries its parameters; the f
 
   assert.equal(session.game, 'cockpit');
   assert.equal(session.plan.parameters.seconds, 60);
-  assert.deepEqual(session.plan.levers, ['fix', 'swap']);
   assert.equal(plans.find((plan: { id: string }) => plan.id === 'our-moon-trip').parameters.seconds, 90);
   assert.equal(store.get('plans')?.[0].by, 'parent');
   director.socket.close();
@@ -838,11 +836,10 @@ test('the cockpit engineer\'s camera passes to the TV only during a round, and n
 function pretendHelper(asked: string[]): Helper {
   return { available: async () => true, run: async action => { asked.push(action); return { ok: true, output: '' }; } };
 }
-const asleep = (): Provider => ({ state: () => 'not-set-up', turn: async () => { throw new Error('no key'); }, json: async () => { throw new Error('no key'); } });
 
 test('the setup page can shut the Pi down through the helper, and a phone cannot', async t => {
   const asked: string[] = [];
-  const { running, cleanup } = await fixture(undefined, { store: setUpStore(), ai: { claude: asleep(), openai: asleep(), helper: pretendHelper(asked) } });
+  const { running, cleanup } = await fixture(undefined, { store: setUpStore(), helper: pretendHelper(asked) });
   t.after(cleanup);
   const director = await connect(running.port);
   const phone = await connect(running.port);

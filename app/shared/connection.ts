@@ -2,7 +2,7 @@ import { ref, shallowRef } from 'vue';
 import { SOCKET_PATH } from './protocol.ts';
 import { paintPage } from './worlds.ts';
 import type { LabEvent, PictureSignal } from './lab.ts';
-import type { ActivityEntry, ChatEntry, CockpitInput, CockpitKit, CockpitView, Command, ServerMessage, Session, Status } from './protocol.ts';
+import type { ActivityEntry, CockpitInput, CockpitKit, CockpitView, Command, ServerMessage, Session, Status } from './protocol.ts';
 
 const KEEP_ACTIVITY = 200;
 
@@ -19,10 +19,6 @@ export function useConnection(hello: () => Command | undefined = () => undefined
   const kit = shallowRef<CockpitKit>();
   // Newest first; filled only on pages that ask for it with `activity-request`.
   const activity = shallowRef<ActivityEntry[]>([]);
-  // The gamekeeper chat: saved entries, words still streaming in by entry id, and whether it is thinking.
-  const chat = shallowRef<ChatEntry[]>([]);
-  const drafts = shallowRef<Record<string, string>>({});
-  const thinking = ref(false);
   const inputs = { listener: (_input: CockpitInput) => {}, lab: (_event: LabEvent) => {}, picture: (_signal: PictureSignal) => {} };
   let socket: WebSocket | undefined;
 
@@ -45,17 +41,6 @@ export function useConnection(hello: () => Command | undefined = () => undefined
       if (message.type === 'cockpit-input') inputs.listener(message.input);
       if (message.type === 'lab-event') inputs.lab(message.event);
       if (message.type === 'madscan-signal' || message.type === 'cockpit-signal') inputs.picture(message.signal);
-      if (message.type === 'gamekeeper-history') { chat.value = message.entries; drafts.value = {}; }
-      if (message.type === 'gamekeeper') {
-        const event = message.event;
-        if (event.kind === 'busy') thinking.value = event.busy;
-        if (event.kind === 'delta') drafts.value = { ...drafts.value, [event.id]: (drafts.value[event.id] ?? '') + event.text };
-        if (event.kind === 'entry') {
-          const known = chat.value.findIndex(item => item.id === event.entry.id);
-          chat.value = known >= 0 ? chat.value.with(known, event.entry) : [...chat.value, event.entry];
-          if (drafts.value[event.entry.id] !== undefined) { const { [event.entry.id]: _done, ...rest } = drafts.value; drafts.value = rest; }
-        }
-      }
       if (message.type === 'activity') {
         activity.value = (message.mode === 'all' ? message.entries : [...message.entries, ...activity.value]).slice(0, KEEP_ACTIVITY);
       }
@@ -75,6 +60,6 @@ export function useConnection(hello: () => Command | undefined = () => undefined
   const onLabEvent = (listener: (event: LabEvent) => void) => { inputs.lab = listener; };
   // A live picture (Madscan's, or the cockpit engineer's): the TV's answer to this phone's camera.
   const onPictureSignal = (listener: (signal: PictureSignal) => void) => { inputs.picture = listener; };
-  return { link, session, status, view, phoneUrls, kit, activity, chat, drafts, thinking, send, onInput, onLabEvent, onPictureSignal };
+  return { link, session, status, view, phoneUrls, kit, activity, send, onInput, onLabEvent, onPictureSignal };
 }
 export type Connection = ReturnType<typeof useConnection>;

@@ -1,4 +1,4 @@
-import { WIDTH, HEIGHT, GROUND, LEVELS, platformsAt, starsAt, ballsAt, walkersAt, bossAt, liftRect, HEARTS } from './world.js';
+import { WIDTH, HEIGHT, GROUND, LEVELS, platformsAt, starsAt, ballsAt, walkersAt, bossesAt, spawnerRect, liftRect, HEARTS } from './world.js';
 import type { World, Rect, Player, Facing, BallAt, WalkerAt, BossAt } from './world.js';
 
 // Picture-book style chosen by the family: loose ink lines and watercolour washes on paper.
@@ -8,6 +8,8 @@ const INK = '#26211d';
 const WASH = {
   red: 'rgba(190, 62, 50, 0.78)',
   green: 'rgba(96, 142, 88, 0.72)',
+  purple: 'rgba(132, 78, 162, 0.78)',
+  grey: 'rgba(120, 120, 128, 0.72)',
   ochre: 'rgba(214, 166, 70, 0.8)',
   sky: 'rgba(132, 168, 196, 0.22)',
   wood: 'rgba(170, 112, 60, 0.82)',
@@ -235,12 +237,12 @@ function littleMan(ctx: CanvasRenderingContext2D, man: WalkerAt, tick: number, s
 function bossFigure(ctx: CanvasRenderingContext2D, boss: BossAt, tick: number, hurt: boolean) {
   const look = boss.facing === 'right' ? 1 : -1;
   const centre = boss.x + boss.w / 2;
-  const head = 24;
+  const head = Math.max(20, Math.round(boss.w * 0.34));
   const neck = boss.y + head * 2;
   const hip = boss.y + boss.h - 38;
   const step = boss.state === 'walking' ? Math.sin(tick / 9) * 12 : 0;
   const face = roundShape(centre, boss.y + head, head);
-  wash(ctx, face, 501, hurt ? WASH.red : WASH.green);
+  wash(ctx, face, 501, hurt ? WASH.red : WASH[boss.look]);
   ink(ctx, face, 502, 3.5);
   ink(ctx, [[centre + look * 4 - 10, boss.y + head - 4], [centre + look * 4 - 3, boss.y + head - 4]], 503, 3);
   ink(ctx, [[centre + look * 4 + 4, boss.y + head - 4], [centre + look * 4 + 11, boss.y + head - 4]], 504, 3);
@@ -274,14 +276,24 @@ function heart(ctx: CanvasRenderingContext2D, x: number, y: number, full: boolea
   if (full) wash(ctx, points, 530, WASH.red);
   ink(ctx, points, 531, 2.5);
 }
-function bossBar(ctx: CanvasRenderingContext2D, health: number, most: number) {
+// A strength bar in the top right corner, one row below another for each boss and spawner.
+function bossBar(ctx: CanvasRenderingContext2D, row: number, health: number, most: number, colour: string) {
   const left = WIDTH - 24 - 240;
-  ink(ctx, [[left, 22], [left + 240, 22], [left + 240, 44], [left, 44], [left, 22]], 540, 3);
+  const top = 22 + row * 30;
+  ink(ctx, [[left, top], [left + 240, top], [left + 240, top + 22], [left, top + 22], [left, top]], 540 + row, 3);
   for (let i = 0; i < most; i++) {
     if (i >= health) continue;
     const from = left + 4 + (i * 232) / most;
-    wash(ctx, [[from, 26], [from + 232 / most - 3, 26], [from + 232 / most - 3, 40], [from, 40]], 541 + i, WASH.red);
+    wash(ctx, [[from, top + 4], [from + 232 / most - 3, top + 4], [from + 232 / most - 3, top + 18], [from, top + 18]], 541 + i, colour);
   }
+}
+
+// The purple box that sends out little men: hatched like the drawing, with its hatching moving a little when it is hit.
+function spawnerBox(ctx: CanvasRenderingContext2D, box: Rect, hurt: boolean, seed: number) {
+  const outline: Point[] = [[box.x, box.y], [box.x + box.w, box.y], [box.x + box.w, box.y + box.h], [box.x, box.y + box.h], [box.x, box.y]];
+  wash(ctx, outline, seed, hurt ? WASH.red : WASH.purple);
+  ink(ctx, outline, seed + 1, 3.5);
+  for (let i = 1; i < 9; i++) ink(ctx, [[box.x + (i * box.w) / 9, box.y + 8], [box.x + (i * box.w) / 9 - 8, box.y + box.h - 8]], seed + 2 + i, 2);
 }
 
 // A ball on its line from the ceiling, with short rays round it as in the child's drawing.
@@ -372,9 +384,10 @@ export function render(ctx: CanvasRenderingContext2D, world: World, names: reado
   }
   for (const [i, pad] of LEVELS[world.level].lifts.entries()) vacuum(ctx, world.lifts[i], liftRect(pad, world.lifts[i]), world.tick, 301 + i * 13);
   for (const ball of ballsAt(world.tick, world.level)) swingingBall(ctx, ball);
-  for (const man of walkersAt(world.tick, world.level, world.gone)) littleMan(ctx, man, world.tick, 401 + man.index * 17);
-  const boss = world.bossHealth > 0 ? bossAt(world.tick, world.level) : undefined;
-  if (boss) bossFigure(ctx, boss, world.tick, world.tick - world.bossHit < 40);
+  for (const man of walkersAt(world.tick, world.level, world.gone, world.spawnerEnd)) littleMan(ctx, man, world.tick, 401 + man.index * 17);
+  const box = world.spawnerHealth > 0 ? spawnerRect(world.level) : undefined;
+  if (box) spawnerBox(ctx, box, world.tick - world.spawnerHit < 40, 601);
+  for (const boss of bossesAt(world.tick, world.level, world.bossHealth)) bossFigure(ctx, boss, world.tick, world.tick - world.bossHit[boss.index] < 40);
   for (const [i, item] of starsAt(world.tick, world.level).entries()) {
     if (!world.collected.includes(i)) diamond(ctx, item.x, item.y + Math.sin(world.tick / 40 + i) * 3, 200 + i * 13);
   }
@@ -402,9 +415,10 @@ export function render(ctx: CanvasRenderingContext2D, world: World, names: reado
   }
   ctx.globalAlpha = 1;
   ctx.textAlign = 'left';
-  const most = LEVELS[world.level].boss?.health;
-  if (most) {
+  const { bosses = [], spawner } = LEVELS[world.level];
+  if (bosses.length > 0 || spawner) {
     for (const [slot, id] of world.active.entries()) for (let i = 0; i < HEARTS; i++) heart(ctx, 36 + i * 32, 34 + slot * 30, i < (world.players[id]?.hearts ?? HEARTS));
-    bossBar(ctx, world.bossHealth, most);
+    for (const [i, boss] of bosses.entries()) bossBar(ctx, i, world.bossHealth[i], boss.health, WASH[boss.look]);
+    if (spawner) bossBar(ctx, bosses.length, world.spawnerHealth, spawner.health, WASH.purple);
   }
 }

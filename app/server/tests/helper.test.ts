@@ -17,15 +17,15 @@ test('the helper client sends one action and reads one reply', async t => {
   await new Promise<void>(resolve => server.listen(socket, resolve));
   t.after(async () => { server.close(); await rm(dir, { recursive: true, force: true }); });
 
-  const reply = await createHelper(socket).run('health');
+  const reply = await createHelper(socket).run('power');
 
-  assert.deepEqual(seen, ['{"action":"health"}\n']);
+  assert.deepEqual(seen, ['{"action":"power"}\n']);
   assert.deepEqual(reply, { ok: true, output: "temp=48.0'C" });
 });
 
-test('without a helper the gamekeeper is told how to install it', async () => {
+test('without a helper the server is told how to install it', async () => {
   const helper = createHelper(undefined);
 
   assert.equal(await helper.available(), false);
-  assert.match((await helper.run('health')).output, /--setup/);
+  assert.match((await helper.run('power')).output, /--setup/);
 });

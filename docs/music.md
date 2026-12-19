@@ -1,6 +1,6 @@
 # Music
 
-Status: **decided for the prototype** (decisions 53 and 65). The gamekeeper chooses specific songs for each game, chapter and mood; the Pi finds them through the Spotify Web API and plays them on any Spotify Connect speaker (ours is a WiiM Pro). The music streams from Spotify to the speaker; the Pi only says what to play.
+Status: **decided for the prototype**. The Pi plays the songs the family kept for the active world; it finds them through the Spotify Web API and plays them on any Spotify Connect speaker (ours is a WiiM Pro). The music streams from Spotify to the speaker; the Pi only says what to play.
 
 ## Set-up (once, on the director's setup page)
 
@@ -14,11 +14,10 @@ The Pi asks Spotify for two permissions only: reading and controlling playback (
 
 The link (a refresh token) is kept in the Pi's database and replaced whenever Spotify hands out a new one. Open the director with the same address you registered (IP or name): the redirect URI must match exactly. If Spotify stops accepting the link (reported changes in 2026 limit refresh tokens to six months; unverified), link it again.
 
-## Who chooses the music
+## What plays
 
-- **The gamekeeper's art director** names one to five real songs (title and artist) for a round, a chapter or a mood the parent asks for in the chat. It is told the world, the family's kept songs for that world (preferred when they fit) and the banned ones. Instrumental music (scores, classical, ambient, folk) is suggested as often best under a game.
 - **The Pi** looks each song up: a kept song is used as is, anything else is searched on Spotify. Explicit tracks never play, nor anything banned in the active world. What it plays is noted in the activity log.
-- **When**: with **Start music with each round** on (Worlds page), starting a round chooses music for that game and world unless a story chapter already brings its own; Stop pauses it. Without an AI key, the world's kept songs play, shuffled.
+- **When**: with **Start music with each round** on (Worlds page), starting a round plays the active world's kept songs, shuffled; Stop pauses it.
 
 ## The family's songs per world
 
@@ -28,11 +27,10 @@ Device status also shows what is playing, with Stop or Resume and the volume. Wh
 
 ## Code
 
-`app/server/src/spotify.ts` (login, token refresh, devices, play, pause, skip, volume, search), `app/server/src/music.ts` (finding songs, kept and banned songs per world, status), `app/server/src/gamekeeper/art.ts` (choosing them), `app/pages/director/src/SongsPanel.vue`, `app/pages/director/src/DeviceStatus.vue`, `app/pages/director/src/SetupPanel.vue`; routes `GET /setup/spotify/login` and `/setup/spotify/callback`. Tests use a pretend Spotify; nothing has been tried against the real one yet.
+`app/server/src/spotify.ts` (login, token refresh, devices, play, pause, skip, volume, search), `app/server/src/music.ts` (finding songs, kept and banned songs per world, status), `app/pages/director/src/SongsPanel.vue`, `app/pages/director/src/DeviceStatus.vue`, `app/pages/director/src/SetupPanel.vue`; routes `GET /setup/spotify/login` and `/setup/spotify/callback`. Tests use a pretend Spotify; nothing has been tried against the real one yet.
 
 ## Decisions
 
 - **Spotify** (*user*). Music plays over Spotify Connect through the Spotify Web API, controlled from the director. Any Spotify Connect speaker works. Spotify requires the developer app's owner to have Premium (February 2026). The login starts from the director and returns to the Pi's HTTPS port.
-- **Who chooses** (*user*). The gamekeeper picks specific songs through Spotify search and skips explicit tracks. The family can pin or ban songs per world (not built).
 - **Music asked for early.** Music is requested at the start of the preflight because Spotify is slow, and plays on into the round.
 - **Jamback is separate.** Its song is synthesised in code on the TV, because a Spotify speaker is a second or more late (see [Jamback](game-modes/jamback.md)).

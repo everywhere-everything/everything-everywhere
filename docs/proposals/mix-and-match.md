@@ -1,6 +1,6 @@
 # Mix and match: capabilities, inventory, bindings and a game designer
 
-Status: **all four steps built, first versions** (decisions 61 to 63). Families and directors combine their own hardware, software, tools and living space. The platform's job is to make any combination playable, and richer the more it has. Only a Raspberry Pi and a TV are required (decision 55).
+Status: **the game designer, storyteller and art director were removed; the rest stands.** Earlier status: **all four steps built, first versions**. Families and directors combine their own hardware, software, tools and living space. The platform's job is to make any combination playable, and richer the more it has. Only a Raspberry Pi and a TV are required.
 
 ## The idea: games need capabilities, devices offer them
 
@@ -34,7 +34,7 @@ A game never asks for "a DualSense". It asks for what a role must do, such as st
 | Agent | When | Does |
 | --- | --- | --- |
 | Game designer (main model) | Before play | Reads the inventory, places, ages and the story so far; picks a module and parameters; casts roles onto devices with fallbacks; writes a setup checklist; asks the art director to dress it; hands an approved plan to the storyteller |
-| Art director (fast model) | Within a design | Looks, music, public-domain art, title cards (decision 59) |
+| Art director (fast model) | Within a design | Looks, music, public-domain art, title cards |
 | Parent | Before play | Approves or tweaks the plan, optionally after a dry run |
 | Storyteller / gamekeeper | During play | Runs the plan: its levers, events and narration |
 | Coding agent (workshop) | Offline | Turns a missing mechanic into a reviewed pull request (non-negotiables 6 and 8: no model-written code runs during live play) |

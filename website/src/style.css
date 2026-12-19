@@ -43,7 +43,7 @@ h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 0 0 16px; max
 h2 span { display: block; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
 section > p { max-width: 62ch; }
 
-.devices, .games, .keepers, .principles { list-style: none; padding: 0; margin: 24px 0 0; }
+.devices, .games, .principles { list-style: none; padding: 0; margin: 24px 0 0; }
 .devices { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .devices li { padding: 14px 16px; border: 2px solid var(--line); border-radius: var(--radius-field); background: var(--surface); }
 .devices strong { display: block; }
@@ -52,8 +52,6 @@ section > p { max-width: 62ch; }
 .games li { padding: 20px 22px; border: 2.5px solid var(--ink); border-radius: var(--radius-panel); background: var(--surface); }
 .games h3 { margin: 0 0 8px; font-size: 24px; color: var(--accent); }
 .games p { margin: 0; }
-.keepers li, .principles li { padding: 10px 0; border-bottom: 1px solid var(--line); max-width: 70ch; }
-.keepers strong, .principles strong { margin-right: 6px; }
 
 /* The diagram is placed in the page, so it wears the chosen world rather than its own light or dark palette. */
 .architecture { margin: 28px 0 0; }

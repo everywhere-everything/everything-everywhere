@@ -1,6 +1,6 @@
 # Firefly Jar
 
-Status: **decided for the prototype** (decision 47). The agent's choice of second game, made to use the DualSense's own features, to get the kids moving and to give the parent a director's role on the Stream Deck.
+Status: **decided for the prototype**. The agent's choice of second game, made to use the DualSense's own features, to get the kids moving and to give the parent a director's role on the Stream Deck.
 
 Inspiration and resemblances are in [credits](../credits.md).
 

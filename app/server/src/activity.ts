@@ -34,17 +34,6 @@ export function describeCommand(command: Command, before: Session, after: Sessio
     case 'setup-elevenlabs-forget': return { kind: 'setup', message: 'ElevenLabs key forgotten' };
     case 'setup-spotify': return { kind: 'setup', message: `Spotify app saved (client ID …${command.clientId.slice(-4)}), speaker "${command.deviceName}"` };
     case 'setup-spotify-forget': return { kind: 'setup', message: 'Spotify unlinked' };
-    case 'setup-anthropic': return { kind: 'setup', message: `Claude API key saved (…${command.apiKey.slice(-4)})` };
-    case 'setup-anthropic-forget': return { kind: 'setup', message: 'Claude API key forgotten' };
-    case 'setup-openai': return { kind: 'setup', message: `OpenAI API key saved (…${command.apiKey.slice(-4)})` };
-    case 'setup-openai-forget': return { kind: 'setup', message: 'OpenAI API key forgotten' };
-    case 'setup-gamekeeper': return { kind: 'setup', message: `AI: ${command.provider === 'claude' ? 'Claude' : 'OpenAI'} first, daily cap €${command.dailyCapEur.toFixed(2)}` };
-    case 'gamekeeper-clear': return { kind: 'gamekeeper', message: 'Gamekeeper chat cleared' };
-    case 'art-look': {
-      const { timeOfDay, weather, light, title } = command.look;
-      return after !== before ? { kind: 'gamekeeper', message: `Look: ${timeOfDay}, ${weather}, ${light}${title ? `, title "${title}"` : ''}` } : undefined;
-    }
-    case 'art-reset': return after !== before ? { kind: 'gamekeeper', message: 'Look back to usual' } : undefined;
     case 'plan-set': return command.plan ? { kind: 'game', message: `Plan: ${command.plan.title}` } : undefined;
     case 'plan-save': return { kind: 'setup', message: `Plan saved: ${command.plan.title}` };
     case 'plan-delete': return { kind: 'setup', message: `Plan deleted: ${command.id}` };
@@ -52,7 +41,6 @@ export function describeCommand(command: Command, before: Session, after: Sessio
     case 'world-save': return { kind: 'setup', message: `World saved: ${command.world.name}` };
     case 'world-delete': return { kind: 'setup', message: `World deleted: ${command.id}` };
     case 'inventory-set': return { kind: 'setup', message: `Inventory: ${command.inventory.items.length} devices listed, ${command.inventory.places.length} places` };
-    case 'story-setup': return { kind: 'setup', message: `Storyteller: ${command.character}, for ${command.ages}` };
     case 'madscan-place': return after !== before ? { kind: 'game', message: command.egg ? `Madscan: an egg on card ${command.card}` : `Madscan: no egg on card ${command.card}` } : undefined;
     case 'madscan-found': return after !== before ? { kind: 'game', message: `Madscan: the egg on card ${command.card} found on trust` } : undefined;
     case 'madscan-grabbed': return after !== before ? { kind: 'game', message: command.card ? `Madscan: grabbed the egg on card ${command.card}` : 'Madscan: a grab caught nothing' } : undefined;

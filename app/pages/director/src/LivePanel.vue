@@ -8,12 +8,10 @@ import JambackPanel from './JambackPanel.vue';
 import MadscanPanel from './MadscanPanel.vue';
 import PlatformerPanel from './PlatformerPanel.vue';
 
-// What is happening on the TV right now, and the levers for the game being played. The story is in the Gamekeeper panel.
+// What is happening on the TV right now, and the levers for the game being played.
 const { link, session, status, send } = inject<Connection>('connection')!;
 const disabled = computed(() => link.value !== 'connected');
 const playing = computed(() => session.value?.phase === 'playing');
-const look = computed(() => session.value?.look);
-const usual = computed(() => !look.value || (look.value.timeOfDay === 'usual' && look.value.weather === 'clear' && look.value.light === 'neutral' && !look.value.title));
 </script>
 
 <template>
@@ -30,11 +28,5 @@ const usual = computed(() => !look.value || (look.value.timeOfDay === 'usual' &&
     <FireflyPanel v-else-if="session.game === 'firefly'" :direction="session.firefly" :playing="playing" :disabled="disabled" @send="send" />
     <JambackPanel v-else-if="session.game === 'jamback'" :direction="session.jamback" :playing="playing" :disabled="disabled" @send="send" />
     <MadscanPanel v-else-if="session.game === 'madscan'" :direction="session.madscan" :playing="playing" :disabled="disabled" :printer="Boolean(status?.paper.printer)" @send="send" />
-
-    <p class="art">
-      <strong>On the TV:</strong>
-      {{ usual || !look ? 'the usual look' : [look.timeOfDay, look.weather, look.light].join(' · ') + (look.title ? ` · “${look.title}”` : '') }}
-      <button v-if="!usual" type="button" class="small" :disabled="disabled" @click="send({ type: 'art-reset' })">Usual look</button>
-    </p>
   </section>
 </template>

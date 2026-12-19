@@ -4,7 +4,7 @@
 
 **Creative freedom:** imagination leads; technology follows.
 
-Machine Room is an open-source platform for **physical-first family adventures**. It transforms household objects, drawings, movement, connected devices and children's unexpected inventions into meaningful interactive play. Parents and children co-create stories and rules. AI acts as an invisible gamekeeper and creative partner, helping the family build a coherent adventure around their ideas.
+Machine Room is an open-source platform for **physical-first family adventures**. It transforms household objects, drawings, movement, connected devices and children's unexpected inventions into meaningful interactive play. Parents and children co-create stories and rules. The parent directs from the director page, and a coding agent such as Claude Code helps the family build and change games around their ideas.
 
 ## Audience and outcome
 
@@ -15,13 +15,13 @@ Machine Room is an open-source platform for **physical-first family adventures**
 
 ## Player agency
 
-- Collaboration can be symmetric, asymmetric, or dynamically adjusted by the gamekeeper.
+- Collaboration can be symmetric, asymmetric, or dynamically adjusted by the parent from the director.
 - The AI's creativity is adjustable by the parent.
 - Creative ownership shifts between children, parent and AI based on context.
 - Unexpected inventions should be embraced and given consistent, meaningful rules.
 - Challenge adapts to players and parental direction.
 - Adventures can be standalone or persistent.
-- A shelf of distinct worlds, one active at a time; within the active world every game and screen shares its setting and look (decision 64).
+- A shelf of distinct worlds, one active at a time; within the active world every game and screen shares its setting and look.
 
 ## Parent involvement
 
@@ -46,3 +46,16 @@ Adapt to the situation: preserve immersion when feasible, give the parent immedi
 ## Product boundary
 
 Not primarily a conventional videogame, chatbot for kids, AI babysitter, fixed minigame library, or universal interactive installation platform.
+
+## Decisions from the first discovery
+
+The user answered 25 questions on 2026-10-12. The answers that still shape the product:
+
+- Audience is the whole family, mixed ages, and the product is for family adventures only. Enthusiast-first.
+- Participants can join, leave and switch roles. The parent is a director, dungeon master, inventor, co-player and observer, fluidly changing.
+- Physical-first: the living room is primary and the TV supports it.
+- Machine Room is an open creative platform, extensible in content, hardware, mechanics and architecture, with human-reviewed contributions from families and makers.
+- Creative freedom is the highest priority. Unexpected inventions are embraced, made meaningful and kept consistent with the rules.
+- Challenge adapts to players and the parent's direction. Adventures may stand alone or persist.
+- The name Machine Room was chosen by the user. It is not legally cleared.
+- A phone app as PWA first was the model's recommendation, not an explicit approval.

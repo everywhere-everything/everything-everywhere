@@ -84,33 +84,6 @@ a.button.disabled, label.button.disabled { opacity: 0.45; pointer-events: none; 
 .log .kind { font-size: 13px; font-weight: bold; color: var(--muted); }
 .log .kind.setup { color: var(--warn); } .log .kind.device { color: var(--info); } .log .kind.game { color: var(--ok); } .log .kind.lab { color: var(--info); }
 .phones .qr + .url { margin-top: 6px; }
-.director.with-chat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); gap: 20px; align-items: start; }
-@media (max-width: 900px) { .director.with-chat { grid-template-columns: 1fr; } }
-.chat { position: sticky; top: 16px; display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
-.chat header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; }
-.chat .spend { margin: 0; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
-.chat .meter { display: inline-block; width: 70px; height: 8px; border: 1.5px solid var(--ink); border-radius: 6px; overflow: hidden; }
-.chat .meter span { display: block; height: 100%; background: var(--ok); }
-.chat .meter span.high { background: var(--bad); }
-.messages { list-style: none; margin: 10px 0; padding: 0; overflow: auto; flex: 1; min-height: 200px; display: flex; flex-direction: column; gap: 8px; }
-.messages > li { padding: 8px 10px; border-radius: var(--radius-field); max-width: 92%; }
-.messages > li > p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.messages > li > small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
-.messages .parent { align-self: flex-end; background: var(--ink); color: var(--paper); }
-.messages .gamekeeper { align-self: flex-start; background: var(--field); border: 1.5px solid var(--line); }
-.messages .action { align-self: flex-start; background: var(--note); border: 2px solid var(--ink); }
-.messages .notice { align-self: center; background: transparent; color: var(--muted); font-size: 14px; text-align: center; }
-.messages .streaming { opacity: 0.8; }
-.messages .hint { align-self: center; }
-.ask textarea { width: 100%; font: inherit; border: 2px solid var(--ink); border-radius: var(--radius-field); padding: 8px 10px; resize: vertical; background: var(--field); }
-.ask .levers { margin: 8px 0 0; }
-.gamekeeper-setup { grid-column: span 2; }
-.setup-grid > .gamekeeper-setup { grid-column: 1 / -1; }
-@media (max-width: 900px) { .gamekeeper-setup { grid-column: auto; } }
-.gamekeeper-setup form + form { margin-top: 14px; }
-.gamekeeper-setup h3 { margin: 16px 0 8px; font-size: 16px; }
-.usage { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
-.usage th, .usage td { text-align: left; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); }
 .story h3, .panel h3 { margin: 12px 0 4px; font-size: 15px; }
 .story .levers button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .steer { display: flex; gap: 8px; margin: 10px 0 4px; }
@@ -141,7 +114,6 @@ details summary { cursor: pointer; font-weight: bold; margin: 8px 0; }
 .plan-editor { margin-top: 14px; }
 .plan-editor .choices { margin: 8px 0; align-items: center; }
 .plan-pick select { flex: 1; }
-.proposal { border-top: 1.5px solid var(--line); margin-top: 10px; padding-top: 8px; } .proposal h3 small { color: var(--muted); font-weight: normal; }
 .world-band { position: relative; overflow: hidden; display: flex; align-items: center; gap: 16px; margin: -24px calc(-1 * clamp(16px, 3vw, 40px)) 12px;
   padding: 22px clamp(16px, 3vw, 40px);
   background:
@@ -168,51 +140,20 @@ details summary { cursor: pointer; font-weight: bold; margin: 8px 0; }
 .device-groups h3 { margin: 0 0 8px; font-size: 16px; }
 .device-groups .phones .qr { width: min(180px, 100%); margin: 0; }
 .live .live-game { margin: 8px 0 12px; }
-.live .art { margin: 12px 0 6px; }
-.story-strip { border-bottom: 1.5px solid var(--line); padding-bottom: 6px; }
-.story-strip p { margin: 6px 0; font-size: 14px; }
-.story-strip .levers { margin-bottom: 4px; }
-.chat .proposal { border: 2px solid var(--ink); border-radius: var(--radius-field); padding: 8px 10px; margin-bottom: 8px; background: var(--note); }
 .songs { grid-column: 1 / -1; }
 .song-list { list-style: none; margin: 4px 0 10px; padding: 0; }
 .song-list li { display: flex; align-items: center; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--line); }
 .song-list li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .song-list small { color: var(--muted); }
 .song-list .mood { flex: 0 1 11em; padding: 4px 8px; }
-.dots { display: inline-flex; gap: 4px; align-items: flex-end; height: 1em; vertical-align: -0.1em; }
-.dots span { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: dot 1.2s ease-in-out infinite; }
-.dots span:nth-child(2) { animation-delay: 0.15s; }
-.dots span:nth-child(3) { animation-delay: 0.3s; }
-@keyframes dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.35; } 30% { transform: translateY(-5px); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .dots span { animation: none; opacity: 0.6; } }
-.markdown > * { margin: 0; }
-.messages .markdown > * + * { margin-top: 6px; }
-.markdown p { white-space: pre-wrap; overflow-wrap: anywhere; }
-.markdown ul, .markdown ol { padding-left: 20px; }
-.markdown li + li { margin-top: 2px; }
-.markdown code { font-family: "Nimbus Mono PS", "SF Mono", Menlo, monospace; font-size: 0.9em; padding: 0 4px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
-.markdown pre { overflow-x: auto; padding: 8px 10px; border-radius: var(--radius-field); background: color-mix(in srgb, var(--ink) 8%, transparent); }
-.markdown pre code { padding: 0; background: none; }
-.markdown a { color: inherit; }
-.builder { grid-column: 1 / -1; }
-.builder textarea { width: 100%; }
 
-/* Start and Stop sit above the panels, big enough to hit from across the room; the gamekeeper's state sits beside them. */
+/* Start and Stop sit above the panels, big enough to hit from across the room. */
 .control-bar { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px; margin: 0 0 20px; }
 .control-bar > button { font-size: 28px; font-weight: bold; min-height: 76px; padding: 0 36px; }
 .start-big { background: var(--accent); color: var(--paper); }
 .lab-switch { min-width: 260px; }
 .lab-switch.on { background: var(--accent); color: var(--paper); }
 .control-bar .lab-state { flex: 1 1 240px; align-self: center; margin: 0; font-size: 18px; }
-.gamekeeper-bar { flex: 1 1 320px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 10px 16px; border: 2px solid var(--line); border-radius: var(--radius-panel); }
-.gamekeeper-bar p { margin: 0; }
-.gamekeeper-bar .state { display: flex; align-items: center; gap: 8px; font-size: 20px; }
-.gamekeeper-bar .dot { width: 16px; height: 16px; border-radius: 50%; background: var(--muted); }
-.gamekeeper-bar.on { border-color: var(--ok); }
-.gamekeeper-bar.on .dot { background: var(--ok); }
-.gamekeeper-bar.ready { border-color: var(--warn); }
-.gamekeeper-bar.ready .dot { background: var(--warn); }
-.gamekeeper-bar.off .dot { background: var(--bad); }
 .family-art .pictures { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 10px; }
 .family-art .pictures li { display: flex; align-items: center; gap: 8px; }
 .family-art .pictures img, .family-art .empty-picture { flex: none; width: 64px; height: 48px; object-fit: contain; border: 2px solid var(--ink); border-radius: var(--radius-field); background: var(--field); }
@@ -257,7 +198,6 @@ details summary { cursor: pointer; font-weight: bold; margin: 8px 0; }
 form.inline { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
 form.inline label { margin: 0; flex: 1 1 14em; }
 form.inline label input { flex: 1; min-width: 0; }
-.setup-grid > .gamekeeper-setup label { max-width: 640px; }
 .setup-grid > .language { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
 .setup-grid > .language h2, .setup-grid > .language fieldset, .setup-grid > .language .hint { margin: 0; }
 .setup-grid > .language fieldset { display: flex; gap: 18px; }

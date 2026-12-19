@@ -20,7 +20,8 @@ export function cues(before: World, after: World): Cue[] {
     if (now.vy < -600 && old.vy >= -600) result.push('jump');
     if (now.y + now.h > GAP_DEPTH && old.y + old.h <= GAP_DEPTH) result.push('fall');
   }
-  if (after.bossHealth < before.bossHealth && !result.includes('bump')) result.push('bump');
+  const strength = (world: World) => world.bossHealth.reduce((sum, health) => sum + health, world.spawnerHealth);
+  if (strength(after) < strength(before) && !result.includes('bump')) result.push('bump');
   if (after.collected.length > before.collected.length) result.push('diamond');
   if (after.won && !before.won) result.push('win');
   return result;

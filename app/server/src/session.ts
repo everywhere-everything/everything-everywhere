@@ -1,4 +1,4 @@
-import { FIREFLY_COLOURS, GAMES, GAME_EVENTS, LIGHTS, FETCH_OBJECTS, MAX_MALFUNCTION, TIMES_OF_DAY, USUAL_LOOK, WEATHERS, MAX_NAME_LENGTH, MAX_PEOPLE, MAX_PLAYERS, PART_COLOURS, HUNT_COLOURS, SEATS, TRACK_URI } from '#shared/protocol.ts';
+import { FIREFLY_COLOURS, GAMES, LIGHTS, FETCH_OBJECTS, MAX_MALFUNCTION, TIMES_OF_DAY, WEATHERS, MAX_NAME_LENGTH, MAX_PEOPLE, MAX_PLAYERS, PART_COLOURS, HUNT_COLOURS, SEATS, TRACK_URI } from '#shared/protocol.ts';
 import { levelNumber } from '#shared/levels.ts';
 import { platformerLevelNumber } from '#shared/platformer-levels.ts';
 import type { CockpitView, Command, Look, Person, RepairAction, Session, Song, TvStatus } from '#shared/protocol.ts';
@@ -29,7 +29,6 @@ export function createSession(): Session {
     voice: { narrator: 'on', engine: 'elevenlabs' },
     language: DEFAULT_LANGUAGE,
     music: { auto: 'on' },
-    look: USUAL_LOOK,
     plan: null,
     world: DEFAULT_WORLD,
     preflight: null,
@@ -255,37 +254,19 @@ export function parseCommand(raw: unknown): Command | undefined {
   if (message.type === 'paper-find' || message.type === 'paper-check' || message.type === 'paper-scan' || message.type === 'paper-scan-keep' || message.type === 'paper-scan-discard') {
     return { type: message.type };
   }
-  if (message.type === 'setup-elevenlabs-forget' || message.type === 'setup-spotify-forget' || message.type === 'activity-request'
-    || message.type === 'gamekeeper-history' || message.type === 'gamekeeper-clear' || message.type === 'setup-anthropic-forget' || message.type === 'setup-openai-forget') {
+  if (message.type === 'setup-elevenlabs-forget' || message.type === 'setup-spotify-forget' || message.type === 'activity-request') {
     return { type: message.type };
   }
-  if (message.type === 'game-event') {
-    const game = GAMES.find(item => item === message.game);
-    if (game && typeof message.event === 'string' && GAME_EVENTS[game].includes(message.event)) {
-      return { type: 'game-event', game, event: message.event, detail: text(message.detail, 40) };
-    }
-  }
-  if (message.type === 'story-mode' && (message.mode === 'on' || message.mode === 'paused' || message.mode === 'off')) return { type: 'story-mode', mode: message.mode };
-  if (message.type === 'story-steer' && typeof message.text === 'string' && message.text.trim()) return { type: 'story-steer', text: text(message.text, 200).trim() };
-  if (message.type === 'story-setup') {
-    const character = text(message.character, 60).trim(), setting = text(message.setting, 600).trim(), ages = text(message.ages, 40).trim();
-    if (character && setting && ages) return { type: 'story-setup', character, setting, ages };
-  }
-  if (message.type === 'story-new' || message.type === 'story-next' || message.type === 'art-reset') return { type: message.type };
   if ((message.type === 'plan-activate' || message.type === 'plan-delete') && typeof message.id === 'string' && /^[a-z0-9-]{1,60}$/.test(message.id)) {
     return { type: message.type, id: message.id };
   }
   if (message.type === 'plan-clear') return { type: 'plan-clear' };
-  if (message.type === 'design-request' && typeof message.brief === 'string') return { type: 'design-request', brief: text(message.brief, 600).trim() };
   if (message.type === 'plan-save') {
     const plan = checkPlan(message.plan);
     if (plan && plan.by !== 'built-in') return { type: 'plan-save', plan };
   }
   if ((message.type === 'world-activate' || message.type === 'world-delete') && typeof message.id === 'string' && /^[a-z0-9-]{1,60}$/.test(message.id)) {
     return { type: message.type, id: message.id };
-  }
-  if (message.type === 'world-build' && typeof message.brief === 'string' && message.brief.trim()) {
-    return { type: 'world-build', brief: text(message.brief, 1200).trim(), change: message.change === true };
   }
   if (message.type === 'world-save') {
     const world = checkWorld(message.world);
@@ -294,27 +275,6 @@ export function parseCommand(raw: unknown): Command | undefined {
   if (message.type === 'inventory-set') {
     const inventory = parseInventory(message.inventory);
     if (inventory) return { type: 'inventory-set', inventory };
-  }
-  if (message.type === 'art-look') {
-    const look = parseLook(message.look);
-    if (look) return { type: 'art-look', look };
-  }
-  if (message.type === 'gamekeeper-ask' && typeof message.text === 'string' && message.text.trim()) {
-    return { type: 'gamekeeper-ask', text: message.text.replace(/[\p{Cc}]+/gu, ' ').slice(0, 1500) };
-  }
-  if (message.type === 'gamekeeper-confirm' && typeof message.id === 'string' && /^[0-9a-f-]{36}$/.test(message.id) && (message.decision === 'yes' || message.decision === 'no')) {
-    return { type: 'gamekeeper-confirm', id: message.id, decision: message.decision };
-  }
-  if (message.type === 'setup-gamekeeper' && (message.provider === 'claude' || message.provider === 'openai')
-    && Number.isFinite(message.dailyCapEur) && Number.isFinite(message.eurPerUsd)) {
-    return {
-      type: 'setup-gamekeeper', provider: message.provider,
-      dailyCapEur: Math.max(0, Math.min(1000, message.dailyCapEur as number)), eurPerUsd: Math.max(0.1, Math.min(10, message.eurPerUsd as number)),
-    };
-  }
-  if (message.type === 'setup-anthropic' || message.type === 'setup-openai') {
-    const apiKey = secret(message.apiKey);
-    if (apiKey) return { type: message.type, apiKey };
   }
   if (message.type === 'setup-elevenlabs') {
     const apiKey = message.apiKey === null ? null : secret(message.apiKey);
@@ -479,24 +439,8 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'paper-scan-keep':
     case 'paper-scan-discard':
     case 'activity-request':
-    case 'gamekeeper-ask':
-    case 'gamekeeper-confirm':
-    case 'gamekeeper-history':
-    case 'gamekeeper-clear':
-    case 'setup-gamekeeper':
-    case 'setup-anthropic':
-    case 'setup-anthropic-forget':
-    case 'setup-openai':
-    case 'setup-openai-forget':
-    case 'game-event':
-    case 'story-mode':
-    case 'story-steer':
-    case 'story-setup':
-    case 'story-new':
-    case 'story-next':
       return session;
     case 'inventory-set':
-    case 'design-request':
     case 'plan-activate':
     case 'plan-save':
     case 'plan-delete':
@@ -504,13 +448,10 @@ export function applyCommand(session: Session, command: Command): Session {
     case 'plan-clear': return session.plan ? { ...session, plan: null } : session;
     case 'plan-set': return { ...session, plan: command.plan };
     case 'world-activate':
-    case 'world-build':
     case 'world-save':
     case 'world-delete':
       return session;
     case 'world-set': return { ...session, world: command.world };
-    case 'art-look': return { ...session, look: command.look };
-    case 'art-reset': return session.look === USUAL_LOOK ? session : { ...session, look: USUAL_LOOK };
     case 'voice-narrator': return session.voice.narrator === command.narrator ? session : { ...session, voice: { ...session.voice, narrator: command.narrator } };
     case 'voice-engine': return session.voice.engine === command.engine ? session : { ...session, voice: { ...session.voice, engine: command.engine } };
     case 'set-language': return session.language === command.language ? session : { ...session, language: command.language };
@@ -623,6 +564,6 @@ export function restoreSession(saved: { game: string; names: string[]; people?: 
 function restorePlan(raw: unknown, game: Session['game']): Session['plan'] {
   const plan = checkPlan(raw);
   if (!plan || plan.game !== game) return null;
-  const { id, title, parameters, levers, checklist } = plan;
-  return { id, title, game, parameters, levers, checklist };
+  const { id, title, parameters, checklist } = plan;
+  return { id, title, game, parameters, checklist };
 }

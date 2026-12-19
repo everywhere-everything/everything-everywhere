@@ -11,7 +11,7 @@ const props = defineProps<{ worlds: WorldSummary[]; active: World; places: Place
 const emit = defineEmits<{ send: [command: Command] }>();
 const editing = ref<World>();
 
-const BY = { 'built-in': 'built in', parent: 'yours', builder: 'from the world builder' };
+const BY = { 'built-in': 'built in', parent: 'yours' };
 const PALETTE_LABELS = { paper: 'Paper', ink: 'Ink', accent: 'Accent', sky: 'Sky' };
 const SLOT_LABELS: Record<string, string> = {
   craft: 'Craft', pilot: 'Pilot', repairer: 'Engineer', rings: 'Rings', station: 'Destination',

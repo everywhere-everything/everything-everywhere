@@ -1,6 +1,6 @@
 # Machine room director
 
-Status: **decided for the prototype** (decision 44). The first piece of the parent's director role from the [experience blueprint](experience-blueprint.md): a page on a laptop that starts the game and names the players. Private plot controls, approvals and the AI creativity slider are future work.
+Status: **decided for the prototype**. The first piece of the parent's director role from the [experience blueprint](experience-blueprint.md): a page on a laptop that starts the game and names the players. Private plot controls, approvals and the AI creativity slider are future work.
 
 ## Shape
 
@@ -18,13 +18,12 @@ TV kiosk Chromium ── /tv/ ────┘    holds the session: phase, round
 
 ## The director page
 
-Its tab in the navigation bar is called **Live**; the address stays `/director/`. The page has three parts (decision 65):
+Its tab in the navigation bar is called **Live**; the address stays `/director/`. The page has two parts:
 
-- **Tonight**: the game (by its name in the active world), the plan, the players, Start and Stop. Start runs the [preflight](proposals/system-check.md) first (decision 68); while it runs, Start becomes **Skip preflight** and Stop goes back to waiting.
-- **Live**: the game being played and its levers (the cockpit's kit and stand-in, Firefly Jar's levers, Jamback's colour, part, band and things, Madscan's eggs on their cards, "Found it" and swapping the searcher), what the TV looks like now, and, while the gamekeeper runs a story, the chapter, what it said and did, and a line to steer it.
-- **Gamekeeper**, beside them once a model is set up: the chat, the story's Run, Pause and Off, and the latest game proposal with **Use this plan**. Ask it for tonight's game in plain words; the game designer and storyteller work behind it rather than as panels of their own.
+- **Tonight**: the game (by its name in the active world), the plan, the players, Start and Stop. Start runs the [preflight](proposals/system-check.md) first; while it runs, Start becomes **Skip preflight** and Stop goes back to waiting.
+- **Live**: the game being played and its levers (the cockpit's kit and stand-in, Firefly Jar's levers, Jamback's colour, part, band and things, Madscan's eggs on their cards, "Found it" and swapping the searcher).
 
-Under them, full width, **Device status**: the TV, the Raspberry Pi, other connected devices (controllers, Stream Deck, music keyboard, Pico panel), the music the gamekeeper chose (stop, resume, volume) and the phones' QR code.
+Under them, full width, **Device status**: the TV, the Raspberry Pi, other connected devices (controllers, Stream Deck, music keyboard, Pico panel), the music playing (stop, resume, volume) and the phones' QR code.
 
 ## Status dashboard
 
@@ -43,19 +42,15 @@ The director picks the game (Platformer, [Firefly Jar](game-modes/firefly-jar.md
 
 The director's Game panel has a **Plan** picker: a plan switches the TV to its game with its settings and shows its setup checklist. Plans are listed, copied and changed on the setup page ([mix and match](proposals/mix-and-match.md), `app/shared/plans.ts`).
 
-## Gamekeeper
-
-Once a model is set up, the [gamekeeper](gamekeeper.md)'s chat sits beside the director (below it on narrow screens). It shows today's spending against the daily cap, and under each answer the layer, model, tokens and cost. Disruptive Pi actions appear as Yes / No questions in the chat.
-
 ## What the director shows
 
-Only the Pi and the TV are required (decision 55). The director page shows only what is there: the Phones panel once the Pi has its HTTPS certificate, Music once Spotify is linked, and in the Raspberry Pi panel only the sensors and devices that answer (Stream Deck, music keyboard, phones, Pico panel). The TV is always shown, because it is required.
+Only the Pi and the TV are required. The director page shows only what is there: the Phones panel once the Pi has its HTTPS certificate, Music once Spotify is linked, and in the Raspberry Pi panel only the sensors and devices that answer (Stream Deck, music keyboard, phones, Pico panel). The TV is always shown, because it is required.
 
 ## Setup page
 
-The **Setup** page (`/director/setup`, linked top right; the director stays one single-page app) holds everything that needs configuring. On a new Machine Room it opens with **Getting started** (decision 80): the first steps, and a button that sends the TV from its welcome screen to the games (and one to bring the welcome screen back). **Inventory** lists the family's devices with a dot for whether each is here, then, under **Plugged into the Pi**, the USB devices the Pi sees, known ones by name; an unknown one can be described and shared as a device report the parent copies. **Printer** and **Scanner** (decision 85), one panel each, look on the home network or take a typed address; the printer prints a test page and the scanner scans a page to keep or discard. **Family art and voices** uploads and removes the children's drawings, the background photo and voice takes and kept scans, kept in the Pi's data folder. Then the narrator and [ElevenLabs](voice.md), [Spotify](music.md) and the playlist for each game, the phones' home certificate, and, when one is plugged in, the **Music keyboard**: what the Pi has learnt about it, how to teach it, a test chime with a yes or no for whether it makes sound, and learning again from nothing.
+The **Setup** page (`/director/setup`, linked top right; the director stays one single-page app) holds everything that needs configuring. On a new Machine Room it opens with **Getting started**: the first steps, and a button that sends the TV from its welcome screen to the games (and one to bring the welcome screen back). **Inventory** lists the family's devices with a dot for whether each is here, then, under **Plugged into the Pi**, the USB devices the Pi sees, known ones by name; an unknown one can be described and shared as a device report the parent copies. **Printer** and **Scanner**, one panel each, look on the home network or take a typed address; the printer prints a test page and the scanner scans a page to keep or discard. **Family art and voices** uploads and removes the children's drawings, the background photo and voice takes and kept scans, kept in the Pi's data folder. Then the narrator and [ElevenLabs](voice.md), [Spotify](music.md) and the playlist for each game, the phones' home certificate, and, when one is plugged in, the **Music keyboard**: what the Pi has learnt about it, how to teach it, a test chime with a yes or no for whether it makes sound, and learning again from nothing.
 
-The **Activity** page (`/director/activity`) holds the **activity log**. It lists, newest first and live, what the Pi noticed: rounds and game changes, setup changes, devices joining and leaving, the TV going quiet, voice engines and Spotify starting to fail. It never holds keys, player names or anything said into a microphone. Everything is saved in the Pi's SQLite database; keys are never sent back to a page, only their last four characters. It has no lock (decision 54).
+The **Activity** page (`/director/activity`) holds the **activity log**. It lists, newest first and live, what the Pi noticed: rounds and game changes, setup changes, devices joining and leaving, the TV going quiet, voice engines and Spotify starting to fail. It never holds keys, player names or anything said into a microphone. Everything is saved in the Pi's SQLite database; keys are never sent back to a page, only their last four characters. It has no lock.
 
 The director has five pages in one single-page app, with a navigation bar in the world's header: **Live** (`/director/`), **Worlds** (`/director/worlds`), **Games** (`/director/games`, the game plans), **Activity** (`/director/activity`) and **Setup** (`/director/setup`).
 
@@ -63,7 +58,7 @@ The Setup page groups its panels: **Family, language and voices** (the people wh
 
 On the Live page, **Directing** at the top of Tonight picks who is directing from this browser, out of the people on the Setup page. Each browser remembers its own choice; the Pi hears it on every reconnect and the Live page's Device status shows who is directing. The name stays out of the activity log, which the gamekeeper reads.
 
-**Worlds** has its own page: the shelf of the family's worlds, the active one marked, and an editor for its name, kind, motif, what is true there, four colours (checked for readability), letters, corners, the words each game uses and what the home's places are called there. Changes preview on the page while editing; built-in worlds are copied rather than changed. Every page wears the active world (decision 64), with its motif drifting behind the header. With an AI key, the **World builder** turns a few sentences of what the children imagine into a new world, or changes the active one (decision 66).
+**Worlds** has its own page: the shelf of the family's worlds, the active one marked, and an editor for its name, kind, motif, what is true there, four colours (checked for readability), letters, corners, the words each game uses and what the home's places are called there. Changes preview on the page while editing; built-in worlds are copied rather than changed. Every page wears the active world, with its motif drifting behind the header.
 
 The database also keeps the chosen game, the active world, the player names and the voice and music settings, so they come back after a restart (the round itself starts again at the waiting screen).
 
@@ -77,7 +72,7 @@ The **Phones** panel shows QR codes for the [phone app](phone.md): first the hom
 
 ## Access
 
-No pairing, by the user's choice: any device on the home network can open the director, start or stop the game and read the names. Guests on the Wi-Fi can therefore do the same. Pairing remains open decision 7 when phones or private director data arrive.
+No pairing, by the user's choice: any device on the home network can open the director, start or stop the game and read the names. Guests on the Wi-Fi can therefore do the same. Pairing remains open when phones or private director data arrive.
 
 ## Running
 
@@ -91,8 +86,8 @@ On the Pi, `yarn deploy` builds the image and starts it as described in [the run
 ## Decisions
 
 - **Starting a round.** The TV waits for the director but can start the round itself with ✕ or Options, so a missing laptop never blocks play (*user*).
-- **Navigation** (*user*). A top navigation: Live (renamed from Director, the address stays `/director/`), Worlds, Games, Setup and Dev lab. Live holds Tonight, the controls, the gamekeeper chat with the story controls and plan proposal inside it, and Device status as a full-width panel.
-- **One button.** Live has one large button: Start while waiting, Skip preflight during the preflight, Stop while playing. Start and Stop sit above the panels, with a plain statement of whether the gamekeeper is on.
+- **Navigation** (*user*). A top navigation: Live (renamed from Director, the address stays `/director/`), Worlds, Games, Setup and Dev lab. Live holds Tonight, the controls and Device status as a full-width panel.
+- **One button.** Live has one large button: Start while waiting, Skip preflight during the preflight, Stop while playing. Start and Stop sit above the panels.
 - **Preflight.** It leaves Device status. It runs at the first start, when a device joins that was not in the last one, and four hours after the last (the model's choice of "a new evening"). A skipped preflight counts as run.
 - **People and slots.** The setup page keeps a list of up to 12 people, and every player slot there and on Live picks a person or nobody. A person sits in one slot at a time. The room is named after the people the family marks as in its name, so a parent can be left out: "Max & Finn's Machine Room", "Max & Finns machinekamer". The activity log counts people and never names them.
 - **Only what exists.** Device status lists what the Pi and TV report about each device, without notes. The page hides what is absent or unconfigured.

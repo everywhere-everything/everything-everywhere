@@ -2,7 +2,7 @@
 import type { ActivityEntry, ActivityKind } from '#shared/protocol.ts';
 
 defineProps<{ entries: ActivityEntry[] }>();
-const LABELS: Record<ActivityKind, string> = { system: 'Pi', game: 'Game', setup: 'Setup', device: 'Device', voice: 'Voice', music: 'Music', gamekeeper: 'Gamekeeper', lab: 'Lab' };
+const LABELS: Record<ActivityKind, string> = { system: 'Pi', game: 'Game', setup: 'Setup', device: 'Device', voice: 'Voice', music: 'Music', lab: 'Lab' };
 const today = new Date().toDateString();
 function when(at: string): string {
   const date = new Date(at);

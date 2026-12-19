@@ -111,7 +111,7 @@ function turn(settle: boolean) {
       <button v-for="kind in BREAKS" :key="kind.kind" type="button" class="small" :disabled="disabled || !playing" @click="emit('send', { type: 'cockpit-break', kind: kind.kind })">{{ kind.label }}</button>
       <button type="button" :disabled="disabled || !playing" @click="emit('send', { type: 'cockpit-fix' })">Fix everything</button>
     </div>
-    <!-- The ladder (decision 104): docking safely opens the next level; the parent can set any level here. -->
+    <!-- The ladder: docking safely opens the next level; the parent can set any level here. -->
     <label class="assign"><span>Level</span>
       <select :value="session?.cockpitLevel ?? 1" :disabled="disabled" @change="emit('send', { type: 'cockpit-level', level: Number(($event.target as HTMLSelectElement).value) })">
         <option v-for="(item, index) in COCKPIT_LEVELS" :key="index" :value="index + 1">{{ index + 1 }}. {{ item.name.en }}</option>

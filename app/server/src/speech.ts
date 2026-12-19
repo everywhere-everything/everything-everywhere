@@ -23,8 +23,6 @@ export type SpeechOptions = {
 export type Speech = {
   phrase: (id: string, engine: VoiceEngine, language?: Language) => Promise<Audio | undefined>;
   say: (text: string, language?: Language) => Promise<Audio | undefined>;
-  // A storyteller line: ElevenLabs when chosen and the line holds none of `names`, otherwise Piper.
-  line: (text: string, engine: VoiceEngine, names: string[], language?: Language) => Promise<Audio | undefined>;
   warm: (engine: VoiceEngine) => Promise<void>;
   status: () => { piper: EngineState; elevenlabs: EngineState };
 };
@@ -32,16 +30,6 @@ export type Speech = {
 // After a cloud failure, try again only after this long; Piper speaks meanwhile.
 const RETRY_AFTER_MS = 5 * 60 * 1000;
 export const MAX_SAY_LENGTH = 120;
-export const MAX_LINE_LENGTH = 240;
-
-// Whether a line mentions any of the players' names, as a whole word and in any case.
-export function mentions(text: string, names: string[]): boolean {
-  const words = new Set(text.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u));
-  return names.some(name => {
-    const parts = name.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-    return parts.length > 0 && parts.every(part => words.has(part));
-  });
-}
 
 const exists = (file: string) => access(file).then(() => true, () => false);
 const hash = (...parts: string[]) => createHash('sha256').update(parts.join('\n')).digest('hex').slice(0, 32);
@@ -155,28 +143,10 @@ export function createSpeech({ cacheDir, piper, elevenlabs, fetch: fetcher = fet
     try { return { body: await piperAudio(clean, language), type: 'audio/wav' }; } catch { return undefined; }
   }
 
-  // Storyteller lines may go to ElevenLabs (decision 58) but never with a player's name in them; those
-  // are spoken by Piper and, like `say`, never written to disk.
-  async function line(text: string, engine: VoiceEngine, names: string[], language: Language = DEFAULT_LANGUAGE): Promise<Audio | undefined> {
-    const clean = text.replace(/[\p{C}]+/gu, ' ').trim().slice(0, MAX_LINE_LENGTH);
-    if (!clean) return undefined;
-    if (engine === 'elevenlabs' && cloudState() === 'ready' && !mentions(clean, names)) {
-      try {
-        const body = await cloud(clean);
-        cloudFailedAt = undefined;
-        return { body, type: 'audio/mpeg' };
-      } catch {
-        cloudFailedAt = Date.now();
-      }
-    }
-    if (!piperReady(language)) return undefined;
-    try { return { body: await piperAudio(clean, language), type: 'audio/wav' }; } catch { return undefined; }
-  }
-
   // Makes every fixed sentence ahead of time, so narration is instant during play.
   async function warm(engine: VoiceEngine): Promise<void> {
     for (const language of LANGUAGES) for (const id of Object.keys(PHRASES[language])) await phrase(id, engine, language);
   }
 
-  return { phrase, say, line, warm, status: () => ({ piper: piperState, elevenlabs: cloudState() }) };
+  return { phrase, say, warm, status: () => ({ piper: piperState, elevenlabs: cloudState() }) };
 }

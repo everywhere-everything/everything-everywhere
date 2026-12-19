@@ -1,4 +1,4 @@
-// The art director's look, drawn over a game's finished frame: a wash for the time of day and light,
+// A look, drawn over a game's finished frame: a wash for the time of day and light,
 // gentle weather, and a chapter title card. The game's own picture-book scene stays underneath.
 import { INK, PAPER, FONT, noise } from './ink.ts';
 import type { Look } from './protocol.ts';

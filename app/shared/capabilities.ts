@@ -4,7 +4,7 @@ export const CAPABILITIES = [
   'steer2d', 'press', 'pick-colour', 'dial', 'sense-colour', 'sense-object', 'private-screen', 'haptic', 'light', 'speak', 'listen', 'music', 'parent',
   // Paper the children can hold, and paper into the games.
   'print', 'scan',
-  // A camera a player carries around the house, its picture shown on the TV (Madscan, decision 91).
+  // A camera a player carries around the house, its picture shown on the TV (Madscan).
   'roam-camera',
 ] as const;
 export type Capability = typeof CAPABILITIES[number];

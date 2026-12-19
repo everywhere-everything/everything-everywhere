@@ -37,7 +37,7 @@ const test = () => void new Audio('/voice/phrase/voice-test').play().catch(() =>
       <dt>Last heard</dt>
       <dd :class="status?.heard ? 'ok' : 'unknown'">{{ status?.heard ? `“${status.heard.text || '…'}” (${status.heard.secondsAgo} s ago)` : 'nothing yet' }}</dd>
     </dl>
-    <p class="hint">ElevenLabs (cloud) gets the game's fixed sentences and the storyteller's lines, never one with a name; Piper speaks on the Pi, including names. Listening is whisper.cpp on the Pi.</p>
+    <p class="hint">ElevenLabs (cloud) gets the game's fixed sentences, never one with a name; Piper speaks on the Pi, including names. Listening is whisper.cpp on the Pi.</p>
     <p class="hint">To test the microphone, hold a controller's mute button at the TV and speak in the family's language. What was heard shows here and on the TV for a minute, and is not kept.</p>
   </section>
 </template>

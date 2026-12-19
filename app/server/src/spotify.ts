@@ -1,4 +1,4 @@
-// Spotify Web API: plays the songs the gamekeeper chooses on a Spotify Connect speaker (such as a WiiM). The parent links
+// Spotify Web API: plays the family's chosen songs on a Spotify Connect speaker (such as a WiiM). The parent links
 // Spotify from the director's setup page (PKCE login, redirected back to the Pi's HTTPS port); the refresh
 // token is kept in the Pi's database, and saved again whenever Spotify hands out a new one.
 import { createHash, randomBytes } from 'node:crypto';

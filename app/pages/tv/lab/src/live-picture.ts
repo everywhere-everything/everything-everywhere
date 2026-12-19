@@ -1,4 +1,4 @@
-// The live picture from a phone (decision 91, docs/proposals/madscan.md): the phone sends its camera straight to this
+// The live picture from a phone (docs/proposals/madscan.md): the phone sends its camera straight to this
 // page over WebRTC, and the Pi only passes on how the two find each other. The picture is shown and never recorded,
 // kept or sent on. The Dev lab page can ask for the delay to be timed with a flashing square the phone films.
 // Madscan's anchor cards in the picture are outlined with their numbers, to see how far away they can be read.

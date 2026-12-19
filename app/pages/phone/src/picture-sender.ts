@@ -1,4 +1,4 @@
-// The phone's end of the live picture (decision 91): its camera goes straight to the TV over WebRTC, and the Pi only
+// The phone's end of the live picture: its camera goes straight to the TV over WebRTC, and the Pi only
 // passes on how the two find each other. Nothing is recorded or kept.
 import type { PictureSignal } from '#shared/lab.ts';
 

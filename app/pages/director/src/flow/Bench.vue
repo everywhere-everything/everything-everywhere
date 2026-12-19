@@ -331,7 +331,7 @@ function loadTake() {
 }
 
 // The take is kept in this tab while the bench is open. When the code changes, the bench is rebuilt and
-// takes the same take back, and says where the flight now goes differently (Build mode, decision 112).
+// takes the same take back, and says where the flight now goes differently (Build mode).
 const REMEMBERED = 'machine-room-flow-bench';
 let restored = false;
 let rememberedAt = 0;

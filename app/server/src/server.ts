@@ -9,7 +9,7 @@ import { GAMES, GAME_PATHS, SOCKET_PATH, TV_PATH, WELCOME_PATH } from '#shared/p
 import { LAB_PATH, type LabEvent } from '#shared/lab.ts';
 import { labAck, roomAck, type Room } from './lab-ack.ts';
 import { isLanguage } from '#shared/i18n.ts';
-import type { CockpitView, Command, Health, MusicChoice, Seat, ServerMessage, Session, Status, TvStatus, WifiBand } from '#shared/protocol.ts';
+import type { CockpitView, Command, Health, Seat, ServerMessage, Session, Status, TvStatus, WifiBand } from '#shared/protocol.ts';
 import { parseBand, parsePmic, readHealth } from './health.ts';
 import { mobileConfig } from './profile.ts';
 import type { Speech, Audio } from './speech.ts';
@@ -18,18 +18,11 @@ import type { Music } from './music.ts';
 import { DEFAULT_DEVICE, type Spotify } from './spotify.ts';
 import type { Store } from './store.ts';
 import { describeChanges, describeCommand, describeLabEvent, type Note, type Snapshot } from './activity.ts';
-import { createGamekeeper, DEFAULT_SETTINGS, type Gamekeeper } from './gamekeeper/gamekeeper.ts';
-import type { Provider } from './gamekeeper/provider.ts';
-import { createHelper, type Helper } from './helper.ts';
+import type { Helper } from './helper.ts';
 import { createPaper } from './paper.ts';
 import { isPng } from './png.ts';
 import { MAX_PAGE_BYTES } from '#shared/paper.ts';
 import type { PaperDevice } from '#shared/paper.ts';
-import { logged } from './gamekeeper/logged.ts';
-import { createStoryteller, NEW_STORY, type Storyteller } from './gamekeeper/storyteller.ts';
-import { createArtDirector, type ArtDirector } from './gamekeeper/art.ts';
-import { createDesigner, type Designer } from './gamekeeper/designer.ts';
-import { createWorldBuilder, type WorldBuilder } from './gamekeeper/builder.ts';
 import type { Connected, DeviceKind, Inventory } from '#shared/capabilities.ts';
 import { accepts, bindCockpit, cockpitKit } from '#shared/binding.ts';
 import { BUILT_IN_PLANS, checkPlan, type GamePlan } from '#shared/plans.ts';
@@ -54,9 +47,9 @@ export type Options = {
   speech?: Speech; listener?: Listener; music?: Music; spotify?: Spotify; musicEveryMs?: number;
   // The Pi's database; without one (in most tests) nothing survives a restart.
   store?: Store;
-  // The gamekeeper's model providers and the Pi helper; the gamekeeper needs the database too.
-  ai?: { claude: Provider; openai: Provider; helper?: Helper };
-  // Build mode on the laptop (decision 112): answers a page request first and returns true when it did, so
+  // The Pi helper: Wi-Fi band, power chip and shutdown, reached over a Unix socket outside the container.
+  helper?: Helper;
+  // Build mode on the laptop: answers a page request first and returns true when it did, so
   // pages are served by development servers that reload on every edit. Never set on the Pi.
   live?: (request: IncomingMessage, response: ServerResponse) => Promise<boolean>;
   // The family's drawings, photo and voice takes in the data folder; without it the games use their own.
@@ -165,14 +158,13 @@ const TV_STALE_SECONDS = 10;
 
 // What was last recognised stays this long for the director's microphone check, then is forgotten.
 const HEARD_SECONDS = 60;
-// Only the Pi and the TV are required (decision 55); a family starts with those and adds what it has.
+// Only the Pi and the TV are required; a family starts with those and adds what it has.
 export const STARTING_INVENTORY: Inventory = { items: [{ kind: 'tv', count: 1, note: '' }, { kind: 'pi', count: 1, note: '' }], places: [] };
 // How a printer or scanner is, for the activity log: its state and what needs attention.
 const paperWords = (device: PaperDevice | null) => (device ? [device.state, device.notes.join(', ')].filter(Boolean).join(': ') : null);
-const noUsage = () => ({ calls: 0, costUsd: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, byLayer: { 0: 0, 1: 0, 2: 0 } });
 
 export async function startServer({
-  dist, port, host, statusEveryMs = 2000, healthRoot = '/', deck: useDeck = false, midi: useMidi = 'off', tls, speech, listener, music, spotify, musicEveryMs = 10_000, store, ai: rawAi,
+  dist, port, host, statusEveryMs = 2000, healthRoot = '/', deck: useDeck = false, midi: useMidi = 'off', tls, speech, listener, music, spotify, musicEveryMs = 10_000, store, helper,
   preflightPace = 1, preflight: preflightAtStart = 'on', familyArt, usbRoot, paperFetch, live,
 }: Options): Promise<Running> {
   // Built-in worlds first, then the family's own (checked again, as anything read back from storage is).
@@ -187,7 +179,7 @@ export async function startServer({
   let midi: Midi | undefined;
   // The family's printer and scanner, if any; without them this only waits.
   const paper = createPaper({
-    store, helper: rawAi?.helper, familyArt, fetcher: paperFetch,
+    store, helper, familyArt, fetcher: paperFetch,
     onChange: () => pushStatus(), note: entry => note(entry),
   });
   let heard: { text: string; at: number } | undefined;
@@ -301,11 +293,6 @@ export async function startServer({
       return void (speech?.phrase(pathname.slice('/voice/phrase/'.length), engine, language) ?? Promise.resolve(undefined))
         .then(audio => sendAudio(request, response, audio));
     }
-    if (pathname.startsWith('/voice/line/')) {
-      const line = storyLines.get(pathname.slice('/voice/line/'.length));
-      if (!line) return send(response, 404, 'No such line');
-      return void (speech?.line(line, session.voice.engine, [...session.names, ...session.people.map(person => person.name)].filter(Boolean), session.language) ?? Promise.resolve(undefined)).then(audio => sendAudio(request, response, audio));
-    }
     if (pathname === '/voice/say') {
       return void (speech?.say(url.searchParams.get('text') ?? '', session.language) ?? Promise.resolve(undefined)).then(audio => sendAudio(request, response, audio));
     }
@@ -408,17 +395,6 @@ export async function startServer({
       plans: allPlans(),
       worlds: allWorlds().map(world => summary(localised(world, session.language))),
       preflight: preflightReport,
-      designer: designerState,
-      builder: builderState,
-      story: storyteller?.status() ?? {
-        mode: 'off', character: NEW_STORY.character, setting: NEW_STORY.setting, ages: NEW_STORY.ages, title: '', summary: '',
-        chapter: null, thinking: false, lines: [], moves: [], steering: [],
-      },
-      gamekeeper: gamekeeper ? await gamekeeper.status() : {
-        provider: 'claude', claude: 'not-set-up', openai: 'not-set-up', helper: 'missing', models: { claude: { fast: '', main: '' }, openai: { fast: '', main: '' } },
-        dailyCapEur: DEFAULT_SETTINGS.dailyCapEur, eurPerUsd: DEFAULT_SETTINGS.eurPerUsd,
-        today: noUsage(), week: noUsage(), month: noUsage(), byModel: [], keyEndings: { claude: null, openai: null }, byPurpose: [],
-      },
     };
     return JSON.stringify({ type: 'status', status: current } satisfies ServerMessage);
   }
@@ -457,7 +433,6 @@ export async function startServer({
   // The Wi-Fi band is only visible outside the container, so the Pi helper is asked now and then.
   let band: WifiBand | null = null;
   async function refreshBand() {
-    const helper = rawAi?.helper;
     if (!helper || !(await helper.available())) return;
     const reply = await helper.run('wifi');
     band = reply.ok ? parseBand(reply.output) : null;
@@ -465,169 +440,11 @@ export async function startServer({
   // So is the power chip; it changes faster, so it is asked more often, and only while a director is watching.
   let power: Health['power'] = null;
   async function refreshPower() {
-    const helper = rawAi?.helper;
     if (!helper || !(await helper.available())) return;
     const reply = await helper.run('power');
     power = reply.ok ? parsePmic(reply.output) : null;
   }
   const withHelper = (health: Health): Health => ({ ...health, power, wifi: health.wifi ? { ...health.wifi, band } : null });
-  // What the gamekeeper is told about the house: no player names, only counts and states.
-  async function describe(): Promise<string> {
-    const health = withHelper(await readHealth(healthRoot));
-    const age = tv ? (Date.now() - tv.at) / 1000 : Infinity;
-    const named = session.names.filter(Boolean).length;
-    const phones = [...devices.values()].flatMap(item => (item.device === 'phone' ? [`${item.seat} seat`] : []));
-    const lines = [
-      `Game: ${session.game}, round ${session.round}, ${session.phase}. Players with a name: ${named} of ${session.names.length}.`,
-      `World: ${session.world.name} (id ${session.world.id}, ${session.world.theme}). Other worlds on the shelf: ${allWorlds().filter(world => world.id !== session.world.id).map(world => `${world.name} (${world.id})`).join(', ')}.`,
-      tv && age < TV_STALE_SECONDS
-        ? `TV: ${tv.status.game}, ${tv.status.state}, ${tv.status.players} playing, ${tv.status.score}, ${tv.status.fps} fps, ${tv.status.controllers.length} controller(s), sound ${tv.status.sound}.`
-        : 'TV: not responding.',
-      `Devices: ${[deck?.status()?.model, midi?.status() ? `music keyboard (${[midi.status()!.name, ...describeProfile(midi.status()!.profile)].join('; ')})` : '', phones.length ? `phones (${phones.join(', ')})` : '', [...devices.values()].some(item => item.device === 'panel') ? 'Pico panel' : ''].filter(Boolean).join(', ') || 'none besides the TV'}.`,
-      `Voice: narrator ${session.voice.narrator} (${session.voice.engine}). Music: ${music?.status().spotify ?? 'not set up'}.`,
-      `Pi: ${health.temperatureC === null ? 'temperature unknown' : `${health.temperatureC.toFixed(0)} °C`}, load ${health.load.map(value => value.toFixed(2)).join(' ')}, `
-        + `${Math.round((1 - health.memory.availableBytes / health.memory.totalBytes) * 100)}% memory used`
-        + `${health.disk ? `, ${(health.disk.freeBytes / 1e9).toFixed(1)} GB disk free` : ''}`
-        + `${health.fan ? `, fan ${health.fan.rpm} rpm (${health.fan.percent}%)` : ''}`
-        + `${health.power ? `, drawing ${health.power.watts.toFixed(1)} W${health.power.supplyVolts === null ? '' : ` at ${health.power.supplyVolts.toFixed(2)} V`}` : ''}`
-        + `${health.throttle ? `, power warnings now: ${health.throttle.now.join(', ') || 'none'}, since boot: ${health.throttle.sinceBoot.join(', ') || 'none'}` : ''}, release ${health.release ?? 'development'}.`,
-    ];
-    return lines.join('\n');
-  }
-  const ai = rawAi && {
-    ...rawAi,
-    claude: logged(rawAi.claude, (message, detail) => note({ kind: 'gamekeeper', message }, detail)),
-    openai: logged(rawAi.openai, (message, detail) => note({ kind: 'gamekeeper', message }, detail)),
-  };
-  const artDirector: ArtDirector | undefined = store && ai ? createArtDirector({
-    store, providers: { claude: ai.claude, openai: ai.openai },
-    world: () => session.world, songs: () => music?.songs() ?? { kept: [], banned: [] }, language: () => session.language,
-    music: () => music?.status().spotify === 'ready' || music?.status().spotify === 'failing',
-    note: message => note({ kind: 'gamekeeper', message }),
-  }) : undefined;
-  // What the art director asked for, looked up on Spotify and played on the speaker.
-  function playMusic(choice: MusicChoice, volume: number | null) {
-    if (choice.action === 'keep') return;
-    withMusic(async m => {
-      if (choice.action === 'stop') return m.pause();
-      const playing = await m.playSongs(choice.songs);
-      note({ kind: 'music', message: playing.length ? `Playing ${playing.map(song => `"${song.title}"`).join(', ')}` : `None of the chosen songs could be played${m.problem() ? `: ${m.problem()}` : ''}` });
-      if (playing.length && volume !== null) await m.volume(volume);
-    });
-  }
-  const describeMusic = (choice: MusicChoice) => (choice.action === 'play' ? choice.songs.map(song => `"${song.title}" (${song.artist})`).join(', ') : choice.action === 'stop' ? 'stopped' : 'unchanged');
-  // The gamekeeper chat's way to the art director: a brief in, a look and music out.
-  async function directArt(brief: string): Promise<string> {
-    const decision = await artDirector?.direct({ game: session.game, brief });
-    if (!decision) return 'The art director is not available right now.';
-    apply({ type: 'art-look', look: decision.look });
-    playMusic(decision.music, decision.volume);
-    const { timeOfDay, weather, light, title } = decision.look;
-    return `Look: ${timeOfDay}, ${weather}, ${light}${title ? `, title "${title}"` : ''}. Music: ${describeMusic(decision.music)}. Why: ${decision.why}`;
-  }
-  const designer: Designer | undefined = store && ai ? createDesigner({
-    store, providers: { claude: ai.claude, openai: ai.openai },
-    home: () => ({
-      inventory: store.get('inventory') ?? STARTING_INVENTORY, connected: connected(),
-      players: session.names.filter(Boolean).length,
-      ages: storyteller?.status().ages ?? NEW_STORY.ages, summary: storyteller?.status().summary ?? '', world: session.world,
-    }),
-    note: message => note({ kind: 'gamekeeper', message }),
-  }) : undefined;
-  let designerState: Status['designer'] = { thinking: false, last: null, error: null };
-  async function requestDesign(brief: string): Promise<string> {
-    if (!designer) return 'The game designer needs an AI key on the setup page.';
-    if (designerState.thinking) return 'The game designer is already working on a plan.';
-    designerState = { ...designerState, thinking: true, error: null };
-    pushStatus();
-    try {
-      const { plan, why } = await designer.design(brief);
-      designerState = { thinking: false, last: { planId: plan.id, title: plan.title, why, at: new Date().toISOString() }, error: null };
-      return `Proposed plan "${plan.title}" (id ${plan.id}, ${plan.game}): ${plan.summary} Why: ${why} The parent can use it from the director, or ask you to use it.`;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      designerState = { ...designerState, thinking: false, error: message };
-      note({ kind: 'gamekeeper', message: `Game designer could not make a plan: ${message}` });
-      return `The game designer could not make a plan: ${message}`;
-    } finally {
-      pushStatus();
-    }
-  }
-  const builder: WorldBuilder | undefined = store && ai ? createWorldBuilder({
-    store, providers: { claude: ai.claude, openai: ai.openai },
-    places: () => (store.get('inventory') ?? STARTING_INVENTORY).places,
-    ages: () => storyteller?.status().ages ?? NEW_STORY.ages,
-    note: message => note({ kind: 'gamekeeper', message }),
-  }) : undefined;
-  let builderState: Status['builder'] = { thinking: false, last: null, error: null };
-  // `change` starts from the active world instead of a blank one.
-  async function requestWorld(brief: string, change: boolean): Promise<string> {
-    if (!builder) return 'The world builder needs an AI key on the setup page.';
-    if (builderState.thinking) return 'The world builder is already making a world.';
-    builderState = { ...builderState, thinking: true, error: null };
-    pushStatus();
-    try {
-      const { world, why } = await builder.build(brief, change ? session.world : undefined);
-      builderState = { thinking: false, last: { worldId: world.id, name: world.name, why, at: new Date().toISOString() }, error: null };
-      return `Made the world "${world.name}" (id ${world.id}, ${world.theme}): ${world.lore} Why: ${why} It is on the shelf; the parent can go there from the Worlds page, or ask you to.`;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      builderState = { ...builderState, thinking: false, error: message };
-      note({ kind: 'gamekeeper', message: `World builder could not make a world: ${message}` });
-      return `The world builder could not make a world: ${message}`;
-    } finally {
-      pushStatus();
-    }
-  }
-  const gamekeeper: Gamekeeper | undefined = store && ai ? createGamekeeper({
-    store, claude: ai.claude, openai: ai.openai, helper: ai.helper ?? createHelper(undefined),
-    context: {
-      apply: command => apply(command), describe, activity: limit => store.activity(limit), art: directArt,
-      design: requestDesign,
-      buildWorld: (brief, change) => requestWorld(brief, change),
-      goToWorld: id => {
-        const world = allWorlds().find(item => item.id === id);
-        if (!world) return `There is no world with id ${id}.`;
-        apply({ type: 'world-activate', id });
-        return `Every game and screen is now in "${world.name}".`;
-      },
-      usePlan: id => {
-        const plan = allPlans().find(item => item.id === id);
-        if (!plan) return `There is no plan with id ${id}.`;
-        apply({ type: 'plan-activate', id });
-        return `Now using "${plan.title}" (${plan.game}). Checklist: ${plan.checklist.join('; ') || 'none'}.`;
-      },
-      note: (kind, message) => note({ kind, message }),
-    },
-    emit: event => broadcast(JSON.stringify({ type: 'gamekeeper', event } satisfies ServerMessage), watchers),
-  }) : undefined;
-  // Storyteller lines are served by id, so the TV fetches each one in the narrator's voice.
-  const storyLines = new Map<string, string>();
-  let nextLine = 0;
-  const storyteller: Storyteller | undefined = store && ai ? createStoryteller({
-    store, providers: { claude: ai.claude, openai: ai.openai }, session: () => session,
-    apply: command => apply(command), art: artDirector, playMusic,
-    speak: text => {
-      const id = String(++nextLine);
-      storyLines.set(id, text);
-      if (storyLines.size > 50) storyLines.delete(storyLines.keys().next().value!);
-      broadcast(JSON.stringify({ type: 'narrate', url: `/voice/line/${id}`, text } satisfies ServerMessage));
-    },
-    note: message => note({ kind: 'gamekeeper', message }),
-    changed: () => pushStatus(),
-  }) : undefined;
-  function setupGamekeeper(command: Extract<Command, { type: 'setup-gamekeeper' | 'setup-anthropic' | 'setup-anthropic-forget' | 'setup-openai' | 'setup-openai-forget' }>) {
-    if (!store) return;
-    switch (command.type) {
-      case 'setup-gamekeeper': store.set('gamekeeper', { provider: command.provider, dailyCapEur: command.dailyCapEur, eurPerUsd: command.eurPerUsd }); break;
-      case 'setup-anthropic': store.set('anthropic', { apiKey: command.apiKey }); break;
-      case 'setup-anthropic-forget': store.delete('anthropic'); break;
-      case 'setup-openai': store.set('openai', { apiKey: command.apiKey }); break;
-      case 'setup-openai-forget': store.delete('openai'); break;
-    }
-    note(describeCommand(command, session, session)!);
-    pushStatus();
-  }
   function heardRecently() {
     if (!heard) return null;
     const secondsAgo = Math.round((Date.now() - heard.at) / 1000);
@@ -669,7 +486,7 @@ export async function startServer({
   function beginPreflight() {
     const preflight = startPreflight(preflightParts());
     // Spotify can take a while, so the music is asked for now and plays on into the round.
-    if (session.music.auto === 'on' && !storyteller?.ownsMusic()) startMusic('preflight');
+    if (session.music.auto === 'on') startMusic();
     apply({ type: 'preflight-set', preflight });
     enterStep();
   }
@@ -713,19 +530,10 @@ export async function startServer({
   }
 
   // Music commands call Spotify, then show the result on the dashboard.
-  // With a gamekeeper the art director chooses for the game and world; without one, the world's kept songs play.
-  function startMusic(moment: 'round' | 'preflight' = 'round') {
+  // The world's kept songs play, unless something is already playing.
+  function startMusic() {
     if (!music || music.status().spotify === 'not-set-up') return;
-    const brief = moment === 'preflight'
-      ? `Music for the preflight, the wake-up show before a round of ${gameTitle(session.world, session.game)}, playing on as the round's background. Start with an instrumental song that begins quietly and builds. Keep the look as it is.`
-      : `Music for a round of ${gameTitle(session.world, session.game)} starting now. Keep the look as it is.`;
-    if (artDirector && music.status().playing?.paused !== false) {
-      void artDirector.direct({ game: session.game, brief })
-        .then(decision => {
-          if (decision?.music.action === 'play') playMusic(decision.music, decision.volume);
-          else withMusic(m => m.playKept().then(() => {}));
-        });
-    } else if (music.status().playing?.paused !== false) withMusic(m => m.playKept().then(() => {}));
+    if (music.status().playing?.paused !== false) withMusic(m => m.playKept().then(() => {}));
   }
   const withMusic = (work: (music: Music) => Promise<void>) => {
     if (music) void work(music).then(() => music.refresh()).then(pushStatus);
@@ -792,16 +600,10 @@ export async function startServer({
         const plan = allPlans().find(item => item.id === command.id);
         if (!plan) return;
         if (session.game !== plan.game) apply({ type: 'select-game', game: plan.game });
-        const { id, title, game, parameters, levers, checklist } = plan;
-        apply({ type: 'plan-set', plan: { id, title, game, parameters, levers, checklist } });
-        // The handoff: a running storyteller writes its next chapter from the plan's premise (and the art
-        // director dresses it); without the storyteller, the art director dresses the plan directly.
-        if (storyteller?.status().mode === 'on') storyteller.adoptPlan({ game, title, premise: plan.story.premise, artBrief: plan.story.artBrief });
-        else if (plan.story.artBrief) void directArt(plan.story.artBrief);
+        const { id, title, game, parameters, checklist } = plan;
+        apply({ type: 'plan-set', plan: { id, title, game, parameters, checklist } });
         return;
       }
-      case 'design-request': return void requestDesign(command.brief);
-      case 'world-build': return void requestWorld(command.brief, command.change);
       case 'plan-save': {
         if (!store) return;
         const others = (store.get('plans') ?? []).filter(item => item.id !== command.plan.id);
@@ -863,28 +665,6 @@ export async function startServer({
       case 'activity-request':
         if (from && store) from.send(JSON.stringify({ type: 'activity', entries: store.activity(200), mode: 'all' } satisfies ServerMessage));
         return;
-      case 'gamekeeper-ask': return gamekeeper?.ask(command.text);
-      case 'gamekeeper-confirm': return gamekeeper?.confirm(command.id, command.decision);
-      case 'gamekeeper-history':
-        if (from && gamekeeper) from.send(JSON.stringify({ type: 'gamekeeper-history', entries: gamekeeper.history() } satisfies ServerMessage));
-        return;
-      case 'gamekeeper-clear':
-        gamekeeper?.clear();
-        note(describeCommand(command, session, session)!);
-        broadcast(JSON.stringify({ type: 'gamekeeper-history', entries: [] } satisfies ServerMessage), watchers);
-        return;
-      case 'setup-gamekeeper':
-      case 'setup-anthropic':
-      case 'setup-anthropic-forget':
-      case 'setup-openai':
-      case 'setup-openai-forget':
-        return setupGamekeeper(command);
-      case 'game-event': return storyteller?.event(command.game, command.event, command.detail);
-      case 'story-mode': return storyteller?.setMode(command.mode);
-      case 'story-steer': return storyteller?.steer(command.text);
-      case 'story-setup': note(describeCommand(command, session, session)!); return storyteller?.setup(command.character, command.setting, command.ages);
-      case 'story-new': return storyteller?.restart();
-      case 'story-next': return storyteller?.planNext();
       // In the lab the panel's buttons are only shown on the TV; they repair nothing.
       case 'cockpit-repair':
         if (session.lab && from && devices.get(from)?.device === 'panel' && command.action.kind === 'tighten') return labEvent({ source: 'pico-panel', colour: command.action.colour });
@@ -911,7 +691,7 @@ export async function startServer({
         if (from === picturePhone) broadcast(message, client => tvSockets.has(client));
         return;
       }
-      // Madscan's live picture (decision 91): only during a round, and only between the
+      // Madscan's live picture: only during a round, and only between the
       // searcher's phone and the TV. The Pi passes on how the two find each other and never sees the picture.
       case 'madscan-signal': {
         if (!from || session.game !== 'madscan' || session.phase !== 'playing' || session.lab) return;
@@ -929,7 +709,6 @@ export async function startServer({
       // The setup page's Power panel: a director (not a phone, panel or the TV) turns the Pi off through the helper.
       case 'pi-shutdown': {
         if (!from || devices.has(from) || tvSockets.has(from)) return;
-        const helper = rawAi?.helper;
         return void (helper?.available() ?? Promise.resolve(false)).then(ready => {
           if (!ready || !helper) return note({ kind: 'system', message: 'Shut down asked, but the Pi helper is not installed' });
           note({ kind: 'system', message: 'The Pi is shutting down (asked on the setup page)' });
@@ -992,13 +771,13 @@ export async function startServer({
       case 'music-keep': music?.keep(command.song); note(describeCommand(command, session, session)!); return pushStatus();
       case 'music-forget': music?.forget(command.uri, command.list); return pushStatus();
       // A start from the waiting screen runs the preflight first when one is due; a start during it skips the rest.
-      // Whoever presses start (the Live page, the TV, the deck, the gamekeeper) wants a round, so the lab closes first.
+      // Whoever presses start (the Live page, the TV, the deck) wants a round, so the lab closes first.
       case 'start':
         if (session.lab) apply({ type: 'lab-close' });
         if (preflightAtStart === 'on' && session.phase === 'waiting' && preflightNeed(preflightReport, preflightParts(), Date.now()) === 'due') return beginPreflight();
         if (session.phase === 'preflight') return endPreflight('skipped');
-        // Each round starts with music for its game and world, unless a story chapter brings its own.
-        if (session.music.auto === 'on' && !storyteller?.ownsMusic()) startMusic();
+        // Each round starts with music for its game and world.
+        if (session.music.auto === 'on') startMusic();
         break;
       case 'stop': if (session.music.auto === 'on' && session.phase !== 'waiting') withMusic(m => m.pause()); break;
       case 'preflight-ack':
@@ -1020,7 +799,6 @@ export async function startServer({
     const said = describeCommand(command, session, next);
     const before = session;
     session = next;
-    storyteller?.sessionChanged(before, next);
     if (said) note(said);
     store?.set('family', familyOf(session));
     broadcast(message());
@@ -1039,7 +817,7 @@ export async function startServer({
   });
   // Health is read only while someone is watching.
   note({ kind: 'system', message: 'Server started' });
-  const watcher = setInterval(() => { noticeChanges(); refreshKit(); storyteller?.tick(); }, 5000);
+  const watcher = setInterval(() => { noticeChanges(); refreshKit(); }, 5000);
   const ticker = setInterval(() => { if ([...sockets.clients].some(watchers)) pushStatus(); }, statusEveryMs);
   // What the WiiM is playing, asked of Spotify only while a director is watching.
   void refreshBand();
@@ -1099,7 +877,6 @@ export async function startServer({
       clearInterval(bandTicker);
       clearInterval(powerTicker);
       clearInterval(watcher);
-      storyteller?.stop();
       void deck?.close();
       midi?.close();
       paper.stop();

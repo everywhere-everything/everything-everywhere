@@ -10,7 +10,6 @@ import { t } from '#shared/i18n.ts';
 import { Narrator } from '#shared/narrator.ts';
 import { PushToTalk } from '#shared/push-to-talk.ts';
 import { showHearing } from '#shared/caption.ts';
-import { LookLayer } from '#shared/look.ts';
 import type { FireflyDirection, Session } from '#shared/protocol.ts';
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -22,7 +21,6 @@ const director = new DirectorLink('firefly');
 const preflight = new PreflightShow(director, () => pads.pads);
 const CALM: FireflyDirection = { rain: false, owl: false, only: null, releases: 0 };
 const narrator = new Narrator(() => director.session);
-const look = new LookLayer();
 const talk = new PushToTalk();
 talk.onChange = showHearing();
 let muteHeld = false;
@@ -65,10 +63,8 @@ director.onSession = (session: Session) => {
     accumulator = 0;
     sound.start();
     narrator.say('firefly-start');
-    look.roundStarted(performance.now());
   }
 };
-director.onNarrate = url => narrator.play(url);
 director.connect();
 const startFromTv = () => {
   if (startRequested) return;
@@ -211,17 +207,12 @@ function frame(time: number) {
     for (const event of world.events) {
       sound.play(event);
       if (event.kind === 'won') { narrator.say('firefly-full'); wonAt = performance.now(); }
-      if (event.kind === 'catch') director.event('catch', `${event.colour}, jar ${world.jar.length} of ${world.settings.goal}`);
-      if (event.kind === 'wrong-colour') director.event('wrong-colour', event.colour);
-      if (event.kind === 'hoot') director.event('hoot', event.lost ? `lost a ${event.lost} firefly` : '');
-      if (event.kind === 'won') director.event('won', 'jar full');
     }
     feedback(time);
     accumulator -= DT;
   }
   feedback(time);
   render(ctx, world, direction(), names);
-  look.draw(ctx, director.session?.look, time);
   updateOverlay();
   updateDiagnostics();
   report(time);

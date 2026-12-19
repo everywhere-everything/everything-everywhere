@@ -15,7 +15,7 @@ test('every built-in world passes its own check unchanged and is readable', () =
 
 test('an unreadable world falls back to readable colours and the usual words', () => {
   const raw = {
-    id: 'fog', name: 'Fog Land', by: 'builder', motif: 'fireworks', type: 'comic-sans', shape: 'star',
+    id: 'fog', name: 'Fog Land', by: 'parent', motif: 'fireworks', type: 'comic-sans', shape: 'star',
     palette: { paper: '#777777', ink: '#787878', accent: 'red', sky: '#777777' },
     words: { cockpit: { craft: 'Fog Boat', rings: '' }, chess: { craft: 'Chess' } },
     places: [{ place: 'Sofa', as: 'The Harbour' }, { place: 'Hall' }],
@@ -32,7 +32,7 @@ test('an unreadable world falls back to readable colours and the usual words', (
   assert.equal(world?.words.cockpit.rings, WORD_SLOTS.cockpit.rings);
   assert.equal('chess' in (world?.words ?? {}), false);
   assert.deepEqual(world?.places, [{ place: 'Sofa', as: 'The Harbour' }]);
-  assert.equal(world?.by, 'builder');
+  assert.equal(world?.by, 'parent');
 });
 
 test('worlds without a name or a clean id are refused', () => {
@@ -60,7 +60,7 @@ test('every built-in world has its name, kind and words in Dutch, and a family i
   assert.equal(localised(BUILT_IN_WORLDS[1], 'nl').name, 'Mosbaardbos');
 });
 
-test('a world from the builder keeps its translations, tidied, and one without a name is dropped', () => {
+test('a world keeps its translations, tidied, and one without a name is dropped', () => {
   const world = checkWorld({ id: 'bakery', name: 'Crumb Reef', translations: { nl: { name: 'Kruimrif', theme: 'een bakkerij', words: { cockpit: { rings: 'koraalringen' } } }, fr: { name: 'Récif' }, en: { name: '' } } });
 
   assert.equal(world?.translations?.nl?.name, 'Kruimrif');

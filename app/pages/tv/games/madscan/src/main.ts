@@ -1,6 +1,6 @@
 // Madscan on the TV (docs/game-modes/madscan.md): the searcher's phone camera, live, with the virtual eggs drawn on
 // the printed cards it can see. Only the TV knows where the eggs are; the phone only sends its picture, which is shown
-// and never recorded (decision 91). The cards are read here, from the picture (decision 92).
+// and never recorded. The cards are read here, from the picture.
 import { DirectorLink } from '#shared/director-link.ts';
 import { PreflightShow } from '#shared/preflight-show.ts';
 import { t, type MessageKey } from '#shared/i18n.ts';
@@ -97,7 +97,6 @@ function grab(state: MadscanDirection) {
   director.send({ type: 'madscan-grabbed', outcome: card ? 'found' : 'nothing', card: card ?? null });
   if (!card) {
     flash(t('tv.madscan.nothing'));
-    director.event('missed');
   }
 }
 
@@ -106,13 +105,11 @@ function found(card: number, state: MadscanDirection) {
   const where = freshSeen().find(item => item.card === card);
   if (where) sparkles.push({ ...scaled(centre(where)), size: side(where) * LAYER_SCALE, at: performance.now() });
   if (egg) flash(capitalise(t('tv.madscan.gotEgg', { egg: t(`egg.${egg}` as MessageKey) })));
-  director.event('found', egg ?? '');
 }
 
 function end(ended: Ending) {
   const state = madscan();
   result = { ending: ended, found: state.found.length, total: state.placements.length, seconds: Math.round(elapsed()) };
-  director.event(ended, `${result.found} of ${result.total}`);
   receiver.hangUp();
   director.send({ type: 'stop' });
 }

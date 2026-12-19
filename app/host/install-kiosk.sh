@@ -41,7 +41,7 @@ StandardError=null
 NoNewPrivileges=true
 UNIT
 
-# The Pi helper: allowlisted administration for the server and its gamekeeper, over a socket mounted into the container.
+# The Pi helper: allowlisted administration for the server, over a socket mounted into the container.
 cat > "$HOME/.config/systemd/user/machine-room-helper.service" <<'UNIT'
 [Unit]
 Description=Machine Room Pi helper

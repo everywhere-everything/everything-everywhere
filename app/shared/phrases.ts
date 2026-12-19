@@ -1,4 +1,4 @@
-// The narrator's fixed sentences, in each language. Only these may be sent to ElevenLabs (decision 52): they hold
+// The narrator's fixed sentences, in each language. Only these may be sent to ElevenLabs: they hold
 // no names and nothing a child said. Sentences with a name are spoken by Piper on the Pi.
 import type { FetchObject, FireflyColour, PartColour, RepairAction } from './protocol.ts';
 import type { Language } from './i18n.ts';

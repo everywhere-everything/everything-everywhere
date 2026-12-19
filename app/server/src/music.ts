@@ -1,5 +1,4 @@
-// Music for the games: the gamekeeper's art director names songs for a mood, and this finds them on Spotify
-// and plays them on the family's speaker. Each world keeps the songs the family chose for it and the ones
+// Music for the games: this finds the family's chosen songs on Spotify and plays them on the family's speaker. Each world keeps the songs the family chose for it and the ones
 // never to play there (saved in the Pi's database). Explicit tracks are never played.
 import { MAX_BANNED_SONGS, MAX_KEPT_SONGS, TRACK_URI } from '#shared/protocol.ts';
 import type { MusicStatus, Song, WorldSongs } from '#shared/protocol.ts';
@@ -16,7 +15,7 @@ export type Music = {
   playSongs: (songs: { title: string; artist: string }[]) => Promise<Song[]>;
   // Why the last playSongs played nothing, or null.
   problem: () => string | null;
-  // Without a gamekeeper: the active world's own songs, shuffled.
+  // The active world's own songs, shuffled.
   playKept: () => Promise<Song[]>;
   resume: () => Promise<void>;
   pause: () => Promise<void>;

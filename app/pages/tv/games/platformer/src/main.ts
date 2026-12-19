@@ -6,8 +6,6 @@ import { render } from './render.js';
 import { cues, SoundBoard } from './sound.js';
 import { DirectorLink } from '#shared/director-link.ts';
 import type { Session } from '#shared/protocol.ts';
-import { Narrator } from '#shared/narrator.ts';
-import { LookLayer } from '#shared/look.ts';
 import { t } from '#shared/i18n.ts';
 import type { MessageKey } from '#shared/i18n.ts';
 import { PreflightShow } from '#shared/preflight-show.ts';
@@ -35,10 +33,6 @@ let round: number | undefined;
 const director = new DirectorLink('platformer');
 // The platformer reads controllers through the Gamepad API, so the preflight only rumbles them.
 new PreflightShow(director);
-// The platformer has the family's own voice takes; the narrator here only speaks for the storyteller.
-const narrator = new Narrator(() => director.session);
-director.onNarrate = url => narrator.play(url);
-const look = new LookLayer();
 let startRequested = false;
 let wonAt = 0;
 const WIN_PAUSE_MS = 1200;
@@ -48,7 +42,7 @@ director.onSession = (session: Session) => {
   names = session.names;
   if (session.phase === 'waiting') startRequested = false;
   const picked = Math.min(LEVELS.length, Math.max(1, session.platformerLevel ?? 1)) - 1;
-  if (session.phase === 'playing' && session.round !== round) { round = session.round; restart(picked); setPaused(false); look.roundStarted(performance.now()); }
+  if (session.phase === 'playing' && session.round !== round) { round = session.round; restart(picked); setPaused(false); }
   else if (session.phase === 'playing' && picked !== pickedLevel) restart(picked);
   pickedLevel = picked;
 };
@@ -95,7 +89,7 @@ window.addEventListener('keydown', event => {
     if (waiting()) { if (['Enter', 'KeyP', 'Escape'].includes(event.code)) startFromTv(); }
     else if (event.code === 'KeyP' || event.code === 'Escape') setPaused(!world.paused);
     if (event.code === 'KeyR' && !waiting()) restart();
-    if (event.code === 'KeyM') narrator.muted = sound.muted = !sound.muted;
+    if (event.code === 'KeyM') sound.muted = !sound.muted;
     if (event.code === 'Enter' && world.paused && !waiting()) setPaused(false);
     if (event.code === 'Enter' && world.won && !waiting()) restart(nextLevel(world).level);
   }
@@ -218,14 +212,11 @@ function frame(time: number) {
     world = stepWorld(world, input);
     for (const cue of cues(before, world)) {
       sound.play(cue);
-      if (cue === 'diamond') director.event('diamond', `${world.collected.length} collected`);
-      if (cue === 'fall' || cue === 'bump') director.event('fall');
-      if (cue === 'win') { wonAt = performance.now(); director.event('won', 'everyone reached the flag'); }
+      if (cue === 'win') { wonAt = performance.now(); }
     }
     accumulator -= DT;
   }
   render(ctx!, world, names);
-  look.draw(ctx!, director.session?.look, time);
   updateUI(time);
   report(time);
   requestAnimationFrame(frame);

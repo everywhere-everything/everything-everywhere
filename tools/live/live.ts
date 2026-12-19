@@ -1,5 +1,5 @@
 // Serves Machine Room's pages from development servers, so an edit to a page's code reloads the open browser
-// while a parent and a coding agent build a game (Build mode, decision 112). Only for the laptop: the Pi serves
+// while a parent and a coding agent build a game (Build mode). Only for the laptop: the Pi serves
 // built files and never loads this.
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';

@@ -16,7 +16,7 @@ Raised 2026-10-12. The kids have Alecto walkie-talkies (model not yet known). Th
 
 ## The Pi's own sounds on the WiiM Pro
 
-Raised 2026-10-12. Music on the WiiM is built: the gamekeeper picks songs and the Pi plays them over Spotify Connect (decisions 53 and 65, [music](music.md)). What is still an idea is playing the Pi's own sounds there.
+Raised 2026-10-12. Music on the WiiM is built: the Pi plays the family's kept songs over Spotify Connect ([music](music.md)). What is still an idea is playing the Pi's own sounds there.
 
 - Spotify Connect only lets the Pi say what Spotify should play, so it cannot send its own audio that way.
 - To play the Pi's own audio (game sounds, the family's voice takes, generated narration), the WiiM also accepts AirPlay 2, Google Cast and UPnP/DLNA, and has a documented HTTP API (`httpapi.asp?command=setPlayerCmd:play:<url>`) that plays a URL. The Pi would serve the audio file over HTTP and ask the WiiM to play it. Simplest of the options; untested on this unit.
@@ -34,7 +34,7 @@ Raised 2026-10-13 ("we don't have one, but useful to know"). Nothing tested; the
 
 ## Other machines than the Raspberry Pi
 
-Raised 2026-10-13. Machine Room has two halves, and the Pi does both today: the **server** (Node in Docker: session, database, voice, gamekeeper) and the **TV screen** (Chromium in kiosk mode on `/tv/`, with the controllers plugged into that machine). Anything that does both can stand in for the Pi, and the halves can run on different machines. Nothing below is tested except the Mac.
+Raised 2026-10-13. Machine Room has two halves, and the Pi does both today: the **server** (Node in Docker: session, database, voice) and the **TV screen** (Chromium in kiosk mode on `/tv/`, with the controllers plugged into that machine). Anything that does both can stand in for the Pi, and the halves can run on different machines. Nothing below is tested except the Mac.
 
 | Option | What it takes | Notes |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ Raised 2026-10-13. Machine Room has two halves, and the Pi does both today: the 
 | A smart TV, Google TV or Fire TV box, tablet or other laptop, as the screen only | The server runs elsewhere; the device opens `/tv/` | Controllers must connect to that device; the DualSense's extras need Chromium (WebHID), so most TV browsers get basic gamepads or none |
 | Apple TV, Chromecast without Google TV, game consoles | Not possible | No browser, or a browser that cannot use controllers this way, and none can run the server |
 
-Parts that are Pi-specific and would drop out quietly elsewhere: the temperature and power readings in Device status, the Pi helper (restart the TV, reboot, shut down), the kiosk set-up and the deploy scripts. The games and the director do not depend on them. With another machine, "only the Pi and the TV are required" (decision 55) would read "a Linux machine and a screen".
+Parts that are Pi-specific and would drop out quietly elsewhere: the temperature and power readings in Device status, the Pi helper (restart the TV, reboot, shut down), the kiosk set-up and the deploy scripts. The games and the director do not depend on them. With another machine, "only the Pi and the TV are required" would read "a Linux machine and a screen".
 
 Next, if wanted: an Intel build of the image (Piper and whisper downloads for 64-bit Intel, pinned by checksum like the ARM ones), tried on a mini PC.
 
@@ -61,11 +61,11 @@ Raised 2026-10-13. The family has a Zwift Ride frame with a Zwift Cog (a smart t
 
 ## More ways to set the cockpit's pressure
 
-Raised 2026-10-13, after the user liked the pressure dial. Today the repairer turns a phone slider, tilts the phone (decision 76), squeezes a DualSense's L2 or turns a learnt knob on the music keyboard (decisions 77 and 78) until the needle sits in the green zone for a second, while the pilot says "more, less, stop". Each idea below is another way to move the same needle, so a fault can ask for a different movement. None is built.
+Raised 2026-10-13, after the user liked the pressure dial. Today the repairer turns a phone slider, tilts the phone, squeezes a DualSense's L2 or turns a learnt knob on the music keyboard until the needle sits in the green zone for a second, while the pilot says "more, less, stop". Each idea below is another way to move the same needle, so a fault can ask for a different movement. None is built.
 
 - **Blow or hum into the phone:** the needle follows how loud the microphone hears. Only a loudness number is read, never a recording or any speech, in line with the rule on children's voices. Needs the secure address and the microphone permission, as the camera does.
 - **A real knob and a servo gauge on the Pico panel:** a potentiometer on the panel sets the dial, and a micro servo shows the needle's position as a physical gauge the pilot can see. Needs a servo and a potentiometer wired to the Pico, so a hardware decision.
-- **Hold to charge:** hold a button or a Stream Deck key for a set time, so the needle rises while it is held and falls when it is let go. Overshooting costs nothing, in line with decision 75.
+- **Hold to charge:** hold a button or a Stream Deck key for a set time, so the needle rises while it is held and falls when it is let go. Overshooting costs nothing, as in the cockpit.
 - **Shake to a rhythm:** shake the phone at the pace the pilot claps, with the needle showing how close the pace is.
 - **Cover the lens or shine a torch:** the needle follows the brightness the camera sees, for a "cool it down" or "warm it up" job. Only an average brightness is read.
 - Where they would fit: a new fault kind per idea, or a second way to fix the pressure fault. The binding solver in `app/shared/binding.ts` would cast them by capability (microphone level, a physical knob), so a kit without one leaves that fault out, as a kit without a camera leaves out worn parts.
@@ -73,7 +73,7 @@ Raised 2026-10-13, after the user liked the pressure dial. Today the repairer tu
 
 ## More uses for the music keyboard
 
-Raised 2026-10-14, when the family's MIDI keyboard was added (decision 77). Built so far: the cockpit's pressure dial, the preflight chime, and learning what each keyboard has (decision 78). These are ideas the model suggested; none is built.
+Raised 2026-10-14, when the family's MIDI keyboard was added. Built so far: the cockpit's pressure dial, the preflight chime, and learning what each keyboard has. These are ideas the model suggested; none is built.
 
 - **Velocity as strength:** in the platformer a soft touch tiptoes and a hard strike leaps.
 - **Musical locks:** the TV (or the keyboard itself, if it has sound) plays three or four notes and the children play them back to open a door.
@@ -83,11 +83,11 @@ Raised 2026-10-14, when the family's MIDI keyboard was added (decision 77). Buil
 - **A duet or a tug of war:** two children on one keyboard, left half against right half.
 - **Colour stickers:** four white keys with coloured stickers become a colour picker for the cockpit's repairs.
 - **The sustain pedal** as a brake or a boost.
-- What it needs: the Pi now learns each keyboard's size, knobs, pads, pedals, touch sensitivity and whether it makes sound (decision 78), so a game can check what is there. Most of these ideas would add capabilities such as playing a pitch or striking with force to `app/shared/capabilities.ts`; capabilities stay as declared until a game uses them.
+- What it needs: the Pi now learns each keyboard's size, knobs, pads, pedals, touch sensitivity and whether it makes sound, so a game can check what is there. Most of these ideas would add capabilities such as playing a pitch or striking with force to `app/shared/capabilities.ts`; capabilities stay as declared until a game uses them.
 
 ## More devices to support
 
-Raised 2026-10-14, while MIDI support was being built. These are ideas the model suggested; none is built or tested, and the family owns none of them as far as the docs say. Each would be optional, like every device (decision 55).
+Raised 2026-10-14, while MIDI support was being built. These are ideas the model suggested; none is built or tested, and the family owns none of them as far as the docs say. Each would be optional, like every device.
 
 - **Smart lights (a WLED LED strip, or Philips Hue):** the first device that lights the room itself. The room glows red while a cockpit fault is open, takes the world's accent colour in the preflight and dims when a round ends. WLED takes a JSON request over Wi-Fi and Hue has a local REST API, so the server can drive either without a native library.
 - **Buzz! quiz buzzers (PS2/PS3, USB):** four handsets on one dongle, each with a big red button that lights up and four coloured buttons. They are ordinary HID devices, so the server could read them with `node-hid` as it does the Stream Deck. They suit team rounds, "first to answer" moments, and the parent lighting one child's buzzer to pick them. Cheap second-hand.
@@ -114,10 +114,10 @@ Raised 2026-10-14, while MIDI support was being built. These are ideas the model
 
 ## The family's printer and scanner
 
-Raised 2026-10-14, after the user chose printed anchor cards for Madscan (then called the hunt) ("printed things ftw"). The printer and scanner themselves are now devices (decision 85: set-up, test page, scanning into the family's art); the uses below are the model's ideas and none is built. The make and model are not yet known.
+Raised 2026-10-14, after the user chose printed anchor cards for Madscan (then called the hunt) ("printed things ftw"). The printer and scanner themselves are now devices (set-up, test page, scanning into the family's art); the uses below are the model's ideas and none is built. The make and model are not yet known.
 
 - **Print, draw, scan:** printed sheets with a frame and corner marks that the children draw on, then scan. The marks let the Pi find each box exactly, so reading the sheet is deterministic. A flat scan has even light and no camera angle, which removes most of the risk in [Draw the World](game-modes/draw-the-world.md).
-  - **Character sheets:** draw your pilot, your creature or your platformer hero inside the frame; the scan is cut out along it and joins the family's art (decision 80).
+  - **Character sheets:** draw your pilot, your creature or your platformer hero inside the frame; the scan is cut out along it and joins the family's art.
   - **Level sheets:** draw platforms, ladders and diamonds in a grid; thick lines become platforms in the platformer.
   - **Song sheets:** a printed Jamback grid, eight steps by the six members; colour in a box to make it play. The phone camera could read the sheet too.
 - **Card decks with codes:** printed cards, each with a picture and a code like the anchor cards. Instrument cards for Jamback (show the bass card to bring in the bass, as in DropMix), part cards for the cockpit, spell or key cards for the storyteller's chapters. The children can colour, sort and swap them. The same code reader as Madscan's anchors.
@@ -125,4 +125,15 @@ Raised 2026-10-14, after the user chose printed anchor cards for Madscan (then c
 - **The story so far, as a book:** at the end of a campaign, print the chapters with the children's drawings as a booklet. Kept at home, never shared (rules 7 and 8).
 - **Real things, scanned:** leaves, fabric, wrapping paper and drawings of patterns become textures for a world's scenery and motif. Flat things such as a leaf or a key become virtual things for Madscan.
 - **Labels for the kit:** seat signs (Pilot, Repairer), role cards for swapping, and labels for the Pico panel's buttons.
-- **Privacy:** scans of drawings are family art and stay in the Pi's data folder. They are not sent to the gamekeeper's cloud models unless a parent chooses to (rule 7). A scan can catch anything on the glass, so the director shows it before it is kept.
+- **Privacy:** scans of drawings are family art and stay in the Pi's data folder. They are not sent to any cloud service unless a parent chooses to (rule 7). A scan can catch anything on the glass, so the director shows it before it is kept.
+
+## Open questions
+
+- What should the parent's private controls feel like during live play (voice, phone, Stream Deck, discreet cues)?
+- What deeper emotional role should parent participation fulfil?
+- What minimum AI and cloud functionality is acceptable, and what must work offline?
+- What data retention and cloud processing consent model is appropriate for families?
+- Trademark, game-title and domain clearance for Machine Room. The tagline "Play with everything everywhere all at once" echoes a film title.
+- Where the public repository lives, and whether to publish a shared image.
+- A separate coding agent for the [Workshop](workshop.md), and Draw the World as a game mode ([spec](game-modes/draw-the-world.md)).
+- Whether a curated NASA art library is a platform concern (shipped and shared) or a family one (each household builds its own). For now it is per family.

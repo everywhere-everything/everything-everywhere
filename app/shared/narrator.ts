@@ -29,11 +29,6 @@ export class Narrator {
     this.queue(`/voice/say?text=${encodeURIComponent(text)}`);
   }
 
-  // A storyteller line, already in the narrator's voice.
-  play(url: string): void {
-    this.queue(url);
-  }
-
   private queue(url: string): void {
     if (!this.enabled) return;
     this.waiting.push(url);

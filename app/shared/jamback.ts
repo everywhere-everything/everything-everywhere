@@ -1,4 +1,4 @@
-// What the director, the storyteller, the phones and the TV's own keys can change in Jamback. The TV hears each
+// What the director, the phones and the TV's own keys can change in Jamback. The TV hears each
 // change from the next bar; this only keeps the state everyone agrees on.
 import { BAND_SLOTS, MAX_ROW, SONG_COLOURS, SONG_PARTS, THING_SLOTS, THING_SOUNDS } from './protocol.ts';
 import type { BandSlot, JambackDirection, SongColour, ThingSlot, ThingSound, ThingStep } from './protocol.ts';

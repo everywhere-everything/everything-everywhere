@@ -1,10 +1,10 @@
 # Preflight: a system check that is also the show
 
-Status: **step 1 built** (decision 68) and on the Pi; changed on 2026-10-13 to run every device at the same time (decision 79), so the route below, which passes the spark from device to device, describes the original idea. Raised 2026-10-13. Decided by the user: it runs at **every** start (changed by decision 97: the first start, after a new device joins, or four hours on), it **does not wait** for the children (each device answers by showing its part), and it is called **Preflight**. The microphone step is dropped, since nobody waits to shout.
+Status: **step 1 built** and on the Pi; changed on 2026-10-13 to run every device at the same time, so the route below, which passes the spark from device to device, describes the original idea. Raised 2026-10-13. Decided by the user: it runs at **every** start (changed later: the first start, after a new device joins, or four hours on), it **does not wait** for the children (each device answers by showing its part), and it is called **Preflight**. The microphone step is dropped, since nobody waits to shout.
 
 The user: an exciting system check that runs at game start and uses every device. It changes colour and passes sounds and music from the TV to the speaker, to the phone, to the controller. It doubles as a system check and a demo of everything the room can do.
 
-**Laptop (2026-10-13, decision 73):** the director page takes part too, as "Laptop", whenever a director page is open. At the same moment as the other devices the whole page floods with the world's colour and motif, the tab title changes and the wake-up tune plays (the finale chord at the end). It answers only if its tab is visible. Browsers keep a page silent until someone has touched it, so the tune may be silent if the preflight was started from the Stream Deck or the TV before anyone clicked on the page; the flood still shows.
+**Laptop (2026-10-13):** the director page takes part too, as "Laptop", whenever a director page is open. At the same moment as the other devices the whole page floods with the world's colour and motif, the tab title changes and the wake-up tune plays (the finale chord at the end). It answers only if its tab is visible. Browsers keep a page silent until someone has touched it, so the tune may be silent if the preflight was started from the Stream Deck or the TV before anyone clicked on the page; the flood still shows.
 
 ## The idea
 
@@ -16,7 +16,7 @@ It wears the active world: its colours, its motif drifting across the TV, its wo
 
 ## The route (about 40 seconds with everything connected)
 
-Each step names what it shows and what proves it works. A missing device is skipped without a word, so a Pi and a TV alone still get a short wake-up (decision 55).
+Each step names what it shows and what proves it works. A missing device is skipped without a word, so a Pi and a TV alone still get a short wake-up.
 
 | # | Device | What happens | Proof |
 | --- | --- | --- | --- |
@@ -36,7 +36,7 @@ The **wake-up tune** is one short original phrase, the same on every device, so 
 - **Never blocks the game.** Each step waits at most about 8 seconds for an answer, then marks the device as not answering and moves on. The parent can skip the whole thing from the director, and Options or Enter skips it on the TV.
 - **Answers are optional, the show is not.** If no one presses the glowing key, the spark still moves on, and Device status says the Stream Deck was not confirmed.
 - **Full once, short after.** The full wake-up runs at the first start of the evening, or after devices change. Later starts get a five-second version: the finale only.
-- **Fixed code, world data.** The route and timings are hand-written. The world provides colours, words, motif and song. No model writes or picks steps (rule 6). The storyteller may add one line to the finale if a story is running.
+- **Fixed code, world data.** The route and timings are hand-written. The world provides colours, words, motif and song. No model writes or picks steps (rule 6).
 - **Private.** The microphone step does not record. The TV shows only what was heard, and it is forgotten after the round, like push-to-talk now.
 
 ## How it would work
@@ -44,7 +44,7 @@ The **wake-up tune** is one short original phrase, the same on every device, so 
 - The server runs the timeline. It already knows every device and talks to the phones, the Pico panel and the Stream Deck. A new session phase, `waking`, sits between `waiting` and `playing`, with the current step and each device's result.
 - Every screen draws its own part from the session, as with everything else: the TV draws the sky and drives the controllers (it holds them over WebHID), the phone draws its flood and plays the tune, the Pico and the Stream Deck light up on the server's command.
 - Answers come back as the inputs these devices already send: a key press, a tap, a trigger squeeze, a push-to-talk result.
-- Results go to Device status: answered, not answered, or skipped (absent). The gamekeeper can read them ("the panel did not answer: check its battery").
+- Results go to Device status: answered, not answered, or skipped (absent).
 
 ## Unknowns to test before relying on them
 

@@ -5,9 +5,6 @@ import SetupPanel from './SetupPanel.vue';
 import VoicePanel from './VoicePanel.vue';
 import LanguagePanel from './LanguagePanel.vue';
 import PhoneSetupPanel from './PhoneSetupPanel.vue';
-import GamekeeperSetupPanel from './GamekeeperSetupPanel.vue';
-import { GAMEKEEPER_UI } from './gamekeeper-ui.ts';
-import StorySetupPanel from './StorySetupPanel.vue';
 import InventoryPanel from './InventoryPanel.vue';
 import MusicKeyboardPanel from './MusicKeyboardPanel.vue';
 import FamilyArtPanel from './FamilyArtPanel.vue';
@@ -56,8 +53,6 @@ const title = computed(() => (session.value ? roomOf(session.value.people, 'en')
       <h2 id="setup-services" class="group-heading">Services and keys</h2>
       <div class="setup-grid">
         <SetupPanel :status="status?.setup" :phone-urls="phoneUrls" :disabled="link !== 'connected'" @send="send" />
-        <StorySetupPanel v-if="GAMEKEEPER_UI === 'shown'" :story="status?.story" :disabled="link !== 'connected'" @send="send" />
-        <GamekeeperSetupPanel v-if="GAMEKEEPER_UI === 'shown'" :status="status?.gamekeeper" :disabled="link !== 'connected'" @send="send" />
       </div>
     </section>
   </div>

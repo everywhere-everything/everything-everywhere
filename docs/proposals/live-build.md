@@ -1,6 +1,6 @@
 # Live build
 
-Status: **decided** as the basis (decision 112), which changed two non-negotiables in [AGENTS.md](../../AGENTS.md) (numbers 6 and 8). The steps below are built in order; the unresolved questions stay open.
+Status: **decided** as the basis, which changed two non-negotiables in [AGENTS.md](../../AGENTS.md) (numbers 6 and 8). The steps below are built in order; the unresolved questions stay open.
 
 ## What it is for
 
@@ -11,7 +11,7 @@ The coding agent becomes the main way to build and configure Machine Room. The d
 ## Why it fits this code
 
 - Each game's rules are a pure, fixed-tick simulation with a seeded random generator (`world.ts`). The same inputs give the same flight.
-- The flow bench (decision 100) already records every input in a take and replays it to any moment.
+- The flow bench already records every input in a take and replays it to any moment.
 
 Together these give the Victor effect directly: after an agent edits `world.ts`, the bench replays the same take from the start with the new rules, and the scrubber shows where the flight now differs. No other part of the system needs to understand the change.
 
@@ -46,7 +46,7 @@ flowchart LR
 3. Make feel numbers that are currently constants in `world.ts` easy for an agent to change and see (the lab proposal already notes this).
 4. A skill for the agent: how to run the live loop, what it may edit, the checks to run before proposing a commit.
 5. Build mode on the real Pi, if steps 1 to 4 prove worthwhile.
-6. Update AGENTS.md rules 6 and 8, the architecture page and `docs/decisions.md` once the user approves.
+6. Update AGENTS.md rules 6 and 8, and the architecture page once the user approves.
 
 ## Unresolved
 

@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import type { Command, MusicSetting, MusicStatus, Song } from '#shared/protocol.ts';
 import type { World } from '#shared/worlds.ts';
 
-// The active world's songs. The gamekeeper picks music for each round and chapter and prefers the songs
+// The active world's songs. Each round plays the songs
 // kept here; banned songs never play in this world, and explicit songs never play anywhere.
 const props = defineProps<{ world: World; status: MusicStatus; setting: MusicSetting; disabled: boolean }>();
 const emit = defineEmits<{ send: [command: Command] }>();
@@ -18,7 +18,7 @@ const kept = (uri: string) => props.status.songs.kept.some(song => song.uri === 
 <template>
   <section class="panel songs" aria-labelledby="songs-heading">
     <h2 id="songs-heading">Songs in {{ world.name }}</h2>
-    <p class="hint">The gamekeeper chooses music for each round and chapter, and prefers the songs kept here. Banned songs never play in this world; explicit songs never play at all.</p>
+    <p class="hint">Each round plays the songs kept here. Banned songs never play in this world; explicit songs never play at all.</p>
     <label class="assign">
       <input type="checkbox" :checked="setting.auto === 'on'" :disabled="disabled" @change="emit('send', { type: 'music-auto', auto: ($event.target as HTMLInputElement).checked ? 'on' : 'off' })">
       <span>Start music with each round and stop it after</span>

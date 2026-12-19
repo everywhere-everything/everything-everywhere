@@ -104,10 +104,9 @@ Update 22:52: release `20261012T204912Z-59181` deployed with the space cockpit a
 - Each deploy ships the whole image (about 235 MB) over SSH, so deploys take longer than before.
 - The kiosk's Chromium listens for DevTools on port 9222 of the Pi itself only (added 2026-10-14 to look into Jamback being silent on the TV). From the Mac: `ssh -i .local/ssh/machineroom_ed25519 -o IdentitiesOnly=yes -o UserKnownHostsFile=.local/ssh/known_hosts -N -L 9223:127.0.0.1:9222 machineroom@machine-room.local`, then open `http://127.0.0.1:9223/json` or `chrome://inspect` with `localhost:9223`. On the Pi it was written straight into `~/.local/bin/machine-room-browser` (the previous script is kept as `machine-room-browser.before-debugging`); `--setup` writes the same. A second Chromium started on the Pi for testing must also get `--password-store=basic`, or a keyring password dialog appears on the TV.
 
-### Gamekeeper
+### The Pi helper
 
-- `--setup` must run again (Terminal window, for sudo) to install the Pi helper (`machine-room-helper.service`, a user service with lingering) and copy `machine-room-helper.py`; deploy then mounts `~/machine-room/helper/` into the container. Without it the gamekeeper still chats and runs games, but cannot look after the Pi.
-- The gamekeeper's credentials, chat and usage are in the same database as everything else. See [gamekeeper](gamekeeper.md).
+- `--setup` must run again (Terminal window, for sudo) to install the Pi helper (`machine-room-helper.service`, a user service with lingering) and copy `machine-room-helper.py`; deploy then mounts `~/machine-room/helper/` into the container. Without it the director cannot show the Wi-Fi band or power draw, or shut the Pi down.
 
 Update 18:00, 13 October: after release `20261013T155059Z-24717` the TV browser did not start (9 restarts, no Chromium). The browser script installed by the earlier `--setup` waits for `/index.html` before opening, and that address returned 404 once the TV moved under `/tv/`; the DualSense was on USB but nothing reported it to the director. The server now forwards `/index.html` (and `/`) to `/tv/`, so older kiosk scripts keep working; a fresh `--setup` writes the new addresses.
 
@@ -136,7 +135,7 @@ The cockpit page alone ran at 60 with no slow frames. The same scene laid over t
 
 ### Family art and voices
 
-Since decision 80 the image holds no family content. Drawings, the background photo and voice takes live in `~/machine-room/data/family-art/`, uploaded from the setup page's Family art and voices panel. `yarn deploy` sends what `.local/family-art/` holds and the Pi lacks, and never replaces or removes files there. They are backed up with the rest of the data folder.
+The image holds no family content. Drawings, the background photo and voice takes live in `~/machine-room/data/family-art/`, uploaded from the setup page's Family art and voices panel. `yarn deploy` sends what `.local/family-art/` holds and the Pi lacks, and never replaces or removes files there. They are backed up with the rest of the data folder.
 
 ## Decisions
 

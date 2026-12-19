@@ -104,7 +104,7 @@ test('a banned song never plays in its world, but still can in another', async (
   assert.deepEqual(store.get('world.songs')?.['star-harbour'].banned.map(song => song.uri), [OTHER]);
 });
 
-test('kept songs are used before searching, and play by themselves without a gamekeeper', async () => {
+test('kept songs are used before searching, and play by themselves', async () => {
   const store = linked();
   const calls: string[] = [];
   const music = createMusic({ spotify: createSpotify({ store, fetch: fakeSpotify(calls, { active: true }) }), store, world: () => 'star-harbour' });

@@ -48,20 +48,21 @@ test('anything odd in the saved family state is ignored', () => {
   assert.deepEqual(restored.voice, { narrator: 'on', engine: 'elevenlabs' });
 });
 
-test('a chat row that cannot be read is skipped, and the rest of the chat comes back', async t => {
+test('keys and usage left by the removed gamekeeper are deleted when the database opens', async t => {
   const dir = await mkdtemp(path.join(tmpdir(), 'machine-room-db-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const file = path.join(dir, 'machine-room.db');
-  const first = openStore(file);
-  first.saveChat({ id: 'a', at: '2026-10-13T16:00:00Z', role: 'parent', text: 'hello' });
-  first.close();
+  const old = new Database(file);
+  old.exec('CREATE TABLE state (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)');
+  old.exec("INSERT INTO state VALUES ('anthropic', '{\"apiKey\":\"k\"}', 'then'), ('openai', '{\"apiKey\":\"k\"}', 'then'), ('family', '{}', 'then')");
+  old.exec('CREATE TABLE chat (n INTEGER PRIMARY KEY, entry TEXT)');
+  old.close();
+
+  const store = openStore(file);
   const raw = new Database(file);
-  raw.prepare('INSERT INTO chat (id, at, entry) VALUES (?, ?, ?)').run('broken', '2026-10-13T16:00:01Z', '{"text":"cut off');
+
+  assert.deepEqual(raw.prepare('SELECT key FROM state ORDER BY key').all(), [{ key: 'family' }]);
+  assert.equal(raw.prepare("SELECT name FROM sqlite_master WHERE name = 'chat'").get(), undefined);
   raw.close();
-
-  const second = openStore(file);
-  const entries = second.chat(10);
-
-  assert.deepEqual(entries.map(entry => entry.id), ['a']);
-  second.close();
+  store.close();
 });

@@ -55,7 +55,7 @@
   <!-- Cloud, optional -->
   <rect class="box optional" x="490" y="40" width="320" height="80" rx="14" stroke-width="2" />
   <text class="ink title" x="650" y="72" text-anchor="middle">Cloud services</text>
-  <text class="muted" x="650" y="98" text-anchor="middle">Claude or OpenAI, ElevenLabs, Spotify</text>
+  <text class="muted" x="650" y="98" text-anchor="middle">ElevenLabs, Spotify</text>
   <line class="line optional" x1="650" y1="186" x2="650" y2="124" stroke-width="2" marker-start="url(#mr-arch-head)" marker-end="url(#mr-arch-head)" />
   <text class="ink label" x="662" y="150">AI, voice, music:</text>
   <text class="ink label" x="662" y="168">never names, voices or pictures</text>
@@ -68,7 +68,7 @@
   <rect class="box" x="490" y="260" width="320" height="110" rx="10" stroke-width="1.5" />
   <text class="ink" x="506" y="284" font-weight="700">Container: the server</text>
   <text class="muted" x="506" y="308">games, director, phone app</text>
-  <text class="muted" x="506" y="330">gamekeeper, voice (offline)</text>
+  <text class="muted" x="506" y="330">voice (offline)</text>
   <text class="muted" x="506" y="352">family's data, art, voices</text>
 
   <line class="line" x1="566" y1="374" x2="566" y2="398" stroke-width="1.5" marker-start="url(#mr-arch-head)" marker-end="url(#mr-arch-head)" />

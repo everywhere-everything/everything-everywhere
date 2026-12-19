@@ -35,10 +35,10 @@ class HelperTests(unittest.TestCase):
     def test_a_reading_action_runs_its_fixed_commands(self):
         ran = []
 
-        reply = helper.handle(json.dumps({'action': 'tv-logs'}), runner=lambda commands: (ran.extend(commands), (True, 'log lines'))[1])
+        reply = helper.handle(json.dumps({'action': 'power'}), runner=lambda commands: (ran.extend(commands), (True, 'adc lines'))[1])
 
-        self.assertEqual(reply, {'ok': True, 'output': 'log lines'})
-        self.assertEqual(ran, [['journalctl', '--user', '-u', 'machine-room-tv.service', '-n', '40', '--no-pager']])
+        self.assertEqual(reply, {'ok': True, 'output': 'adc lines'})
+        self.assertEqual(ran, [['vcgencmd', 'pmic_read_adc']])
 
     def test_unknown_actions_and_extra_fields_cannot_run_anything(self):
         ran = []
@@ -46,12 +46,12 @@ class HelperTests(unittest.TestCase):
 
         unknown = helper.handle(json.dumps({'action': 'rm -rf /'}), runner=runner)
         broken = helper.handle('not json', runner=runner)
-        extra = helper.handle(json.dumps({'action': 'health', 'args': ['; reboot']}), runner=runner)
+        extra = helper.handle(json.dumps({'action': 'power', 'args': ['; reboot']}), runner=runner)
 
         self.assertFalse(unknown['ok'])
         self.assertFalse(broken['ok'])
         self.assertTrue(extra['ok'])
-        self.assertEqual(ran, [helper.ACTIONS['health']])
+        self.assertEqual(ran, [helper.ACTIONS['power']])
 
     def test_the_wifi_band_is_read_without_the_network_name_or_router_address(self):
         iw = 'Connected to 12:34:56:78:9a:bc (on wlan0)\n\tSSID: Home Network\n\tfreq: 5180.0\n\tsignal: -32 dBm\n'
@@ -67,12 +67,12 @@ class HelperTests(unittest.TestCase):
 
         self.assertEqual(reply, {'ok': True, 'output': '=;wlan0;IPv4;Laser;_ipp._tcp;local;laser.local;192.168.1.20;631;"rp=ipp/print"'})
 
-    def test_a_reboot_replies_first_and_runs_a_moment_later(self):
+    def test_a_shutdown_replies_first_and_runs_a_moment_later(self):
         scheduled = []
 
-        reply = helper.handle(json.dumps({'action': 'reboot'}), runner=lambda commands: (True, ''), later=scheduled.append)
+        reply = helper.handle(json.dumps({'action': 'shutdown'}), runner=lambda commands: (True, ''), later=scheduled.append)
 
-        self.assertEqual(reply, {'ok': True, 'output': 'reboot started'})
+        self.assertEqual(reply, {'ok': True, 'output': 'shutdown started'})
         self.assertEqual(len(scheduled), 1)
 
 

@@ -2,11 +2,8 @@
 import { connect } from 'node:net';
 import { access } from 'node:fs/promises';
 
-export const HELPER_ACTIONS = ['health', 'wifi', 'tv-logs', 'services', 'restart-tv', 'restart-server', 'reboot', 'shutdown'] as const;
-// `paper-devices` (the setup page's printer search) and `power` (Device status) are the server's own; the gamekeeper cannot ask for them.
-export type HelperAction = typeof HELPER_ACTIONS[number] | 'paper-devices' | 'power';
-// These change the Pi, so the parent confirms them first.
-export const DISRUPTIVE: readonly HelperAction[] = ['restart-tv', 'restart-server', 'reboot', 'shutdown'];
+// `wifi` and `power` feed Device status, `paper-devices` is the setup page's printer search, and `shutdown` is its Power panel.
+export type HelperAction = 'wifi' | 'power' | 'paper-devices' | 'shutdown';
 export type HelperReply = { ok: boolean; output: string };
 export type Helper = { available: () => Promise<boolean>; run: (action: HelperAction) => Promise<HelperReply> };
 

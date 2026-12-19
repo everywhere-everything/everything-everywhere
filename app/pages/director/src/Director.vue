@@ -5,22 +5,14 @@ import { gameTitle } from '#shared/worlds.ts';
 import type { Connection } from '#shared/connection.ts';
 import DeviceStatus from './DeviceStatus.vue';
 import LivePanel from './LivePanel.vue';
-import ChatPanel from './ChatPanel.vue';
-import GamekeeperBar from './GamekeeperBar.vue';
 import PlayerSlots from './PlayerSlots.vue';
 import { direct, directing } from './directing.ts';
-import { GAMEKEEPER_UI, PLANS_UI } from './gamekeeper-ui.ts';
+import { PLANS_UI } from './plans-ui.ts';
 
 const { link, session, status: report, phoneUrls, send } = inject<Connection>('connection')!;
 
 const playing = computed(() => session.value?.phase === 'playing');
 const preflight = computed(() => session.value?.phase === 'preflight');
-// The gamekeeper's chat appears once a model is set up on the setup page.
-const chatReady = computed(() => {
-  const keeper = report.value?.gamekeeper;
-  if (GAMEKEEPER_UI === 'hidden') return false;
-  return Boolean(keeper && (keeper.claude !== 'not-set-up' || keeper.openai !== 'not-set-up'));
-});
 const status = computed(() => {
   if (link.value !== 'connected') return link.value === 'connecting' ? 'Connecting to the TV…' : 'The TV is out of reach. Trying again…';
   return playing.value ? 'Playing' : preflight.value ? 'Preflight: waking every device together' : 'The TV is waiting for you';
@@ -43,10 +35,9 @@ const chosen = computed(() => people.value.find(person => person.name === direct
     <div class="control-bar">
       <button v-if="playing" type="button" class="start-big" :disabled="link !== 'connected'" @click="send({ type: 'stop' })">Stop</button>
       <button v-else type="button" class="start-big" :disabled="link !== 'connected'" @click="start">{{ preflight ? 'Skip preflight' : 'Start' }}</button>
-      <GamekeeperBar v-if="GAMEKEEPER_UI === 'shown'" />
     </div>
 
-    <div class="director" :class="{ 'with-chat': chatReady }">
+    <div class="director">
     <div class="layout">
       <form class="panel tonight" aria-labelledby="tonight-heading" @submit.prevent="start">
         <h2 id="tonight-heading">Tonight</h2>
@@ -76,7 +67,6 @@ const chosen = computed(() => people.value.find(person => person.name === direct
       </form>
       <LivePanel />
     </div>
-    <ChatPanel v-if="chatReady" />
     </div>
     <DeviceStatus :status="link === 'connected' ? report : undefined" />
   </div>

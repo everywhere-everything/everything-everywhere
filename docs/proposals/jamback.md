@@ -1,6 +1,6 @@
 # Jamback: a music game where everything can be played
 
-Status: **proposed**, for the user to review. Written by the model (Claude) on 2026-10-14 at the user's request: a new game around music that uses every device, where the phone camera's colour changes the song and a recognised object becomes a sound. The user named it Music Box, then renamed it Jamback the same day. The rules and the mappings are the model's design. **Jam mode is built** (step 1 below, decision 83, [spec](../game-modes/jamback.md)); the rest is proposed. Open questions are at the end.
+Status: **the storyteller and game designer mentioned below were removed.** Earlier status: **proposed**, for the user to review. Written by the model (Claude) on 2026-10-14 at the user's request: a new game around music that uses every device, where the phone camera's colour changes the song and a recognised object becomes a sound. The user named it Music Box, then renamed it Jamback the same day. The rules and the mappings are the model's design. **Jam mode is built** (step 1 below, [spec](../game-modes/jamback.md)); the rest is proposed. Open questions are at the end.
 
 ## Experience goal
 
@@ -53,7 +53,7 @@ The TV's scene, the DualSense light bar, the Pico NeoPixels and the Stream Deck 
 
 ### Objects: the thing becomes a sound (phone camera, then microphone)
 
-The phone's object screen (already built, MediaPipe EfficientDet-Lite0 on the phone, decision 71) recognises a thing. What happens next is the biggest open question (see below). The proposal is two layers:
+The phone's object screen (already built, MediaPipe EfficientDet-Lite0 on the phone) recognises a thing. What happens next is the biggest open question (see below). The proposal is two layers:
 
 1. **Its family of sound, always.** Each recognised object belongs to a family that decides which slot it plays in and how: hard things you drink or eat from (cup, bowl, bottle, spoon) ring and go in the tune; soft things (teddy bear, pillow) thump as the bass drum; things with pages or a lid (book, laptop) are snares and claps; fruit (banana, apple, orange) bounce as plucked notes; anything else is a "mystery thing" with its own odd sound. An unrecognised object still plays: recognition only labels it. The family sounds are synthesised in code.
 2. **Its real sound, if the parent allows it.** After the object is recognised, the phone says "Tap it!" and listens for one short, sharp sound. It keeps that sound only (from just before the hit to at most 0.6 seconds), trims and fades it, and sends it to the TV, where it replaces the synthesised voice in that object's slot. The music keyboard then plays it up and down the keys, as on a sampler. Without a microphone, or with recording off, layer 1 plays.
@@ -84,7 +84,7 @@ Each device is used for what only it can do (non-negotiable 5). All are optional
 | Device | What it plays |
 | --- | --- |
 | Phone | Camera: colour and objects. Microphone: real sounds of things (if allowed). Tilt: bend the tune up and down. Touch: big pads for the two Things |
-| Music keyboard | The newest thing across the keys (a cup played in a melody), velocity as loudness; drum pads trigger the slots; sustain pedal holds a chord as a drone; a learnt knob sets the echo (decision 78). A keyboard with its own sound also plays the bass line back to itself |
+| Music keyboard | The newest thing across the keys (a cup played in a melody), velocity as loudness; drum pads trigger the slots; sustain pedal holds a chord as a drone; a learnt knob sets the echo. A keyboard with its own sound also plays the bass line back to itself |
 | DualSense | Gyro tilt sweeps a filter ("wah"); the touchpad is a slide (left to right pitch, up and down echo); L2 swells the volume, with trigger resistance rising as the song builds; rumble on every beat so a child feels the time; light bar in the song's colour |
 | Stream Deck Mini | One key per slot, showing its icon and flashing on its beats; press to mute or bring back; hold for a solo |
 | Pico panel | Buttons as drum pads with NeoPixels lit on the beat; the vibration motor as a metronome. Later: crocodile clips and fruit on the Pico's pins as touch keys (Makey Makey's idea), so a banana really is a key |
@@ -127,7 +127,7 @@ The storyteller and designer get levers and plan parameters, never code: choose 
 The rules are a pure `world.ts` (slots, colour, mood, tempo, part, requests, the creature's patience) with replay tests; the audio engine only reads the world. A new TV game at `app/pages/tv/games/jamback/` with Vite like the cockpit. Steps, each usable on its own:
 
 1. The song and the six slots on the TV, colour from computer keys and the director, Jam mode. **Built.**
-2. The phone's colour and object screens send to Jamback; family sounds per object; a row of things as a sequencer. **Built** (decision 84).
+2. The phone's colour and object screens send to Jamback; family sounds per object; a row of things as a sequencer. **Built**.
 3. Music keyboard, DualSense, Stream Deck and Pico mappings, through new capabilities in `app/shared/capabilities.ts` and roles in `app/shared/binding.ts`.
 4. Recording a thing's real sound, if the user approves it.
 5. Requests mode, the creature, plan parameters and storyteller levers.
@@ -139,6 +139,6 @@ Whether children understand that the colour changed the song (does the change ne
 ## Questions for the user
 
 1. **Recording real sounds**: allowed at all, and if so on the terms above? Or synthesised family sounds only?
-2. ~~Audio on the TV~~: decided, Tone.js (decision 83).
-3. ~~Jam first or Requests first~~: decided, Jam first (decision 83).
-4. ~~The row~~: decided, a row is what a thing slot holds (decision 84).
+2. ~~Audio on the TV~~: decided, Tone.js.
+3. ~~Jam first or Requests first~~: decided, Jam first.
+4. ~~The row~~: decided, a row is what a thing slot holds.

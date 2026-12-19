@@ -20,7 +20,7 @@ export const EXPERIMENT_TITLES: Record<Experiment, string> = {
   printer: 'Printer', scanner: 'Scanner', parent: 'Parent stand-in', 'live-picture': 'Live picture from a phone',
 };
 
-// Every kind of device has a part in the lab (decision 86): the experiment that tries it, or what is still to build.
+// Every kind of device has a part in the lab: the experiment that tries it, or what is still to build.
 export type LabPart = { state: 'built'; experiment: Experiment } | { state: 'todo'; plan: string };
 export const LAB_DEVICES: Record<DeviceKind, LabPart> = {
   tv: { state: 'built', experiment: 'screen' },
@@ -160,7 +160,7 @@ export type LabEvent =
   | { source: 'tv'; text: string };
 export type LabOutcome = 'done' | 'not-possible';
 
-// How a phone and the TV find each other for the live picture (decision 91). The picture goes straight from the phone
+// How a phone and the TV find each other for the live picture. The picture goes straight from the phone
 // to the TV over WebRTC; the Pi only passes these on, and never sees the picture.
 export type PictureSignal =
   | { kind: 'offer' | 'answer'; sdp: string }

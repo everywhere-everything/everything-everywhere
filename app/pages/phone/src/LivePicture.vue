@@ -4,7 +4,7 @@ import { PictureSender, type SenderProblem, type SenderState } from './picture-s
 import type { Command } from '#shared/protocol.ts';
 import type { LabEvent, PictureSignal } from '#shared/lab.ts';
 
-// The live picture in the lab (decision 91): this phone's camera goes straight to the TV over WebRTC. The Pi only
+// The live picture in the lab: this phone's camera goes straight to the TV over WebRTC. The Pi only
 // passes on how the two find each other. Nothing is recorded or kept, and the camera stops when the page is hidden.
 // The lab is a tool for grown-ups, so its words are in English like the rest of the lab.
 const props = defineProps<{ listen: (listener: (event: LabEvent) => void) => void }>();

@@ -1,4 +1,4 @@
-// Madscan's anchor cards (decision 92, docs/proposals/madscan.md): printed squares with a black-and-white code that
+// Madscan's anchor cards (docs/proposals/madscan.md): printed squares with a black-and-white code that
 // the TV reads in the live picture from a phone, so a virtual thing can sit on each. Read with js-aruco2 (MIT).
 import aruco from 'js-aruco2';
 import { CARD_COUNT, type SeenCard } from './card-geometry.ts';

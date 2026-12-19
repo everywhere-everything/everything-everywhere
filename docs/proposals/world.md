@@ -1,12 +1,12 @@
 # The family's world
 
-Status: **steps 1 and 2 built** (decisions 64 and 66). Raised 2026-10-13.
+Status: **the world builder and the AI agents that read a world were removed; worlds are edited by hand.** Earlier status: **steps 1 and 2 built**. Raised 2026-10-13.
 
 The user: every game is set in a world, partly built by the family, and all games take place in that world, consistent with its theme (bright and colourful, nature, space or danger are examples, not a fixed list). The world works through into the UI of everything, including the director.
 
 ## What changes
 
-Until now each game had its own setting: the cockpit is a spacecraft, Firefly Jar is a garden at night, the platformer is the games cupboard. The vision said "distinct anthology worlds, not one shared lore or visual style" (decision 19).
+Until now each game had its own setting: the cockpit is a spacecraft, Firefly Jar is a garden at night, the platformer is the games cupboard. The vision said "distinct anthology worlds, not one shared lore or visual style".
 
 With a world, the setting moves out of the games and into one shared object. A game becomes a *kind of play* (fly and repair, catch, run and jump); the world decides what it looks and sounds like and what things are called. The anthology can stay as a shelf of worlds, with one world active at a time.
 
@@ -26,7 +26,7 @@ A **theme kit** is hand-made, in code, and fixed: what each game draws in that t
 
 ## Where it shows
 
-- **TV games**: each game draws its scene from the active theme kit, with the family's art where present. The picture-book ink and watercolour medium (decision 37) stays the same across themes; the palette and subjects change.
+- **TV games**: each game draws its scene from the active theme kit, with the family's art where present. The picture-book ink and watercolour medium stays the same across themes; the palette and subjects change.
 - **Phone app**: palette, type and words ("Pilot" becomes "Captain" in a balloon), the world's name on the start screen.
 - **Director**: palette, type, panel shapes and a world header; game panels use the world's words. The setup page stays plain and readable, with only the palette.
 - **Stream Deck and Pico**: key icons and NeoPixel colours from the palette.
@@ -46,3 +46,10 @@ A **theme kit** is hand-made, in code, and fixed: what each game draws in that t
 1. **Built.** World data and the shelf in the database, a Worlds panel on the setup page, the world's colours, letters, corners, emblem and words on the director, setup page and phone.
 2. **Built.** The world builder agent (a brief from the family, out comes a checked world), and the world in the storyteller's, designer's and art director's prompts. Each world has a motif drawn behind page headers.
 3. Scenes from data: a parts kit the games draw, starting with the space cockpit, then Firefly Jar and the platformer; the builder composes scenes from it. The Stream Deck and the Pico's idle lights take the world's colours.
+
+## Decisions
+
+- **Worlds** (*user*). Every game is set in the family's world, partly built by the family and consistent with its theme, and the world reaches the UI of everything, including the director. There is a shelf of worlds with one active, which narrows the discovery decision on an anthology of distinct worlds: the shelf is the anthology, and within a world every game shares one setting. The first world is space.
+- **Looks.** Each world has a motif (stars, leaves, bubbles, embers, confetti or snow) drifting in its own colours, not emoji emblems (*user*). Worlds never use a serif font: the `storybook` letters were removed and `typewriter` is a sans-serif monospace stack (*user*). Games keep one name in every world, and worlds carry their name, kind and words in Dutch (*user*).
+- **Fixed colours.** The part colours (red, yellow, green, blue) and the firefly colours stay fixed, because they match real buttons and objects.
+- **The TV wears the world at once.** Every TV game page paints the world's palette, type and shape the moment a session message arrives. The picture-book scenes themselves are still fixed.

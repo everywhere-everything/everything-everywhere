@@ -140,7 +140,7 @@ export function touch(profile: MidiProfile): Touch {
   return 'unknown';
 }
 
-// What has been learnt, in short lines for the director and the gamekeeper.
+// What has been learnt, in short lines for the director.
 export function describeProfile(profile: MidiProfile): string[] {
   const lines: string[] = [];
   if (profile.identity) lines.push(`${makerName(profile.identity)}, model ${profile.identity.model}, firmware ${profile.identity.version}`);

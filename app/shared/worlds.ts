@@ -1,5 +1,5 @@
 // The family's world (docs/proposals/world.md): one setting that every game and every screen takes on.
-// A world is data only. The family, the parent or the world builder fill it in; checkWorld keeps it within
+// A world is data only. The family or the parent fills it in; checkWorld keeps it within
 // what the screens can show (readable colours, known fonts and shapes, short words) wherever it came from.
 // The four game colours (red, yellow, green, blue parts; the fireflies' colours) are not part of a world:
 // they match real buttons, lights and objects, so they stay the same everywhere.
@@ -50,7 +50,7 @@ export type World = {
   id: string; name: string;
   // A few words for the kind of world: "space", "a mossy wood", "a candy-coloured town".
   theme: string;
-  // What is true here, in a few sentences, for the storyteller, designer and art director.
+  // What is true here, in a few sentences.
   lore: string;
   // What drifts through its sky, on page headers and screens.
   motif: Motif;
@@ -58,7 +58,7 @@ export type World = {
   words: Words;
   // The family's real places as they are known in this world: the sofa is the Bridge.
   places: { place: string; as: string }[];
-  by: 'built-in' | 'parent' | 'builder';
+  by: 'built-in' | 'parent';
   // What the world is called and what its things are called in other languages, where it has them.
   translations?: Partial<Record<Language, Translation>>;
 };
@@ -81,7 +81,7 @@ export function contrast(a: string, b: string): number {
 export const MIN_CONTRAST = 4.5;
 
 const text = (value: unknown, max: number) => (typeof value === 'string' ? value.replace(/[\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
-// Checks a world from anywhere (the setup page, the world builder, the database). Unreadable colour pairs
+// Checks a world from anywhere (the setup page, the database). Unreadable colour pairs
 // fall back to the base world's, unknown fonts and shapes to its own, and missing words to the usual ones.
 export function checkWorld(raw: unknown, base: World = BUILT_IN_WORLDS[0]): World | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
@@ -117,7 +117,7 @@ export function checkWorld(raw: unknown, base: World = BUILT_IN_WORLDS[0]): Worl
     type: TYPES.find(item => item === world.type) ?? base.type,
     shape: SHAPES.find(item => item === world.shape) ?? base.shape,
     words, places,
-    by: world.by === 'built-in' || world.by === 'builder' ? world.by : 'parent',
+    by: world.by === 'built-in' ? world.by : 'parent',
   };
 }
 
@@ -148,16 +148,6 @@ export function localised(world: World, language: Language): World {
   const translation = world.translations?.[language];
   if (!translation) return world;
   return { ...world, name: translation.name, theme: translation.theme || world.theme, words: translation.words };
-}
-
-// The world as the storyteller, designer and art director are told it. No names: lore and places are the family's
-// own words, and the setup page asks them to leave names out.
-export function describeWorld(world: World): string {
-  const words = Object.entries(world.words).map(([game, slots]) => `in ${gameTitle(world, game as Game)} (${
-    Object.entries(slots).map(([slot, word]) => `${slot}: ${word}`).join(', ')})`).join('; ');
-  const places = world.places.map(item => `the family's "${item.place}" is ${item.as}`).join('; ');
-  return `The world: ${world.name}, ${world.theme}. ${world.lore}
-What things are called in this world: ${words}.${places ? `\nPlaces in the home, in this world: ${places}.` : ''}`;
 }
 
 export const summary = ({ id, name, theme, motif, by }: World): WorldSummary => ({ id, name, theme, motif, by });
@@ -244,6 +234,22 @@ export const BUILT_IN_WORLDS: World[] = [
       cockpit: { craft: 'zweefvliegtuig', pilot: 'Piloot', repairer: 'Monteur', rings: 'rookringen', station: 'de verre haven' },
       firefly: { critters: 'vonken', jar: 'pot' },
       platformer: { gems: 'kristallen', flag: 'vlag' },
+    } } },
+    places: [],
+  },
+  {
+    id: 'christmas-village', name: 'The Christmas Village', theme: 'Christmas: a snowy village', motif: 'snow', by: 'built-in',
+    lore: 'A snowy village with lit windows, a Christmas tree in the square and a sleigh waiting at the edge of town. Elves mend things, presents get lost and found, and the snow never stops falling.',
+    palette: { paper: '#16372a', ink: '#fbf3e0', accent: '#ff7a6b', sky: '#0e2a21' }, type: 'rounded', shape: 'round',
+    words: {
+      cockpit: { craft: 'sleigh', pilot: 'Pilot', repairer: 'Elf', rings: 'wreaths', station: 'the North Pole' },
+      firefly: { critters: 'snowflakes', jar: 'jar' },
+      platformer: { gems: 'presents', flag: 'Christmas tree' },
+    },
+    translations: { nl: { name: 'Het Kerstdorp', theme: 'kerst: een besneeuwd dorp', words: {
+      cockpit: { craft: 'slee', pilot: 'Piloot', repairer: 'Kerstelf', rings: 'kransen', station: 'de Noordpool' },
+      firefly: { critters: 'sneeuwvlokken', jar: 'pot' },
+      platformer: { gems: 'cadeautjes', flag: 'kerstboom' },
     } } },
     places: [],
   },

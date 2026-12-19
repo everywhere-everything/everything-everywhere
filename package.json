@@ -25,13 +25,11 @@
     "better-sqlite3": "13.0.3"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "0.129.0",
     "@mediapipe/tasks-vision": "1.1.0",
     "@types/three": "0.180.0",
     "@types/ws": "^8.18.2",
     "@vitejs/plugin-vue": "6.0.10",
     "js-aruco2": "2.0.0",
-    "openai": "7.25.0",
     "qrcode-generator": "2.0.4",
     "three": "0.180.0",
     "tone": "15.1.22",

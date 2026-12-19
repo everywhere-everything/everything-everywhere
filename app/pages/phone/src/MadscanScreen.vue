@@ -8,7 +8,7 @@ import { PictureSender, type SenderProblem, type SenderState } from './picture-s
 
 // Madscan on a phone. The searcher's phone shows its camera and sends it to the TV, which alone knows where the eggs
 // are: this phone never shows the list. The camera is on only during a round, once a parent allows it on the setup
-// page, after the searcher turns it on, and it stops when the page is hidden or the round ends (decision 91).
+// page, after the searcher turns it on, and it stops when the page is hidden or the round ends.
 const props = defineProps<{ madscan: MadscanDirection; seat: Seat; playing: boolean; listen: (listener: (signal: PictureSignal) => void) => void }>();
 const emit = defineEmits<{ send: [command: Command] }>();
 const t = useTranslate();

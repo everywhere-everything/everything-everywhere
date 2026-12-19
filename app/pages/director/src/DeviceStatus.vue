@@ -124,7 +124,7 @@ const others = computed<Row[]>(() => {
 
 const phonesHere = computed(() => props.status?.devices.phones ?? []);
 const appUrl = computed(() => preferredUrl(phoneUrls.value));
-// Music is chosen by the gamekeeper; here it can only be seen, stopped, resumed or made quieter.
+// Music can be seen, stopped, resumed or made quieter here.
 const music = computed(() => (props.status?.music.spotify === 'ready' || props.status?.music.spotify === 'failing' ? props.status.music : undefined));
 const keptNow = computed(() => Boolean(music.value?.playing?.uri && music.value.songs.kept.some(song => song.uri === music.value?.playing?.uri)));
 const volume = ref(50);

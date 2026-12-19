@@ -7,7 +7,7 @@ import type { Command, Status } from '#shared/protocol.ts';
 import type { UsbDevice } from '#shared/usb.ts';
 import UsbDevices from './UsbDevices.vue';
 
-// What the family has, what is plugged into the Pi, and where they play. Games and the coming game designer choose from this list,
+// What the family has, what is plugged into the Pi, and where they play. Games choose from this list,
 // so every kit is playable; only the Pi and the TV are required.
 const props = defineProps<{ inventory: (Inventory & { connected: Connected }) | undefined; status: Status | undefined; usb: UsbDevice[]; release: string | null; disabled: boolean }>();
 const emit = defineEmits<{ send: [command: Command] }>();

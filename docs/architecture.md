@@ -1,6 +1,6 @@
 # Architecture
 
-Status: **decided for the prototype**, piece by piece in [decisions](decisions.md) 44 to 79. This page is the overview; each part's doc has the detail. The first candidate architecture (PixiJS, Phaser, Rive, a six-layer AI stack) was not taken up.
+Status: **decided for the prototype**, see Decisions below. This page is the overview; each part's doc has the detail. The first candidate architecture (PixiJS, Phaser, Rive, a six-layer AI stack) was not taken up.
 
 ## Shape
 
@@ -10,19 +10,18 @@ Status: **decided for the prototype**, piece by piece in [decisions](decisions.m
                           ↕ WebSocket
    Node server in Docker on a Raspberry Pi 5 ── SQLite (keys, family state, inventory)
      session and commands, Stream Deck, MIDI, voice (Piper, whisper.cpp),
-     music (Spotify Web API), gamekeeper (Claude or OpenAI, optional)
+     music (Spotify Web API)
           ↕ WebSocket                  ↕ WebSocket (HTTPS 8443)        ↕ WebSocket over Wi-Fi
    Director (Vue, a laptop)      Phone app (Vue, on phones)         Pico panel (MicroPython)
 ```
 
-Only the Pi and the TV are required (decision 55); every other device and service is optional and skipped when absent.
+Only the Pi and the TV are required; every other device and service is optional and skipped when absent.
 
 ## Boundaries
 
 - **Session and commands** (`app/shared/protocol.ts`): the server owns one `Session` (game, phase, world, plan, names, language) and broadcasts it to every client; clients send `Command`s, which the server checks before applying. Some commands are accepted only from the server itself.
 - **Game rules**: each TV game's `world.ts` is a pure fixed-tick simulation with a seeded random generator, tested by replays. Rendering, sound, controllers and phones only read it.
 - **Devices**: devices declare capabilities and games declare roles and needs; a solver casts one onto the other, with the parent as a stand-in ([mix and match](proposals/mix-and-match.md)). Hardware stays device-specific ([hardware](hardware.md)).
-- **Gamekeeper** ([gamekeeper](gamekeeper.md)): layer 0 is local commands with no model, layer 1 a fast model, layer 2 the main model. Its roles (chat, storyteller, game designer, world builder, art director) produce data that is checked against fixed lists and limits (`checkPlan`, the storyteller's moves, the art director's looks) before anything changes. Pi administration goes through an allowlisted helper.
 - **Director** ([director](director.md)): the parent's private controls, status and setup page; keys are entered there and stored on the Pi.
 - **Phone** ([phone](phone.md)): the children's controls and camera; colour and object recognition run on the phone, and the picture never leaves it.
 - **Worlds** ([world proposal](proposals/world.md)): every page paints the active world's palette, type and motif.
@@ -30,7 +29,7 @@ Only the Pi and the TV are required (decision 55); every other device and servic
 ## Safety-critical patterns
 
 - Structured, validated AI proposals become authorised commands that change state deterministically.
-- No code runs in a round that a parent has not approved; a coding agent’s edits reload live only in Build mode on the laptop (decision 112).
+- No code runs in a round that a parent has not approved; a coding agent’s edits reload live only in Build mode on the laptop.
 - Player and director views are kept apart; secrets (such as the cockpit's pressure target) are not sent to the side that should not see them.
 - Children's names, images and voices stay on the Pi; only fixed narrator lines without names may go to a cloud voice.
 - The games keep working without the internet and without AI; the parent can always stop, pause or override.
@@ -48,7 +47,7 @@ Choices the user made are marked *user*. The rest were the model's and can be re
 - **Storage** (*user*). A local SQLite database, `machine-room.db` in the Pi's data folder, through better-sqlite3. It holds the keys, the family's session (game, people, language, level, voice and music settings), worlds, plans, the inventory and the activity log (latest 2,000 entries, with no keys, names or children's words). Keys are never sent back to a page, only their last four characters.
 - **Required hardware** (*user*). Only the Pi and the TV are required. Every other device or service is optional, and an instance without it is complete. The director shows only what is connected or configured, and configuration lives on the setup page.
 - **Layout.** The repository is arranged by where things run: `app/` for what the Pi serves or runs (server, shared modules, pages, host scripts, image), `devices/pico/`, `deployment/` for setting up the Pi from the family's computer, `tools/art/` and `website/`. Shared modules are imported as `#shared/…` through `package.json`'s `imports` field.
-- **Worlds are data** (*user*). A world is a fixed kit of drawable parts that the world builder composes, never model-written code.
+- **Worlds are data** (*user*). A world is a fixed kit of drawable parts, never model-written code.
 - **Build and Play** (*user*). Play is the default and the only mode while children play: the Pi runs a build a parent approved. Build is started and ended by a parent, and the agent's edits reload live in the open pages on the laptop. A change reaches the Pi, or another family, only as a commit a human approved. See [live build](proposals/live-build.md) for what is still open.
 - **Languages.** English and Dutch, in one family language, `Session.language` (default Dutch). The mechanism is a small module of our own, `app/shared/i18n.ts`, with no library. The director's pages stay in English.
 - **Licence** (*user*). MIT, covering the code and docs here, never a family's drawings, photos or voices.

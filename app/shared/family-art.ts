@@ -1,4 +1,4 @@
-// The family's own drawings, photo and voice takes (decision 80). They live in the Pi's data folder, never in
+// The family's own drawings, photo and voice takes. They live in the Pi's data folder, never in
 // the repository or the image, and every game falls back to its own outlines and tones without them.
 export const PICTURES = [
   { name: 'background.png', label: 'Background photo', game: 'platformer' },

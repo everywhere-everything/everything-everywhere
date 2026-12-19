@@ -29,7 +29,7 @@ TLS_FILES = ['server.key', 'server.crt', 'ca.crt']
 # The container's one writable folder: the database (family state and the credentials from the
 # director's setup mode) and the voice cache. Deploys never touch what is in it.
 DATA_DIR = '~/machine-room/data'
-# The family's drawings, photo and voice takes (decision 80): in the data folder, never in the image.
+# The family's drawings, photo and voice takes: in the data folder, never in the image.
 FAMILY_ART_DIR = f'{DATA_DIR}/family-art'
 PICTURES = ['background.png', 'player.png', 'player2.png']
 TAKE = re.compile(r'sounds/(start|jump|fall|diamond|win)-([1-9]|1[0-9]|20)\.(ogg|wav)')

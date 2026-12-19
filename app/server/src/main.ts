@@ -7,8 +7,6 @@ import { createSpotify } from './spotify.ts';
 import { createMusic } from './music.ts';
 import { DEFAULT_WORLD } from '#shared/worlds.ts';
 import { openStore } from './store.ts';
-import { createClaude } from './gamekeeper/claude.ts';
-import { createOpenai } from './gamekeeper/openai.ts';
 import { createHelper } from './helper.ts';
 import { openFamilyArt } from './family-art.ts';
 import { USB_ROOT } from './usb.ts';
@@ -47,13 +45,9 @@ const listener = createListener({ whisper: whisperBin && whisperModel ? { bin: w
 const spotify = createSpotify({ store });
 // Songs are kept per world; the active world is saved with the family's settings.
 const music = createMusic({ spotify, store, world: () => String(store.get('family')?.world ?? DEFAULT_WORLD.id) });
-// The gamekeeper: Claude and OpenAI by API key, and the Pi helper's socket when it is mounted.
-const ai = {
-  claude: createClaude({ apiKey: () => store.get('anthropic')?.apiKey }),
-  openai: createOpenai({ apiKey: () => store.get('openai')?.apiKey }),
-  helper: createHelper(env('HELPER_SOCKET')),
-};
-const running = await startServer({ dist, port, host, deck: process.env.STREAM_DECK !== 'off', midi: process.env.MIDI === 'off' ? 'off' : 'on', tls, speech, listener, music, spotify, store, ai, familyArt, preflight: 'off', usbRoot: process.env.USB_ROOT ?? USB_ROOT });
+// The Pi helper's socket, when it is mounted.
+const helper = createHelper(env('HELPER_SOCKET'));
+const running = await startServer({ dist, port, host, deck: process.env.STREAM_DECK !== 'off', midi: process.env.MIDI === 'off' ? 'off' : 'on', tls, speech, listener, music, spotify, store, helper, familyArt, preflight: 'off', usbRoot: process.env.USB_ROOT ?? USB_ROOT });
 // Every fixed sentence is made ahead of play, from ElevenLabs once and from Piper as the fallback.
 void speech.warm('elevenlabs').then(() => speech.warm('piper'));
 console.log(`Machine Room is serving on port ${running.port}${running.securePort ? ` and HTTPS ${running.securePort}` : ''}.`);

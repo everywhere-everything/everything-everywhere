@@ -1,6 +1,6 @@
 # The lab
 
-Status: built (decisions 86 and 87). Every device kind has an experiment; nothing is tried on the Pi or real devices yet.
+Status: built. Every device kind has an experiment; nothing is tried on the Pi or real devices yet.
 
 ## What it is
 
@@ -13,7 +13,7 @@ A developer mode for trying mechanics, technology, tools, devices and visuals on
 
 ## Game flow bench
 
-For working on how a game plays rather than on a device (decision 100). It is a page under the Dev lab in the director's navigation; it runs on the laptop and never changes the TV or the session, only reading the family's language and world from it as a starting point. So far there is one, for the cockpit, at `/director/flow`.
+For working on how a game plays rather than on a device. It is a page under the Dev lab in the director's navigation; it runs on the laptop and never changes the TV or the session, only reading the family's language and world from it as a starting point. So far there is one, for the cockpit, at `/director/flow`.
 
 - **Start from any moment**: take-off, each kind of fault just broken, a fault left open for 15 seconds, the last 15 seconds; a seed picks the colours and the rings.
 - **Time**: play, pause, one tick, one second, speeds from a quarter to four times.
@@ -53,3 +53,11 @@ Each device kind and the experiment that tries it (`LAB_DEVICES` in `app/shared/
 | Parent stand-in | a parent at the director | what the room is asked to show, the answer and how long it took | ask for a colour or object, confirm |
 
 Before trying them on the Pi: run `--setup` again so the kiosk may use a webcam, and copy the new `devices/pico/panel.py` and `main.py` to the Pico panel.
+
+## Decisions
+
+- **The Dev lab** (*user*). A developer mode to try mechanics, technology, tools, devices and visuals on the TV, controlled from a Dev lab page that is always visible in the director's navigation. The TV's page is `/tv/lab/` and the TV follows `Session.lab`. The lab is not saved, so a restart returns to normal play. A large on/off switch at the top opens the TV screen experiment, which needs no devices.
+- **Every device is part of the lab** (*user*). Each device kind has an experiment that shows what it reports and drives what it can do, and a new device is not finished without one. `LAB_DEVICES` in `app/shared/lab.ts` lists each kind, and a test fails when one is missing.
+- **Answers.** What happens in the lab goes into the activity log (kind `lab`) and the page shows the Activity panel. Phone camera readings are logged only when they change, and the TV's note after listening gives the number of words heard, never the words. Experiments whose devices are not set up are shown but disabled, with what they need (*user*).
+- **Starting a round.** A `start` closes the lab and begins a round (*user*).
+- **Flow bench** (*user*). A director page at `/director/flow`, under the Dev lab, that runs the real cockpit world, TV renderer and phone screens in the laptop's browser without the Pi or the TV. See above.

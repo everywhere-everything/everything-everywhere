@@ -21,8 +21,6 @@ export class DirectorLink {
   kit: CockpitKit | undefined;
   onSession: (session: Session) => void = () => {};
   onInput: (input: CockpitInput) => void = () => {};
-  // A storyteller line to play: `url` serves it in the narrator's voice.
-  onNarrate: (url: string) => void = () => {};
   // Every other message, such as the lab's device events and the status the Pi sends to screens that watch.
   onMessage: (message: ServerMessage) => void = () => {};
   private socket: WebSocket | undefined;
@@ -41,7 +39,6 @@ export class DirectorLink {
     socket.onmessage = event => {
       const message = JSON.parse(event.data) as ServerMessage;
       if (message.type === 'cockpit-input') this.onInput(message.input);
-      if (message.type === 'narrate') this.onNarrate(message.url);
       if (message.type !== 'session') return this.onMessage(message);
       const page = pageFor(message.session);
       if (page !== this.page) { location.assign(page === 'lab' ? LAB_PATH : page === 'welcome' ? WELCOME_PATH : GAME_PATHS[page]); return; }
@@ -67,11 +64,6 @@ export class DirectorLink {
   // For parts shared by every game, such as the preflight, alongside the game's own `onSession`.
   watch(watcher: (session: Session) => void): void {
     this.watchers.push(watcher);
-  }
-
-  // Tells the storyteller about a moment in the game (see GAME_EVENTS).
-  event(event: string, detail = ''): void {
-    if (this.page !== 'lab') this.send({ type: 'game-event', game: this.page, event, detail });
   }
 
   send(command: Command): void {

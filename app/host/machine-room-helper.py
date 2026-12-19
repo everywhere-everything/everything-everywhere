@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""The Pi helper: a fixed list of administration actions for the Machine Room server and its gamekeeper.
+"""The Pi helper: a fixed list of administration actions for the Machine Room server.
 
 It runs as the desktop user outside the container and listens on a Unix socket that is mounted into the
 container. Each connection sends one JSON line, {"action": "<name>"}, and gets one JSON line back. There
-are no arguments, so nothing the gamekeeper writes can reach a shell. The server asks the parent before
-sending a disruptive action.
+are no arguments, so nothing a page or a model writes can reach a shell. The server sends a shutdown only when a director
+page asks for it.
 """
 import json
 import os
@@ -24,12 +24,6 @@ ACTIONS = {
     'wifi': [['iw', 'dev', 'wlan0', 'link']],
     # The power chip's current and voltage on each rail, for the power draw on Device status.
     'power': [['vcgencmd', 'pmic_read_adc']],
-    'health': [['vcgencmd', 'measure_temp'], ['vcgencmd', 'get_throttled'], ['uptime'], ['df', '-h', '/'], ['free', '-m']],
-    'tv-logs': [['journalctl', '--user', '-u', 'machine-room-tv.service', '-n', '40', '--no-pager']],
-    'services': [['systemctl', '--user', '--no-pager', 'status', 'machine-room-tv.service'], ['docker', 'ps', '--filter', 'name=machine-room']],
-    'restart-tv': [['systemctl', '--user', 'restart', 'machine-room-tv.service']],
-    'restart-server': [['docker', 'restart', 'machine-room']],
-    'reboot': [['systemctl', 'reboot']],
     'shutdown': [['systemctl', 'poweroff']],
     # Printers and scanners that announce themselves on the home network (Bonjour), for the setup page.
     # The DualSense touchpads would move the desktop's pointer over the TV; the desktop ignores them (see
@@ -42,14 +36,14 @@ ACTIONS = {
     ],
 }
 # Output kept from an action, line by line. iw also names the network and the router's address, which must not
-# leave the Pi (the gamekeeper's model sees helper output), so only the frequency goes back.
+# leave the Pi, so only the frequency goes back.
 KEEP = {
     'wifi': lambda line: line.strip().startswith('freq:') or line.startswith('Not connected'),
     # Only resolved devices: their name, address, port and announced details.
     'paper-devices': lambda line: line.startswith('='),
 }
 # These would cut off the reply, so they start a moment after it is sent.
-DELAYED = {'restart-server', 'reboot', 'shutdown'}
+DELAYED = {'shutdown'}
 
 
 TOUCHPADS = ['Sony Interactive Entertainment DualSense Wireless Controller Touchpad', 'Sony Interactive Entertainment DualSense Edge Wireless Controller Touchpad']

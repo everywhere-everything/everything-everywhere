@@ -3,7 +3,6 @@ import { createView, render, stepView, HEIGHT, WIDTH } from './render.ts';
 import { keyCommand } from './controls.ts';
 import { DirectorLink } from '#shared/director-link.ts';
 import { PreflightShow } from '#shared/preflight-show.ts';
-import { LookLayer } from '#shared/look.ts';
 import { t } from '#shared/i18n.ts';
 import { bringThing, clearThing, freshJamback, sameRow, setRow, setSlot } from '#shared/jamback.ts';
 import { THING_SLOTS } from '#shared/protocol.ts';
@@ -18,7 +17,6 @@ useSongContext();
 const engine = new SongEngine();
 const director = new DirectorLink('jamback');
 new PreflightShow(director);
-const look = new LookLayer();
 const motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full';
 
 // Without a session server (a static preview) the TV keeps the band itself.
@@ -46,14 +44,13 @@ director.onSession = (session: Session) => {
     round = session.round;
     startRequested = false;
     void engine.start(session.jamback, session.round * 7919 + (Date.now() % 1000));
-    look.roundStarted(performance.now());
     return;
   }
   changed(before, session.jamback);
 };
 director.connect();
 
-// What the room changed: the engine hears it from the next bar, a new thing plays at once, and the storyteller is told.
+// What the room changed: the engine hears it from the next bar, a new thing plays at once.
 function changed(before: JambackDirection | undefined, after: JambackDirection) {
   engine.update(after);
   if (!before) return;
@@ -62,9 +59,7 @@ function changed(before: JambackDirection | undefined, after: JambackDirection) 
     const row = slot ? after.things[slot] : null;
     // A single thing plays at once; a row is heard from the next bar, in time.
     if (row?.length === 1 && row[0] !== 'rest') engine.preview(row[0]);
-    if (row) director.event('thing', row.join(' '));
   }
-  if (after.colour !== before.colour) director.event('colour', after.colour);
 }
 
 function startFromTv() {
@@ -135,7 +130,6 @@ function frame(time: number) {
   const position = engine.position();
   view = stepView(view, position?.colour ?? box().colour, fresh, seconds, motion);
   render(ctx, view, box(), position, playing() ? 'playing' : 'waiting');
-  look.draw(ctx, director.session?.look, time);
   updateOverlay();
   report(time);
   requestAnimationFrame(frame);
