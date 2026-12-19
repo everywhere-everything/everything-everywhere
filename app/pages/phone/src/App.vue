@@ -8,7 +8,7 @@ import MotifSky from '#shared/MotifSky.vue';
 import PilotScreen from '#games/cockpit/phone/PilotScreen.vue';
 import RepairScreen from '#games/cockpit/phone/RepairScreen.vue';
 import PreflightFlash from './PreflightFlash.vue';
-import JambackScreen from './JambackScreen.vue';
+import JambackScreen from '#games/jamback/phone/JambackScreen.vue';
 import LabScreen from './LabScreen.vue';
 import LivePicture from './LivePicture.vue';
 import MadscanScreen from './MadscanScreen.vue';

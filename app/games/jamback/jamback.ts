@@ -1,7 +1,7 @@
 // What the director, the phones and the TV's own keys can change in Jamback. The TV hears each
 // change from the next bar; this only keeps the state everyone agrees on.
-import { BAND_SLOTS, MAX_ROW, SONG_COLOURS, SONG_PARTS, THING_SLOTS, THING_SOUNDS } from './protocol.ts';
-import type { BandSlot, JambackDirection, SongColour, ThingSlot, ThingSound, ThingStep } from './protocol.ts';
+import { BAND_SLOTS, MAX_ROW, SONG_COLOURS, SONG_PARTS, THING_SLOTS, THING_SOUNDS } from '#shared/protocol.ts';
+import type { BandSlot, JambackDirection, SongColour, ThingSlot, ThingSound, ThingStep } from '#shared/protocol.ts';
 
 // A round starts with only the beat, so the room never starts in silence and every member joins audibly.
 export function freshJamback(): JambackDirection {

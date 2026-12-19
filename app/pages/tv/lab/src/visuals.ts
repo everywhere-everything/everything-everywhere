@@ -1,7 +1,7 @@
 // Scenes and looks: each game's own picture under a look the Dev lab page sets (time of day, weather, light, a title
 // card), without changing the family's look or starting a round. The scenes are drawn by the games' own code.
 import { LookLayer } from '#shared/look.ts';
-import { freshJamback } from '#shared/jamback.ts';
+import { freshJamback } from '#games/jamback/jamback.ts';
 import type { Game, Session } from '#shared/protocol.ts';
 import type { Visual } from '#shared/lab.ts';
 import { createWorld as cockpitWorld } from '#games/cockpit/tv/src/world.ts';
@@ -10,7 +10,7 @@ import { createWorld as fireflyWorld, stepWorld as stepFireflies } from '#games/
 import { render as fireflyScene } from '#games/firefly/tv/src/render.ts';
 import { createWorld as platformerWorld } from '../../games/platformer/src/world.ts';
 import { render as platformerScene } from '../../games/platformer/src/render.ts';
-import { createView as jambackView, render as jambackScene } from '../../games/jamback/src/render.ts';
+import { createView as jambackView, render as jambackScene } from '#games/jamback/tv/src/render.ts';
 import { el, fit, type Experiment } from './kit.ts';
 
 // Every game draws at this size; the lab scales it to the screen.

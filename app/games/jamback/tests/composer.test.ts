@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { composeBar, midi, stepTime, STYLES, tuneNotes } from '../src/composer.ts';
-import { freshJamback } from '#shared/jamback.ts';
+import { composeBar, midi, stepTime, STYLES, tuneNotes } from '../tv/src/composer.ts';
+import { freshJamback } from '#games/jamback/jamback.ts';
 import { SONG_COLOURS } from '#shared/protocol.ts';
 import type { BandSlot, JambackDirection, SongColour, SongPart, ThingSound, ThingStep } from '#shared/protocol.ts';
 

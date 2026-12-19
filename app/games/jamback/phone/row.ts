@@ -2,7 +2,7 @@
 // Only the names of the kinds of sound and their order leave the phone; the picture is thrown away.
 import { MAX_ROW } from '#shared/protocol.ts';
 import type { ThingSound, ThingStep } from '#shared/protocol.ts';
-import { MIN_SCORE } from './objects.ts';
+import { MIN_SCORE } from '../../../pages/phone/src/objects.ts';
 
 // How each kind of thing the detector knows (its COCO labels) sounds. Anything else it names is a mystery.
 const SOUNDS: Record<string, ThingSound> = {

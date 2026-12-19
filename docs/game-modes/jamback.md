@@ -36,7 +36,7 @@ Not yet: the music keyboard, the DualSense, the Pico panel, real sounds of thing
 
 ## Code
 
-`app/pages/tv/games/jamback/`: `composer.ts` (the notes of each bar, pure and seeded), `engine.ts` (Tone.js instruments, effects and the bar clock), `render.ts` (the drum and the band), `controls.ts` (keys), `main.ts`. The phone's row reading: `app/pages/phone/src/row.ts` and `RowScan.vue`; its screen `JambackScreen.vue`. Shared state and its rules: `app/shared/jamback.ts`; commands in `app/shared/protocol.ts`.
+`app/games/jamback/tv/src/`: `composer.ts` (the notes of each bar, pure and seeded), `engine.ts` (Tone.js instruments, effects and the bar clock), `render.ts` (the drum and the band), `controls.ts` (keys), `main.ts`. The phone's row reading: `app/games/jamback/phone/row.ts` and `RowScan.vue`; its screen `JambackScreen.vue` beside them. Shared state and its rules: `app/games/jamback/jamback.ts`; commands in `app/shared/protocol.ts`.
 
 ## On the Pi
 

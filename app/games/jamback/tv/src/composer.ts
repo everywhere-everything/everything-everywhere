@@ -1,7 +1,7 @@
 // The song, as notes: given what the band holds, the colour and the part, which hits fall in a bar. Pure and
 // deterministic, so a replay of the same bars always plays the same song; the engine only turns hits into sound.
 import type { BandSlot, JambackDirection, SongColour, ThingSound, ThingStep } from '#shared/protocol.ts';
-import { rowIndex } from '#shared/jamback.ts';
+import { rowIndex } from '#games/jamback/jamback.ts';
 
 export const STEPS = 16;
 

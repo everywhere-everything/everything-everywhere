@@ -124,7 +124,7 @@ The storyteller and designer get levers and plan parameters, never code: choose 
 
 ## How it would be built
 
-The rules are a pure `world.ts` (slots, colour, mood, tempo, part, requests, the creature's patience) with replay tests; the audio engine only reads the world. A new TV game at `app/pages/tv/games/jamback/` with Vite like the cockpit. Steps, each usable on its own:
+The rules are a pure `world.ts` (slots, colour, mood, tempo, part, requests, the creature's patience) with replay tests; the audio engine only reads the world. A new TV game at `app/games/jamback/tv/` with Vite like the cockpit. Steps, each usable on its own:
 
 1. The song and the six slots on the TV, colour from computer keys and the director, Jam mode. **Built.**
 2. The phone's colour and object screens send to Jamback; family sounds per object; a row of things as a sequencer. **Built**.

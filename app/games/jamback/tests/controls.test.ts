@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { keyCommand } from '../src/controls.ts';
-import { freshJamback } from '#shared/jamback.ts';
+import { keyCommand } from '../tv/src/controls.ts';
+import { freshJamback } from '#games/jamback/jamback.ts';
 
 test('number keys pick the song\'s colour', () => {
   const command = keyCommand('Digit4', freshJamback());

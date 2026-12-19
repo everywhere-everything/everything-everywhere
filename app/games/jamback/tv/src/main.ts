@@ -4,7 +4,7 @@ import { keyCommand } from './controls.ts';
 import { DirectorLink } from '#shared/director-link.ts';
 import { PreflightShow } from '#shared/preflight-show.ts';
 import { t } from '#shared/i18n.ts';
-import { bringThing, clearThing, freshJamback, sameRow, setRow, setSlot } from '#shared/jamback.ts';
+import { bringThing, clearThing, freshJamback, sameRow, setRow, setSlot } from '#games/jamback/jamback.ts';
 import { THING_SLOTS } from '#shared/protocol.ts';
 import type { Command, JambackDirection, Session } from '#shared/protocol.ts';
 

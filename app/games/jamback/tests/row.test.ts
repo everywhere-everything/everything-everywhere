@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readRow, soundFor, steadyRow, type Seen } from '../src/row.ts';
+import { readRow, soundFor, steadyRow, type Seen } from '../phone/row.ts';
 
 // A thing seen at `left` across the picture, a tenth of the picture wide.
 const at = (label: string, left: number, score = 0.8): Seen => ({ label, score, left, width: 0.1 });

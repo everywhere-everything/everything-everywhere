@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import type { Command, JambackDirection, PartColour, Seat, ThingSlot, ThingStep } from '#shared/protocol.ts';
 import { useTranslate } from '#shared/i18n-vue.ts';
-import CameraScan from './CameraScan.vue';
+import CameraScan from '../../../pages/phone/src/CameraScan.vue';
 import RowScan from './RowScan.vue';
 
 // A phone in Jamback changes the song's colour with its camera, or plays a row of things lined up in front of

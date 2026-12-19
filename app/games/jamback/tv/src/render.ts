@@ -2,7 +2,7 @@
 // lit while they play and flashing on their notes, all in the song's colour.
 import { BAND_SLOTS } from '#shared/protocol.ts';
 import type { BandSlot, JambackDirection, SongColour, ThingSound, ThingStep } from '#shared/protocol.ts';
-import { rowIndex } from '#shared/jamback.ts';
+import { rowIndex } from '#games/jamback/jamback.ts';
 import { t } from '#shared/i18n.ts';
 import { STEPS } from './composer.ts';
 import type { Played } from './engine.ts';
